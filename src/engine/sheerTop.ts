@@ -27,7 +27,7 @@ export function loopsFor(d: LoopedBack): number {
 }
 
 /** How a French seam is sewn, as a sentence on its own. */
-const FRENCH = (seam: string, toward = 'the back') =>
+export const FRENCH = (seam: string, toward = 'the back') =>
   `With the pieces wrong sides together, sew 0.6 cm outside the stitching line, in the ${seam} allowance. Trim to 0.3 cm and press, then fold right sides together along the seam, press again and sew on the stitching line, enclosing the raw edges. Press it toward ${toward}`;
 
 /** A shoulder, side or sleeve seam step, sewn as a French seam: the pinning and fitting words stay; the sewing and
