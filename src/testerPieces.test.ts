@@ -78,7 +78,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     // As halves of the allowance, not lengths: 0.75 cm read as 1/4 in each time in the inch booklet, 1/2 in of a 5/8 in
     // allowance, so the edges overlapped (pretend tester DX walk, Nov 22).
     expect(step(p, 'Close the back with buttons and loops')).toContain('Turn the 1.5 cm allowance on both backs under twice, half of it each time');
-    expect(step(p, 'Make the peplum')).toContain('Turn the open edges in twice, half the 1.5 cm allowance each time');
+    expect(step(p, 'Hem the peplum')).toContain('Turn the open edges in twice, half the 1.5 cm allowance each time');
     expect(inInches(step(p, 'Close the back with buttons and loops'))).toContain('Turn the ⅝ in allowance on both backs under twice, half of it each time');
   });
 
@@ -180,7 +180,7 @@ describe.each(Object.entries(BODIES))('the other tester pieces on a %s body', (_
     expect(p.pieces.some((pc) => /sleeve/i.test(pc.name))).toBe(false);
     expect(p.notes.join(' ')).not.toMatch(/Sleeve: bicep/);
     expect(step(p, 'Hem the vest')).toContain('Leave the front facings unfolded at the hem for now');
-    expect(step(p, 'Bag the lining')).toContain('finish the foot of each front facing');
+    expect(step(p, 'Finish the front facings')).toContain('Finish the foot of each front facing');
     // The front and back side seams are still one length.
     const [ft, fb] = sideEnds(piece(p.pieces, 'Vest front'));
     const [bt, bb] = sideEnds(piece(p.pieces, 'Vest back'));

@@ -324,6 +324,9 @@ const LINING: Frame[] = [
       ...armR().filter((_, i) => i % 2 === 0 && i > 1).map((q) => line('edge', q, p(q.x - 0.9, q.y))),
     ], [{ at: p(20, 18), text: 'CLIP THE CURVES', mid: true }]),
   },
+];
+// Closing the shoulders through the lining is its own step, with its own drawings.
+const LINING_SHOULDERS: Frame[] = [
   {
     match: /^Sew the outer shoulders\b/i,
     dg: dg('The dress shoulders sewn right sides together, the lining held out of the way, then pressed open.', [
@@ -806,6 +809,7 @@ export const FRAME_SETS: FrameSet[] = [
   { title: /^Put in the fly zip$/i, frames: FLY },
   { title: /^Put in the zip$/i, frames: ZIP },
   { title: /^Line the neck and armholes$/i, frames: LINING },
+  { title: /^Close the shoulders$/i, frames: LINING_SHOULDERS },
   { title: /^Fold and press the pleats$/i, frames: PLEATS_WITH_SIDE },
   { title: /^Fold and press the pleats$/i, frames: PLEATS },
   { title: /^Stitch the pleats down$/i, frames: PLEAT_STITCH },

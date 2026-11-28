@@ -218,6 +218,8 @@ export function stepPicture(step: SewStep, pieces: Piece[]): StepPicture {
   }
   // Making the peplum sews its own side seams: drawn in, where none was (EK walk, Nov 27).
   if (/^make the peplum\b/.test(title) && these.length) return { kind: 'sew', pieces: these, edges: ['side'], darts: false };
+  // Hemming the peplum hems only the peplum: the title's "hem" drew in the bodice's and the sleeve's lower edges too.
+  if (/^hem the peplum\b/.test(title) && these.length) return { kind: 'sew', pieces: these, edges: ['hem'], darts: false };
   let edges = edgesIn(title);
   // A step that only says "sew" or "neaten" in its title names its edges in its words. Others (press the creases)
   // don't stitch anything, so their words aren't searched for seams.
