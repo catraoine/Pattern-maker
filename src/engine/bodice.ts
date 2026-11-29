@@ -334,7 +334,9 @@ export const LONG_BELOW_HIP = 14;
 /** The house shirt cut as a dress goes with the leg, not the hip's depth: its centre front may reach this share of the
  *  waist to knee (the sample body's 39.5 cm). Capped by the hip's depth alone it ended 33 to 44 cm below the waist, and
  *  its scooped sides at or above the crotch on a short waist to hip (Fable cut review, 2026-11-11). */
-const HOUSE_SHIRT_TO_KNEE = 0.637;
+// (0.7, was 0.637: at 39 cm on an average body it read as a shirt, so it gains about 4 cm and ends near 43 cm, some
+// 18 cm above the knee. The full 47 cm was tried and judged too much against the sewn toile. Cat, Nov 29.)
+const HOUSE_SHIRT_TO_KNEE = 0.7;
 /** And never so short that its scooped sides (7.5 cm above the centre front) ride up to the crotch: the centre front
  *  clears the crotch level by this much. A top's wearer gives no crotch depth, so it is judged as the trouser block's
  *  random bodies have it: the deeper of the hip's depth plus 5.5 and 0.43 of the waist to knee, a little more on a full hip. */
