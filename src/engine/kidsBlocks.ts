@@ -1,0 +1,110 @@
+// Kids basic blocks (Cat, Nov 29 2026: "I want kids to have their own collection", started now rather than after launch).
+// The four blocks every kids piece will grow from: a top, a skirt, a trouser and a dress, for ages 2 to 10. They're
+// drafted by the same engine as the womenswear pieces, fed a child's measurements, so the drafting we already trust
+// does the work; what changes for a child is here. In testing and not in the app: the blocks are made as DXFs for CLO's
+// kid bodies (scripts/kids-blocks.ts) until they're checked and Cat picks the collection.
+//
+// Body numbers are CLO's own kids size files (project files, kids/clo-body-reference/), which look from their names to
+// follow the US ASTM children's tables. A few measurements the engine needs aren't in those files; they're estimated
+// below, each with the reason, and get checked on the CLO bodies before anything is built on them.
+import { BodiceMeasurements, draftBodice } from './bodice';
+import { DressMeasurements, draftDress } from './dress';
+import { SkirtMeasurements, draftSkirt } from './skirt';
+import { SleeveMeasurements, draftSleeve } from './sleeve';
+import { TrousersMeasurements, draftTrousers } from './trousers';
+
+/** One row of the CLO kids size table, in cm (the names match the table's columns). */
+export interface KidSize {
+  height: number;
+  neck_base: number;
+  chest: number;
+  waist: number;
+  high_hip: number;
+  hip: number;
+  bicep: number;
+  wrist: number;
+  across_shoulder: number;
+  across_back: number;
+  across_front: number;
+  cb_neck_to_waist: number;
+  cf_neck_to_waist: number;
+  arm: number;
+  waist_to_hip: number;
+  total_rise: number;
+  waist_height: number;
+  inseam: number;
+}
+
+/**
+ * What a child's body needs that an adult block takes from a measurement (all estimates until CLO checks them):
+ * - kneeHeight: the floor to the knee as a share of height. A child's knee sits a little lower on the body than an
+ *   adult's; about 0.27 of height from 2 to 10 (from memory of growth references, not checked).
+ * - frontNeck: the centre front neck sits this share of the neck girth below the front shoulder point, so the front
+ *   shoulder-to-waist runs past the centre front neck-to-waist by that much.
+ * - neckWidth: the neck's width across the shoulder line as a share of its girth, so the shoulder seam runs from there
+ *   to the shoulder point.
+ * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from; it goes
+ *   on the chest line, nearly halfway down the front, and well apart, where it shapes nothing (the block has no darts).
+ */
+export const KID_BODY = { kneeHeight: 0.27, frontNeck: 1 / 6, neckWidth: 0.4, chestDepth: 0.45, chestSpread: 0.45 };
+
+/** A child's measurements in the shapes the engine's top, skirt, trouser and sleeve drafts take. */
+export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasurements & SleeveMeasurements {
+  const frontToWaist = k.cf_neck_to_waist + k.neck_base * KID_BODY.frontNeck;
+  const top: BodiceMeasurements = {
+    full_bust: k.chest,
+    high_bust: k.chest,
+    waist: k.waist,
+    neck: k.neck_base,
+    shoulder_width: k.across_shoulder,
+    shoulder_length: k.across_shoulder / 2 - (k.neck_base * KID_BODY.neckWidth) / 2,
+    across_back: k.across_back,
+    across_front: k.across_front,
+    nape_to_waist: k.cb_neck_to_waist,
+    front_hps_to_waist: frontToWaist,
+    bust_depth: frontToWaist * KID_BODY.chestDepth,
+    apex_separation: k.across_front * KID_BODY.chestSpread,
+    full_hip: k.hip,
+    waist_to_hip: k.waist_to_hip,
+    high_hip: k.high_hip,
+  };
+  const lower: SkirtMeasurements & TrousersMeasurements = {
+    waist: k.waist,
+    full_hip: k.hip,
+    waist_to_hip: k.waist_to_hip,
+    waist_to_knee: k.waist_height - k.height * KID_BODY.kneeHeight,
+    waist_to_floor: k.waist_height,
+    // The crotch sits where the inside leg ends, so the depth is the waist height less the inseam.
+    crotch_depth: k.waist_height - k.inseam,
+    crotch_length: k.total_rise,
+  };
+  return { ...top, ...lower, arm_length: k.arm, upper_arm: k.bicep, wrist: k.wrist };
+}
+
+/**
+ * The four blocks. Children move all day and grow fast, so every block starts from the engine's relaxed fit (11 cm
+ * round the chest), close to the ease children's wear blocks use, and the skirt and trouser pull on with elastic:
+ * no zip or fly to manage, nothing to come off, and no drawstring ever (Health Canada treats drawstrings on children's
+ * clothes as a strangling and dragging hazard). The top and dress have no darts: a child's body has nothing for a dart
+ * to shape.
+ *
+ * Age 2's trouser doesn't draft yet: CLO's size 2 gives 17.7 cm from the waist to the crotch against 29.2 cm to the knee,
+ * which the trouser draft refuses as a crotch measured wrong (it wants 12 cm or more between the crotch and the knee).
+ * Size 3's crotch is shorter than size 2's in the same table, so the size 2 numbers are the likelier fault; they get
+ * checked against a published chart before the trouser draft is changed for small children. The trouser draft is a
+ * launch piece's, so it isn't touched during the Nov 16 to Dec 6 freeze.
+ */
+export function kidBlocks(k: KidSize) {
+  const m = kidMeasurements(k);
+  const top = { fit: 'relaxed', darts: 'none', neckline: 'crew', length: 'high_hip' } as const;
+  const body = draftBodice(m, top);
+  return {
+    top: body,
+    // A straight long sleeve: the plainest sleeve that sets into the block's armhole, so CLO shows the armhole and
+    // the reach before any sleeve style is drawn on it.
+    sleeve: draftSleeve(body, m, { length: 'long', shape: 'straight', fit: 'relaxed', seamAllowance: body.pieces[0].seamAllowance, armholeAllowance: body.pieces[0].allowances.armhole ?? 1, hemAllowance: 2.5 }),
+    skirt: draftSkirt(m, { fit: 'relaxed', silhouette: 'a_line', length: 'knee', waist: 'elastic' }),
+    trouser: draftTrousers(m, { fit: 'relaxed', leg: 'straight', length: 'full', waist: 'elastic' }),
+    dress: draftDress(m, { ...top, length: 'waist' }, { fit: 'relaxed', silhouette: 'a_line', length: 'knee' }),
+  };
+}
