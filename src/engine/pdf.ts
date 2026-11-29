@@ -249,9 +249,13 @@ function addCoverPage(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', ti
     y += size * 0.98;
   }
   // A look's description goes over its name, small, so what was picked is still said.
+  // On as many lines as it needs: a long one ran off the page's right edge (the Leopard Shirt Dress, EP walk, Nov 29).
   if (name) {
-    drawText(page, title[0].toUpperCase() + title.slice(1), { x: left, y: y + 4, size: 9, font: fonts.body, grey: 0.35 });
-    y += 14;
+    for (const l of wrapText(title[0].toUpperCase() + title.slice(1), 9, fonts.body, width).reverse()) {
+      drawText(page, l, { x: left, y: y + 4, size: 9, font: fonts.body, grey: 0.35 });
+      y += 11.5;
+    }
+    y += 2.5;
   }
   if (s.credit) drawText(page, s.credit, { x: left, y: y + 4, size: 9, font: fonts.body, grey: 0.35 });
 

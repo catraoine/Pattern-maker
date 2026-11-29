@@ -7,7 +7,8 @@ import { layout } from '../engine/export';
 import { bodiceSpec, sleeveSpec } from '../engine/spec';
 import { FinishedTable, finishedLines } from '../ui/FinishedTable';
 import { BodiceDraft, BodiceMeasurements, bodiceEase, dropRange, hemDrop, needsHip } from '../engine/bodice';
-import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, describeBodice, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { bodiceTitle, isShirtDress } from '../bodiceTitle';
 import { isStrapless, isTop } from '../engine/corset';
 import { SHIRR } from '../engine/shirred';
 import { bodiceFlat, wornShapes, wornLines } from '../engine/flat';
@@ -151,11 +152,11 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   // "Waist", the named length it starts from (pretend tester, Nov 18). Said as the draft makes it, not as typed.
   const setDrop = choices.dropCm !== undefined ? hemDrop(m, choices) : 0;
   // The title says the drafted drop too, so it agrees with the measurements table when the draft stops short of the
-  // look's asked length (Leopard Shirt Dress read 47 cm above a table saying 39, Nov 29).
-  const title = describeBodice(choices, choices.dropCm !== undefined ? setDrop : undefined);
+  // look's asked length (Leopard Shirt Dress read 47 cm above a table saying 39, Nov 29), as the PDFs do.
+  const title = bodiceTitle(choices, values);
   // The house shirt can be let down to the longest top's hem and past it to a mini (the Leopard Shirt Dress), so the
   // title calls it what it is then, rather than "Your bodice" over a dress (Cat, Nov 12).
-  const dressLength = choices.shirtCut === 'house' && hemDrop(m, choices) >= dropRange(m, choices.length).max;
+  const dressLength = isShirtDress(choices, values);
   const hip = hasHip(values);
   const arms = !needsArms(values);
   const chosen = sleeveOf(choices);
@@ -353,7 +354,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
               ...bodiceSpec(values as BodiceMeasurements, draft, choices.length, choices.dropCm),
               ...(sleeve ? sleeveSpec(values as SleeveMeasurements, sleeve) : []),
             ])}
-            noun="Top"
+            noun={dressLength ? 'Dress' : 'Top'}
           >
             {(ease.waist + extra.waist < 0 || extra.bust > 0) && (
               <p className="muted small">

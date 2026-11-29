@@ -38,6 +38,7 @@ updatePerson,
 recordMeasurements,
 withPeople,
 } from './account';
+import { isShirtDress } from './bodiceTitle';
 import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, PatternChoices, outerWord, unusedFor } from './garments';
 import type { Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
@@ -550,7 +551,7 @@ export default function App() {
   );
 
   const current = drafting.choices(inputs.saved);
-  const title = drafting.title(inputs.saved);
+  const title = drafting.title(inputs.saved, values);
   // The collection look these choices still are, for Style's title and the print's title card.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- current is made fresh from inputs.saved on every render
   const lookName = useMemo(() => lookNameOf(garment, current, values), [garment, inputs.saved, values]);
@@ -1162,7 +1163,8 @@ export default function App() {
               opening={stepsStart.at !== stepsShown.current}
               unused={(g) => skipFor(g, saved)}
               asks={(g) => designNeeds(g)}
-              named={(g) => (vestOf(g, saved) ? 'vest' : GARMENT_NAME[g])}
+              // The Leopard Shirt Dress is asked for as a dress, as Style and the booklet name it (EP walk, Nov 29).
+              named={(g) => (vestOf(g, saved) ? 'vest' : g === 'bodice' && isShirtDress(saved.bodice, values) ? 'dress' : GARMENT_NAME[g])}
               testerCode={account.testerCode}
               start={stepsStart.start}
               onSomeoneElse={(name, f) => {
