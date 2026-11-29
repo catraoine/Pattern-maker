@@ -46,6 +46,7 @@
   [design-system.md](design-system.md). One fill only (Oct 31): champagne
   fill is for the main button; a picked choice is a heavier champagne outline, never a fill. One job per screen, one main
   button, few words.
+- Champagne changed to #CFB98E on Nov 29 (Cat). The app and its icons use it now; the films, the Facebook covers and older mock-ups keep #D9C49B and switch to #CFB98E when each is next remade.
 - Style screen picture windows (Nov 11, Cat's B): chalk #dcd5c7 (C1, a warm stone) inside the window with dark ink lines (#2a2622, #1d1a17)
   and ink-on-white flats, so garments read clearly; everything around the windows stays black.
 - Collection drawings (Nov 14, H8 Atelier Sheet): the same chalk with dark ink in three line weights, softer side light, and a pinked cloth swatch under each piece; a dark cloth keeps pale seams inside an ink outline.
