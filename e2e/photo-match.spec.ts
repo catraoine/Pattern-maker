@@ -79,11 +79,12 @@ test('a back photo adds a low back and a slit to the dress', async ({ page }, in
   const main = page.getByRole('main');
   await openPhoto(page);
   await main.locator('input[type=file]').first().setInputFiles({ name: 'dress.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
-  await expect(main.getByText('Add back photo')).toBeVisible();
+  await main.getByRole('button', { name: 'Add a photo' }).click();
+  await expect(main.getByText('Back photo', { exact: true })).toBeVisible();
   const dir = process.env.STILLS;
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-3-back-offer.png`, fullPage: true });
 
-  await main.locator('.photolinks label', { hasText: 'Add back photo' }).locator('input[type=file]').setInputFiles({ name: 'back.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await main.locator('.photoadd label', { hasText: 'Back photo' }).locator('input[type=file]').setInputFiles({ name: 'back.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await expect(main.getByText('V back, back slit.')).toBeVisible();
   await expect(main.getByText('Lace-up back.')).toBeVisible();
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-4-back-read.png`, fullPage: true });

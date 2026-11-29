@@ -251,6 +251,13 @@ export async function goTab(page: Page, name: string) {
   else await tabs.locator(`[role="tab"][data-step="${name}"]`).first().click();
 }
 
+/** The step where the length is asked (Length & hem), where the length hint shows since the declutter (Cat's E,
+ *  Nov 21); a garment with no such step asks it on its first, which is already open. */
+export async function openLengthStep(page: Page) {
+  const tab = main(page).getByRole('tablist', { name: 'Style choices', includeHidden: true }).locator('[role="tab"][data-step="Length & hem"], [role="tab"][aria-label="Length & hem"]');
+  if (await tab.count()) await goTab(page, 'Length & hem');
+}
+
 export async function addCloserFit(page: Page, g: GarmentName) {
   const add = main(page).getByRole('button', { name: 'Add them' }).first();
   await expect(await stepTabs(page)).toBeVisible();
@@ -268,7 +275,7 @@ export async function addCloserFit(page: Page, g: GarmentName) {
   await add.click();
   await expect(heading(page, /measurements$/)).toBeVisible();
   await expect(main(page).locator('.garment-eyebrow')).toContainText(new RegExp(g === 'Tee' ? 't-shirt' : lower(g), 'i'));
-  await main(page).getByRole('button', { name: /more for a closer fit$/ }).click();
+  await main(page).getByRole('button', { name: /^Add .* for a closer fit$/ }).click();
   await fillStepPages(page);
   await main(page).getByRole('button', { name: /^Style your / }).click();
   await expectStyle(page, g);
@@ -310,8 +317,11 @@ async function fromGarmentDrop(page: Page, item: string) {
   await main(page).getByRole('menuitemradio', { name: item }).click();
 }
 
-/** From a style screen, "The collection" in the garment's drop-down. */
-export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection ›');
+/** From a style screen, the "The collection ›" link under the garment's name (the drop-down has a line for it too). */
+export async function openCollection(page: Page) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await main(page).locator('button.collection-go').click();
+}
 
 /** From a style screen, "Start from a photo" in the garment's drop-down: straight to the photo page. */
 export const openPhoto = (page: Page) => fromGarmentDrop(page, 'Start from a photo ›');
@@ -326,13 +336,24 @@ export async function seeChoices(page: Page) {
   await expect(see).toBeHidden();
 }
 
-/** "Show all tools": on a style screen it sits under the last tab only, so open that tab first. */
+/** "Show all tools": on a style screen it sits under the last tab only, so open that tab first. On Print the tools are
+ *  More for this pattern, one fold with a row per tool (Cat picked A, Nov 28): open it and every row, and hand back the
+ *  (absent) link so callers have nothing more to click. */
 export async function showAllTools(page: Page) {
   const all = main(page).getByRole('button', { name: 'Show all tools' });
+  const fold = main(page).locator('details.more-tools');
+  if (await fold.isVisible()) {
+    if (!(await fold.evaluate((d) => (d as HTMLDetailsElement).open))) await fold.locator('summary').first().click();
+    const rows = fold.locator('details.tool-row');
+    await expect(rows.first()).toBeVisible();
+    for (const row of await rows.all()) if (!(await row.evaluate((d) => (d as HTMLDetailsElement).open))) await row.locator(':scope > summary').click();
+    return all;
+  }
   const tabs = main(page).getByRole('tablist', { name: 'Style choices', includeHidden: true });
   if (!(await all.isVisible()) && (await tabs.count())) await (await stepTabs(page)).getByRole('tab').last().click();
-  // On a phone the link is on the Review page, after the last step (Cat, 2026-10-31).
-  if (!(await all.isVisible())) {
+  // On a phone the link is on the Review page, after the last step (Cat, 2026-10-31). Cut it has no Review page:
+  // the toile fitting there shows with either set of tools.
+  if (!(await all.isVisible()) && (await main(page).getByRole('button', { name: /^Review\b/ }).count())) {
     await seeChoices(page);
     await main(page).getByRole('button', { name: /^Review\b/ }).last().click();
   }
@@ -346,8 +367,11 @@ export async function drawTool(page: Page, name = 'Draw on your form') {
   return tool;
 }
 
-/** On the print screen, open "Extras for this pattern", where the offers and the label card are folded. */
+/** On Cut it, open "Extras for this pattern", where the offers and the label card are folded. From Print, it goes on to
+ *  Cut it first. */
 export async function openExtras(page: Page) {
+  const next = main(page).getByRole('button', { name: /^Next: Cut and sew/ });
+  if (await next.isVisible()) await next.click();
   const extras = main(page).locator('details.extras');
   if (!(await extras.evaluate((d) => (d as HTMLDetailsElement).open))) await extras.locator('summary').click();
   return extras;
@@ -387,12 +411,21 @@ async function openNumbers(page: Page) {
 
 /** From a style screen (or its Review page) to Print. */
 export async function goPrint(page: Page) {
-  // Style opened from Print's Choose fabric goes straight back to Print (Cat, Nov 21).
-  const back = main(page).getByRole('button', { name: /^Back to Print/ }).first();
-  if (await back.isVisible()) return back.click();
   const print = main(page).getByRole('button', { name: 'Print my pattern' });
   if (!(await print.isVisible())) await openReview(page);
   await print.click();
+}
+
+/** From a style screen to Cut it, the Sew tab's first page (Cat, Nov 28): Print, then Next: Cut and sew. Style opened
+ *  from Cut it's Choose fabric goes straight back there (Cat, Nov 21). */
+export async function goCut(page: Page) {
+  const back = main(page).getByRole('button', { name: /^Back to Sew/ }).first();
+  if (await back.isVisible()) await back.click();
+  else {
+    await goPrint(page);
+    await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
+  }
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
 }
 
 /** Tap a style chip in a named group (Fit, Length, ...), and check it took. */
@@ -403,8 +436,8 @@ export const lengthDot = (page: Page) => main(page).getByRole('slider', { name: 
  *  they step between the named lengths; on the skirt they move the hem 2 cm at a time, catching on each named one. */
 export async function chooseLength(page: Page, name: string) {
   await stepDotTo(page, name);
-  // A named length on a dress, T-shirt or trousers says its length after it ("Mini · 52 cm").
-  await expect(lengthDot(page)).toHaveAttribute('aria-valuetext', new RegExp(`^${name}( · [\\d.,¼½¾⅛⅜⅝⅞ ]+ (cm|in))?$`));
+  // A named length on a dress, T-shirt or trousers says its length after it ("Mini, 52 cm").
+  await expect(lengthDot(page)).toHaveAttribute('aria-valuetext', new RegExp(`^${name}(, [\\d.,¼½¾⅛⅜⅝⅞ ]+ (cm|in))?$`));
 }
 
 /** Steps the hem dot up to its shortest, then down until it reads a name. */
@@ -412,7 +445,7 @@ async function stepDotTo(page: Page, name: string) {
   const dot = lengthDot(page);
   const raw = () => dot.getAttribute('aria-valuetext');
   // Its name alone: a named length says its length after it.
-  const read = async () => (await raw())?.split(' · ')[0] ?? null;
+  const read = async () => (await raw())?.split(', ')[0] ?? null;
   // One press; false once the dot has stopped moving (at the end of its run).
   const step = async (key: string) => {
     const before = await raw();
@@ -488,10 +521,23 @@ export async function startWithExample(page: Page) {
   await expectStyle(page, 'Skirt');
 }
 
-/** "How to sew it" on the print screen folds shut on a phone (the aesthetic review, 2026-10-21): open it to read the steps. */
+/** "Every step as a list", folded on Sew it (and under a pattern read from a file): open it to read the steps. */
 export async function openSew(page: Page) {
   const fold = main(page).locator('details.sew');
   await expect(fold).toBeVisible();
   if (!(await fold.evaluate((el) => (el as HTMLDetailsElement).open))) await fold.locator('> summary').click();
   await expect(fold).toHaveAttribute('open', '');
+}
+
+/** Reloads the page the way a person does. In Firefox the test browser's own reload is reported to the page as a new
+ *  visit, not a reload (seen in the nightly Firefox walk, Nov 25), so the app rightly starts at the welcome; the
+ *  page's own reload is a true reload there, as the reload button is for a person. Other browsers report their own reload
+ *  correctly. */
+export async function reloadAsPerson(page: Page) {
+  if (page.context().browser()?.browserType().name() !== 'firefox') {
+    await page.reload();
+    return;
+  }
+  // The page goes away mid-call, which can end the call with an error; the load after it is what counts.
+  await Promise.all([page.waitForEvent('load'), page.evaluate(() => location.reload()).catch(() => {})]);
 }

@@ -4,10 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release DY** (Nov 21, Cat's 7:52 pm "ship when green"): All round draws and sews menswear on a man's body with
-nightly menswear checks, a plain pile or one-way print box on Print with Back to Print from Choose fabric, and smoother
-Feel steps with a drawn line's question in view, on top of DX (the Ice Peplum booklet matching its pattern). Rollback =
-release DX. Releases CW to DY went out Nov 17 to 21; every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release EP** (Nov 29, Cat's 8:57 am "Ship"): fit testers get a name-only describe-your-toile box under Tester on
+Your account and after Sew it's last step; photo reading takes up to two close-ups with a calmer result screen; the Leopard
+Shirt Dress Style text gives its drafted length; handbook says everything paid starts May 19, 2027; on top of EO (the EN
+walk fixes: copy shop paper, seam labels, Blush form lines, FOLD on piece pictures). Rollback = release EO. Releases CW to EP went out Nov 17 to 29;
+every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
@@ -24,6 +25,12 @@ The ship rule (Cat, Nov 17, 7:47 pm):
    "Apply", Nov 21). Each release reloads testers' open app and costs Netlify credits.
 7. From Nov 16 to Dec 6 no tester piece's pattern shape changes unless Cat approves it as a fit fix; each release
    checks this.
+8. Pattern fixes from the bug hunt and fit threads apply themselves once their checks pass (and CLO, when the shape
+   changes), with no "apply" from Cat (Cat, Nov 25: "start auto applying these pattern fixes", then "add"). They still
+   go live only on her "ship", and each one is listed in plain words on the ready list. Since Nov 27 the bug hunt's app
+   fixes (screens, wording that fixes a fault, flows) apply themselves the same way (Cat: "add"). Cat still decides any
+   change to a pattern or its steps that an active tester is using, to a launch pattern during the freeze, and any
+   judgment of how a look looks.
 
 Each release still runs the full checks on the joined code, checks the live site after, pushes main to match live and
 saves a bundle to code-backup/.
@@ -203,7 +210,34 @@ no Tests run on GitHub, so merge main in first.
 
 ## Dates
 
-- Feature freeze and fit gate: Mon Jan 18, 2027. Launch: Thu Feb 11, 2027.
+- Feature freeze and fit gate: Mon Jan 18, 2027. Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
 - Sign-in switch-on: fix week, Dec 7 to 11, 2026.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.
+
+## Expert standard: Release Manager
+
+The bar: a site reliability engineer at a small, careful software company, where every release can be undone in a
+minute and nothing reaches customers untested.
+
+- **Every release is reversible:** the previous deploy is named as the rollback before shipping, and a rollback is
+  practised (not only planned) once before sign-in switches on and once before payments take money.
+- **Four numbers, tracked weekly** (the DORA measures, scaled down): how often we ship, how long a fix takes from
+  ready to live, how many releases need a follow-up fix (goal under 1 in 7), and how long a broken live app takes to
+  restore (goal under 1 hour).
+- **Blameless write-up for every follow-up fix or rollback:** what happened, why the checks didn't catch it, the one
+  check added. It goes in the playbook the same day.
+- **Security:** before sign-in and before billing, the app is walked against the OWASP Top 10 (access control,
+  injection, secrets, server limits that fail closed) and the security and privacy check is repeated; dependency
+  warnings with a fix are taken within a week.
+- **Live checks after every ship:** the stranger path and the tester path on phone and laptop, the crash log for
+  the hour after, and Core Web Vitals not worse than before.
+- **Backups prove themselves:** a backup is restored somewhere at least once a month, not only saved.
+
+Reference works: Google, *Site Reliability Engineering* (free at sre.google, chapters on postmortem culture and
+release engineering); Forsgren, Humble and Kim, *Accelerate* (the four delivery measures); OWASP Top 10 and the OWASP
+Application Security Verification Standard (level 1 for a small app); web.dev Core Web Vitals; Netlify's own docs on
+deploy rollbacks.
+
+Human review, worth paying for: the paid developer code review already planned (job posted about Nov 23, report by
+Dec 11 in release-state.md), focused on sign-in, server functions and billing, before payments take money.

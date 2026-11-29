@@ -8,6 +8,8 @@ import { Title } from '../ui/Title';
 import { filmTape } from '../ui/filmTape';
 import { WaitlistForm, type FoundingSignIn } from '../ui/Waitlist';
 import { FOUNDING_LINE } from '../founding';
+import { myRef } from '../report/report';
+import { signinSent } from '../cloud/sent';
 import { onPhone } from '../ui/device';
 
 interface Props {
@@ -21,7 +23,7 @@ interface Props {
   /** Someone coming back with their measurements taken: the garment they were on, and the ways back in. */
   resume?: { garment: string; onResume: () => void; onSaved: () => void; onNew: () => void };
   /** Until launch, someone without a tester link gets the waitlist where Begin was (Cat's W1, 2026-10-21). */
-  waitlist?: { onCode: (code: string) => void; /** From Feb 9, a way in for founding members (src/founding.ts). */ founding?: FoundingSignIn; checking?: boolean; linkMessage?: string; onRetry?: () => void };
+  waitlist?: { onCode: (code: string) => void; /** From Mar 16, a way in for founding members (src/founding.ts). */ founding?: FoundingSignIn; checking?: boolean; linkMessage?: string; onRetry?: () => void };
   /** In the home-screen app with nothing here yet: bring work across from Safari with a pasted "Send to another
    *  device" link, since the home-screen app keeps its own storage (journey review, Nov 10). False when the link
    *  isn't one. */
@@ -74,11 +76,11 @@ const BRING = {
     lead: 'Your measurements stay on the phone you took them on. To print from this computer:',
     steps: [
       'On your phone, open your tester link and tap Print.',
-      'Under Other ways, tap Send to my computer. (Not there? Tap the person icon, then Your data, then Send to another device.)',
+      'Under Other ways, tap Print from my computer. (Not there? Tap the person icon, then Your data, then Send to another device.)',
       'Send the link to yourself, by email or message.',
       'Open it on this computer, or paste it below.',
     ],
-    wrong: "That isn't a Send to my computer link. Send it again from your phone.",
+    wrong: "That isn't the link from Print from my computer. Send it again from your phone.",
     field: 'Link you sent yourself',
   },
 };
@@ -141,7 +143,17 @@ function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => P
 export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, waitlist, onBringLink, tester }: Props) {
   const [touring, setTouring] = useState(false);
   // Back from the newsletter's confirm email (Kit sends people to /?joined): straight to "You're on the list".
-  const [joined, setJoined] = useState(() => new URLSearchParams(window.location.search).has('joined'));
+  const [joinedNow, setJoined] = useState(() => new URLSearchParams(window.location.search).has('joined'));
+  // And back on a device that joined before (Dec 7 dress rehearsal, Nov 22): a reload used to show the empty form
+  // again, as if they had never joined, and their link to bring friends was gone for good. One line under it leads
+  // to the join page, for a tester code, another email, or (from Mar 16) the founding sign-in.
+  const [returning, setReturning] = useState(() => !!myRef());
+  // Not while a tester link is being checked or has just failed, and not part way through the founding sign-in:
+  // those are said and finished on the join page.
+  const [signingIn] = useState(() => !!signinSent());
+  const busy = !!waitlist && (!!waitlist.checking || !!waitlist.linkMessage || (!!waitlist.founding && (signingIn || !!waitlist.founding.cloud.user)));
+  const back = returning && !joinedNow && !busy;
+  const joined = joinedNow || back;
   useEffect(() => {
     const url = new URL(window.location.href);
     if (!url.searchParams.has('joined')) return;
@@ -260,7 +272,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
 
   return (
     <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, atOnce && 'curtain-now', waitlistNow && 'waitlist-now'].filter(Boolean).join(' ')}>
-      <section className="card welcome-card" aria-labelledby="wtitle">
+      <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
         <div className="welcome-hero" ref={hero}>
           <ContourForm start={formStart} kind={form} />
@@ -290,6 +302,14 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
               <p className="waitlist-tester">
                 Questions? <a href={`mailto:${OWNER.email}`}>{OWNER.email}</a>
               </p>
+              {back && (
+                <p className="waitlist-tester">
+                  Testing for us, or joining with another email?{' '}
+                  <button type="button" className="inline-link" onClick={() => setReturning(false)}>
+                    Open the join page
+                  </button>
+                </p>
+              )}
             </div>
           ) : waitlist.checking ? (
             <div className="stack waitlist">

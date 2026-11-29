@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { showInInches } from './units';
 import { canGoBack, goBack, pushFresh, useViewHistory } from './nav';
+import { noSeamAllowed } from './engine/dress';
 import { DraftError, SkirtMeasurements } from './engine/skirt';
 import { BodiceDraft } from './engine/bodice';
 import { withAllowances } from './engine/allowances';
@@ -37,7 +38,7 @@ updatePerson,
 recordMeasurements,
 withPeople,
 } from './account';
-import { validDetails, PatternChoices, outerWord, unusedFor } from './garments';
+import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, PatternChoices, outerWord, unusedFor } from './garments';
 import type { Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
 import { WelcomeScreen } from './screens/WelcomeScreen';
@@ -46,10 +47,11 @@ import { cleanCode } from './photo/limit';
 import { atNewScreen, keepOffline } from './swUpdate';
 import { preloadScreens, screen } from './screens/load';
 import { FABRIC, StartOver, openLookNext, openTabNext } from './ui/StyleLayout';
-import { leavePrintForFabric } from './ui/printReturn';
+import { fabricReturning, leavePrintForFabric, openCutNext } from './ui/printReturn';
 import { KeptCount } from './ui/SaveControl';
-import { GARMENT_NAME, baseDone } from './measureFlow';
-import type { PageKind, StepsStart } from './screens/MeasureStepsScreen';
+import { GARMENT_NAME, baseDone, forgetMeasuringFor, leftPartway } from './measureFlow';
+import { namesToHide } from './help/pin';
+import type { AfterMeasuring, PageKind, StepsStart } from './screens/MeasureStepsScreen';
 import { mergeBackups } from './cloud/merge';
 import { useCloud } from './cloud/useCloud';
 import { useFounding } from './cloud/useFounding';
@@ -88,12 +90,23 @@ import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from '
 import { PhotoCheck } from './ui/PhotoCheck';
 import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
-import { testerHeaders } from './ui/TesterCode';
-import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, SIDE, STEPS, STEP_OF, ladder, type Step, type View } from './navigation';
+import { testerHeaders } from './ui/testerHeaders';
+import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
 
 
+/** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
+ * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
+const CHAPTER_KEY = 'maison-trace-chapter';
+const lastChapter = (pattern: string): View => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
+    return kept?.pattern === pattern && kept.step === 'sew' ? 'sew' : 'export';
+  } catch {
+    return 'export';
+  }
+};
 /** The screens a reload may open again. */
-const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'account', 'collection'];
+const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
 
 const MeasureScreen = screen(() => import('./screens/MeasureScreen').then((m) => m.MeasureScreen));
 const StyleScreen = screen(() => import('./screens/StyleScreen').then((m) => m.StyleScreen));
@@ -104,6 +117,9 @@ const TeeStyleScreen = screen(() => import('./screens/TeeStyleScreen').then((m) 
 const RangeStyleScreen = screen(() => import('./screens/RangeStyleScreen').then((m) => m.RangeStyleScreen));
 const LingerieStyleScreen = screen(() => import('./screens/LingerieStyleScreen').then((m) => m.LingerieStyleScreen));
 const OuterStyleScreen = screen(() => import('./screens/OuterStyleScreen').then((m) => m.OuterStyleScreen));
+const SewScreen = screen(() => import('./screens/SewScreen').then((m) => m.SewScreen));
+const CutPart = screen(() => import('./screens/CutPart').then((m) => m.CutPart));
+const WrittenSteps = screen(() => import('./ui/WrittenSteps').then((m) => m.WrittenSteps));
 const AccountScreen = screen(() => import('./screens/AccountScreen').then((m) => m.AccountScreen));
 const PhotoScreen = screen(() => import('./screens/PhotoScreen').then((m) => m.PhotoScreen));
 const SignupScreen = screen(() => import('./screens/SignupScreen').then((m) => m.SignupScreen));
@@ -111,6 +127,7 @@ const BrandsScreen = screen(() => import('./screens/BrandsScreen').then((m) => m
 const NightsScreen = screen(() => import('./screens/NightsScreen').then((m) => m.NightsScreen));
 const MadeScreen = screen(() => import('./screens/MadeScreen').then((m) => m.MadeScreen));
 const HelpScreen = screen(() => import('./screens/HelpScreen').then((m) => m.HelpScreen));
+const PinNotes = screen(() => import('./ui/PinNotes').then((m) => m.PinNotes));
 const PlansScreen = screen(() => import('./screens/PlansScreen').then((m) => m.PlansScreen));
 const FittingScreen = screen(() => import('./screens/FittingScreen').then((m) => m.FittingScreen));
 const TrueScaleScreen = screen(() => import('./screens/TrueScaleScreen').then((m) => m.TrueScaleScreen));
@@ -136,7 +153,7 @@ const ready = (values: MeasurementValues, unit: Unit, garment: Garment, form?: F
 /** A vest (a jacket without sleeves) isn't drafted from the arms, so they're neither asked nor needed: the Black Vest
  *  asked arm length and upper arm (fit-test walk, Nov 15). Saved jackets without a sleeve setting have sleeves. */
 const vestOf = (g: Garment, s: Pick<Saved, 'jacket'>) => g === 'jacket' && !!s.jacket && outerWord(s.jacket) === 'vest';
-const skipFor = (g: Garment, s: Pick<Saved, 'jacket'>): MeasurementId[] => (g === 'jacket' ? unusedFor(s.jacket) : []);
+const skipFor = (g: Garment, s: Pick<Saved, 'jacket' | 'dress'>): MeasurementId[] => (g === 'jacket' ? unusedFor(s.jacket) : g === 'dress' ? unusedFor(s.dress) : []);
 
 export default function App() {
   const [saved, setSaved] = usePersistent<Saved>('skirt', INITIAL);
@@ -193,7 +210,7 @@ export default function App() {
     if (saved.unit !== 'in') return;
     return showInInches(document.body);
   }, [saved.unit]);
-  // A "Send to my computer" link: everything from the sewist's other device, read once the page is up.
+  // A "Print from my computer" link (Send to my computer until Nov 28): everything from the sewist's other device, read once the page is up.
   const [moving, setMoving] = useState<Backup<Saved> | 'broken'>();
   useEffect(() => {
     readMoveLink<Saved>(window.location.hash).then((b) => b && arrive(b));
@@ -225,7 +242,7 @@ export default function App() {
   // Sign-in (Cat's plan, 2026-10-23): held behind ?signin=preview until the December fix week.
   const cloud = useCloud(makeBackup(saved, account, pointEdits), applyBackup, signinShown, () => makeBackup(INITIAL, NEW_ACCOUNT));
   const [founding, retryFounding] = useFounding(cloud.user);
-  // Early access opens at midnight on Feb 9: a page left open across it lets a signed-in member in without a reload.
+  // Early access opens at midnight on Mar 16: a page left open across it lets a signed-in member in without a reload.
   const [earlyOpen, setEarlyOpen] = useState(earlyAccessOpen);
   useEffect(() => {
     const wait = EARLY_ACCESS_FROM.getTime() - Date.now();
@@ -256,6 +273,10 @@ export default function App() {
   // carry over to the next garment's Style.
   useEffect(() => {
     if (step !== 'style' && step !== 'steps' && step !== 'collection') openLookNext(false);
+  }, [step]);
+  // A piece being measured for is done with, or left for another, once a garment's Style, Print or Sew opens.
+  useEffect(() => {
+    if (step === 'style' || step === 'export' || step === 'sew') forgetMeasuringFor();
   }, [step]);
   // Signing in on a device another account used asks a question in Your account: open it there, wherever the sign-in
   // came back to (Google's page returns to the start).
@@ -293,7 +314,7 @@ export default function App() {
     setAccess(true);
     if (!storedAccount.testerCode) setAccount({ ...storedAccount, testerCode: code });
   };
-  // Founding members come past the waitlist from Feb 9, two days before launch, by signing in with the email on the
+  // Founding members come past the waitlist from Mar 16, two days before launch, by signing in with the email on the
   // founding list (Nov 12 promise; src/founding.ts).
   useEffect(() => {
     if (!gated || founding.state !== 'member' || !earlyOpen) return;
@@ -316,7 +337,7 @@ export default function App() {
     if (!code) return;
     if (access) {
       // A device let in earlier can hold an old code that no longer works (Cat's phone, Nov 14: the body scan turned
-      // it away while Fit testing still said "Tester code on"). A newer link's code replaces it, once it's checked.
+      // it away while the Tester fold still said "Tester code on"). A newer link's code replaces it, once it's checked.
       // Compared as codes are matched (case and stray characters aside), so a typed code kept in capitals isn't
       // checked again on every visit by a link in small letters (code review, Nov 15).
       if (cleanCode(code).toLowerCase() !== cleanCode(storedAccount.testerCode ?? '').toLowerCase()) void checkCode(code).then((r) => r === 'tester' && setAccount({ ...latestAccount.current, testerCode: code }));
@@ -363,9 +384,14 @@ export default function App() {
   useEffect(() => {
     try {
       sessionStorage.setItem(PLACE_KEY, step);
+      // Which chapter a finished pattern was last on, kept past this tab: Carry on goes back to sewing, not to Print,
+      // once you've reached Sew (EM walk, Nov 28).
+      if (step === 'export' || step === 'sew') localStorage.setItem(CHAPTER_KEY, JSON.stringify({ pattern: `${person.id}:${garment}`, step }));
+      else if (step === 'style') localStorage.removeItem(CHAPTER_KEY);
     } catch {
       // Storage off (a private window): a reload starts at the welcome.
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- kept on each move between screens; the pattern is read as it stands then
   }, [step]);
   // After the place is saved, so a new release shown now opens on this screen.
   const firstScreen = useRef(true);
@@ -380,6 +406,8 @@ export default function App() {
 
   const checks = checksFor(measured, saved.unit, garment, form, skipFor(garment, saved), { weight: person.weight });
   const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
+  // The piece whose own measurements were left partway on this device, while there's still something to measure.
+  const partwayPiece = !canLeaveMeasure && step === 'welcome' && baseDone(measured) ? leftPartway(measured, form, (g) => skipFor(g, saved)) : undefined;
 
   // Corrections from this person's toile fittings go into every pattern drafted for them: the garment's
   // own toile first, then what the person's other toiles found that this one hasn't looked at.
@@ -415,10 +443,11 @@ export default function App() {
   const finish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
   const setFinish = (f: Finish) => setSaved({ ...saved, finish: keepFinish(storedFinish, f, mode) });
   const fabric = finish.fabric;
-  // What every garment drafts from (see garmentDrafts.ts), and the open garment's entry in the catalogue.
+  // What every garment drafts from (see garmentDrafts.ts), and the open garment's entry in the catalogue. A jacket not
+  // yet styled starts Long on the menswear form, and trousers with their pockets and belt loops (garments.ts).
   const inputs = useMemo(
     (): DraftInputs => ({
-      saved: { choices: saved.choices, bodice: saved.bodice, dress: saved.dress, trousers: saved.trousers, tee: saved.tee, knitDress: saved.knitDress, hoodie: saved.hoodie, jumpsuit: saved.jumpsuit, lingerie: saved.lingerie, jacket: saved.jacket, coat: saved.coat },
+      saved: { choices: saved.choices, bodice: saved.bodice, dress: saved.dress, trousers: saved.trousers ?? (form === 'menswear' ? MENSWEAR_TROUSERS_CHOICES : undefined), tee: saved.tee, knitDress: saved.knitDress, hoodie: saved.hoodie, jumpsuit: saved.jumpsuit, lingerie: saved.lingerie, jacket: saved.jacket ?? (form === 'menswear' ? MENSWEAR_JACKET_CHOICES : undefined), coat: saved.coat },
       form,
       fabric,
     }),
@@ -427,11 +456,13 @@ export default function App() {
   const drafting = GARMENT_DRAFTING[garment];
   const skirtStyle = useMemo(() => skirtStyleOf(inputs, fitting), [inputs, fitting]);
   const dress = useMemo(() => dressOf(inputs.saved), [inputs]);
-  const trousersChoices = trousersChoicesOf(saved);
+  const trousersChoices = trousersChoicesOf(inputs.saved);
   const teeChoices = teeChoicesOf(saved);
   const lingerieChoices = lingerieChoicesOf(saved);
   const rangeChoices = garment === 'knit_dress' ? knitDressChoicesOf(saved) : garment === 'hoodie' ? hoodieChoicesOf(saved) : jumpsuitChoicesOf(saved);
   const isOuterGarment = isOuterwear(garment);
+  /** The top has a bust dart, so the toile's dart problems apply (a skirt, trousers or outerwear take them as listed). */
+  const bustDarted = isLowerBody(garment) || isOuterGarment || (garment === 'dress' ? dress.bodice : saved.bodice).darts !== 'none';
   const outerChoices = useMemo(() => outerChoicesOf(inputs.saved, garment === 'coat' ? 'coat' : 'jacket'), [inputs, garment]);
 
   const drafts = useMemo((): Drafts & { error?: string; crash?: unknown } => {
@@ -472,8 +503,11 @@ export default function App() {
   }, [drafts, moved]);
   const pointEditing = useMemo(() => {
     const { skirt, bodice, dress: d, trousers, tee, knitDress, hoodie, jumpsuit, lingerie, outer } = drafts;
-    const base = (bodice ?? d ?? trousers ?? tee ?? knitDress ?? hoodie ?? jumpsuit ?? lingerie ?? outer ?? skirt)?.pieces.filter((pc) => !pc.kind) ?? [];
-    return { base, edits: moved ?? [], setEdits: (e: PatternEdit[]) => setPointEdits({ ...pointEdits, [garment]: e }) };
+    const all = (bodice ?? d ?? trousers ?? tee ?? knitDress ?? hoodie ?? jumpsuit ?? lingerie ?? outer ?? skirt)?.pieces ?? [];
+    const base = all.filter((pc) => !pc.kind);
+    // Named in Move points, which shows only the garment's own block: the rest still print, as drafted.
+    const fixed = [...new Set([...(drafts.sleeve?.pieces ?? []), ...all.filter((pc) => pc.kind)].map((pc) => pc.name))];
+    return { base, fixed, edits: moved ?? [], setEdits: (e: PatternEdit[]) => setPointEdits({ ...pointEdits, [garment]: e }) };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setPointEdits is the saved-work setter, the same on every render
   }, [drafts, moved, garment, pointEdits]);
 
@@ -525,7 +559,7 @@ export default function App() {
   // A look made before the garment's measurements were all in was sized to the sample body: once they are, it is sized
   // to the maker's own (see lookResized).
   useEffect(() => {
-    if (step !== 'style' && step !== 'export') return;
+    if (step !== 'style' && step !== 'export' && step !== 'sew') return;
     const resized = lookResized(garment, current, values);
     if (!resized) return;
     const { garment: _g, ...next } = resized;
@@ -536,9 +570,9 @@ export default function App() {
   // The trousers' full style (toile corrections and all), so a lining is drafted to the same legs.
   const trousersStyle = useMemo(() => (garment === 'trousers' ? trousersStyleOf(inputs, fitting) : undefined), [garment, inputs, fitting]);
   const drafted = useMemo(
-    () => printableFor({ result, values, finish, fabric, garment, ownFitting, carriedNotes, saved, dress, skirtStyle, trousersChoices, trousersStyle }),
+    () => printableFor({ result, values, finish, fabric, garment, ownFitting, carriedNotes, saved, dress, skirtStyle, trousersChoices, trousersStyle, form }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the saved and finish fields the printable reads, so it is not rebuilt on every unrelated change
-    [result, saved.choices, saved.bodice, dress, skirtStyle, values, finish.allowances, finish.skirtLined, finish.bodiceEdges, finish.fabricWidth, finish.nap, finish.route, finish.cloth, fabric, fitting, ownFitting, carriedNotes, garment, trousersStyle],
+    [result, saved.choices, saved.bodice, dress, skirtStyle, values, finish.allowances, finish.skirtLined, finish.bodiceEdges, finish.fabricWidth, finish.nap, finish.route, finish.cloth, fabric, fitting, ownFitting, carriedNotes, garment, trousersStyle, form],
   );
   // An Archive cut keeps its credit while it's the same garment; its details can still be changed.
   const fromArchive = [archiveCut(saved.archive)].find((c) => c?.garment === garment);
@@ -591,6 +625,15 @@ export default function App() {
     const before = Object.fromEntries(touched.map((k) => [k, saved[k]])) as Partial<Saved>;
     setSaved({ ...saved, ...firstVisit(garment) });
     return () => setSaved({ ...latestSaved.current, ...before });
+  };
+  /** Whether this garment's style differs from a first visit's, so "Back to the original style" has something to undo
+   *  (clarity review A6, Nov 22: it was offered before anything had changed). */
+  const styledSinceStart = () => {
+    const first = firstVisit(garment);
+    const key = garment === 'skirt' ? 'choices' : garment === 'bodice' ? 'bodice' : garment === 'dress' ? 'dress' : SLOT[garment];
+    if (!key) return false;
+    const now = key === 'dress' ? (saved.dress ?? dressOf(saved)) : saved[key];
+    return !sameValue(now ?? null, first[key] ?? null);
   };
   /** A garment's choices as a first visit has them, as a patch to the saved work. */
   const firstVisit = (g: Garment): Partial<Saved> => {
@@ -672,15 +715,17 @@ export default function App() {
   );
   /** "Choose another garment": the same list as when measuring. */
   const chooseGarment = () => openSteps({ kind: 'choose' });
+  /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
+  const toPrintOrSew = () => setStep(fabricReturning() ? 'sew' : 'export');
 
   /** Switch garment, going straight to the measurements the new one still needs, one page each. */
   /** Opens garment `g` on `to`; false when it went to take measurements first. */
   const switchGarment = (g: Garment, next: Partial<Saved> = {}, to: View = step, using: MeasurementValues = measured, also: MeasurementId[] = []): boolean => {
     const after = { ...saved, ...plainCloth(g), ...next, garment: g };
     setSaved(after);
-    const stays = to === 'style' || to === 'export';
+    const stays = to === 'style' || to === 'export' || to === 'sew';
     if (stays && (!ready(using, saved.unit, g, form, skipFor(g, after)) || also.length)) {
-      measureFor(g, using, form, also, after);
+      measureFor(g, using, form, also, after, to === 'style' ? undefined : to);
       return false;
     }
     setStep(to);
@@ -691,11 +736,11 @@ export default function App() {
    * Not ready for this garment: take the measurements it still needs, one page each. When none are missing,
    * one of them fails a check, so open the list with the reason rather than going round the guided pages again.
    */
-  const measureFor = (g: Garment, using: MeasurementValues, on: FormKind = form, also: MeasurementId[] = [], s: Pick<Saved, 'jacket'> = saved) => {
+  const measureFor = (g: Garment, using: MeasurementValues, on: FormKind = form, also: MeasurementId[] = [], s: Pick<Saved, 'jacket' | 'dress'> = saved, then?: AfterMeasuring) => {
     const skip = skipFor(g, s);
     const wrong = isComplete(using, g, on, skip) && checksFor(using, saved.unit, g, on, skip).find((c) => c.level === 'error');
     if (wrong) sendToMeasure(`Check your ${g === 'tee' ? 'T-shirt' : vestOf(g, s) ? 'vest' : g} measurements: ${wrong.message}`);
-    else openSteps({ kind: 'for', garment: g, ...(also.length ? { also } : {}) });
+    else openSteps({ kind: 'for', garment: g, ...(also.length ? { also } : {}), ...(then ? { then } : {}) });
   };
 
   // Why Style or Print didn't open while measuring, shown over the guided pages for a moment.
@@ -728,17 +773,35 @@ export default function App() {
   // tester, Nov 17). So Print, however it is reached, asks for the arms first.
   const armsToAsk = lookArmsMissing({ choices: current }, measured);
   useEffect(() => {
-    if (step !== 'export' || !armsToAsk.length) return;
-    openSteps({ kind: 'for', garment, also: armsToAsk });
+    if ((step !== 'export' && step !== 'sew') || !armsToAsk.length) return;
+    // Back to where they were going once the arms are in, not to styling (pretend-tester walk, Nov 24).
+    openSteps({ kind: 'for', garment, also: armsToAsk, then: step });
     setStepsNote('Your sleeves are drafted from your arms: add them to print.');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- asks once each time Print is opened without the arms
   }, [step, armsToAsk.length]);
+
+  // What a piece's current design is drafted from beyond its own list: a top that goes below the waist needs the hips,
+  // and one with sleeves the arms. Making the look asks for them, but a piece carried on after a reload or Welcome back
+  // was measured from its own list alone, and Style then stopped at "Add your full hip and waist to hip" with no way on
+  // (EI stills, Nov 26). So carrying on asks for them too.
+  const designNeeds = (g: Garment, v: MeasurementValues = measured): MeasurementId[] => {
+    const choices = GARMENT_DRAFTING[g].choices(saved) as never;
+    return [...lookHipMissing({ choices }, v), ...lookArmsMissing({ choices }, v)];
+  };
+  // And Style, however it is reached without them, asks for the hips first, as Print does for the arms.
+  const hipToAsk = lookHipMissing({ choices: current }, measured);
+  useEffect(() => {
+    if (step !== 'style' || !hipToAsk.length) return;
+    openSteps({ kind: 'for', garment, also: hipToAsk });
+    setStepsNote('Your top goes below the waist, so it is drafted from your hips too: add them to style it.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asks once each time Style is opened without the hips
+  }, [step, hipToAsk.length]);
 
   /** Switch whose measurements are in use, going back to measuring when theirs aren't done for this garment. */
   const switchPerson = (id: string, to: View = step) => {
     const who = account.people.find((p) => p.id === id) ?? person;
     setAccount({ ...account, active: who.id });
-    if ((to === 'style' || to === 'export') && !ready(who.values, saved.unit, garment, formOf(who), skipFor(garment, saved))) measureFor(garment, who.values, formOf(who));
+    if ((to === 'style' || to === 'export' || to === 'sew') && !ready(who.values, saved.unit, garment, formOf(who), skipFor(garment, saved))) measureFor(garment, who.values, formOf(who));
     else setStep(to);
   };
 
@@ -788,7 +851,15 @@ export default function App() {
     // measurements are in, so "once your measurements are in" read as wrong, and Print seemed to do nothing (DP walk, Nov 20).
     const choosing = (step === 'collection' && lookFrom === 'steps') || (step === 'steps' && (stepsPage === 'check' || stepsPage === 'choose'));
     if (choosing && baseDone(measured)) {
-      if (to === 'measure') return step === 'steps' ? undefined : openSteps({ kind: 'check' });
+      // On the list Style is lit (cold read EE, Nov 24), so Measure is a way back to the measurements, as from the collection.
+      if (to === 'measure') return step === 'steps' && stepsPage === 'check' ? undefined : openSteps({ kind: 'check' });
+      // Back after leaving partway through a piece's measurements: that piece's next page, not the garments again.
+      const partway = !canLeaveMeasure && step === 'steps' && stepsPage === 'check' ? leftPartway(measured, form, (g) => skipFor(g, saved)) : undefined;
+      if (partway) {
+        measureFor(partway, measured, form, designNeeds(partway));
+        setStepsNote('Style and Print open once your measurements are in.');
+        return;
+      }
       if (!canLeaveMeasure) {
         if (!(step === 'steps' && stepsPage === 'choose')) openSteps({ kind: 'choose' });
         setStepsNote('Choose what to make first: Style and Print open for it.');
@@ -818,7 +889,7 @@ export default function App() {
       : garment === 'bodice'
       ? { garment, fit: saved.bodice.fit, neckline: saved.bodice.neckline, structure: validDetails(saved.bodice).structure }
       : garment === 'dress'
-        ? { garment, fit: dress.fit, neckline: dress.bodice.neckline, silhouette: dress.skirt.silhouette, length: dress.skirt.length, lengthCm: dress.skirt.lengthCm, structure: validDetails(dress.bodice).structure, asymHem: dress.skirt.asymHem, pleats: dress.skirt.pleats, godets: dress.skirt.godets, flounce: dress.skirt.flounce }
+        ? { garment, fit: dress.fit, neckline: dress.bodice.neckline, silhouette: dress.skirt.silhouette, length: dress.skirt.length, lengthCm: dress.skirt.lengthCm, structure: validDetails(dress.bodice).structure, asymHem: dress.skirt.asymHem, pleats: dress.skirt.pleats, godets: dress.skirt.godets, flounce: dress.skirt.flounce, noSeam: noSeamAllowed(dress.bodice) ? dress.skirt.noSeam : undefined }
         : garment === 'trousers'
           ? { garment, fit: trousersChoices.fit, leg: trousersChoices.leg }
           : garment === 'tee'
@@ -887,7 +958,9 @@ export default function App() {
       <DemoGarment.Provider value={garment}>
       <FabricStyleOf.Provider value={fabricStyle}>
       <PointEditContext.Provider value={pointEditing}>
-      <StartOver.Provider value={startOver}>
+      {/* Not on a collection look just as it comes: the cold read EK (Nov 27) met it before changing anything, and it
+          would turn the look into the garment's plain first style. */}
+      <StartOver.Provider value={styledSinceStart() && !lookName ? startOver : undefined}>
       <div className="app" {...{ inert: opening ? '' : undefined }}>
         <header className={step === 'welcome' || step === 'link' || gated ? 'topbar' : 'topbar steady'}>
           {gated && step !== 'welcome' ? (
@@ -904,17 +977,18 @@ export default function App() {
           ) : (
             <>
               <div className="steady-row">
-                {/* No header back on the three chapters (Cat, 2026-11-02: "this arrow causes confusion"): Measure, Style
-                    and Print are tapped to move between them. Guided measuring, side screens, Draw and Review keep it
+                {/* No header back on the chapters (Cat, 2026-11-02: "this arrow causes confusion"): Measure, Style,
+                    Print and Sew are tapped to move between them. Guided measuring, side screens, Draw and Review keep it
                     (Style's steps hide it in 25-step-back.css). */}
-                {step !== 'measure' && step !== 'export' && (
+                {step !== 'measure' && step !== 'export' && step !== 'sew' && (
                   <button type="button" className="steady-back" aria-label="Back" onClick={back}>
                     ←
                   </button>
                 )}
                 <nav aria-label="Steps" className="steps">
                   {STEPS.map((s) => {
-                    const on = STEP_OF[step] === s.id;
+                    // Choosing what to make is the start of styling, so Style is lit there, not Measure (cold read EE, Nov 24).
+                    const on = (step === 'steps' && stepsPage === 'choose' ? 'style' : STEP_OF[step]) === s.id;
                     const locked = s.id !== 'measure' && !canLeaveMeasure;
                     return (
                       <button
@@ -922,7 +996,7 @@ export default function App() {
                         type="button"
                         className={on ? 'step on' : locked ? 'step locked' : 'step'}
                         aria-current={on ? 'step' : undefined}
-                        title={locked ? 'Measure first' : undefined}
+                        title={locked && !on ? 'Measure first' : undefined}
                         onClick={() => openStep(s.id)}
                       >
                         {s.label}
@@ -932,7 +1006,7 @@ export default function App() {
                 </nav>
                 <button
                   type="button"
-                  className={step === 'account' ? 'avatar on' : 'avatar'}
+                  className={step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar on' : 'avatar'}
                   aria-label={`Your account (${owner})`}
                   aria-current={step === 'account' ? 'page' : undefined}
                   onClick={() => setStep('account')}
@@ -948,17 +1022,19 @@ export default function App() {
                   )}
                 </button>
               </div>
-              {SIDE[step] && (
-                <p className="crumb">
-                  {SIDE[step]![0]} › <span>{SIDE[step]![1]}</span>
-                </p>
-              )}
             </>
           )}
         </header>
 
         <main className="main">
           <Suspense fallback={null}>
+          {/* Hold to leave a note, on a device let in by a tester link only (Cat, Nov 26: "Hold to drop a pin"). */}
+          {/* In its own Suspense, so its file arriving never blanks the screen under it. */}
+          {access && !!account.testerCode && (
+            <Suspense fallback={null}>
+              <PinNotes view={step} garment={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} hide={namesToHide([account.name, account.studio?.name, ...(account.people ?? []).map((p) => p.name)])} />
+            </Suspense>
+          )}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
@@ -1055,14 +1131,25 @@ export default function App() {
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-                        if (isSaved) return setStep('export');
+                        if (isSaved) return setStep(lastChapter(`${person.id}:${garment}`));
                         if (lookName) openLookNext();
                         setStep('style');
                       },
                       onSaved: () => setStep('account'),
                       onNew: startNew,
                     }
-                  : undefined
+                  : partwayPiece
+                    ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
+                      // only led to a list of the first five, without the piece's ones already given (EJ walk, Nov 27).
+                      {
+                        // A look picked from the collection is called by its name here too, as once it's measured
+                        // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
+                        garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
+                        onResume: () => openSteps({ kind: 'resume' }),
+                        onSaved: () => setStep('account'),
+                        onNew: startNew,
+                      }
+                    : undefined
               }
             />
           )}
@@ -1076,6 +1163,7 @@ export default function App() {
               key={stepsStart.at}
               opening={stepsStart.at !== stepsShown.current}
               unused={(g) => skipFor(g, saved)}
+              asks={(g) => designNeeds(g)}
               named={(g) => (vestOf(g, saved) ? 'vest' : GARMENT_NAME[g])}
               testerCode={account.testerCode}
               start={stepsStart.start}
@@ -1083,6 +1171,12 @@ export default function App() {
                 const added = addPerson(account, name);
                 setAccount(updatePerson(added, added.active!, { form: f }));
               }}
+              onAskThem={(name, f) => {
+                const added = addPerson(account, name);
+                setAccount(updatePerson(added, added.active!, { form: f }));
+                setStep('client');
+              }}
+              onKeepSafe={cloud.usable && !cloud.user ? () => setStep('account') : undefined}
               theirs={person.id !== ME}
               theirName={person.id !== ME ? personName(account, person) : undefined}
               form={form}
@@ -1095,12 +1189,12 @@ export default function App() {
               helped={person.helped}
               weight={person.weight}
               onWeight={(weight) => setAccount(updatePerson(account, person.id, { weight }))}
-              onDone={(g) => {
+              onDone={(g, then) => {
                 countStep('measured', g);
                 const fresh = freshStart ? keepThenFresh(g) : undefined;
                 setFreshStart(false);
                 if (fresh && fresh.account !== account) setAccount(fresh.account);
-                switchGarment(g, fresh?.patch ?? {}, 'style');
+                switchGarment(g, fresh?.patch ?? {}, then ?? 'style');
               }}
               onIdea={(c) => styleChoices(c)}
               onPhoto={() => setStep('photo')}
@@ -1156,6 +1250,7 @@ export default function App() {
           {step === 'plans' && <PlansScreen account={account} onBack={() => setStep(beforePlans)} />}
           {step === 'account' && (
             <AccountScreen
+              bustDart={(g) => isLowerBody(g) || isOuterwear(g) || (g === 'dress' ? dress.bodice : saved.bodice).darts !== 'none'}
               onPlans={plansShown() ? openPlans : undefined}
               cloud={cloud.usable ? cloud : undefined}
               founding={founding.state === 'member' ? founding.place : undefined}
@@ -1221,6 +1316,8 @@ export default function App() {
               notice={measureNote}
               name={vestOf(garment, saved) ? 'vest' : undefined}
               unused={skipFor(garment, saved)}
+              example={person.example}
+              onMeasureMe={measureMe}
               onMeasure={(ids) => openSteps({ kind: 'redo', garment, ids })}
               onChangeForm={() => openSteps({ kind: 'form' })}
               onNext={() => {
@@ -1236,8 +1333,6 @@ export default function App() {
           {step === 'collection' && (
             <CollectionScreen
               values={values}
-              onBack={lookFrom === 'steps' ? back : () => setStep('style')}
-              backLabel={lookFrom === 'steps' ? '' : undefined}
               onMake={(look) => makeLook(look)}
             />
           )}
@@ -1247,7 +1342,7 @@ export default function App() {
             <div className="form-leave" role="dialog" aria-modal="true" aria-labelledby="look-leave-title" onKeyDown={(e) => e.key === 'Escape' && setLookLeave(undefined)}>
               <div className="form-leave-box">
                 <h2 id="look-leave-title">Change the {lookName}?</h2>
-                <p>For fit testing, the style is set and only the length is yours. This change makes it a different {GARMENT_NAME[garment]}, so it would no longer be the {lookName} you're testing.</p>
+                <p>On your tester look, the style is set and only the length is yours. This change makes it a different {GARMENT_NAME[garment]}, so it would no longer be the {lookName} you're testing.</p>
                 <button type="button" className="primary done" onClick={() => setLookLeave(undefined)} autoFocus>
                   Keep the {lookName}
                 </button>
@@ -1293,7 +1388,7 @@ export default function App() {
               draft={result.skirt}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1322,7 +1417,7 @@ export default function App() {
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
               onAddHip={() => openSteps({ kind: 'for', garment, also: ['full_hip', 'waist_to_hip'] })}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1346,7 +1441,7 @@ export default function App() {
               sleeve={result.sleeve}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1369,7 +1464,7 @@ export default function App() {
               draft={result.trousers}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1392,7 +1487,7 @@ export default function App() {
               draft={result.tee}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1416,7 +1511,7 @@ export default function App() {
               draft={garment === 'knit_dress' ? result.knitDress : garment === 'hoodie' ? result.hoodie : result.jumpsuit}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1437,7 +1532,7 @@ export default function App() {
               draft={result.lingerie}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1461,7 +1556,7 @@ export default function App() {
               draft={result.outer}
               error={styleError}
               onEditMeasurements={() => setStep('measure')}
-              onNext={() => setStep('export')}
+              onNext={toPrintOrSew}
               saveState={saveState}
               onSave={() => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id))}
               onAccount={() => setStep('account')}
@@ -1477,6 +1572,10 @@ export default function App() {
           {step === 'export' && hasGarment(account, garment) && (
             <ExportScreen
               example={!!person.example?.length}
+              onNextSew={() => {
+                openCutNext();
+                setStep('sew');
+              }}
               onMeasureMe={measureMe}
               onEditMeasurements={() => setStep('measure')}
               unit={saved.unit}
@@ -1485,11 +1584,6 @@ export default function App() {
               sendLink={sendLink}
               mode={mode}
               onMode={setMode}
-              onEditFabric={() => {
-                openTabNext(FABRIC);
-                leavePrintForFabric();
-                setStep('style');
-              }}
               onKeep={saveState === 'can' ? () => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id)) : undefined}
               onFitNotes={saveState === 'full' && !savedNow ? undefined : openFitNotes}
               full={saveState === 'full'}
@@ -1503,19 +1597,35 @@ export default function App() {
               fit={'fit' in current ? current.fit : 'close'}
               finish={finish}
               onFinish={setFinish}
-              style={fabricStyle}
               made={printable}
               error={styleError}
-              fitting={ownFitting}
-              fittingNotes={[...describeFitting(ownFitting, garment), ...carriedNotes]}
               alterations={alterations}
-              onFitting={() => setStep('fitting')}
-              onTrueScale={() => setStep('scale')}
               values={values}
               draftAt={draftAt}
               credit={fromArchive?.credit}
-              label={{ name: profile === 'Me' ? account.name : profile, code: labelFor }}
             />
+          )}
+          {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
+          {step === 'sew' && hasGarment(account, garment) && (
+            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
+                garment,
+                finish,
+                onFinish: setFinish,
+                tester: !!account.testerCode,
+                mode,
+                onKeep: saveState === 'can' ? () => setAccount(savePattern(account, current, lookName ?? describePattern(current), person.id)) : undefined,
+                onEditFabric: () => {
+                  openTabNext(FABRIC);
+                  leavePrintForFabric();
+                  setStep('style');
+                },
+                style: fabricStyle,
+                fitting: ownFitting,
+                fittingNotes: [...describeFitting(ownFitting, garment), ...carriedNotes],
+                onFitting: () => setStep('fitting'),
+                onTrueScale: () => setStep('scale'),
+                label: { name: profile === 'Me' ? account.name : profile, code: labelFor },
+              }} />
           )}
           {step === 'check' && (
             <CheckFileScreen
@@ -1527,22 +1637,23 @@ export default function App() {
           )}
           {step === 'imported' && !importedPrintable && <CheckFileScreen onUse={(pattern, fileName) => setImported({ pattern, fileName })} />}
           {step === 'imported' && importedPrintable && imported && (
-            <ExportScreen
-              unit={saved.unit}
-              mode={mode}
-              onMode={setMode}
-              garment={garment}
-              profile={profile}
-              title={importedTitle}
-              fit="as drafted"
-              finish={finish}
-              onFinish={setFinish}
-              style={{ garment: 'skirt', silhouette: saved.choices.silhouette, length: saved.choices.length }}
-              made={importedPrintable}
-              fittingNotes={[]}
-              onFitting={() => undefined}
-              imported={{ source: imported.pattern.source, fileName: imported.fileName }}
-            />
+            <>
+              <ExportScreen
+                unit={saved.unit}
+                mode={mode}
+                onMode={setMode}
+                garment={garment}
+                profile={profile}
+                title={importedTitle}
+                fit="as drafted"
+                finish={finish}
+                onFinish={setFinish}
+                made={importedPrintable}
+                imported={{ source: imported.pattern.source, fileName: imported.fileName }}
+              />
+              <CutPart made={importedPrintable} title={importedTitle} garment={garment} finish={finish} onFinish={setFinish} style={{ garment: 'skirt', silhouette: saved.choices.silhouette, length: saved.choices.length }} mode={mode} imported />
+              {importedPrintable.guide.steps.length > 0 && <WrittenSteps guide={importedPrintable.guide} sew={{ made: importedPrintable, title: importedTitle }} />}
+            </>
           )}
           {step === 'form' && (
             <FormScreen
@@ -1556,22 +1667,23 @@ export default function App() {
           )}
           {step === 'formprint' && coverPrintable && (
             // Printed like a pattern read from a file: no style, fabric check or toile of its own.
-            <ExportScreen
-              unit={saved.unit}
-              mode={mode}
-              onMode={setMode}
-              garment={garment}
-              profile={profile}
-              title="Form cover"
-              fit="zero ease"
-              finish={finish}
-              onFinish={setFinish}
-              style={{ garment: 'skirt', silhouette: saved.choices.silhouette, length: saved.choices.length }}
-              made={coverPrintable}
-              fittingNotes={[]}
-              onFitting={() => undefined}
-              imported={{ fileName: `Drafted to ${profile === 'Me' ? 'you' : profile}` }}
-            />
+            <>
+              <ExportScreen
+                unit={saved.unit}
+                mode={mode}
+                onMode={setMode}
+                garment={garment}
+                profile={profile}
+                title="Form cover"
+                fit="zero ease"
+                finish={finish}
+                onFinish={setFinish}
+                made={coverPrintable}
+                imported={{ fileName: `Drafted to ${profile === 'Me' ? 'you' : profile}` }}
+              />
+              <CutPart made={coverPrintable} title="Form cover" garment={garment} finish={finish} onFinish={setFinish} style={{ garment: 'skirt', silhouette: saved.choices.silhouette, length: saved.choices.length }} mode={mode} imported />
+              {coverPrintable.guide.steps.length > 0 && <WrittenSteps guide={coverPrintable.guide} sew={{ made: coverPrintable, title: 'Form cover' }} />}
+            </>
           )}
           {step === 'formprint' && !coverPrintable && (
             <FormScreen values={values} measured={measured} unit={saved.unit} profile={profile} onPrint={() => undefined} onMeasure={() => openSteps({ kind: 'for', garment: 'dress' })} />
@@ -1584,6 +1696,7 @@ export default function App() {
               onChange={(p) => setAccount(updatePerson(account, person.id, p))}
               onOpen={openPattern}
               garment={garment}
+              simple={mode === 'simple'}
               onAccount={setAccount}
               onReply={(r) => {
                 setArriving(r);
@@ -1600,13 +1713,14 @@ export default function App() {
               own={ownFitting}
               carried={carried.from}
               draftWith={draftWith}
-              hasBustDart={isLowerBody(garment) || isOuterGarment || (garment === 'dress' ? dress.bodice : saved.bodice).darts !== 'none'}
+              testerCode={account.testerCode}
+              hasBustDart={bustDarted}
               onSave={(f, shown) => {
                 const next = saveVersion(ownFitting, f, new Date().toISOString().slice(0, 10), shown);
                 setAccount(updatePerson(account, person.id, { fittings: { ...person.fittings, [garment]: next } }));
-                // Saved: back to the pattern it was opened from.
+                // Saved: back to Cut it, which it was opened from.
                 if (canGoBack()) goBack();
-                else setStep('export');
+                else setStep('sew');
               }}
             />
           )}
@@ -1620,4 +1734,16 @@ export default function App() {
       </DemoGarment.Provider>
     </>
   );
+}
+
+/** Whether two saved values hold the same picks, whatever order their keys were written in: saved work filled in by
+ *  fillMissing adds newer keys at the end, so comparing the JSON said a garment was styled when nothing had changed
+ *  (code review, Nov 22). A key the first visit doesn't have counts only when it holds a value. */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false;
+  if (Array.isArray(a) || Array.isArray(b)) return Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => sameValue(x, b[i]));
+  const x = a as Record<string, unknown>;
+  const y = b as Record<string, unknown>;
+  return Object.keys(y).every((k) => sameValue(x[k], y[k])) && Object.keys(x).every((k) => k in y || x[k] === undefined);
 }

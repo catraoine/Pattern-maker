@@ -4,13 +4,14 @@ import { LENGTHS, type Length, type SkirtMeasurements, skirtFitOf } from '../eng
 import type { Unit } from '../measurements';
 import { photoToJpeg } from '../photo/image';
 import type { BackReading, BackResponse, PhotoError, PhotoReading, PhotoResponse, PieceKind, TopReading, TrousersReading, UnsureGroup } from '../photo/types';
+import { MAX_CLOSEUPS } from '../photo/types';
 import { GROUPS } from '../skirtChoices';
 import { PIECE_KINDS, PIECE_WORDS, aPiece, backMissing, backWords, choicesFor, withBack, fabricFor, pieceName, mainPiece, pieceNote, piecesToPick, proportionWords, skirtChoices, type PhotoBody } from '../photo/garments';
 import type { MyFabric } from '../engine/fabrics';
 import { isBodice, isDress, type PatternChoices } from '../garments';
 import { describePattern } from './describe';
 import { bodyOutline } from '../ui/bodyOutline';
-import { testerHeaders } from '../ui/TesterCode';
+import { testerHeaders } from '../ui/testerHeaders';
 import { DemoButton } from '../ui/DemoButton';
 import type { PhotoSource } from '../photo/check';
 
@@ -190,7 +191,8 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   const [choices, setChoices] = useState<Choices>();
   // The garment to draft (G1): the one the photo shows, or another picked from the list, or a piece tapped on an outfit photo (G3).
   const [piece, setPiece] = useState<PieceKind>('skirt');
-  const [choosing, setChoosing] = useState(false);
+  const [more, setMore] = useState<'none' | 'add' | 'fix'>('none');
+  const choosing = more === 'fix';
   const [editing, setEditing] = useState(false);
   const [stage, setStage] = useState(0);
   const [tape, setTape] = useState('');
@@ -201,6 +203,9 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   const [back, setBack] = useState<BackReading>();
   const [backPreview, setBackPreview] = useState<string>();
   const [backState, setBackState] = useState<'none' | 'reading' | 'done' | 'unseen' | 'limit' | 'failed'>('none');
+  /** Close-ups of details, read again with the front photo (Cat, Nov 28: more than one photo of a garment). */
+  const [closeups, setCloseups] = useState<{ image: string; mediaType: string; preview: string }[]>([]);
+  const [closeState, setCloseState] = useState<'none' | 'reading' | 'done' | 'limit' | 'failed'>('none');
   const pending = useRef<AbortController>();
   const top = useRef<HTMLElement>(null);
 
@@ -226,9 +231,10 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    pending.current?.abort();
     setReading(undefined);
     setEditing(false);
-    setChoosing(false);
+    setMore('none');
     setTape('');
     let img;
     try {
@@ -239,17 +245,13 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     }
     setPreview(img.preview);
     setSent({ image: img.image, mediaType: img.mediaType });
+    setCloseups([]);
+    setCloseState('none');
     setPhase('reading');
     const ctrl = new AbortController();
     pending.current = ctrl;
     try {
-      const res = await fetch('/.netlify/functions/analyze-photo', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...testerHeaders(testerCode) },
-        body: JSON.stringify({ image: img.image, mediaType: img.mediaType }),
-        signal: ctrl.signal,
-      });
-      const data = (await res.json().catch(() => ({ ok: false, error: 'failed' }))) as PhotoResponse;
+      const data = await readFront({ image: img.image, mediaType: img.mediaType }, [], ctrl.signal);
       if (ctrl.signal.aborted) return;
       if (!data.ok) return fail(data.error in PROBLEMS ? data.error : 'failed');
       const r = data.reading;
@@ -265,6 +267,44 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       setPhase(piecesToPick(r).length > 1 ? 'pick' : 'result');
     } catch {
       if (!ctrl.signal.aborted) fail('network');
+    } finally {
+      if (pending.current === ctrl) pending.current = undefined;
+    }
+  };
+
+  /** The front photo read, with any close-ups of its details sent alongside: one reading either way. */
+  const readFront = async (front: { image: string; mediaType: string }, close: { image: string; mediaType: string }[], signal?: AbortSignal) => {
+    const res = await fetch('/.netlify/functions/analyze-photo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...testerHeaders(testerCode) },
+      body: JSON.stringify({ ...front, ...(close.length ? { closeups: close.map(({ image, mediaType }) => ({ image, mediaType })) } : {}) }),
+      signal,
+    });
+    return (await res.json().catch(() => ({ ok: false, error: 'failed' }))) as PhotoResponse;
+  };
+
+  /** A close-up of a detail: the front is read again with it, so the collar, buttons and seams come out sharper. The piece and the
+   *  back photo stay; the choices are read afresh, since the close-up is there to change them. */
+  const pickCloseUp = async (file: File | undefined) => {
+    if (!file || !sent || closeups.length >= MAX_CLOSEUPS) return;
+    setCloseState('reading');
+    const ctrl = new AbortController();
+    pending.current = ctrl;
+    try {
+      const img = await photoToJpeg(file);
+      const close = [...closeups, img];
+      const data = await readFront(sent, close, ctrl.signal);
+      // A new front photo, or Cancel, while this was reading: its answer belongs to the old photo, so it's dropped.
+      if (ctrl.signal.aborted) return;
+      if (!data.ok) return setCloseState(data.error === 'limit_reached' || data.error === 'busy' ? 'limit' : 'failed');
+      if (data.reading.garment === 'none') return setCloseState('failed');
+      setCloseups(close);
+      setReading(data.reading);
+      setChoices(skirtChoices(data.reading, piece === 'dress' ? 'dress' : 'skirt'));
+      setAnswered(false);
+      setCloseState('done');
+    } catch {
+      if (!ctrl.signal.aborted) setCloseState('failed');
     } finally {
       if (pending.current === ctrl) pending.current = undefined;
     }
@@ -380,7 +420,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   /** Switch garment: the skirt part is read again for a dress (no waistband) or a skirt. */
   const choose = (g: PieceKind) => {
     setPiece(g);
-    setChoosing(false);
+    setMore('none');
     setEditing(false);
     setChoices(skirtChoices(reading, g === 'dress' ? 'dress' : 'skirt'));
     setPhase('result');
@@ -555,14 +595,14 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       <div className="photohead">
         {thumb}
         <div>
-          <p className="eyebrow">{`We see ${aPiece(piece)}${flat ? ' · not worn' : ''}`}</p>
+          <p className="eyebrow">{`We see ${aPiece(piece)}${flat ? ', not worn' : ''}`}</p>
           <h1 id="seetitle">{title}</h1>
         </div>
       </div>
       {note && <p className="msg small">{note}</p>}
       {summary.length > 0 && (
         <p className="photosum">
-          <span>{summary.join(' · ')}</span>
+          <span>{summary.join(', ')}</span>
           {hasSkirt(piece) && (
             <button type="button" className="link small" aria-expanded={editing} onClick={() => setEditing(!editing)}>
               {editing ? 'Done' : 'Change'}
@@ -612,6 +652,25 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
           {backState === 'failed' && <p className="muted small">We couldn't read the back. You can change it on the next screen.</p>}
         </div>
       )}
+      {closeState !== 'none' && (
+        <div className="closeups">
+          {closeups.length > 0 && (
+            <div className="closeup-thumbs">
+              {closeups.map((c, i) => (
+                <img key={i} src={c.preview} alt={`Close-up ${i + 1}`} />
+              ))}
+            </div>
+          )}
+          {closeState === 'reading' && (
+            <p className="muted small" role="status">
+              Reading the close-up…
+            </p>
+          )}
+          {closeState === 'done' && <p className="muted small">Read again with your close-up{closeups.length > 1 ? 's' : ''}.</p>}
+          {closeState === 'limit' && <p className="muted small">That's today's photo readings, so the close-up isn't used.</p>}
+          {closeState === 'failed' && <p className="muted small">We couldn't read that close-up, so the reading stays as it was.</p>}
+        </div>
+      )}
       {needsLength ? (
         <button type="button" className="primary" onClick={() => setPhase('length')}>
           Next: where it ends
@@ -621,23 +680,36 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
           {measured ? `Draft my ${word}` : 'Next: add my measurements'}
         </button>
       )}
+      {/* Two quiet ways on (Cat, Nov 29: the four links read as chaos). Each opens its own short row. */}
       <div className="photolinks">
-        {backState === 'none' && (
-          <label className="filelink small" title="Optional. For vents, slits, zips and low backs.">
-            Add back photo
-            <input type="file" accept="image/*" onChange={(e) => pickBack(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
-          </label>
-        )}
-        {others && (
-          <button type="button" className="link small" onClick={() => setPhase('pick')}>
-            Another piece
+        {(backState === 'none' || closeups.length < MAX_CLOSEUPS) && (
+          <button type="button" className="link small" aria-expanded={more === 'add'} onClick={() => setMore(more === 'add' ? 'none' : 'add')}>
+            Add a photo
           </button>
         )}
-        <button type="button" className="link small" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-          Wrong garment?
+        <button type="button" className="link small" aria-expanded={choosing} onClick={() => setMore(choosing ? 'none' : 'fix')}>
+          Not right?
         </button>
-        {chooser('New photo', 'link')}
       </div>
+      {more === 'add' && (
+        <div className="photoadd">
+          <p className="muted small">Optional. A back photo helps with vents, slits and zips. A close-up helps with collars, buttons and pockets.</p>
+          <div className="chips">
+            {backState === 'none' && (
+              <label className="chip filechip">
+                Back photo
+                <input type="file" accept="image/*" onChange={(e) => pickBack(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+              </label>
+            )}
+            {closeups.length < MAX_CLOSEUPS && closeState !== 'reading' && (
+              <label className="chip filechip">
+                {closeups.length ? 'Another close-up' : 'Close-up'}
+                <input type="file" accept="image/*" onChange={(e) => pickCloseUp(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+              </label>
+            )}
+          </div>
+        </div>
+      )}
       {choosing && (
         <fieldset className="group">
           <legend className="muted small">What is it?</legend>
@@ -647,6 +719,14 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
                 {pieceName(g)}
               </button>
             ))}
+          </div>
+          <div className="photolinks">
+            {others && (
+              <button type="button" className="link small" onClick={() => setPhase('pick')}>
+                Another piece
+              </button>
+            )}
+            {chooser('New photo', 'link')}
           </div>
         </fieldset>
       )}

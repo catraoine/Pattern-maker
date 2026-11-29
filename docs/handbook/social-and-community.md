@@ -24,16 +24,16 @@ a little at the start of the season only. No AI people.
   Each post ends on "in the SS27 collection, join the waitlist".
 - Pieces (Oct 30, W2), all SS27 house looks: Look 09 Sheer Sash Skirt by Nov 8 (white cotton organza;
   replaces the ivory A-line midi), Look 01 Parma Shirt by Nov 29, Look 06 Scoop Column (white linen) by Dec 13,
-  Look 04 Red Trouser by Jan 10. Four pieces (coat dropped Oct 30); full reveal Feb 11. The Sewing Lead sews each piece to her
+  Look 04 Red Trouser by Jan 10. Four pieces (coat dropped Oct 30); full reveal Mar 18. The Sewing Lead sews each piece to her
   own body as the fit check. No new designs: each season's preview only pulls looks from that
   season's collection.
 - Shoot 1: Sun Nov 8 (Nov 7 backup), ~3 hours at home, Evan filming. Episode 01 out Thu Nov 19. The "mastering measuring" film close-ups are shot the same day.
-  Finale on launch night, Thu Feb 11. Same plain dark outfit for solo and Evan shots.
+  Finale on launch night, Thu Mar 18. Same plain dark outfit for solo and Evan shots.
 - Social launch Mon Nov 2 (Cat films week-one posts solo on her phone).
 
 ## Calendar anchors
 
-Tester call Nov 4 to 8; launch week Feb 11 (SS27 collection intro post Sat Feb 13); Open Call 01
+Tester call Nov 4 to 8; launch week Mar 18 (SS27 collection intro post Sat Mar 20); Open Call 01
 announced Apr 1, 2027 (entries close Apr 30, winner May 7, Drop 01 Jun 24); new open call each season
 from ~Aug 1; AW27 collection post Sep 9, 2027. Projector mode gets its own post only after a real
 projector test.
@@ -53,6 +53,51 @@ only IG + FB after Nov 2, ask weekly "what worked and why", paste to Claude; no 
 
 ## Targets
 
-1,000 waitlist sign-ups by Feb 11 (checkpoint ~830 on Jan 25). The plan's firm kill rule: under
-1,000 by **Feb 11, 2027** (launch day) ends stage 2. Cat confirmed Feb 11 on Oct 30; the old Jan 25
-date is now only the ~830 checkpoint.
+1,000 waitlist sign-ups by Mar 18 (checkpoint ~830 on Jan 25). The plan's firm kill rule: under
+1,000 by **Mar 18, 2027** (launch day) ends stage 2. Cat moved launch from Feb 11 to Mar 18 on Nov 25;
+stage 2's active-user checks move with it to May 6, seven weeks after launch as before. The old Jan 25
+date is still only the ~830 checkpoint.
+
+## Expert standard: Head of Marketing & Growth
+
+The bar: a growth lead at a small, design-led consumer brand who spends no ad money until the product is proven and
+can say which post brought which sign-up.
+
+- **One clear position, said the same way everywhere:** who it's for, what it replaces, why it's different, in the
+  words of brand-and-voice.md. Every post, pitch and page is checked against it.
+- **Reach new people, not only the same followers:** the weekly report splits new sign-ups by source (`?src=` links)
+  and says how many came from people who had never seen us before.
+- **Tests that can be read:** one change at a time (hook, time, channel or format), a stated guess of the result
+  before it runs, and the result read only once there's enough of it (a rough rule of at least a few hundred views per
+  version; that number is a guess, not a statistical rule). A test too small to read is reported as "too small to
+  tell", not as a win.
+- **Every claim true in the live app** (Cat, Nov 17), every partner or gifted post disclosed, every email CASL-sound.
+- **Press:** a pitch names why this outlet's readers care now, is under about 150 words, and offers something only we
+  have (the fit test results, Cat's story, a look turning in 3D); one follow-up at most.
+
+Reference works: Byron Sharp, *How Brands Grow* (reaching new buyers, being easy to notice and find); Les Binet and
+Peter Field, *The Long and the Short of It* (IPA; brand building next to short-term sign-up pushes); April Dunford,
+*Obviously Awesome* (positioning); each platform's own creator help pages for formats and specs; CRTC's CASL guidance
+and Ad Standards Canada's disclosure guidelines.
+
+Human review: not worth paying for before launch. Revisit a paid growth adviser only if the waitlist is under the
+Jan 25 checkpoint.
+
+## Expert standard: Customer Support
+
+The bar: a support lead at a well-loved small brand, where answers are fast, warm and right the first time and each
+repeated question gets fixed at its source.
+
+- **First reply within one working day** (Cat's clock), warm and short, with the answer first.
+- **Every answer is checked on the live app** on the person's kind of device before it is drafted; a step that isn't
+  true in the app is not sent.
+- **Low effort for the person:** they never have to explain twice or be sent somewhere else to get the answer; one
+  reply should close it.
+- **Fix the cause:** a question asked twice becomes a help page or an app fix (the learning path's top 10 by Jan 18),
+  and the count of repeat questions is kept.
+- **Nothing private in drafts or the repo,** and every promise made in a reply goes on the promises list that day.
+
+Reference works: Dixon, Toman and DeLisi, *The Effortless Experience* (customer effort over delight); Help Scout's and
+Zendesk's public guides on support writing and saved replies; GOV.UK content design guidance for plain answers.
+
+Human review: not needed. Testers' replies are the check.

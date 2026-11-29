@@ -9,7 +9,7 @@ type Line = readonly [text: string, skill?: Skill];
 export const SKILL_WORDS: Record<Skill, string> = { easy: 'Easy', skill: 'More skill' };
 
 const FIT: Record<string, Line> = {
-  fitted: ['Close to the body, with just enough room to move. Fit matters more, so make a test version first.', 'skill'],
+  fitted: ['Close to the body, with just enough room to move. Fit matters more, so make a toile first.', 'skill'],
   regular: ['The everyday fit: room to sit, reach and breathe without looking loose.', 'easy'],
   relaxed: ['Loose and easy to wear, and the most forgiving to fit.', 'easy'],
 };
@@ -403,7 +403,7 @@ export const explainGroups = (set: ExplainSet) => EXPLAIN[set];
 // a choice, so where the full line runs long it gets a short one here. Keyed by group and choice, or by garment
 // first where the same choice means something else. The computer keeps the full line.
 const SHORT: Record<string, string> = {
-  'fit.fitted': 'Close fit. Make a test one first.',
+  'fit.fitted': 'Close fit. Sew a test toile first.',
   'tee.fit.fitted': 'Cut smaller, so the knit skims you.',
   'tee.fit.regular': 'About your own size: close but easy.',
   'tee.fit.relaxed': 'Roomy, the shoulder a little dropped.',

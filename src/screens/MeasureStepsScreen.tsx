@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, type MeasurementId, type MeasurementValues, type Unit } from '../measurements';
-import { BASE, baseDone, begun, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, mistakesOf, neededFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
+import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
 import { FormPicture, HEAD_TOP, labelLevel, readCamera, TapeDemo } from '../ui/ContourForm';
@@ -15,8 +15,8 @@ import { ideaChoices, ideaRows, pieceGarment } from '../photo/idea';
 import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
-import { testerHeaders } from '../ui/TesterCode';
-import { inchWords, measureInches, typedLength } from '../units';
+import { testerHeaders } from '../ui/testerHeaders';
+import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). */
@@ -34,8 +34,8 @@ interface Props {
   /** Their weight in kg, if given, and giving it: asked with the height, and only read against it to double-check the girths. */
   weight?: number;
   onWeight?: (kg: number | undefined) => void;
-  /** Measured for this garment: on to styling it. */
-  onDone: (garment: Garment) => void;
+  /** Measured for this garment: on to styling it, or back to Print or Sew when they asked for the measurements. */
+  onDone: (garment: Garment, then?: AfterMeasuring) => void;
   /** Where to open. By default the start (or the check, once the base set is in). "choose" opens the list of what
    * to make; a garment opens on the first measurement it still needs; "redo" opens one measurement and comes back. */
   start?: StepsStart;
@@ -43,6 +43,10 @@ interface Props {
   opening?: boolean;
   /** Measuring someone else: their name, given on the first page, before any measurement is taken, with the form picked for them. */
   onSomeoneElse?: (name: string, form: FormKind) => void;
+  /** Someone who isn't here to be measured: add them, and go to the link that asks them to measure themselves. */
+  onAskThem?: (name: string, form: FormKind) => void;
+  /** Sign-in is on and nobody is signed in: the check page offers to keep the numbers in an account. */
+  onKeepSafe?: () => void;
   /** The measurements in use are someone else's, so every page is worded for the person holding the tape. */
   theirs?: boolean;
   /** Their name, for the line over the first measurement. */
@@ -58,6 +62,9 @@ interface Props {
   onIdea?: (choices: PatternChoices) => void;
   /** What the garment's current design doesn't draft from, so it isn't asked (a vest's arms). */
   unused?: (g: Garment) => MeasurementId[];
+  /** What the garment's current design takes beyond its own list, still to take (a peplum top's hips): asked when a piece
+   *  is carried on, as making the look asks it. */
+  asks?: (g: Garment) => MeasurementId[];
   /** The garment's name for its current design ("vest" for a jacket without sleeves). */
   named?: (g: Garment) => string;
   /** "Or start from a photo" on the describe page. */
@@ -70,7 +77,10 @@ interface Props {
   onPage?: (kind: PageKind) => void;
 }
 
-export type StepsStart = { kind: 'resume' } | { kind: 'choose' } | { kind: 'check' } | { kind: 'form' } | { kind: 'for'; garment: Garment; also?: MeasurementId[] } | { kind: 'redo'; garment: Garment; ids: MeasurementId[] };
+export type StepsStart = { kind: 'resume' } | { kind: 'choose' } | { kind: 'check' } | { kind: 'form' } | { kind: 'for'; garment: Garment; also?: MeasurementId[]; then?: AfterMeasuring } | { kind: 'redo'; garment: Garment; ids: MeasurementId[] };
+
+/** Where measuring for a garment goes once its last page is done, when not to Style: Print or Sew asked for them. */
+export type AfterMeasuring = 'export' | 'sew';
 
 type Page =
   | { kind: 'form' }
@@ -78,7 +88,7 @@ type Page =
   | { kind: 'weight'; back?: 'check' }
   | { kind: 'check' }
   | { kind: 'choose' }
-  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean }
+  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[] }
   | { kind: 'saved' }
   | { kind: 'describe' }
   | { kind: 'idea'; idea: IdeaReading };
@@ -99,7 +109,6 @@ const toDisplay = (cm: number | undefined, unit: Unit) =>
 /** A height in feet and inches, for the two boxes. */
 const ftOf = (cm: number) => String(Math.floor(Math.round((cm / 2.54) * 10) / 10 / 12));
 const inOf = (cm: number) => String(Math.round(((cm / 2.54) % 12) * 10) / 10 % 12);
-const shown = (cm: number | undefined, unit: Unit) => (cm === undefined ? '' : `${unit === 'in' ? inchWords(measureInches(cm)) : cm} ${unit}`);
 const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** "a slip dress", "an evening coat"; plurals ("wide-leg trousers", "shorts") take no article. */
 const aOrAn = (name: string) => (/(s|wear|lingerie)$/i.test(name) && !/dress$/i.test(name) ? name : `${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name}`);
@@ -112,11 +121,29 @@ const aOrAn = (name: string) => (/(s|wear|lingerie)$/i.test(name) && !/dress$/i.
 // There is no first page (Fable's concept A, Cat's apply, Nov 15): Begin opens on the waist. Who you are designing
 // for, and the form, sit in one quiet line above the first measurement, with Change for the few who need it;
 // "Someone else" words every page for the person holding the tape and asks their name before any number is taken.
-export function MeasureStepsScreen({ testerCode, garment: current, unit, values, onUnit, onValues, helped = [], weight, onWeight, onDone, start, opening, onSomeoneElse, theirs, theirName, onSkip, onLater, form = 'womenswear', onForm, onIdea, onPhoto, onLooks, onMade, onNews, onPage, unused = () => [], named = (g) => GARMENT_NAME[g] }: Props) {
+/** A base measurement still to take: not given, or given out of range (Finish later keeps a number Next refused, and
+ *  Begin carried on past it without a word, EF walk, Nov 24). */
+const toTake = (values: MeasurementValues, id: MeasurementId) => {
+  const x = values[id];
+  const f = fieldOf(id);
+  return x === undefined || Number.isNaN(x) || (!!f?.hard && (x < f.hard[0] || x > f.hard[1]));
+};
+
+export function MeasureStepsScreen({ testerCode, garment: current, unit, values, onUnit, onValues, helped = [], weight, onWeight, onDone, start, opening, onSomeoneElse, onAskThem, onKeepSafe, theirs, theirName, onSkip, onLater, form = 'womenswear', onForm, onIdea, onPhoto, onLooks, onMade, onNews, onPage, unused = () => [], asks = () => [], named = (g) => GARMENT_NAME[g] }: Props) {
   const aimed = start?.kind === 'for' ? start.garment : undefined;
+  // Opened again after leaving partway through a piece's measurements: the list carries on with that piece.
+  const carryOn = aimed ?? (!start || start.kind === 'resume' ? leftPartway(values, form, unused) : undefined);
   // Opened afresh for a garment, a redo, the form or the garments (not a reload, and not stepped back into): its own
   // first page, not the one this history entry remembers from before.
   const [newOpening] = useState(() => !!opening && !!start && start.kind !== 'resume');
+  // A piece's own pages. What the numbers already typed ask for (a broad upper body's across back and armhole) comes
+  // first, with its line saying why, as when it is asked straight after the high bust: met afresh, the two sat at the
+  // list's end with no reason given (EI stills, Nov 26).
+  const piecePage = (g: Garment, own: MeasurementId[]): Extract<Page, { kind: 'extra' }> => {
+    const ids = [...own, ...asks(g)].filter((id, i, a) => a.indexOf(id) === i && !unused(g).includes(id));
+    const added = raisedFor(g, values, form).filter((id) => ids.includes(id));
+    return { kind: 'extra', garment: g, ids: [...added, ...ids.filter((id) => !added.includes(id))], at: 0, ...(added.length ? { added } : {}) };
+  };
   // Each page is a history entry, so the header's back and the phone's back go one page back.
   const [page, setPage] = usePageHistory<Page>(() => {
     if (start?.kind === 'redo') return { kind: 'extra', garment: start.garment, ids: start.ids, at: 0, redo: true };
@@ -126,23 +153,39 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     // A reload, or the phone dropping the tab mid-measuring: the page still to take, not the first page again
     // (tester journey, Nov 11). Every number typed so far is already kept.
     if (start?.kind === 'resume') {
+      // Partway through a piece's own measurements: back on the one still to take, as on the base pages (a reload on
+      // the Ice Peplum's armhole page opened the check instead, with no word of the top, EI stills, Nov 26).
+      const partway = baseDone(values) ? leftPartway(values, form, unused) : undefined;
+      const left = partway ? neededFor(partway, values, form).map((f) => f.id).filter((id) => !unused(partway).includes(id)) : [];
+      // The ones already given count too, so the count carries on ("5 of 9") rather than starting again at "1 of 5",
+      // which made a tester wonder whether her first answers were kept (pretend tester EJ walk, Nov 27).
+      if (partway && left.length) {
+        const rest = piecePage(partway, left);
+        const given = extrasFor(partway, form, values).map((f) => f.id).filter((id) => values[id] !== undefined && !unused(partway).includes(id) && !rest.ids.includes(id));
+        return { ...rest, ids: [...given, ...rest.ids], at: given.length };
+      }
       if (baseDone(values)) return { kind: 'check' };
-      return { kind: 'base', at: Math.max(0, BASE.findIndex((m) => values[m] === undefined)) };
+      return { kind: 'base', at: Math.max(0, BASE.findIndex((m) => toTake(values, m))) };
     }
     // Choosing another garment, or measuring for one, never goes back to the base measurements once anything is
     // measured: straight to the garments, or to the pages that garment still needs (Cat's A, 2026-10-24).
-    if (!baseDone(values) && !(begun(values) && (start?.kind === 'choose' || aimed))) return { kind: 'base', at: Math.max(0, BASE.findIndex((m) => values[m] === undefined)) };
+    if (!baseDone(values) && !(begun(values) && (start?.kind === 'choose' || aimed))) return { kind: 'base', at: Math.max(0, BASE.findIndex((m) => toTake(values, m))) };
     if (start?.kind === 'choose') return { kind: 'choose' };
     // `also`: more the design needs beyond the garment's own list (a collection top's sleeves need the arms).
     const also = start?.kind === 'for' ? (start.also ?? []).filter((id) => values[id] === undefined) : [];
     const ids = aimed ? [...neededFor(aimed, values, form).map((f) => f.id), ...also].filter((id, i, a) => a.indexOf(id) === i && !unused(aimed).includes(id)) : [];
-    return ids.length ? { kind: 'extra', garment: aimed!, ids, at: 0 } : { kind: 'check' };
+    return ids.length ? { ...piecePage(aimed!, ids), ...(start?.kind === 'for' && start.then ? { then: start.then } : {}) } : { kind: 'check' };
     // A remembered first page (from before Nov 15, when there was one) opens as if afresh. So does a remembered base
     // page once the base measurements are in (back from the collection, Nov 11): this screen's first entry is the
     // waist, and coming back to it opens on the list or the check instead. Mending one from the check is kept.
   }, (s) => typeof s === 'object' && s !== null && 'kind' in s && (s as { kind: string }).kind !== 'intro' && !((s as Page).kind === 'base' && !(s as { back?: string }).back && baseDone(values)), newOpening);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reports each page change; the parent's callback is new every render
   useEffect(() => onPage?.(page.kind), [page.kind]);
+  // The piece being measured for, kept on this device until its measurements are in.
+  const measuringFor = page.kind === 'extra' && !page.redo && page.garment !== 'other' ? page.garment : undefined;
+  useEffect(() => {
+    if (measuringFor) rememberMeasuringFor(measuringFor);
+  }, [measuringFor]);
   // The second tap of a double tap lands on the page the first one opened, where another button may sit under the
   // finger. On the check page it opened the waist again (nightly bug hunt, Nov 21); on the measuring steps it hit Finish
   // later (home, looking like everything was lost), said "Enter your full bust to carry on" before anything was typed,
@@ -179,6 +222,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   // Not when stepping back into it during this visit: only on opening it afresh.
   const [returning] = useState(() => !start && baseDone(values) && (window.history.state as { sub?: unknown } | null)?.sub === undefined);
   const [helper, setHelper] = useState(!!theirs);
+  // The window's own pick, kept apart until Done: the page behind changed to "Their waist" at the tap (EF walk, Nov 24).
+  const [helperPick, setHelperPick] = useState(!!theirs);
   const [who, setWho] = useState(false);
   // The who line shows on a first waist page opened with nothing measured, and stays while the waist is typed (the
   // values change on every key, Nov 15 code review).
@@ -201,7 +246,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const [ideaError, setIdeaError] = useState<PhotoError>();
 
   /** Back after Finish later: on at the first base measurement still to take. */
-  const firstToTake = () => Math.max(0, BASE.findIndex((m) => values[m] === undefined));
+  const firstToTake = () => Math.max(0, BASE.findIndex((m) => toTake(values, m)));
   /** Every measurement still to take, for a dressmaker. */
   const fullSet = () => {
     const ids = fullSetMissing(values, form).map((f) => f.id);
@@ -210,7 +255,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const go = (g: Pick) => {
     if (g === 'other') return setPage({ kind: 'describe' });
     const ids = neededFor(g, values, form).map((f) => f.id).filter((id) => !unused(g).includes(id));
-    if (ids.length) setPage({ kind: 'extra', garment: g, ids, at: 0 });
+    if (ids.length) setPage(piecePage(g, ids));
     else onDone(g);
   };
   // On "What would you like to make?" a tap is the choice: the tile lights for a blink, so the tap reads as
@@ -300,25 +345,46 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             done();
           }}
         >
-          {page.back ? 'Back' : 'Skip this step'}
+          {/* Not "Skip": the tester invite asks them not to tap Skip, meaning skipping measuring, and the weight is only ever
+              optional (pretend tester EK walk, Nov 27). */}
+          {page.back ? 'Back' : 'Leave my weight out'}
         </button>
       </Shell>
     );
   }
 
+  // A number out of range can be kept (Finish later leaves it), and the check read as fine to carry on: its row says
+  // Check, the reason shows under the list, and the button opens it (cold read of release EF, Nov 24).
+  const baseChecks = checkMeasurements(values, unit, 'dress', form, { weight }).filter((c) => BASE.includes(c.id) && values[c.id] !== undefined);
+  const baseWrong = baseChecks.find((c) => c.level === 'error');
+  // A garment's own measurement out of range (waist to hip 40 in) isn't on this list, and Welcome back said nothing of
+  // it (EF walk, Nov 24): its reason shows here too, and the button opens its page.
+  const otherWrong = baseWrong
+    ? undefined
+    : (Object.keys(values) as MeasurementId[])
+        .filter((id) => !BASE.includes(id) && toTake(values, id) && values[id] !== undefined)
+        .map((id) => {
+          // (Named for the piece being measured where it takes it: the first garment that does titled a top's fix "Dress", EI walk, Nov 26.)
+          const g = [carryOn, current, ...GARMENTS].find((x): x is Garment => !!x && FIELDS[x].some((f) => f.id === id));
+          const c = g && checkMeasurements(values, unit, g, form).find((x) => x.id === id && x.level === 'error');
+          return g && c ? { garment: g, check: c } : undefined;
+        })
+        .find(Boolean);
   if (page.kind === 'check')
     return (
       <Shell eyebrow={returning ? 'Welcome back' : undefined} title="Do these look right?">
         <p className="muted step-tip">
-          {returning ? `${helper ? 'Their' : 'Your'} measurements are saved on this device. Check they still look right, then carry on. ` : ''}Tap a number to change it.
+          {returning ? `${helper ? 'Their' : 'Your'} measurements are saved on this device. Check they still look right, then carry on. ` : ''}Choose one to change it.
         </p>
         <ul className="check-list" aria-label="Tap one to change it">
           {BASE.map((id, at) => (
             <li key={id}>
               <button type="button" onClick={() => setPage({ kind: 'base', at, back: 'check' })}>
                 <span>{cap(titleOf(id, false, form).replace(/^Your /, ''))}</span>
-                {values[id] === undefined ? <em className="add">Add</em> : <span>{shown(values[id], unit)}</span>}
+                {values[id] === undefined ? <em className="add">Add</em> : baseWrong?.id === id ? <WrongValue value={fmtMeasure(id, values[id]!, unit)} /> : <span>{fmtMeasure(id, values[id]!, unit)}</span>}
               </button>
+              {/* The reason sits by its row, not under the list where Weight came between (cold read of release EH, Nov 25). */}
+              {baseWrong?.id === id && <p className="msg error check-reason">{baseWrong.message}</p>}
             </li>
           ))}
           {onWeight && (
@@ -330,15 +396,32 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             </li>
           )}
         </ul>
-        <DoubleChecks checks={checkMeasurements(values, unit, 'dress', form, { weight }).filter((c) => c.level === 'warning' && BASE.includes(c.id))} />
-        {aimed ? (
-          <button type="button" className="primary" onClick={() => go(aimed)}>
+        {baseWrong ? null : otherWrong ? <p className="msg error">{otherWrong.check.message}</p> : <DoubleChecks checks={baseChecks.filter((c) => c.level === 'warning')} />}
+        {baseWrong ? (
+          <button type="button" className="primary" onClick={() => setPage({ kind: 'base', at: BASE.indexOf(baseWrong.id), back: 'check' })}>
+            Check {titleOf(baseWrong.id, false, form).replace(/^Your /, '').toLowerCase()}
+          </button>
+        ) : otherWrong ? (
+          <button type="button" className="primary" onClick={() => setPage({ kind: 'extra', garment: otherWrong.garment, ids: [otherWrong.check.id], at: 0, redo: true })}>
+            Check {fieldOf(otherWrong.check.id).label.toLowerCase()}
+          </button>
+        ) : carryOn ? (
+          <button type="button" className="primary" onClick={() => go(carryOn)}>
             Continue measuring
           </button>
         ) : (
           <button type="button" className="primary" onClick={() => setPage({ kind: 'choose' })}>
             Choose what to make
           </button>
+        )}
+        {onKeepSafe && (
+          // Measurements live on the device until someone signs in, and testers lost theirs moving from phone to computer.
+          <p className="muted small keep-safe">
+            Kept on this device only.{' '}
+            <button type="button" className="later go" onClick={onKeepSafe}>
+              Keep them safe with your email ›
+            </button>
+          </p>
         )}
       </Shell>
     );
@@ -359,6 +442,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button key={g} type="button" aria-current={picked === g || undefined} className={picked === g ? 'on' : ''} onClick={() => tapToMake(g)}>
               <MakePic garment={g} />
               <span className="make-name">{g === 'other' ? 'Something else' : cap(GARMENT_NAME[g])}</span>
+              {/* The simplest piece to sew: two pieces, darts and a zip. Eleven equal tiles gave a beginner nowhere to start. */}
+              {g === 'skirt' && form !== 'menswear' && <span className="eyebrow make-first">Good first make</span>}
             </button>
           ))}
         </div>
@@ -366,9 +451,12 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       </Shell>
     );
 
+  // Something else and its answers open on the words, with no form above them (Cat, Nov 21: the small form there
+  // was decoration, not help), the words starting just under the steps, like a measuring page (Cat, Nov 22: no
+  // blank space above them).
   if (page.kind === 'describe')
     return (
-      <Shell eyebrow="Something else" title="Tell us what you have in mind." hero={<TapeDemo id="waist" name="" mode="still" kind={form} />} short>
+      <Shell eyebrow="Something else" title="Tell us what you have in mind.">
         <div className="field plain ready">
           <label htmlFor="idea">Describe it</label>
           <textarea id="idea" rows={3} maxLength={MAX_IDEA_CHARS} value={idea} onChange={(e) => setIdea(e.target.value)} />
@@ -407,7 +495,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     const choose = () => setPage({ kind: 'choose' });
     if ((!choices || !read.start) && isSwimIntimates(read.name))
       return (
-        <Shell eyebrow="Coming next" title={`${cap(aOrAn(read.name))} ${/s$/i.test(read.name) && !/dress$/i.test(read.name) ? 'are' : 'is'} in our next drop.`} hero={<TapeDemo id="waist" name="" mode="still" kind={form} />} short>
+        <Shell eyebrow="Coming next" title={`${cap(aOrAn(read.name))} ${/s$/i.test(read.name) && !/dress$/i.test(read.name) ? 'are' : 'is'} in our next drop.`}>
           <InterestCard offer="swim" pattern={read.name} />
           <button type="button" className="secondary" onClick={fullSet}>
             Take my full measurements for a dressmaker
@@ -421,7 +509,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       );
     if (!choices || !read.start)
       return (
-        <Shell eyebrow="Not yet" title={`We can't draft ${aOrAn(read.name)} yet.`} hero={<TapeDemo id="waist" name="" mode="still" kind={form} />} short>
+        <Shell eyebrow="Not yet" title={`We can't draft ${aOrAn(read.name)} yet.`}>
           {read.note && <p className="muted step-tip">{read.note}</p>}
           <p className="muted step-tip">We've noted that you asked for it.</p>
           <div className="idea-actions">
@@ -445,7 +533,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     const more = neededFor(g, values, form).length;
     const closest = read.verdict === 'closest';
     return (
-      <Shell eyebrow={closest ? 'The closest we can do' : 'We can make that'} title={`${cap(closest ? read.name : `${aOrAn(read.name)}`)}.`} hero={<TapeDemo id="waist" name="" mode="still" kind={form} />} short>
+      <Shell eyebrow={closest ? 'The closest we can do' : 'We can make that'} title={`${cap(closest ? read.name : `${aOrAn(read.name)}`)}.`}>
         {read.note && <p className="muted step-tip">{read.note}</p>}
         <ul className="check-list idea-picks" aria-label={`Your ${GARMENT_NAME[g]}`}>
           {ideaRows(choices).map(([label, value]) => (
@@ -470,7 +558,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
 
   if (page.kind === 'saved')
     return (
-      <Shell eyebrow="Full set" title="Every measurement is saved." hero={<TapeDemo id="waist" name="" mode="all" kind={form} />}>
+      // No small form over the words here either (Cat, Nov 22: take it off).
+      <Shell eyebrow="Full set" title="Every measurement is saved.">
         <p className="muted step-tip">Pick something to make whenever you're ready. A dressmaker can work from these too.</p>
         <button type="button" className="primary" onClick={() => setPage({ kind: 'choose' })}>
           Choose what to make
@@ -482,22 +571,36 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const ids = page.kind === 'base' ? BASE : page.ids;
   const at = page.at;
   const id = ids[at];
-  const last = at === ids.length - 1;
   const g = page.kind === 'extra' ? page.garment : null;
-  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set · ' : `${cap(named(g!))} · `}${at + 1} of ${ids.length}`;
+  // What has been typed can ask for more: a top asks a broad upper body (high bust at or over the bust) for its across
+  // back and armhole (Cat, Nov 24), and the high bust is taken on these same pages. They come straight after the page
+  // that asked for them, with a line saying why: added at the end, the count jumped with no reason given (EG walk, #4).
+  const more = page.kind === 'extra' && !page.redo && g !== 'other' ? neededFor(g!, values, form).map((f) => f.id).filter((m) => !ids.includes(m) && !unused(g!).includes(m)) : [];
+  const last = at === ids.length - 1 && !more.length;
+  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(named(g!))}, `}${at + 1} of ${ids.length}`;
   const label =
-    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? `Next: style your ${named(g!)}` : 'Next';
+    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${named(g!)}`) : 'Next';
   const next = () => {
     // A redo from the check returns to it, the same as going back.
     if (page.kind === 'base' && page.back === 'check' && canGoBack()) goBack();
     // A redo from the measurements list goes back to the list, past every page it took.
     else if (page.kind === 'extra' && page.redo && last && canGoBack()) window.history.go(-(at + 1));
     else if (page.kind === 'base') setPage(last ? (onWeight ? { kind: 'weight' } : { kind: 'check' }) : { ...page, at: at + 1 });
+    else if (more.length) setPage({ ...page, ids: [...ids.slice(0, at + 1), ...more, ...ids.slice(at + 1)], at: at + 1, added: more });
     else if (last) {
       if (page.garment === 'other') setPage({ kind: 'saved' });
-      else onDone(page.garment);
+      else onDone(page.garment, page.then);
     }
     else setPage({ ...page, at: at + 1 });
+  };
+
+  // Back to the high bust from a page it added. Asked straight after it, that is a few pages back; after a reload the
+  // pages open on the one still to take, with no high bust page behind them, and going back left the app for Welcome
+  // (cold read EJ, Nov 27). Then it opens on its own, and Save comes back here.
+  const changeHighBust = () => {
+    const hb = ids.indexOf('high_bust');
+    if (hb >= 0 && hb < at && canGoBack()) window.history.go(-(at - hb));
+    else if (g) setPage({ kind: 'extra', garment: g, ids: ['high_bust'], at: 0, redo: true });
   };
 
   // Who it is for, and the form: one quiet line over the first measurement of a fresh start, Change opening the two
@@ -505,13 +608,14 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const fresh = page.kind === 'base' && !page.back && at === 0 && freshStart;
   const pickWho = () => {
     // Someone else is added once; after that the window only changes their form.
-    if (helper && !theirs && onSomeoneElse) onSomeoneElse(name.trim(), chosen);
+    setHelper(helperPick);
+    if (helperPick && !theirs && onSomeoneElse) onSomeoneElse(name.trim(), chosen);
     else if (chosen !== form) onForm?.(chosen);
     setWho(false);
   };
   // Closed without Done: nothing picked in the window stays, so the pages never word for someone not added.
   const dropWho = () => {
-    setHelper(!!theirs);
+    setHelperPick(helper);
     setChosen(form);
     setName('');
     setWho(false);
@@ -519,9 +623,9 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const whoLine = fresh && (onForm || onSomeoneElse) && (
     <p className="eyebrow who-line">
       <span>
-        {theirs ? `For ${theirName || 'someone else'}` : helper ? `For ${name.trim() || 'someone else'}` : 'For me'} · {form === 'menswear' ? 'Menswear' : 'Womenswear'}
+        {theirs ? `For ${theirName || 'someone else'}` : helper ? `For ${name.trim() || 'someone else'}` : 'For me'}, {form === 'menswear' ? 'Menswear' : 'Womenswear'}
       </span>
-      <button type="button" className="later go who-change" aria-expanded={who} onClick={() => setWho(true)}>
+      <button type="button" className="later go who-change" aria-expanded={who} onClick={() => { setHelperPick(helper); setWho(true); }}>
         Change
       </button>
     </p>
@@ -544,22 +648,47 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
         )}
         {!theirs && (
           <div className="switch two-part" role="radiogroup" aria-label="Who are you designing for?">
-            <button type="button" role="radio" aria-checked={!helper} onClick={() => setHelper(false)}>
+            <button type="button" role="radio" aria-checked={!helperPick} onClick={() => setHelperPick(false)}>
               For me
             </button>
-            <button type="button" role="radio" aria-checked={helper} onClick={() => setHelper(true)}>
+            <button type="button" role="radio" aria-checked={helperPick} onClick={() => setHelperPick(true)}>
               Someone else
             </button>
           </div>
         )}
-        {helper && !theirs && (
+        {helperPick && !theirs && (
           <div className="field plain ready">
-            <label htmlFor="who-name">Name</label>
-            <input id="who-name" autoComplete="off" autoFocus value={name} onChange={(e) => setName(e.target.value)} />
+            <label htmlFor="who-name">Their name</label>
+            <input id="who-name" autoComplete="off" autoFocus value={name} aria-describedby="who-name-why" onChange={(e) => setName(e.target.value)} />
+            {/* Done stayed grey with nothing saying why (pretend tester, Nov 22). */}
+            <p id="who-name-why" className="muted small">
+              So the pages speak to them, and their measurements are kept apart from yours.
+            </p>
           </div>
         )}
-        <button type="button" className="primary" disabled={helper && !theirs && !name.trim()} onClick={pickWho}>
+        {helperPick && !theirs && onAskThem && (
+          // A gift, or a client across town: the link that lets them measure themselves was only in the client book.
+          <p className="muted small ask-them">
+            Not with you?{' '}
+            <button
+              type="button"
+              className="later go"
+              disabled={!name.trim()}
+              onClick={() => {
+                setWho(false);
+                onAskThem(name.trim(), chosen);
+              }}
+            >
+              Send them a measuring link ›
+            </button>
+          </p>
+        )}
+        <button type="button" className="primary" disabled={helperPick && !theirs && !name.trim()} onClick={pickWho}>
           Done
+        </button>
+        {/* A way out without choosing: tapping outside the window was the only one (cold read EE, Nov 24). */}
+        <button type="button" className="later who-cancel" onClick={dropWho}>
+          Cancel
         </button>
       </div>
     </div>
@@ -568,7 +697,25 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   return (
     <MeasurePage
       key={`${page.kind}-${id}`}
-      who={whoLine}
+      who={whoLine || (page.kind === 'extra' && page.added?.includes(id) && (values.high_bust ?? 0) >= (values.full_bust ?? Infinity) && (
+        // On each page it added, with a way back to the high bust: a high bust typed for the full bust by mistake also
+        // asks for these, and the EH cold read found no way back to fix it from here (Nov 25). The two numbers are named
+        // and the link sits in the sentence: "so your top also takes your armhole" read as nonsense, gave no numbers, and
+        // its link on a line of its own pushed Finish later under a 360 phone's edge (cold read EJ, Nov 27).
+        <p className="extra-intro">
+          {/* The fit first and the numbers after, so it reads as help, not a telling-off (cold read EK, Nov 27). */}
+          To fit your shoulders well, this {named(g as Garment)} also uses your {page.added.map((m) => labelOf(m, form).toLowerCase()).join(' and ')}, as your high bust ({fmtMeasure('high_bust', values.high_bust!, unit)}) is {values.high_bust! > values.full_bust! ? 'more than' : 'the same as'} your bust ({fmtMeasure('full_bust', values.full_bust!, unit)}).{' '}
+          <button type="button" className="link inline-link" onClick={changeHighBust}>
+            Change your high bust
+          </button>
+        </p>
+      )) || (page.kind === 'extra' && !page.redo && at === 0 && g && g !== 'other' && (
+        // Back to measuring after What to make, said plainly on every size (clarity review A4, Nov 22: readers thought
+        // measuring was over, and the computer showed no count at all).
+        <p className="extra-intro">
+          {ids.length === 1 ? 'One more measurement' : `${ids.length} more measurements`} for your {named(g)}
+        </p>
+      ))}
       whoWindow={whoWindow}
       tapeFirst={fresh}
       id={id}
@@ -732,7 +879,9 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
         const x = edgeX(p.top);
         if (Number.isFinite(x)) p.right = Math.max(p.right, box.right - (c.left + x) + 18);
         p.li.style.top = `${p.top}px`;
-        p.li.style.right = `${Math.min(p.right, box.width - 40)}px`;
+        // Never past the picture's left edge: with its number beside it, "Shoulder width 38 cm" lost its first letters at
+        // 1366 wide (cold read EG, Nov 24). A long name may come in over the form's edge rather than off the page.
+        p.li.style.right = `${Math.max(0, Math.min(p.right, box.width - p.li.offsetWidth - 4))}px`;
       }
     };
     place();
@@ -743,7 +892,7 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
       {ids.map((i, n) => (
         <li key={i} data-y={labelLevel(i, form)} className={n === at ? 'on' : undefined}>
           {labelOf(i, form)}
-          {values[i] !== undefined && <b>{shown(values[i], unit)}</b>}
+          {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
         </li>
       ))}
     </ol>
@@ -754,18 +903,19 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
 const ARM_IDS: MeasurementId[] = ['arm_length', 'upper_arm', 'wrist', 'armscye'];
 const GIRTH_IDS: MeasurementId[] = ['height', 'full_bust', 'high_bust', 'waist', 'full_hip', 'neck'];
 function StepList({ title, ids, at, values, unit, form }: { title: string; ids: MeasurementId[]; at: number; values: MeasurementValues; unit: Unit; form: FormKind }) {
-  const groups: [string, MeasurementId[]][] =
-    ids.length > 6
-      ? ([
-          ['Body', ids.filter((i) => GIRTH_IDS.includes(i))],
-          ['Arms', ids.filter((i) => ARM_IDS.includes(i))],
-          ['Lengths and widths', ids.filter((i) => !GIRTH_IDS.includes(i) && !ARM_IDS.includes(i))],
-        ] as [string, MeasurementId[]][]).filter(([, g]) => g.length)
-      : [['', ids]];
+  const grouped = ([
+    ['Body', ids.filter((i) => GIRTH_IDS.includes(i))],
+    ['Arms', ids.filter((i) => ARM_IDS.includes(i))],
+    ['Lengths and widths', ids.filter((i) => !GIRTH_IDS.includes(i) && !ARM_IDS.includes(i))],
+  ] as [string, MeasurementId[]][]).filter(([, g]) => g.length);
+  // Grouped only when the groups keep the pages' own order: the pages a high bust adds come straight after it, so
+  // grouped, "2 of 11" (across back) sat eighth in the list (cold read EI, Nov 26). Then it is one list, in order.
+  const inOrder = grouped.flatMap(([, g]) => g).every((i, n) => i === ids[n]);
+  const groups: [string, MeasurementId[]][] = ids.length > 6 && inOrder ? grouped : [['', ids]];
   return (
     <>
       <p className="eyebrow">
-        {title} · {ids.length}
+        {title} ({ids.length})
       </p>
       {groups.map(([name, g]) => (
         <div key={name} className="step-group">
@@ -774,7 +924,7 @@ function StepList({ title, ids, at, values, unit, form }: { title: string; ids: 
             {g.map((i) => (
               <li key={i} className={i === ids[at] ? 'on' : undefined} aria-current={i === ids[at] ? 'step' : undefined}>
                 <span>{labelOf(i, form)}</span>
-                <em>{shown(values[i], unit)}</em>
+                <em>{values[i] === undefined ? '' : fmtMeasure(i, values[i]!, unit)}</em>
               </li>
             ))}
           </ol>
@@ -885,7 +1035,9 @@ export function MeasurePage({
     if (!shownError || unit !== 'cm' || value === undefined) return undefined;
     const f = FIELDS[checkAs].find((x) => x.id === id);
     const cm = Math.round(value * 2.54 * 10) / 10;
-    return f && value < f.hard[0] && cm >= f.hard[0] && cm <= f.hard[1] ? cm : undefined;
+    // Offered only when the other unit gives a usual number, not merely a possible one: 196.9 in as cm is still a
+    // waist no one has, and the offer read as a fix (EF walk, Nov 24).
+    return f && value < f.hard[0] && cm >= f.typical[0] && cm <= f.typical[1] ? cm : undefined;
   })();
   // And the other way: a number taken in cm while the app is in inches is too big, and fits read as cm (the pretend
   // tester's inch walk, Nov 18, where only the cm pages offered the switch).
@@ -893,7 +1045,7 @@ export function MeasurePage({
     if (!shownError || unit !== 'in' || value === undefined) return undefined;
     const f = FIELDS[checkAs].find((x) => x.id === id);
     const cm = Math.round((value / 2.54) * 10) / 10;
-    return f && value > f.hard[1] && cm >= f.hard[0] && cm <= f.hard[1] ? cm : undefined;
+    return f && value > f.hard[1] && cm >= f.typical[0] && cm <= f.typical[1] ? cm : undefined;
   })();
   const note = shownError ?? (tried && value === undefined ? { level: 'error', message: `Enter ${helper ? 'their' : 'your'} ${fieldLabel.toLowerCase()} to carry on.` } : undefined);
 
@@ -1066,7 +1218,7 @@ export function MeasurePage({
                     onUnit('in');
                   }}
                 >
-                  Switch to inches <span aria-hidden="true">›</span>
+                  Read {Math.round(value! * 10) / 10} as inches <span aria-hidden="true">›</span>
                 </button>
               </>
             )}
@@ -1084,7 +1236,7 @@ export function MeasurePage({
                     onUnit('cm');
                   }}
                 >
-                  Switch to cm <span aria-hidden="true">›</span>
+                  Read {Math.round((value! / 2.54) * 10) / 10} as cm <span aria-hidden="true">›</span>
                 </button>
               </>
             )}
@@ -1114,7 +1266,9 @@ export function MeasurePage({
             </button>
           )
         )}
-        <button type="submit" className="primary step-next">
+        {/* Quieter until a number is in: full gold over an empty line read as if Next would skip it (cold read EJ, Nov 27).
+            It still takes a tap, to say what it needs. */}
+        <button type="submit" className={value === undefined ? 'primary step-next waiting' : 'primary step-next'}>
           {label}
         </button>
       </form>
@@ -1150,5 +1304,15 @@ export function MeasurePage({
       )}
       {whoWindow}
     </Shell>
+  );
+}
+
+/** A number out of range on a list: still shown, so you can see what was typed, with Check beside it in the ink of an
+ *  error, not the champagne of Add (cold read of release EH, Nov 25: "Check" with no number looked just like "Add"). */
+export function WrongValue({ value }: { value: string }) {
+  return (
+    <span className="wrong-value">
+      {value} <em>Check</em>
+    </span>
   );
 }

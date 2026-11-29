@@ -137,7 +137,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     const skirt = new Set(draft.skirt.pieces.map((pc) => pc.name));
     return [...draft.pieces.filter((pc) => !skirt.has(pc.name)), ...(sleeve?.pieces ?? []), ...draft.pieces.filter((pc) => skirt.has(pc.name)), ...beltPieces(dressBelt(choices.skirt.belt, draft), 1.5)];
   }, [draft, sleeve, choices.skirt.belt]);
-  const sheet = useMemo(() => (pieces.length ? layout(pieces, '', []) : undefined), [pieces]);
+  const sheet = useMemo(() => (pieces.length ? layout(pieces, '', [], undefined, { upright: true }) : undefined), [pieces]);
   const flat = useMemo(() => (draft ? dressFlat(draft, 'binding', { sleeve, belt: dressBelt(choices.skirt.belt, draft) }) : undefined), [draft, sleeve, choices.skirt]);
   const title = describePattern(choices);
   const round = useMemo(() => (draft ? roundDress(draft, values, sleeve) : undefined), [draft, values, sleeve]);
@@ -719,7 +719,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             {draft ? (
               <FabricCard
             metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])])}
-            advice={dressFabrics({ fit: choices.fit, neckline: choices.bodice.neckline, silhouette: choices.skirt.silhouette, length: choices.skirt.length, lengthCm: choices.skirt.lengthCm, structure: valid.structure, asymHem: choices.skirt.asymHem, pleats: choices.skirt.pleats, godets: choices.skirt.godets, flounce: choices.skirt.flounce })}
+            advice={dressFabrics({ fit: choices.fit, neckline: choices.bodice.neckline, silhouette: choices.skirt.silhouette, length: choices.skirt.length, lengthCm: choices.skirt.lengthCm, structure: valid.structure, asymHem: choices.skirt.asymHem, pleats: choices.skirt.pleats, godets: choices.skirt.godets, flounce: choices.skirt.flounce, noSeam: cutOk ? choices.skirt.noSeam : undefined })}
             fabric={fabric}>
                 {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />}
               </FabricCard>
@@ -746,7 +746,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           )}
           <InCorner>
             <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-              <span className="tool-word">Draw</span>
+              <span className="tool-word">Draw on it</span>
             </button>
           </InCorner>
         </div>

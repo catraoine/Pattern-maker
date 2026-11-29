@@ -1,4 +1,4 @@
-import { expect, openCollection, startWithExample, test } from './fixtures';
+import { expect, openCollection, openLengthStep, startWithExample, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
 /** From the collection to the look's length step on a computer, where the dot is dragged with the mouse. */
@@ -9,6 +9,7 @@ async function lengthDot(page: Page, look: string, make: RegExp) {
   await main.getByRole('listitem').filter({ hasText: look }).first().getByRole('button', { name: make }).first().click();
   const change = main.getByRole('button', { name: 'Change a detail' });
   if (await change.count()) await change.click();
+  await openLengthStep(page);
   await expect(main.getByText('Drag the dot, or tap the length to type it.')).toBeVisible({ timeout: 30_000 });
   return main.getByRole('slider', { name: /length/i }).first();
 }
@@ -75,7 +76,7 @@ test('Set on an unchanged length box leaves the length as it was', async ({ page
   // On a named length (the arrow keys step to one), whose cm the box rounds to the half.
   await dot.focus();
   await page.keyboard.press('ArrowUp');
-  await expect(dot).toHaveAttribute('aria-valuetext', /^[A-Z][a-z ]+ · [\d.]+ cm$/);
+  await expect(dot).toHaveAttribute('aria-valuetext', /^[A-Z][a-z ]+, [\d.]+ cm$/);
   const was = await dot.getAttribute('aria-valuetext');
   await main.getByRole('button', { name: /^Type the trouser length$/i }).click();
   await page.getByRole('form').getByRole('button', { name: 'Set' }).click();

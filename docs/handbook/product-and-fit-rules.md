@@ -7,9 +7,15 @@ measure, pick or photograph a style, and print a pattern drafted to their measur
 on the device; real sign-in (Supabase, email code or Continue with Google) is built and hidden behind `?signin=preview`, to be
 switched on in the fix week (Dec 7 to 11). Code map: [HOW-IT-FITS-TOGETHER.md](../HOW-IT-FITS-TOGETHER.md).
 
-## The feature freeze (to Jan 18, 2027)
+## The feature freeze (new features, to Jan 18, 2027)
 
 Source of truth: [SHIP-LIST.md](../SHIP-LIST.md).
+
+Two freezes, not one (labelled Nov 22, rules review):
+- **Feature freeze, to Jan 18, 2027** (this section): no new garment types, features or revenue streams.
+- **Tester pattern freeze, Nov 16 to Dec 6, 2026**: no change to a launch piece's pattern (Blush Shift, Ice Peplum
+  Top, Black Pleated Skirt, Chocolate Barrel Trouser, Black Vest, Ivory Slip) except a fit fix testers asked for.
+  Fit fix week is Dec 7 to 11.
 
 - **Ships:** fit fixes and bugs, tester tools, the waitlist, real sign-in.
 - **Carries on without a flag** (Cat, Oct 20): UX/UI fixes and polish to screens that exist
@@ -19,9 +25,10 @@ Source of truth: [SHIP-LIST.md](../SHIP-LIST.md).
   necklines, flared hems, yokes, fullness, peplums and the like) go ahead. Each is In testing until a
   sewist fit-tests it, and must pass its sweep tests before it ships.
 - **Still breaks the freeze:** a whole new garment type with its own block (wired bras, say), a new
-  feature or revenue stream, or anything that would push the Jan 18 fit gate or the Feb 11 launch.
+  feature or revenue stream, or anything that would push the Jan 18 fit gate or the Mar 18 launch.
   Say so in one line with the cost before starting, then do what Cat decides.
-- **Launch garments:** skirt, bodice, dress. Everything else usable carries an **In testing** tag,
+- **Launch garment types** (no In testing tag): skirt, Top (`bodice` in the code) and dress. These are garment
+  types, not the six launch pieces above; trousers and vests stay tagged until the Jan 18 fit gate. Everything else usable carries an **In testing** tag,
   listed in the registry in `src/launch.ts` (a test fails if a tag is unregistered). Tags come off only
   with their proof; the fit gate release on Jan 18 does the batch. List tagged items in ship replies.
 - **Oversized and Long tops** (Oct 31, freeze broken for the big Parma Shirt, In testing): Oversized is a top's own fit, 26 cm
@@ -41,6 +48,11 @@ Source of truth: [SHIP-LIST.md](../SHIP-LIST.md).
   line stays (its removal was reversed).
 - No placeholder text in boxes, no time estimates, the name field is just "Name".
 - Measuring someone else has a helper mode. Cat rejected "measure twice".
+- Someone who isn't in the room (Nov 22): "Who it is for" offers "Send them a measuring link", which adds them and opens the
+  ask link in their client book. With sign-in on and nobody signed in, the check page offers to keep the numbers in an account. In the
+  simple view that page is worded for a friend or family member ("Sewing for", "A note for them", no studio name); All tools keeps
+  the client book wording.
+- The skirt is the "Good first make" on "What would you like to make?" (Nov 22): one quiet mark, on one tile, womenswear only. It sits on the tile's top edge and takes no room, so every tile in a row is the same height (Cat, Nov 24).
 
 ## Drawings and the form
 
@@ -405,6 +417,36 @@ Source of truth: [SHIP-LIST.md](../SHIP-LIST.md).
    over the underbust at hips 86, 105 and 136, and fitting the look closer took off only 3 cm, so the room came from
    how the empire option cuts the bodice, not the look. Not built yet: it is a pattern change, so it starts Dec 7 when
    the freeze ends (no launch piece uses the empire seam).
+60. **All round sews what the pattern sews** (Nov 25, weekly eye check; 3D view only, no pattern changes): a shoulder
+   cut across two pieces (princess seams to the shoulder) is held as one shoulder, each piece's share along it, so the
+   pieces meet at their seam instead of standing as tabs at the shoulder tip. A dart's cap (a French dart's at the side
+   seam) is sewn closed on itself, so it folds into the dart instead of poking out past the hem corner. A skirt's
+   diagonal or high-low hem is smoothed along its edge like a top's hem, so a crisp trumpet's hem doesn't show saw-teeth.
+
+## Menswear fit (fit audit, Nov 22)
+
+The menswear form drafts on the womenswear blocks with the bust shaping left out. Three things are its own; they wait
+for Cat's "ship" and a CLO before and after.
+
+1. **Front length grows with the stomach.** An estimated front length is the back length plus 1.5 cm, plus 2 cm for
+   every 10 cm of waist past 80 cm (or of chest less 14 cm, where that is more), up to 8 cm. The extra stays at the
+   centre front hem, so it hangs level; side seams still match. A measured front length is never changed. Sized in
+   CLO on the 116 cm chest (1 cm per 10 took out only half the rise); real toiles may still move it.
+2. **A shirt sleeve is cut wide and flat** on the menswear form: at most 1 cm of crown ease and 4.5 cm more round the
+   upper arm than a blouse's, which lowers the sleeve head about 3 cm (the blouse's tall, eased head stood up in peaks
+   at the shoulder tips; less ease alone did not clear them in CLO). Jackets keep theirs: they are drafted for a pad.
+3. **The printed pattern says chest, never bust**, on the menswear form (`src/menswearWords.ts`).
+4. **Trousers are cut as a man's** (Cat, Nov 22: "Build both"; In testing): a flat front with no dart, up to 1.5 cm of
+   its shaping moved to one dart on each back, over the back pocket. Pleated fronts keep the dart in the pleat. Trousers
+   not yet styled start with slant pockets, back welt pockets and belt loops (`src/engine/menswearTailoring.ts`).
+5. **A single-breasted jacket has two buttons** 11 cm apart, the lapel breaking 2 cm above the waist (same decision, In
+   testing). Double-breasted fronts, coats and looks with their own buttons keep theirs.
+6. **The smaller points** (Cat, Nov 23: "Apply"; In testing; `MENS_POINTS` in `src/engine/menswearTailoring.ts`). A
+   shirt has 3 cm more ease than a blouse of the same fit at the chest, waist and hem, so Regular is 10 cm. Its neck
+   seam is drafted 0.9 cm closer, so the collar buttons 2 cm over the neck. Its sleeve tapers to the cuff and 6 cm,
+   folded into two pleats, where a blouse is gathered. A jacket sleeve is 1.5 cm shorter, ending at the wrist bone, so
+   the shirt cuff shows; a coat's is not. Checked in CLO on the 96 and 116 cm chests, except the collar (the CLO shirt
+   had none). The 3 cm of ease is a tailoring habit, not yet a toile's finding.
 
 ## Style steps
 
@@ -450,7 +492,7 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
 - **Back returns to where you came from**: Measure opened from Style or Print hangs off that screen, so back
   (gesture, browser or ←) goes back there, not to the welcome. The rest of the fixed ladder (Oct 24) stays. `ladder`
   in `src/navigation.ts`.
-- **A reload keeps your place**: this tab's screen (Measure, Style, Print or Your account) is kept in sessionStorage
+- **A reload keeps your place**: this tab's screen (Measure, Style, Print, Sew or Your account) is kept in sessionStorage
   and opened again on a reload, or when a phone drops the page in the background. A new visit still starts at the
   welcome; `?fresh` clears it. `PLACE_KEY`, `RESTORABLE` in `src/App.tsx`.
 - **Home-screen icon**: the tester code stays in the address once it lets a device in, so an iPhone home-screen icon
@@ -470,6 +512,16 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
 
 ## Fixing problems
 
+- **Describe your toile** (Cat, Nov 28: "Yes I want that"; In testing): at the top of What do you see?, the person types
+  what they see on their toile in their own words. Claude picks only from that garment's fitting list (FIT_ISSUES); the
+  person unticks any that are wrong and confirms, and only then are they ticked in the list, at their starting amounts,
+  for the person to set. Nothing is saved until they save. What the list can't correct (sleeves, trouser legs) is named
+  plainly. Its own daily caps (`fit-words-limits`, same numbers as ideas), failing closed. Sleeves, crotch and leg, and
+  knit corrections are not approved yet. `src/fitWords.ts`, `src/ui/DescribeFit.tsx`, `netlify/functions/describe-fit.mts`.
+  Fit testers never see the toile card (they sew as drafted, Cat Nov 21), so they get a name-only box (Cat, Nov 29: "name
+  only box"): under Tester on Your account, and after the last step on Sew it. It names the matching problems in the
+  list's words for the tester form and never ticks or redraws anything. `src/ui/NameFitProblems.tsx`.
+
 - **Auto-fix rule** (Oct 18): never point out problems the user's own edits cause (uneven seams,
   hems). True them silently where pieces join; never change the drawn design shape.
 - Show finished measurements and ease up front (Review table + paper marks, live).
@@ -481,3 +533,36 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
 - Fabric yardage is free (moved out of Premium); A0 and projector files are free.
 - Photo readings are capped (per visitor, per site and per tester pool) and the Claude Console has a
   monthly spend limit. Never raise caps without checking the bill safeguards doc.
+
+## Expert standard: Head Pattern Cutter / Fit Technologist
+
+The bar: an industry pattern cutter and technical designer whose pattern goes to a factory or a paying client, where
+every piece must sew up first time.
+
+- **Pieces true before shape:** every seam pair walks to the same length (within 1 to 2 mm, eased seams named with
+  their amount), notches match, corners are trued so seams meet square, grainline on every piece, seam allowance and
+  hem stated on the piece.
+- **Ease is intended, not leftover:** each garment's finished bust, waist and hip, and the wearing and design ease
+  behind them, are known and printed; a change to ease names the garment-type range it sits in.
+- **Measurements by a named definition:** each body measurement is taken as ISO 8559-1 defines it (or the app's
+  measuring screen says how it differs), so a tester's tape and the draft mean the same thing.
+- **Fit is judged on a body, not a drawing:** a fit claim rests on a toile, a tester photo or CLO, in that order of
+  trust. CLO numbers are checked against the engine's own before a pattern changes (playbook, Nov 11).
+- **Fitting reads by cause:** a drag line is traced to the seam or measurement causing it before anything is
+  changed, and the fix is the smallest one that removes the cause (the fitting texts below teach this order).
+- **Sewing steps read like a tech editor checked them:** every piece used, every seam sewn once, in an order a
+  home sewist can actually do, seam types named as a stitch and seam standard would name them.
+- **Honest closeness:** the 3D and the fit are reported as a number against a goal, with what still looks wrong.
+
+Reference works: Winifred Aldrich, *Metric Pattern Cutting for Women's Wear* and *Metric Pattern Cutting for
+Menswear*; Helen Joseph-Armstrong, *Patternmaking for Fashion Design*; Liechty, Rasband and Pottberg-Steineckert,
+*Fitting and Pattern Alteration* (Fairchild); Sarah Veblen, *The Complete Photo Guide to Perfect Fitting*; Claire
+Shaeffer, *Fabric Sewing Guide* and *Couture Sewing Techniques*; ISO 8559-1 (body measurement definitions); ASTM
+D5585 (adult female misses body measurements, a cross-check for the sizing grid); ASTM D6193 (stitches and seams,
+for the seams table).
+
+Human review, worth paying for: (1) an independent industry pattern cutter or technical designer checks the six
+launch pieces on two or three bodies before the Jan 18 gate (the paid studio review booked for early November
+covered drafting; this handbook doesn't hold its result, so its notes should be found or it should be rebooked);
+(2) a sewing pattern tech editor reads each launch piece's printed steps before launch. Both are listed, with
+guessed costs, in the private paid-review list.

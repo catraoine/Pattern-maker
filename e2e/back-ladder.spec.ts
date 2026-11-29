@@ -6,7 +6,8 @@ import { expect, expectStyle, fillStepPages, goPrint, headerBack, measureMe, ope
 
 const main = (page: Page) => page.getByRole('main');
 const h1 = (page: Page, name: string | RegExp) => main(page).getByRole('heading', { level: 1, name });
-const measurements = (page: Page) => expect(h1(page, 'Your measurements')).toBeVisible();
+// On the example body the list says so (bug hunt journey 16, Nov 29).
+const measurements = (page: Page, example = false) => expect(h1(page, example ? 'Example measurements' : 'Your measurements')).toBeVisible();
 const welcome = (page: Page) => expect(main(page).getByText('Welcome back')).toBeVisible();
 
 test('after measuring, back from Style goes to the measurements list, not through every page', async ({ page }) => {
@@ -41,15 +42,16 @@ test('after measuring, back from Style goes to the measurements list, not throug
 test('hopping between screens never makes back ping-pong', async ({ page }) => {
   test.setTimeout(150_000);
   await startWithExample(page);
-  // The collection's own "Back to styling", then back: up to the measurements, not into the collection again.
+  // Back from the collection by the header's arrow (its own "Back to styling" went in the declutter, Cat's E, Nov 21),
+  // then back: up to the measurements, not into the collection again.
   await openCollection(page);
   await expect(h1(page, /collection/i)).toBeVisible();
-  await main(page).getByRole('button', { name: 'Back to styling' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
   await expectStyle(page, 'Skirt');
 
   // Measure, Print, Measure, Print from the header: back still climbs one rung at a time.
   await stepButton(page, 'Measure').click();
-  await measurements(page);
+  await measurements(page, true);
   await stepButton(page, 'Print').click();
   await stepButton(page, 'Measure').click();
   await stepButton(page, 'Print').click();
@@ -60,7 +62,7 @@ test('hopping between screens never makes back ping-pong', async ({ page }) => {
   // The chapters have no header back (Cat, 2026-11-02): the phone's own back climbs the ladder.
   await expect(headerBack(page)).toBeHidden();
   await page.goBack();
-  await measurements(page);
+  await measurements(page, true);
   await page.goBack();
   await welcome(page);
 });
@@ -79,7 +81,7 @@ test('back on the enlarged drawing makes it smaller and stays on Style', async (
   await main(page).getByRole('button', { name: /^Make the drawing .* smaller$/ }).click();
   await expect(preview).not.toHaveClass(/live-big/);
   await page.goBack();
-  await measurements(page);
+  await measurements(page, true);
 });
 
 test('after a reload mid-measuring, back climbs to the welcome and then leaves', async ({ page, consoleErrors }) => {

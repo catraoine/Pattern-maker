@@ -8,6 +8,7 @@
 // on the welcome screen, while measuring and while styling.
 import { useId, useMemo, useRef } from 'react';
 import type { P } from '../engine/geometry';
+import { isBishop } from '../engine/sleeve';
 import type { SkirtMeasurements } from '../engine/skirt';
 import { bodyOutline } from './bodyOutline';
 import { CM_PER_UNIT, HEAD_CHIN, HEAD_TOP, headLines } from './ContourForm';
@@ -17,7 +18,7 @@ import { HemChoice, HemMarks } from './HemMarks';
 import { useEnlarged } from './EnlargeSketch';
 import { SHADOW } from './palette';
 import { useLengthStep, useNarrow } from './StyleLayout';
-import { ClothDefs, ClothOverlay, throughOpacity, borderHems, useFabricLook } from './ClothLook';
+import { ClothDefs, ClothOverlay, SheerEdges, laceMask, throughOpacity, borderHems, useFabricLook } from './ClothLook';
 
 type Measures = { full_bust?: number; waist: number; full_hip?: number; waist_to_hip?: number; waist_to_knee?: number; waist_to_floor?: number };
 
@@ -287,7 +288,11 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
   // The hem before it is gathered into its band; a flared hem (a flutter or bell) shows more of its width.
   const fullHem = sleeve.hemCm + (g?.hem ?? 0);
   const flared = !g && sleeve.hemCm > sleeve.bicep * 1.2;
-  const share = g ? GATHERED_EASE : flared ? FLARED_EASE : SLEEVE_EASE;
+  // A bishop: cut much wider at the hem than its band, its fullness falls to the wrist and blouses over the band, rather
+  // than hanging in toward it, and more of it shows. Hung in, the Ice Peplum Top's bishop sleeves were drawn as narrow
+  // tubes (EG cold read, Nov 24).
+  const bishop = !puff && !!band && isBishop(sleeve);
+  const share = bishop ? BISHOP_EASE : g ? GATHERED_EASE : flared ? FLARED_EASE : SLEEVE_EASE;
   // Half of what the sewn sleeve is wider than the arm at y, bicep to hem (or to the top of the band).
   const extra = (y: number) => {
     const t = Math.min(1, Math.max(0, (y - arm.under.y) / Math.max(1, bandTop - arm.under.y)));
@@ -297,7 +302,7 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
   };
   // Over the band the width drops to the band's in a short step: the gathers.
   const bandShare = (y: number) => (band && y >= bandTop ? SLEEVE_EASE : share);
-  return { end, puff, band, bandTop, extra, bandShare, crownGathers: g?.crown ?? 0 };
+  return { end, puff, band, bandTop, extra, bandShare, bishop, crownGathers: g?.crown ?? 0 };
 }
 
 /** The band a gathered sleeve ends in when it has no cuff of its own, as drawn on the form, in cm. */
@@ -311,7 +316,7 @@ const BAND_ON_FORM = 3;
 /** `over`: the sleeve hangs in front of a body wider than the arms (a boxy, dropped-shoulder hoodie), so it neither
  *  meets the body's side seam nor tucks under it: its seam runs up the arm's inner edge to the crown. */
 function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?: P[][], body?: FormBody, over = false): P[] {
-  const { end, puff, bandTop, extra, bandShare, crownGathers } = sleeveRun(arm, sleeve);
+  const { end, puff, bandTop, extra, bandShare, bishop, crownGathers } = sleeveRun(arm, sleeve);
   const ys = (a: number, b: number) => Array.from({ length: 33 }, (_, i) => a + ((b - a) * i) / 32);
   // The crown sits at the garment's shoulder point. Worn, the sleeve falls close to the arm: its ease hangs
   // in soft folds rather than standing out flat, and from a shoulder set out past the arm it drops to the arm.
@@ -320,14 +325,17 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   const puffEnd = Math.min(end, arm.under.y + 5);
   const swell = Math.min(6, 2 + crownGathers / 4);
   const bulge = (y: number) => (puff ? swell * Math.sin(Math.PI * Math.min(1, Math.max(0, (y - crown.y) / Math.max(1, puffEnd - crown.y)))) : 0);
-  // Into the band: the width steps down over a centimetre, the gathers' edge.
-  const step = (y: number, wide: number, narrow: number) => (bandTop < end && y > bandTop - 1 && y < bandTop ? narrow + (wide - narrow) * (bandTop - y) : y >= bandTop ? narrow : wide);
-  // Below the underarm the ease hangs in toward the hem: a sleeve that falls, not a tube that stands.
-  const hang = (y: number) => 1 - 0.4 * Math.min(1, Math.max(0, y - arm.under.y) / Math.max(1, end - arm.under.y));
+  // Into the band: the width steps down over a centimetre, the gathers' edge; a bishop's rounds in over a few, blousing.
+  const rounds = bishop ? BISHOP_BLOUSE : 1;
+  const into = (t: number) => (bishop ? Math.sin((t * Math.PI) / 2) : t);
+  const step = (y: number, wide: number, narrow: number) => (bandTop < end && y > bandTop - rounds && y < bandTop ? narrow + (wide - narrow) * into((bandTop - y) / rounds) : y >= bandTop ? narrow : wide);
+  // Below the underarm the ease hangs in toward the hem: a sleeve that falls, not a tube that stands. Not a bishop's,
+  // whose fullness is at the wrist.
+  const hang = (y: number) => (bishop ? 1 : 1 - 0.4 * Math.min(1, Math.max(0, y - arm.under.y) / Math.max(1, end - arm.under.y)));
   const onArm = (y: number) => {
     const t = Math.min(1, Math.max(0.35, (y - arm.tip.y) / Math.max(1, arm.under.y - arm.tip.y)));
     const base = armAt(arm, Math.max(y, arm.tip.y)).outer + 0.5;
-    const wide = base + bandShare(Math.min(y, bandTop - 1.01)) * extra(Math.min(y, bandTop - 1.01)) * t * hang(y) + bulge(y);
+    const wide = base + bandShare(Math.min(y, bandTop - rounds - 0.01)) * extra(Math.min(y, bandTop - rounds - 0.01)) * t * hang(y) + bulge(y);
     const narrow = base + SLEEVE_EASE * extra(Math.max(y, bandTop));
     return step(y, wide, narrow);
   };
@@ -344,7 +352,7 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   const inner = ys(arm.under.y, end)
     .map((y) => {
       const base = armAt(arm, y).inner - 0.3;
-      const wide = base - bandShare(Math.min(y, bandTop - 1.01)) * extra(Math.min(y, bandTop - 1.01)) - 0.5 * bulge(y);
+      const wide = base - bandShare(Math.min(y, bandTop - rounds - 0.01)) * extra(Math.min(y, bandTop - rounds - 0.01)) - 0.5 * bulge(y);
       const narrow = base - SLEEVE_EASE * extra(Math.max(y, bandTop));
       const x = step(y, wide, narrow);
       const at = side?.(y) ?? -Infinity;
@@ -388,6 +396,8 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   return [...outer, ...hem, ...inner, { x: arm.under.x, y: arm.under.y }, ...back];
 }
 
+/** How far above its band a bishop sleeve rounds in to it, blousing over it, in cm. */
+const BISHOP_BLOUSE = 3;
 /** How far down the arm a sleeve set out past the arm takes to fall to it, in cm, at the least. */
 const CAP_CM = 5;
 /** How far a sleeve's hem falls at its middle, as a share of its width. */
@@ -460,17 +470,20 @@ const PUFF_RISE = 1.4;
 /** How much of a gathered sleeve's fullness and a flared sleeve's flare shows in its width when worn. */
 const GATHERED_EASE = 0.6;
 const FLARED_EASE = 0.7;
+const BISHOP_EASE = 0.9;
 
 /** The gathers on a sleeve on the form: short strokes fanning into its band or cuff, and over a puff's crown.
  *  For the right sleeve; mirror for the left. Drawn as folds, over the cloth. */
 function sleeveMarks(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip): P[][] {
-  const { puff, band, bandTop, extra, bandShare } = sleeveRun(arm, sleeve);
+  const { puff, band, bandTop, extra, bandShare, bishop } = sleeveRun(arm, sleeve);
   const out: P[][] = [];
   if (band) {
     const y = bandTop - 1.2;
     const a = armAt(arm, y);
-    const left = a.inner - 0.3 - bandShare(y) * extra(y) + 0.5;
-    const right = a.outer + 0.5 + bandShare(y) * extra(y) - 0.5;
+    // A bishop is still rounding in to its band here (see sleeveShape): the strokes keep inside it.
+    const into = bishop ? 0.85 * Math.sin(((1.2 / BISHOP_BLOUSE) * Math.PI) / 2) : 1;
+    const left = a.inner - 0.3 - into * bandShare(y) * extra(y) + 0.5;
+    const right = a.outer + 0.5 + into * bandShare(y) * extra(y) - 0.5;
     const n = Math.max(3, Math.round((right - left) / 1.4));
     for (let i = 0; i < n; i++) {
       const x = left + ((right - left) * (i + 0.5)) / n;
@@ -686,8 +699,11 @@ function pieceOnForm(s: P[], body: FormBody, underarmY: number, sewnHalf?: numbe
         const sewn = Math.sign(q.x) * (sewnHalf ?? w + Math.min(Math.abs(q.x) - w, FITTED_UP_TO) * WORN_EASE);
         x = sewn * (1 - ease) + x * ease;
       }
-      // The hem falls at its centre, seen a little from above.
-      const y = q.y > hemTop - 0.8 && q.y > underarmY + 4 ? q.y + HEM_FALL * hemHalf * (1 - Math.min(1, (q.x / hemHalf) ** 2)) : q.y;
+      // The hem falls at its centre, seen a little from above. Faded in over the hem's last few cm rather than cut off
+      // 0.8 cm above its lowest point: the Blush Shift's hem curves up 1.2 cm at the centre, so its middle stayed put
+      // while the rest fell 3 cm, and the hem showed a step either side of the length dot (EN walk, Nov 28).
+      const falls = q.y > underarmY + 4 ? Math.min(1, Math.max(0, (q.y - (hemTop - HEM_WAVE)) / (HEM_WAVE - 0.8))) : 0;
+      const y = q.y + falls * HEM_FALL * hemHalf * (1 - Math.min(1, (q.x / hemHalf) ** 2));
       return { x, y };
     };
   }
@@ -704,8 +720,10 @@ const FOLDS_FROM = 5;
  * Where a piece is far fuller than it shows on the form (a gathered or circle skirt, a loose shift), its
  * extra width hangs in folds: a few soft lines falling from just under where the piece is held to its hem,
  * one or two more the fuller it is. Drawn over the cloth, clipped to it. Fitted pieces get none.
+ * A piece that runs on down past the waist from above it (a shift, a coat) only falls in folds below the hip: from the
+ * shoulder the lines ran the whole length and read as panel seams on the Blush Shift (EM walk, Nov 28).
  */
-export function wornFolds(cloth: P[][], worn: P[][]): P[][] {
+export function wornFolds(cloth: P[][], worn: P[][], at?: { waist: number; hip: number }): P[][] {
   const out: P[][] = [];
   cloth.forEach((flat, i) => {
     const w = worn[i];
@@ -715,15 +733,19 @@ export function wornFolds(cloth: P[][], worn: P[][]): P[][] {
     if (hemY - topY < 14) return;
     const half = (s: P[], y: number) => Math.max(0, ...s.filter((q) => Math.abs(q.y - y) < 1.5).map((q) => Math.abs(q.x)));
     const extra = half(flat, hemY) - half(w, Math.max(...w.map((q) => q.y)));
-    if (extra < FOLDS_FROM) return;
+    // Hung from the shoulders, a little fullness gave one straight line a side from the hip, which read as a seam
+    // or a slit on the Blush Shift (EN walk, Nov 28): such a piece only shows folds once it is truly full.
+    const hung = !!at && topY < at.waist - 7;
+    if (extra < (hung ? 2 * FOLDS_FROM : FOLDS_FROM)) return;
     const n = Math.max(1, Math.min(4, Math.round(extra / 6)));
     const wornHemY = Math.max(...w.map((q) => q.y));
     const wornHem = half(w, wornHemY);
-    const held = Math.max(0.5, half(w, topY));
+    const fromY = hung && at.hip < hemY - 10 ? at.hip : topY + 2.5;
+    const held = Math.max(0.5, half(w, fromY));
     for (const s of [1, -1]) {
       for (let k = 1; k <= n; k++) {
         const u = k / (n + 1);
-        const a = { x: s * held * (0.15 + 0.75 * u), y: topY + 2.5 };
+        const a = { x: s * held * (0.15 + 0.75 * u), y: fromY };
         const b = { x: s * wornHem * (0.12 + 0.8 * u), y: wornHemY - 0.6 };
         const c = { x: (a.x + b.x) / 2 + s * 1.2, y: (a.y + b.y) / 2 };
         out.push(Array.from({ length: 11 }, (_, j) => {
@@ -834,8 +856,19 @@ const CRISP_STOPS: [number, string, number][] = ROUND_STOPS.map(([at, color, opa
 /** The light down the body (Cat's D3), by height in the form's cm: a lift over the bust, shade under it that draws
  *  the waist in, a shadow under the waist seam, and the skirt coming back into the light. The bust is taken as
  *  15 cm above the waist. */
-function downLight(body: FormBody, bottom: number): [number, string, number][] {
+function downLight(body: FormBody, bottom: number, seam = true): [number, string, number][] {
   const w = body.waistY;
+  // Cloth that runs on past the waist (a shift, a coat) has no seam there: the shade comes in at the waist and goes
+  // softly, as on the body, with no band under it. The band drew a waist seam on the Blush Shift (EM walk, Nov 28).
+  if (!seam)
+    return [
+      [body.top, SHADOW, 0],
+      [w - 7, SHADOW, 0],
+      [w - 2, SHADOW, 0.1],
+      [w + 4, SHADOW, 0.1],
+      [w + 16, SHADOW, 0],
+      [bottom, '#fff8e6', 0.03],
+    ];
   return [
     [body.top, SHADOW, 0],
     [w - 7, SHADOW, 0],
@@ -847,6 +880,8 @@ function downLight(body: FormBody, bottom: number): [number, string, number][] {
     [bottom, '#fff8e6', 0.03],
   ];
 }
+/** How far below the waist the hip is taken to be when the measurements don't say. */
+export const HIP_BELOW_WAIST = 20;
 /** How far above the waist the bust sits, in cm, for the light on it. */
 const BUST_ABOVE_WAIST = 15;
 /** Soft bands of shade across the skirt below the hip, the folds its fullness falls in. */
@@ -884,7 +919,7 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
     const map = wornMapper(cloth, body, underarmY ?? arms?.under.y, sewn);
     return { ...lines, seam: [...(lines.seam ?? []), ...flatLines.map((run) => run.map(map))] };
   }, [cloth, flatLines, lines, body, underarmY, arms, sewn]);
-  const folds = useMemo(() => (cloth && worn ? wornFolds(cloth, worn) : undefined), [cloth, worn]);
+  const folds = useMemo(() => (cloth && worn ? wornFolds(cloth, worn, { waist: body.waistY, hip: body.waistY + (m.waist_to_hip ?? HIP_BELOW_WAIST) }) : undefined), [cloth, worn, body.waistY, m.waist_to_hip]);
   const frame = useMemo(() => formFrame(m, body, bottom, arms, worn), [m, body, bottom, arms, worn]);
   const cx = frame.half;
   // The dot sits on the hem as drawn at the centre, where the cloth has one there near the length picked.
@@ -910,7 +945,9 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   const narrow = useNarrow();
   const top = narrow && worn?.length ? Math.max(frame.top, Math.min(...worn.flat().map((q) => q.y)) - 13) : frame.top;
   const view = big ? { top: Math.max(body.top + 2, highest - 10), bottom: Math.min(frame.bottom + 6, lowest + 12) } : { top, bottom: cropped };
-  const k = (view.bottom - view.top) / 110;
+  // On a phone the window is shorter (clarity review C8, Nov 22), so the dot's name is drawn a little larger to stay
+  // readable.
+  const k = (view.bottom - view.top) / (narrow && !big ? 85 : 110);
   // A little room either side for the dot's handle. Only the dot shows the length, so the form keeps its width on
   // every step (Cat, 2026-11-06: the named lengths beside it were too much clutter).
   const side = hem ? 3 * k : 0;
@@ -995,6 +1032,8 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   const marks = useMemo(() => (arms && sleeve && worn ? sleeveMarks(arms, sleeve, shoulderPoint(worn, arms)).flatMap((s) => [s, s.map((q) => ({ x: -q.x, y: q.y }))]) : []), [arms, sleeve, worn]);
   const onForm = worn ? (sleevesOver ? [...worn, ...sleeves] : [...sleeves, ...worn]) : [];
   const pieces = onForm.map((s) => `${at(s)} Z`);
+  // Which pieces run on past the waist with no seam there, so the light shows none (downLight).
+  const through = onForm.map((s) => s.length > 0 && Math.min(...s.map((q) => q.y)) < body.waistY - 7 && Math.max(...s.map((q) => q.y)) > body.waistY + 5);
   const look = useFabricLook();
   // Plain cloth is drawn crisp (Cat's C1 Clean Edge): lighter shade, no fold bands, sharp edges and seams.
   const crisp = !look?.special;
@@ -1011,20 +1050,26 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   /** How far below that the form's lines take to come in fully. */
   const FADE_CM = 5;
   const drawn = cloth ? Object.fromEntries(Object.entries(lines).filter(([id]) => !CLOTH_EDGES.includes(id as FormLine))) : lines;
-  /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. */
+  // A sheer's seams show through it as narrow double bands (SheerEdges).
+  const seamPaths = look?.special === 'sheer' ? Object.values(drawn).flatMap((runs) => (runs ?? []).map(at)) : [];
+  /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. A lace's cloth is
+   *  drawn through its net and motifs (laceMask), so the form shows between them. */
   const piece = (d: string, i: number, key: string) => (
     <g key={key}>
-      <path d={d} className="cloth-fill" strokeWidth={0.3} strokeLinejoin="round" fillOpacity={throughOpacity(look)} />
-      <ClothOverlay d={d} uid={uid} k={key} look={look} hemY={hems[i]} />
-      <path d={d} fill={`url(#${shade})`} stroke="none" opacity={look?.faint ? 0.9 : look?.sheer ? 0.6 : undefined} />
-      <path d={d} fill={`url(#down${uid})`} stroke="none" />
-      {body.head && (
-        <>
-          <path d={d} fill={`url(#bust${uid})`} stroke="none" />
-          <path d={d} fill={`url(#underbust${uid})`} stroke="none" />
-        </>
-      )}
-      {!crisp && <path d={d} fill={`url(#bands${uid})`} stroke="none" mask={`url(#bandmask${uid})`} />}
+      <g mask={laceMask(look, uid)}>
+        <path d={d} className="cloth-fill" strokeWidth={0.3} strokeLinejoin="round" fillOpacity={throughOpacity(look)} />
+        <ClothOverlay d={d} uid={uid} k={key} look={look} hemY={hems[i]} />
+        <path d={d} fill={`url(#${shade})`} stroke="none" opacity={look?.faint ? 0.9 : look?.sheer ? 0.6 : undefined} />
+        <path d={d} fill={`url(#${through[i] ? 'downon' : 'down'}${uid})`} stroke="none" />
+        {body.head && (
+          <>
+            <path d={d} fill={`url(#bust${uid})`} stroke="none" />
+            <path d={d} fill={`url(#underbust${uid})`} stroke="none" />
+          </>
+        )}
+        {!crisp && <path d={d} fill={`url(#bands${uid})`} stroke="none" mask={`url(#bandmask${uid})`} />}
+      </g>
+      <SheerEdges d={d} uid={uid} k={key} look={look} seams={seamPaths} band={0.8} />
       <g clipPath={`url(#${clip})`}>
         {crisp ? (
           <path d={d} className="cloth-turn" fill="none" strokeWidth={0.45} opacity={0.5} />
@@ -1076,11 +1121,13 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
             // The light falls down the body too: a lift over the bust, shade under it and in at the waist, a shadow
             // under the waist seam, and the skirt's fullness falling in soft bands of shade.
             <>
-              <linearGradient id={`down${uid}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={f(body.top)} y2={f(bottom)}>
-                {downLight(body, bottom).map(([at, color, opacity], i) => (
-                  <stop key={i} offset={f((at - body.top) / (bottom - body.top))} stopColor={color} stopOpacity={crisp ? opacity / 2 : opacity} />
-                ))}
-              </linearGradient>
+              {[true, false].map((seam) => (
+                <linearGradient key={`${seam}`} id={`${seam ? 'down' : 'downon'}${uid}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={f(body.top)} y2={f(bottom)}>
+                  {downLight(body, bottom, seam).map(([at, color, opacity], i) => (
+                    <stop key={i} offset={f((at - body.top) / (bottom - body.top))} stopColor={color} stopOpacity={crisp ? opacity / 2 : opacity} />
+                  ))}
+                </linearGradient>
+              ))}
               {/* The lift over the bust and the shade under it are the shape of the bust, not bands across the garment
                   (a tee or jacket is wider than the body there). */}
               <radialGradient id={`bust${uid}`} gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform={`translate(${f(cx * 0.93)} ${f(body.waistY - BUST_ABOVE_WAIST)}) scale(${f(SQUEEZE * body.width(body.waistY - BUST_ABOVE_WAIST) * 1.5)} 5.5)`}>

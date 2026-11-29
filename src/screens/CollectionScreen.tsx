@@ -19,15 +19,12 @@ import { ERA_PIECES } from '../eraLines';
 interface Props {
   values: MeasurementValues;
   onMake: (look: HouseLook) => void;
-  onBack: () => void;
-  /** The back link's words: back to styling. Empty when opened from the list of what to make, where the header's arrow is the way back. */
-  backLabel?: string;
 }
 
 type Shelf = 'house' | 'eras' | 'archive';
 
 // Each look carries its season, as a house's lookbook does (Cat, 2026-10-30).
-const lookNo = (n: number) => `${SEASON.code} · Look ${String(n).padStart(2, '0')}`;
+const lookNo = (n: number) => `${SEASON.code} Look ${String(n).padStart(2, '0')}`;
 
 /** The time now, ticking each second while a drop clock is on screen. */
 function useNow(ticking: boolean): Date {
@@ -61,14 +58,14 @@ function DropSlot({ values, onMake }: Pick<Props, 'values' | 'onMake'>) {
       <p className="drop-strip">
         <span>
           {dropNo(drop)}
-          {state.kind === 'live' ? ' · Live' : ''}
+          {state.kind === 'live' ? ', live' : ''}
         </span>
         <span>{strip}</span>
       </p>
       {look && state.kind !== 'announced' ? (
         <div className="house-look">
           <p className="eyebrow">
-            {drop.editions} numbered copies{drop.designer ? ` · ${drop.designer}${drop.city ? `, ${drop.city}` : ''}` : ''}
+            {drop.editions} numbered copies{drop.designer ? `, by ${drop.designer}${drop.city ? ` in ${drop.city}` : ''}` : ''}
           </p>
           <div className="house-flat">
             <Flat look={look} values={values} />
@@ -166,7 +163,7 @@ function sets<T extends { look: HouseLook }>(looks: T[]): T[][] {
 }
 
 /** The Maison collection, laid out like a lookbook: each house look drawn flat to the sewist's measurements. */
-export function CollectionScreen({ values, onMake, onBack, backLabel = 'Back to styling' }: Props) {
+export function CollectionScreen({ values, onMake }: Props) {
   const [shelf, setShelf] = useState<Shelf>('house');
   const looks = useMemo(
     () =>
@@ -187,7 +184,7 @@ export function CollectionScreen({ values, onMake, onBack, backLabel = 'Back to 
           <TestingTag tool="collection" />
         </p>
         <h1 id="ctitle">The collection</h1>
-        {shelf === 'house' && <p className="season-name">{SEASON.code} · {SEASON.name}</p>}
+        {shelf === 'house' && <p className="season-name">{SEASON.code}, {SEASON.name}</p>}
         <p className="muted">
           {shelf === 'house'
             ? 'This season\u2019s house looks, in its colours, each drafted to your measurements. Make one, then change any detail you like.'
@@ -203,13 +200,8 @@ export function CollectionScreen({ values, onMake, onBack, backLabel = 'Back to 
             </button>
           ))}
         </div>
-        {/* Only when it goes somewhere the header's arrow doesn't: opened from What to make, the two did the same
-            thing (desktop review, Nov 21). */}
-        {backLabel && (
-          <button type="button" className="link" onClick={onBack}>
-            {backLabel}
-          </button>
-        )}
+        {/* No "Back to styling" here: the header's arrow and the Style step both go back to styling (declutter, Cat's E, Nov 21;
+            from What to make the arrow was already the only way back, desktop review, Nov 21). */}
       </header>
       {shelf === 'house' ? (
         <>

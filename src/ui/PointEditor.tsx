@@ -22,6 +22,8 @@ import { pairs } from '../engine/qc';
 interface PointEditing {
   /** The garment's own pieces as drafted, before any point is moved. */
   base: Piece[];
+  /** The pieces that print but aren't moved here (sleeves, bands, collars, facings, waistbands), by name. */
+  fixed?: string[];
   edits: PatternEdit[];
   setEdits: (e: PatternEdit[]) => void;
 }
@@ -48,8 +50,12 @@ const MAX_OPEN = 40;
 function WatchDraft({ onPlay }: { onPlay: () => void }) {
   return (
     <div className="watch-draft">
-      <button type="button" className="link small" onClick={onPlay}>
-        Watch it draft <span aria-hidden="true">▶</span>
+      {/* The same look as every Demo button, since both play a film (Cat, Nov 22: "We can't have too many different
+          styles"): its words and mark take the Demo's classes, the button its own so Demo counts stay Demo's. */}
+      <button type="button" className="watch-play" onClick={onPlay}>
+        <span className="demo-play-words">
+          Draft it<span className="demo-play-mark" aria-hidden="true">{'▶︎'}</span>
+        </span>
       </button>
     </div>
   );
@@ -79,11 +85,14 @@ function useCornerRoom(shown: boolean) {
 }
 
 /** The pattern view with a Move points switch: the pattern preview, or the editor in its place. */
+/** "A", "A and B", "A, B and C". */
+const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
 export function PatternPane({ children, onPlay }: { children: ReactNode; onPlay?: () => void }) {
   const ctx = useContext(PointEditContext);
   const [on, setOn] = useState(false);
   // Every point moved, line cut or dart moved can be taken back, one at a time (Cat, Nov 12: "we need an undo button
-  // here"); Back to drafted too. Kept while the pattern shows, so closing and opening Move points keeps it.
+  // here"); Start again too. Kept while the pattern shows, so closing and opening Move points keeps it.
   const history = useUndo<PatternEdit[]>(ctx?.edits ?? [], (e) => ctx?.setEdits(e));
   const watch = onPlay && !on && <WatchDraft onPlay={onPlay} />;
   // The pane is drawn only once there are pieces, so it is measured again when they arrive.
@@ -113,13 +122,8 @@ export function PatternPane({ children, onPlay }: { children: ReactNode; onPlay?
               <span className="tool-word">Move points</span>
             </button>
           </InCorner>
-          {ctx.edits.length > 0 && (
-            <div className="row between wrap point-switch">
-              <p className="muted small pe-edited">
-                Edited by you <TestingTag tool="pattern_tools" />
-              </p>
-            </div>
-          )}
+          {/* No "Edited by you" row above the pieces once Move points closes (Cat, Nov 22: "What's the point of this"):
+              it took a whole row to say what Undo under the drawing already shows. In testing is said inside the tool. */}
         </>
       )}
       {on ? <PointEditor {...ctx} setEdits={history.change} undo={history} /> : children}
@@ -128,7 +132,12 @@ export function PatternPane({ children, onPlay }: { children: ReactNode; onPlay?
           pieces (Cat, Nov 8: tidy the open tool's top). */}
       {on && (
         <div className="demo-inline">
-          <p className="muted small pe-howto">Drag a point, draw a line across a piece to cut it, or tap a cut to change it.</p>
+          <p className="muted small pe-howto">
+            Drag a point, draw a line across a piece to cut it, or tap a cut to change it. <TestingTag tool="pattern_tools" />
+            {/* Said, so a piece missing here isn't taken for a piece missing from the pattern (pretend tester EC walk,
+                Nov 22: the Ice Peplum showed 6 of its 9 pieces with no word why). */}
+            {!!ctx.fixed?.length && <span className="pe-fixed">Move points doesn&rsquo;t move: {listed(ctx.fixed)}. They print as drafted.</span>}
+          </p>
           <DemoButton demo="patterns" />
         </div>
       )}
@@ -671,7 +680,9 @@ function PointEditor({ base, edits: saved, setEdits: save, undo }: PointEditing 
             {pc.lines.map((ln, i) => (
               <polyline key={i} points={ln.points(8).map((q) => `${q.x + place[pc.name].x},${q.y + place[pc.name].y}`).join(' ')} className="pe-line" vectorEffect="non-scaling-stroke" />
             ))}
-            <text x={place[pc.name].x + (pc.labels[0]?.at.x ?? 0)} y={place[pc.name].y + (pc.labels[0]?.at.y ?? 0)} fontSize={r * 2.45} textAnchor="middle" className="pe-name">
+            {/* Turned along a narrow piece, as the printed label is: across it, the name ran over the outlines and off the
+                window's edge ("DICE CENTRE FRONT", pretend tester EC walk, Nov 22). */}
+            <text x={place[pc.name].x + (pc.labels[0]?.at.x ?? 0)} y={place[pc.name].y + (pc.labels[0]?.at.y ?? 0)} transform={pc.labels[0]?.rotate ? `rotate(${pc.labels[0].rotate} ${place[pc.name].x + pc.labels[0].at.x} ${place[pc.name].y + pc.labels[0].at.y})` : undefined} fontSize={r * 2.45} textAnchor="middle" className="pe-name">
               {pc.name.toUpperCase()}
             </text>
           </g>
@@ -763,10 +774,10 @@ function PointEditor({ base, edits: saved, setEdits: save, undo }: PointEditing 
             </button>
           )}
           <button type="button" className="ghost" onClick={() => choose('spread')}>
-            Spread it open · flare
+            Spread it open (flare)
           </button>
           <button type="button" className="ghost" onClick={() => choose('fullness')}>
-            Add fullness · gathers or pleats
+            Add fullness (gathers or pleats)
           </button>
           <button type="button" className="ghost" onClick={() => choose('piece')}>
             Make a new piece
@@ -872,11 +883,13 @@ function PointEditor({ base, edits: saved, setEdits: save, undo }: PointEditing 
         </div>
       )}
 
-      {/* Undo and Redo, then Back to drafted: always laid out, Back to drafted shown once something has changed (appearing
+      {/* Undo and Redo, then Start again (Back to drafted until Nov 22): always laid out, Start again shown once something has changed (appearing
           under a finger mid-stroke, it grew the page and the pinned drawing eased under the finger, so a line being drawn
-          jumped, round 3). Undo takes back one move, cut or dart at a time, and Back to drafted itself. */}
+          jumped, round 3). Undo takes back one move, cut or dart at a time, and Start again itself. */}
       <div className="row between pe-undo-row">
-        <div className="form-undo">
+        {/* Undo and Redo wait for a first change (clarity review A7, Nov 22: shown greyed before anything had changed, they
+            read as broken); hidden, not removed, so the row keeps its height under a finger mid-stroke. */}
+        <div className="form-undo" style={undo.canUndo || undo.canRedo ? undefined : { visibility: 'hidden' }}>
           <button type="button" onClick={() => (closeAll(), undo.undo())} disabled={!undo.canUndo} aria-label="Undo the last change to the pieces">
             ↶ Undo
           </button>
@@ -886,7 +899,7 @@ function PointEditor({ base, edits: saved, setEdits: save, undo }: PointEditing 
         </div>
         <button
           type="button"
-          className="ghost"
+          className="link quiet pe-start-again"
           style={changed ? undefined : { visibility: 'hidden' }}
           aria-hidden={!changed || undefined}
           tabIndex={changed ? undefined : -1}
@@ -895,7 +908,9 @@ function PointEditor({ base, edits: saved, setEdits: save, undo }: PointEditing 
             closeAll();
           }}
         >
-          Back to drafted
+          {/* A quiet link, not the loudest button in the window (clarity review A7, Nov 22). It says what it does, as it
+              gave no warning (cold read EE, Nov 24; Cat applied); Undo still brings it all back. */}
+          Start again (puts every point back)
         </button>
       </div>
     </div>

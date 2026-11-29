@@ -16,8 +16,8 @@ export const ExampleTag = createContext<ReactNode>(undefined);
  *  know their piece by the look's name, so the title says it rather than "your bodice" or "your jacket" (Cat, Nov 13). */
 export const LookName = createContext<string | undefined>(undefined);
 
-/** A fit tester's own look, offered on Style while they are on the plain garment it is made from ("Fit testing the
- *  Ice Peplum Top?"), with the tap that makes it: true when the look opened on Style there and then, false when it went
+/** A fit tester's own look, offered on Style while they are on the plain garment it is made from ("Sewing the
+ *  Ice Peplum Top for us?"), with the tap that makes it: true when the look opened on Style there and then, false when it went
  *  to take measurements first. Given by the app to testers only. */
 // lengthStays: the length set here won't come across to the look, so the link says so first.
 export const TesterLook = createContext<{ name: string; open: () => boolean; lengthStays?: boolean } | undefined>(undefined);
@@ -32,8 +32,10 @@ export function GarmentSwitch({ onChoose, label = 'Choose another garment' }: { 
 }
 
 /** The Style title's drop-down. It was the list of garments (Cat applied, 2026-10-24); since Cat's pick on Nov 12 it
- *  is the four ways to start or find a piece: "Start a new garment", the Maison Tracé collection, a photo, and Saved
- *  patterns. Without the app's context, a new garment opens the full list with pictures. */
+ *  is the ways to start or find a piece: "Start a new garment", the collection, a photo, and Saved patterns. The
+ *  collection left it in the declutter (Nov 21) and came back on Nov 22: Cat went to this menu to find it, and the open
+ *  menu covers its own link under the name, so it is in both places. Without the app's context, a new garment opens
+ *  the full list with pictures. */
 export function GarmentDrop({ label, onChoose, onPhoto }: { label?: string; onChoose: () => void; onPhoto?: () => void }) {
   const pick = useContext(GarmentPick);
   const openCollection = useContext(CollectionLink);

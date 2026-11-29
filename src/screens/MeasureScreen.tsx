@@ -4,7 +4,7 @@ import { GarmentSwitch } from '../ui/GarmentSwitch';
 import { GARMENT_NAME } from '../measureFlow';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { ME, formOf, type Account, type Person } from '../account';
-import { DoubleChecks } from './MeasureStepsScreen';
+import { DoubleChecks, WrongValue } from './MeasureStepsScreen';
 
 interface Props {
   account: Account & { people: Person[]; active: string };
@@ -26,6 +26,10 @@ interface Props {
   onChangeForm?: () => void;
   /** What the piece is called when its style makes it something narrower: a sleeveless jacket is a vest. */
   name?: string;
+  /** The measurements here that are an example body's, not the person's own (Try it with an example body). */
+  example?: MeasurementId[];
+  /** Drops the example's numbers and opens measuring from the start. */
+  onMeasureMe?: () => void;
   /** Measurements this piece's style doesn't use (a vest has no sleeves, so no arms), left off the list. */
   unused?: MeasurementId[];
 }
@@ -35,10 +39,13 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 // The Measure step once measuring is done: just this garment's measurements, like the check page, and a
 // tap on one opens its own page with the drawing and how-to. One button goes on; the garment sits in a small
 // label above the title with a quiet way to make something else, and a closer fit is the list's last row.
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [] }: Props) {
+/** "a", "a and b", "a, b and c". */
+const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
+
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe }: Props) {
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
-  const fields = fieldsFor(garment, form).filter((f) => !unused.includes(f.id));
+  const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
   // The height always has a row (Add, until it is taken), but a draft doesn't wait for it: older profiles have none.
   const rows = fields.filter((f) => f.id === 'height' || !f.optional || values[f.id] !== undefined);
   const extra = fields.filter((f) => f.id !== 'height' && f.optional && values[f.id] === undefined);
@@ -49,6 +56,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
   const doubts = checks.filter((c) => c.level === 'warning' && values[c.id] !== undefined && rows.some((f) => f.id === c.id));
   const doubtful = (id: MeasurementId) => doubts.some((c) => c.id === id);
   // Once everything is in and nothing is off: the few numbers worth one more look, each a tap from its page.
+  // Tried with the example body, the list was headed "Your measurements" over the example's numbers, with no word that
+  // they weren't hers and no way to put in her own (bug hunt journey 16, Nov 29). Style and Print say "Drafted to an
+  // example body", and so does this.
+  const fromExample = rows.filter((f) => example.includes(f.id) && values[f.id] !== undefined);
+  const allExample = fromExample.length > 0 && fromExample.length === rows.filter((f) => values[f.id] !== undefined).length;
   const looks = missing.length || problem ? [] : secondLooks(values, garment, form).filter((c) => !doubtful(c.id) && !doubtful(c.with) && values[c.id] !== undefined).slice(0, 3);
 
   return (
@@ -63,7 +75,17 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           <span>{name}</span>
           <GarmentSwitch onChoose={onChooseGarment} label="Make something else" />
         </p>
-        <h1 id="mtitle">{account.active === ME ? 'Your' : `${profile}'s`} measurements</h1>
+        <h1 id="mtitle">{allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}</h1>
+        {fromExample.length > 0 && (
+          <p className="muted example-note">
+            {allExample ? `These are an example body’s, not ${account.active === ME ? 'yours' : `${profile}’s`}.` : `Some of these are an example body’s: ${andList(fromExample.map((f) => worded(f.label, form).toLowerCase()))}.`}{' '}
+            {onMeasureMe && (
+              <button type="button" className="link inline-link" onClick={onMeasureMe}>
+                Measure me
+              </button>
+            )}
+          </p>
+        )}
         {account.people.length > 1 && <PeopleSwitch account={account} onSwitch={onSwitchPerson} onAdd={onAddPerson} />}
         <ul className="check-list" aria-label="Tap one to measure it again">
           {onChangeForm && (
@@ -80,22 +102,21 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
               <li key={f.id}>
                 <button type="button" onClick={() => onMeasure([f.id])}>
                   <span>{worded(f.label, form)}</span>
-                  {v === undefined ? <em className="add">Add</em> : wrong(f.id) ? <em className="add">Check</em> : doubtful(f.id) ? <span className="doubtful">{show(f.id, v, unit)}</span> : <span>{show(f.id, v, unit)}</span>}
+                  {v === undefined ? <em className="add">Add</em> : wrong(f.id) ? <WrongValue value={show(f.id, v, unit)} /> : doubtful(f.id) ? <span className="doubtful">{show(f.id, v, unit)}</span> : <span>{show(f.id, v, unit)}</span>}
                 </button>
+                {problem?.id === f.id && <p className="msg error check-reason">{problem.message}</p>}
               </li>
             );
           })}
           {extra.length > 0 && !missing.length && (
             <li className="closer">
               <button type="button" onClick={() => onMeasure(extra.map((f) => f.id))}>
-                <span>
-                  Add {extra.length} more for a closer fit
-                </span>
+                {/* Which ones, by name (clarity review A5, Nov 22: "Add 2 more" left readers hunting for the two). */}
+                <span>Add {andList(extra.map((f) => worded(f.label, form).toLowerCase()))} for a closer fit</span>
               </button>
             </li>
           )}
         </ul>
-        {problem && <p className="msg error">{problem.message}</p>}
         {!problem && <DoubleChecks checks={doubts} />}
         {looks.length > 0 && (
           <div className="second-looks" role="status" aria-labelledby="looks-title">
@@ -115,6 +136,12 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
         {missing.length ? (
           <button type="button" className="primary" onClick={() => onMeasure(missing.map((f) => f.id))}>
             Continue measuring
+          </button>
+        ) : problem ? (
+          // A number out of range was kept so it can be mended, but the list went on past it: the button takes you
+          // straight to it, rather than sitting greyed out (pretend-tester walk, Nov 24).
+          <button type="button" className="primary" onClick={() => onMeasure([problem.id])}>
+            Check {worded(rows.find((f) => f.id === problem.id)!.label, form).toLowerCase()}
           </button>
         ) : (
           <button type="button" className="primary" disabled={!canContinue} onClick={onNext}>

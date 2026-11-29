@@ -320,13 +320,19 @@ export function readSkirtHem(stroke: P[], waistY: number, draft: Pick<SkirtDraft
   const current = skirt.hem?.[side] ?? new Array(HEM_SAMPLES).fill(0);
   const range = lengthRange(m);
   const clamp = (v: number) => Math.round(Math.max(range.min - draft.lengthCm, Math.min(range.max - draft.lengthCm, v)) * 10) / 10;
-  const drawn = strokeToHem(pts, line, current);
-  // Past the end of the line, the hem carries on at the height it was drawn, rather than snapping back.
+  // Past the end of the line, the hem carries on at the height it was drawn, rather than snapping back. It carries on
+  // before the reading is smoothed: carried on after, a line stopping short of a flared hem's side had its last
+  // reading pulled halfway back to the old hem first, and the side drooped 2.5 cm (CLO thread, Nov 29).
   const half = line[line.length - 1].x || 1;
-  const reach = Math.round((Math.min(half, Math.max(...pts.map((q) => Math.abs(q.x)))) / half) * (HEM_SAMPLES - 1));
-  const offsets = drawn.map((v, k) => (k > reach ? drawn[reach] : v));
+  const outer = (s: 1 | -1) => pts.filter((q) => s * q.x >= 0).reduce<P | undefined>((a, q) => (!a || Math.abs(q.x) > Math.abs(a.x) ? q : a), undefined);
+  const carried = ([1, -1] as const).flatMap((s) => {
+    const o = outer(s);
+    if (!o || Math.abs(o.x) >= half) return [];
+    return Array.from({ length: 16 }, (_, i) => ({ x: s * (Math.abs(o.x) + ((half - Math.abs(o.x)) * (i + 1)) / 16), y: o.y }));
+  });
+  const offsets = strokeToHem([...pts, ...carried], line, current);
   // Front and back meet at the side seams, eased in so the hem curves into them.
-  const hem = matchSides({ front: skirt.hem?.front ?? new Array(HEM_SAMPLES).fill(0), back: skirt.hem?.back ?? new Array(HEM_SAMPLES).fill(0), [side]: offsets }, clamp);
+  const hem = matchSides({ front: skirt.hem?.front ?? new Array(HEM_SAMPLES).fill(0), back: skirt.hem?.back ?? new Array(HEM_SAMPLES).fill(0), [side]: offsets }, clamp, side);
   const flat = [...hem.front, ...hem.back].every((v) => Math.abs(v) < 0.5);
   const { hem: _h, ...plain } = rest;
   const backLonger = side === 'back' && median(hem.back) - median(hem.front) > 2;

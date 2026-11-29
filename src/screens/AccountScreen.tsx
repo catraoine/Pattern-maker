@@ -1,6 +1,7 @@
 import { SendToDevice } from '../ui/SendToDevice';
 import { fmtMeasure } from '../units';
 import { TesterCode } from '../ui/TesterCode';
+import type { FitTarget } from '../engine/fitting';
 import { CloudAccount } from '../ui/CloudAccount';
 import type { Cloud } from '../cloud/useCloud';
 import { foundingLines, type FoundingPlace } from '../founding';
@@ -59,6 +60,8 @@ interface Props {
   sendLink: () => Promise<string>;
   /** Keep or clear a fit tester's code. */
   onTesterCode: (code: string | undefined) => void;
+  /** Whether the person's own top or dress has a bust dart, for the tester's name-only toile box. */
+  bustDart: (g: FitTarget) => boolean;
   onRestore: (file: File) => Promise<boolean>;
   /** Simple or all tools; all when not given. */
   mode?: Mode;
@@ -93,7 +96,7 @@ function Fold({ id, title, summary, open, children }: { id: string; title: strin
   );
 }
 
-export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurements, onSwitchPerson, onAddPerson, onRemovePerson, onClientBook, onCheckFile, onBodyDouble, onOpen, onRename, onRemove, onFit, openFit, onReset, onLegal, onBackup, sendLink, onTesterCode, onRestore, mode = 'all', onMode, onPlans, cloud, founding }: Props) {
+export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurements, onSwitchPerson, onAddPerson, onRemovePerson, onClientBook, onCheckFile, onBodyDouble, onOpen, onRename, onRemove, onFit, openFit, onReset, onLegal, onBackup, sendLink, onTesterCode, bustDart, onRestore, mode = 'all', onMode, onPlans, cloud, founding }: Props) {
   const limit = savedLimit(account);
   const [confirmReset, setConfirmReset] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState('');
@@ -240,7 +243,7 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           </div>
         </Fold>
 
-        <Fold id="settitle" title="Settings" summary={[unit, onMode ? (mode === 'simple' ? 'Simple' : 'All tools') : ''].filter(Boolean).join(' · ')}>
+        <Fold id="settitle" title="Settings" summary={[unit, onMode ? (mode === 'simple' ? 'Simple mode' : 'All tools') : ''].filter(Boolean).join(', ')}>
           <fieldset className="group">
             <legend>Units</legend>
             <div className="seg" role="group" aria-label="Units">
@@ -321,18 +324,28 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           )}
         </Fold>
 
-        <Fold id="testtitle" title="Fit testing" summary={account.testerCode ? 'Tester code on' : 'For testers'}>
-          <TesterCode code={account.testerCode} unit={unit} onCode={onTesterCode} />
+        {/* "Tester" for the testers' own things, "In testing" only for options not yet sewn: the two read as one (cold read EE, Nov 24). */}
+        <Fold id="testtitle" title="Tester" summary={account.testerCode ? 'Tester code on' : 'For testers'}>
+          <TesterCode code={account.testerCode} unit={unit} onCode={onTesterCode} bustDart={bustDart} />
         </Fold>
 
-        <Fold id="intesttitle" title="Still in testing" summary={`${left.length} new features`}>
-          <p className="muted small">These work now. Each keeps its In testing label until sewists have tested it.</p>
+        <Fold id="intesttitle" title="In testing" summary={`${left.length} options still in testing`}>
+          {/* Where to find each, not our own test for taking the tag off: "comes off when drop 01 published" was in-house
+              wording a newcomer couldn't use (cold read EF, Nov 24). The test stays in the tooltip. */}
+          <p className="muted small">You can use all of these now. Each shows an In testing tag until our fit testers have sewn it.</p>
+          {left.some((t) => !t.where) && (
+            <p className="muted small">
+              <b>Garments:</b> {left.filter((t) => !t.where).map((t) => t.name).join(', ')}.
+            </p>
+          )}
           <ul className="muted small testing-list">
-            {left.map((t) => (
-              <li key={t.name}>
-                <b>{t.name}</b> · comes off when {t.proof}
-              </li>
-            ))}
+            {left
+              .filter((t) => t.where)
+              .map((t) => (
+                <li key={t.name} title={`The tag comes off when ${t.proof}.`}>
+                  <b>{t.name}</b>, {/^(in|under|inside)\b/.test(t.where!) ? t.where : `in ${t.where}`}
+                </li>
+              ))}
           </ul>
         </Fold>
 
@@ -341,7 +354,7 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           {founding ? (
             <div className="stack" data-testid="founding-member">
               <p>
-                <b>Founding Atelier · No. {founding.n}</b>
+                <b>Founding Atelier No. {founding.n}</b>
               </p>
               <ul className="muted small testing-list">
                 {foundingLines(founding).map((line) => (
@@ -355,7 +368,7 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         </Fold>
 
         {onBodyDouble && (
-          <Fold id="bdtitle" title="Body Double" summary="A dress form in your shape">
+          <Fold id="bdtitle" title="Body Double" summary="Pad a real dress form to your shape">
             <p className="muted small">Pad a store form to your measurements and cover it with a pattern drafted to your body, so you can fit on yourself.</p>
             <button type="button" className="secondary" onClick={onBodyDouble}>
               Make my form
@@ -379,31 +392,29 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         <button type="button" className="inline-link help-link" onClick={() => onLegal('help')}>
           Help &amp; feedback
         </button>
-        {' · '}
         <button type="button" className="inline-link" onClick={() => onLegal('made')}>
           How your pattern is made
         </button>
-        {' · '}
         <button type="button" className="inline-link" onClick={() => onLegal('privacy')}>
           Privacy Policy
         </button>
-        {' · '}
         <button type="button" className="inline-link" onClick={() => onLegal('terms')}>
           Terms of Use
         </button>
-        {' · '}
-        <button type="button" className="inline-link" onClick={() => onLegal('tester')}>
-          Be a fit tester
-        </button>
-        {' · '}
+        {/* Not offered to someone who already is one (pretend-tester walk, Nov 24). */}
+        {!account.testerCode && (
+          <>
+                <button type="button" className="inline-link" onClick={() => onLegal('tester')}>
+              Be a fit tester
+            </button>
+          </>
+        )}
         <button type="button" className="inline-link" onClick={() => onLegal('news')}>
           News
         </button>
-        {' · '}
         <button type="button" className="inline-link" onClick={() => onLegal('nights')}>
-          Atelier Nights
+          Atelier Nights (sewing evenings)
         </button>
-        {' · '}
         <button type="button" className="inline-link" onClick={() => onLegal('brands')}>
           For brands
         </button>
@@ -488,15 +499,16 @@ function PatternRow({
           <strong>{pattern.name}</strong>
         )}
         <p className="muted small">
-          {whoFor ? `For ${whoFor} · ` : ''}
-          {pattern.name.toLowerCase() === detail.toLowerCase() ? '' : `${detail[0].toUpperCase()}${detail.slice(1)} · `}
-          {'fit' in pattern.choices ? `${pattern.choices.fit[0].toUpperCase() + pattern.choices.fit.slice(1)} fit · ` : ''}saved {dateFmt.format(new Date(pattern.savedAt))}
+          {whoFor ? `For ${whoFor}, ` : ''}
+          {pattern.name.toLowerCase() === detail.toLowerCase() ? '' : `${detail[0].toUpperCase()}${detail.slice(1)}, `}
+          {/* "Fitted fit" read twice (pretend tester EJ walk, Nov 27): a fit already ending in "fit" isn't followed by it. */}
+          {'fit' in pattern.choices ? `${pattern.choices.fit[0].toUpperCase() + pattern.choices.fit.slice(1)}${/fit/i.test(pattern.choices.fit) ? '' : ' fit'}, ` : ''}saved {dateFmt.format(new Date(pattern.savedAt))}
         </p>
         {pattern.fit && !fitting && (
           <p className="small fitnote">
             {pattern.fit.made === 'toile' ? 'Toile' : 'Sewn'} {dateFmt.format(new Date(pattern.fit.at))}: {fitSummary(pattern.fit, pattern.choices)}
-            {pattern.fit.notes ? ` · “${pattern.fit.notes}”` : ''}
-            {pattern.fit.sentAt ? ' · sent to Maison Tracé' : ''}
+            {pattern.fit.notes ? `, “${pattern.fit.notes}”` : ''}
+            {pattern.fit.sentAt ? ', sent to Maison Tracé' : ''}
           </p>
         )}
         {sendMsg && !fitting && (
@@ -513,7 +525,7 @@ function PatternRow({
           {pattern.fit ? 'Fit notes' : 'How did it fit?'}
         </button>
         <button type="button" className="link more-btn" aria-label={`More for ${pattern.name}`} aria-expanded={more} onClick={() => setMore(!more)}>
-          ···
+          More
         </button>
       </div>
       {more && (

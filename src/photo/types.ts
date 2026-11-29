@@ -212,4 +212,6 @@ export const MAX_IDEA_CHARS = 400;
 export type PhotoError = 'not_configured' | 'too_large' | 'bad_image' | 'declined' | 'failed' | 'limit_reached' | 'busy';
 
 export const MAX_IMAGE_BYTES = 4_000_000; // base64 text, well under Netlify's 6 MB request limit
+/** Close-ups a front reading takes with it: two, so the photos together stay under that limit. */
+export const MAX_CLOSEUPS = 2;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;

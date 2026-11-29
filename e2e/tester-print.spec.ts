@@ -23,14 +23,17 @@ test("a fit tester's Print says how to sew it in calico, and offers no redraw", 
     else await page.waitForTimeout(300);
   }
   await print.click();
-  await expect(main(page).getByRole('heading', { name: 'Sew a test version first' })).toBeVisible();
+  // Cut it, the fabric and the toile, is the Sew tab's first page since Nov 28.
+  await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
+  await expect(main(page).getByRole('heading', { name: 'Sew a toile first' })).toBeVisible();
   await expect(main(page).locator('.tester-calico')).toHaveCount(0);
   await openAccount(page);
-  const fold = await openFold(page, 'Fit testing');
+  const fold = await openFold(page, 'Tester');
   await fold.getByLabel('Tester code').fill('SAMPLE-CODE');
   await fold.getByRole('button', { name: 'Use code' }).click();
   await expect(fold.getByRole('link', { name: 'Open the tester form ›' })).toBeVisible();
   await page.getByRole('button', { name: 'Print', exact: true }).first().click();
+  await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
   await expect(main(page).locator('.tester-calico')).toContainText('For your fit test Sewing in muslin (calico)');
-  await expect(main(page).getByRole('heading', { name: 'Sew a test version first' })).toHaveCount(0);
+  await expect(main(page).getByRole('heading', { name: 'Sew a toile first' })).toHaveCount(0);
 });

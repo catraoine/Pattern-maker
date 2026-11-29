@@ -2,18 +2,19 @@
 // garment's Form view. Drag the hem to change the length, drag the side seam to change the flare, or
 // draw a new hemline across the bottom with a finger.
 import { skirtBelt } from '../engine/belt';
-import { PointerEvent, useMemo, useRef, useState } from 'react';
+import { PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEnlarged } from './EnlargeSketch';
 import type { Choices } from '../savedWork';
 import { skirtFlat, wornLines, wornShapes } from '../engine/flat';
 import type { P } from '../engine/geometry';
-import { HEM_SAMPLES, HemShape, flatHem, isShaped, offsetAt } from '../engine/hem';
+import { HEM_SAMPLES, HemShape, flatHem, isShaped, matchSides, offsetAt } from '../engine/hem';
 import { LengthTap, useSaid } from './LengthEntry';
 import { LENGTHS, Length, Silhouette, SkirtDraft, SkirtMeasurements, flareRange, isCircle, draftedMeasures, lengthRange, presetFlare } from '../engine/skirt';
 import { GROUPS } from '../skirtChoices';
 import { skirtForm } from './DrawOnForm';
 import { FormLayers, SQUEEZE, formFrame, hemCorner, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { CATCH, CATCH_SHARE, MARGIN, fingerTravel } from './HemMarks';
+import { useLengthStep, useNarrow } from './StyleLayout';
 
 export type Side = 'front' | 'back';
 
@@ -180,19 +181,48 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
   // Enlarged, the skirt fills the screen (Cat's E2, 2026-10-25): from just above the waist to a little past the hem,
   // as wide as the skirt. It holds still while a handle is dragged, and reframes once it's let go.
   const big = useEnlarged();
+  // On a phone the skirt is framed like the enlarged view, from just above the waist to past the hem, so it fills its
+  // window instead of a quarter of it (clarity review C8, Nov 22). The length step keeps the whole figure to the floor,
+  // so the hem can be dragged to every length.
+  const lengthStep = useLengthStep();
+  const narrow = useNarrow();
+  const crop = big || (narrow && !lengthStep);
   const held = useRef(frame);
   if (!drag) {
     const pts = cloth.flat();
     const wide = SQUEEZE * Math.max(...pts.map((q) => Math.abs(q.x)), m.waist / 4) + 6;
     const low = Math.max(...pts.map((q) => q.y), m.waist_to_hip ?? 20);
-    held.current = big ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : frame;
+    // On a phone's length step the figure still reaches the floor, so every length can be dragged to, but starts just
+    // above the waist: with the head in, its labels were about 6 px and the drawing ran into Draw (pretend tester, Nov 22).
+    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32 } : frame;
   }
   const shown = held.current as typeof frame & { left?: number; width?: number };
-  const k = (shown.bottom - shown.top) / 110; // handle and label size, in proportion to the sketch
+  // Handle and label size, in proportion to the sketch. Cropped on a phone the sketch is shorter, so they are scaled
+  // back up to the size they had beside the whole figure, or the names under the dots were too small to read.
+  // Never under 11 px on the screen, whatever the window's size: on a 360 phone the length and width words came out
+  // about 6 px, sitting on the leg (pretend tester EF walk, Nov 24). The screen's pixels per drawing unit are measured.
+  const [ppu, setPpu] = useState(0);
+  useLayoutEffect(() => {
+    const el = svg.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const read = () => {
+      const a = el.getScreenCTM()?.a ?? 0;
+      // (Only a real change: the drawing's frame can shift by a hair as the words grow.)
+      setPpu((was) => (a > 0 && Math.abs(a - was) > was * 0.05 ? a : was));
+    };
+    read();
+    const watch = new ResizeObserver(read);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  const k = Math.max((shown.bottom - shown.top) / (narrow && !big ? 75 : 110), ppu ? 11 / (2.6 * ppu) : 0);
   // The handles sit on the skirt as drawn: its hem at the centre, and the hem's outer corner.
   const skirt = cloth[0] ?? [];
   const hemCentre = skirt.length ? skirt.reduce((a, b) => (b.y > a.y ? b : a)) : { x: 0, y: draft.lengthCm };
   const hemSide = hemCorner(skirt) ?? { x: w.hem[0].x, y: w.hem[0].y };
+  // Each handle's touch area stops halfway to the other's: on a 360 phone a short skirt's two dots sat about 27 px
+  // apart, and the right half of the length dot grabbed the flare (pretend tester EH walk, Nov 25).
+  const apart = circle || choices.silhouette === 'gathered' ? Infinity : Math.hypot(SQUEEZE * (hemSide.x - hemCentre.x), hemSide.y - hemCentre.y);
 
   // Dragged, the hem catches on each named length as on every garment: a finger's few millimetres either side of it.
   const marksAt = LENGTH_IDS.map((id) => LENGTHS[id](dm)).sort((a, b) => a - b);
@@ -238,7 +268,8 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
       if (stroke.length > 2) {
         const current: HemShape = draft.hem ?? { front: flatHem(), back: flatHem() };
         const pts = stroke.map((q) => ({ x: (q.x - cx) / SQUEEZE, y: q.y }));
-        const hem = { ...current, [side]: strokeToHem(pts, w.hem, current[side]) };
+        // The side drawn sets where the hem meets the side seams; the other side comes to it.
+        const hem = matchSides({ ...current, [side]: strokeToHem(pts, w.hem, current[side]) }, undefined, side);
         // A drawn hem replaces a high-low or diagonal one.
         const { look: _look, asymHem: _asym, ...rest } = choices;
         onDone(choices, isShaped(hem) ? { ...rest, hem } : { ...rest, hem: undefined });
@@ -249,12 +280,12 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
 
   // A named length says its length too, as the dress's and trousers' do ("Knee · 59 cm"): the skirt's "Knee" alone
   // read as a 9 cm jump with no number to check it by (pretend tester DI walk, Nov 19).
-  const lengthLabel = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)} · ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  const lengthLabel = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
   const flareLabel = choices.flareCm !== undefined ? `${choices.flareCm > 0 ? '+' : ''}${choices.flareCm} cm` : silName(choices.silhouette);
   const guide = (y: number, text: string) => (
     <g className="guide">
       <line x1={0} x2={2 * cx} y1={y} y2={y} strokeWidth={0.15} strokeDasharray={`${k} ${k}`} />
-      <text x={1} y={y - 0.8} fontSize={2 * k}>
+      <text x={1} y={y - 0.8} fontSize={2.4 * k}>
         {text}
       </text>
     </g>
@@ -268,7 +299,18 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
         : `M${at.x + r + 1.2 * k - c} ${at.y - c} L${at.x + r + 1.2 * k} ${at.y} L${at.x + r + 1.2 * k - c} ${at.y + c} M${at.x - r - 1.2 * k + c} ${at.y - c} L${at.x - r - 1.2 * k} ${at.y} L${at.x - r - 1.2 * k + c} ${at.y + c}`;
     const active = drag?.kind === kind;
     // A named length is its own word for what the dot sets ("↕ Knee · 56.6 cm"), and short enough on a phone.
-    const words = kind === 'hem' ? (text.includes(' · ') ? `↕ ${text}` : `↕ Length · ${text}`) : `↔ Width · ${text}`;
+    // Cropped close on a phone, "Width · A-line" ran off the drawing's right edge ("A-LIN", Nov 23): when it won't fit
+    // beside the disc it moves, ending at the edge. Just above the disc it lay across the skirt, light letters half on
+    // black cloth and half on the beige (cold read EI, Nov 26), so it goes under the disc, on the beige right of the
+    // legs, with the arrow alone saying width ("↔ +10 cm") so it stays clear of the length's dot; above only when the
+    // hem leaves no room under it.
+    const right = shown.width ? shown.left! + shown.width : 2 * cx + MARGIN * k;
+    const full = kind === 'hem' ? (text.includes(', ') ? `↕ ${text}` : `↕ Length ${text}`) : `↔ Width ${text}`;
+    const moved = kind === 'side' && at.x + r + 3.2 * k + full.length * 2.6 * k * 0.85 > right;
+    const below = moved && at.y + r + 4.4 * k < shown.bottom;
+    const above = moved && !below;
+    // Under the disc it still says what it is: "↔ +10 cm" alone left a tester asking (EL walk, Nov 27).
+    const words = below ? `↔ Width ${text}` : full;
     return (
       <g className={active ? 'handle on' : 'handle'}>
         <circle cx={at.x} cy={at.y} r={r} strokeWidth={0.22} />
@@ -281,10 +323,10 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
           key={active && kind === 'hem' && !choices.lengthCm ? choices.length : ''}
           className={[active && kind === 'hem' && !choices.lengthCm ? 'caught' : '', kind === 'hem' && !drawing ? 'typeable' : ''].filter(Boolean).join(' ') || undefined}
           // A clear gap from the disc (Cat, Nov 11 sweep: the disc sat on the last letter, "KNE").
-          x={kind === 'hem' ? at.x - r - 3.2 * k : at.x + r + 3.2 * k}
-          y={at.y + 0.9 * k}
+          x={kind === 'hem' ? at.x - r - 3.2 * k : moved ? right - k : at.x + r + 3.2 * k}
+          y={below ? at.y + r + 3.6 * k : above ? at.y - r - 2.4 * k : at.y + 0.9 * k}
           fontSize={2.6 * k}
-          textAnchor={kind === 'hem' ? 'end' : 'start'}
+          textAnchor={kind === 'hem' || moved ? 'end' : 'start'}
         >
           {words.toUpperCase()}
         </text>
@@ -311,7 +353,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
         <circle
           cx={at.x}
           cy={at.y}
-          r={6.5 * k}
+          r={Math.max(2.4 * k, Math.min(6.5 * k, apart / 2))}
           className="hit"
           role="slider"
           aria-label={kind === 'hem' ? 'Skirt length' : 'Flare at the hem'}
@@ -336,7 +378,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     <svg
       ref={svg}
       // Room either side for the handles' names, keeping the form centred.
-      viewBox={shown.width ? `${shown.left} ${shown.top} ${shown.width} ${shown.bottom - shown.top}` : `${-MARGIN * k} ${frame.top} ${2 * cx + 2 * MARGIN * k} ${frame.bottom - frame.top}`}
+      viewBox={shown.width ? `${shown.left} ${shown.top} ${shown.width} ${shown.bottom - shown.top}` : `${-MARGIN * k} ${shown.top} ${2 * cx + 2 * MARGIN * k} ${shown.bottom - shown.top}`}
       // A group, not an image: an image hides the length and flare handles inside it from screen readers.
       role="group"
       aria-label={label}
@@ -351,7 +393,8 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
       onPointerCancel={end}
     >
       <FormLayers body={body} m={m} legs cx={cx} top={frame.top} bottom={frame.bottom} lines={lines} worn={cloth} folds={folds} />
-      {guide(m.waist_to_floor, 'FLOOR')}
+      {/* Its word steps aside when the length's own label comes down beside it (cold read EE, Nov 24: "96 CM" on "FLOOR"). */}
+      {guide(m.waist_to_floor, !drawing && Math.abs(m.waist_to_floor - hemCentre.y) < 6 * k ? '' : 'FLOOR')}
       {!drawing && handle({ x: cx + SQUEEZE * hemCentre.x, y: hemCentre.y }, 'hem', lengthLabel)}
       {!drawing && !circle && choices.silhouette !== 'gathered' && handle({ x: cx + SQUEEZE * hemSide.x, y: hemSide.y }, 'side', flareLabel)}
       {drawing && !stroke && (

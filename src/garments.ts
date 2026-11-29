@@ -2,7 +2,7 @@
 import { CUFFS, Cuff, cuffAllowed } from './engine/cuffs';
 import { BACK_NECKS, BackNeck, backBlocked } from './engine/backNeck';
 import type { Choices } from './savedWork';
-import type { MeasurementId } from './measurements';
+import { TOP_NEEDS, type MeasurementId } from './measurements';
 import type { BodiceDarts, BodiceFit, BodiceLength, DrawnNeck, Neckline, UnevenNeck } from './engine/bodice';
 import { SHAPES_FOR_LENGTH, SleeveLength, SleeveShape } from './engine/sleeve';
 import { SLEEVE_CUTS, SleeveCut, sleeveCutBlocked, sleeveCutOf } from './engine/sleeveCut';
@@ -178,6 +178,9 @@ export interface TrousersChoices {
 }
 
 export const DEFAULT_TROUSERS_CHOICES: TrousersChoices = { garment: 'trousers', fit: 'regular', leg: 'straight', length: 'full', closure: 'fly', pleats: 'none', loops: 'none' };
+/** The menswear form's trousers start with slant pockets, a welt pocket on each back and belt loops, as a man's trousers
+ *  are made (the menswear fit audit, Nov 22; Cat: "Build both"). Only where nothing is chosen yet. */
+export const MENSWEAR_TROUSERS_CHOICES: TrousersChoices = { ...DEFAULT_TROUSERS_CHOICES, pockets: 'slant', backPockets: 'welt', loops: 'loops' };
 
 type TrouserGroupId = 'fit' | 'leg' | 'length' | 'waist' | 'closure' | 'pockets' | 'backPockets' | 'pleats' | 'loops' | 'rise';
 
@@ -389,6 +392,9 @@ export interface OuterChoices {
 }
 
 export const DEFAULT_JACKET_CHOICES: OuterChoices = { garment: 'jacket', fit: 'regular', length: 'hip', shaping: 'darts', front: 'single', collar: 'notched', pockets: 'patch', sleeve: 'tailored', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
+/** The menswear form's jacket starts Long, over the seat, as a man's tailored jacket does: at Hip it came out shorter than
+ *  the menswear shirt under it (the CLO menswear drape, Nov 22; Cat's pick). Only where nothing is chosen yet. */
+export const MENSWEAR_JACKET_CHOICES: OuterChoices = { ...DEFAULT_JACKET_CHOICES, length: 'long' };
 export const DEFAULT_COAT_CHOICES: OuterChoices = { garment: 'coat', fit: 'regular', length: 'knee', shaping: 'princess', front: 'single', collar: 'notched', pockets: 'welt', sleeve: 'tailored', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
 
 type OuterGroupId = 'fit' | 'length' | 'shaping' | 'front' | 'collar' | 'lapel' | 'sleeve' | 'pads' | 'pockets' | 'chest' | 'vent' | 'trim' | 'flare';
@@ -471,8 +477,14 @@ export function oversizeOuter(c: OuterChoices): OuterChoices {
 export const outerWord = (c: Pick<OuterChoices, 'garment' | 'sleeve'>): 'jacket' | 'coat' | 'vest' => (c.garment === 'jacket' && c.sleeve === 'none' ? 'vest' : c.garment);
 
 /** The measurements a design doesn't draft from, so they're neither asked nor needed: a vest's arms, which a jacket
- *  uses only for its sleeves. One place for the rule, used by the measuring pages, the checks and the collection. */
-export const unusedFor = (c: PatternChoices | undefined): MeasurementId[] => (c && isOuter(c) && outerWord(c) === 'vest' ? ['arm_length', 'upper_arm'] : []);
+ *  uses only for its sleeves, and a dress's bust point and front length when it has no bust dart to place (they're
+ *  guessed for it, as they were for every dress before Nov 24). One place for the rule, used by the measuring pages,
+ *  the checks and the collection. */
+export const unusedFor = (c: PatternChoices | undefined): MeasurementId[] =>
+  c && isOuter(c) && outerWord(c) === 'vest' ? ['arm_length', 'upper_arm'] : c && isDress(c) && !dartedDress(c) ? [...TOP_NEEDS] : [];
+/** A dress with a bust dart, as the engine drafts it: any darts picked (the boxy cut has them too), and a shift always,
+ *  which is cut with its bust dart whatever its darts say (engine/dress.ts). */
+const dartedDress = (c: DressChoices) => c.bodice.darts !== 'none' || (c.skirt as { noSeam?: string }).noSeam === 'shift';
 
 /** A plain name, such as "Hip-length single-breasted jacket with notched lapels". */
 export function describeOuter(c: OuterChoices) {
@@ -827,7 +839,10 @@ export function bodiceDetails(c: BodiceChoices) {
   return listed([neck, seamNoun(v), sleeves, v.back && v.back !== 'plain' ? BACK_WORDS[v.back] : ''].filter(Boolean));
 }
 
-export function describeBodice(c: BodiceChoices) {
+/** `drop` is the hem's drop below the waist as drafted for the person, when known: the draft can stop short of the
+ *  length a look asks for (the Leopard Shirt Dress asks 47 cm and is cut to about 39 on a middle body), and the Style
+ *  text should say the length the pattern actually has, as its measurements table does. */
+export function describeBodice(c: BodiceChoices, drop?: number) {
   const v = validDetails(c);
   if (isTop(v.neckline)) return withPeplum(topWords(v, `${LENGTH_WORDS[v.length]} `, 'top'), v);
   const peplum = v.peplum && v.peplum !== 'none' ? `a ${v.peplumSize === 'big' ? 'big ' : ''}${v.peplum} peplum${v.peplumHem === 'high_low' ? ' longer at the back' : ''}` : '';
@@ -845,5 +860,5 @@ export function describeBodice(c: BodiceChoices) {
   const shapedHem = isShaped(c.hem) && (c.length !== 'waist' || dropped) ? ', with a shaped hem' : '';
   // Oversized is a cut of its own, so it is named; the other fits are read off the drawing.
   const big = v.fit === 'oversized' ? 'oversized ' : '';
-  return `${lengthWords}${big}${neck}${princess}${seam} top${sleeve}${dropped ? `, ${Math.round(c.dropCm! * 10) / 10} cm below the waist` : ''}${shapedHem}`;
+  return `${lengthWords}${big}${neck}${princess}${seam} top${sleeve}${dropped ? `, ${Math.round((drop ?? c.dropCm!) * 10) / 10} cm below the waist` : ''}${shapedHem}`;
 }

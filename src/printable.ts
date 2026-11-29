@@ -37,7 +37,8 @@ import { FABRIC_WIDTHS, type FabricWidth, layPlans } from './engine/layplan';
 import { MyFabric, clothFor, withFabric } from './engine/fabrics';
 import { SPECIALS, needsNap, withCheckMarks, withSpecialAllowances } from './engine/specialFabrics';
 import { printNap, printOf } from './engine/prints';
-import { Garment, MeasurementValues } from './measurements';
+import { FormKind, Garment, MeasurementValues } from './measurements';
+import { formWords } from './menswearWords';
 import { BodiceChoices, COLLAR_WORDS, TrousersChoices, DressChoices, describeBodice } from './garments';
 import { fabricMetres } from './skirtChoices';
 import { bindingMetres, bodiceFabricMetres } from './fabricAmounts';
@@ -93,6 +94,8 @@ interface PrintInputs {
   trousersChoices: TrousersChoices;
   /** The trousers' full style, toile corrections and all, so a lining is drafted to match. Else their choices. */
   trousersStyle?: Partial<TrousersStyle>;
+  /** The person's form: on the menswear form the pattern's words say chest for bust (menswearWords.ts). */
+  form?: FormKind;
 }
 
 /** The printed pattern, its front pieces marked with the finished bust, waist and hip (F5, 2026-10-28). */
@@ -106,7 +109,7 @@ const asSewn = (sl: SleeveDraft, pieces: Piece[]): SleeveDraft => {
 
 export function printableFor(inputs: PrintInputs): Printable | undefined {
   const made = drafted(inputs);
-  return made && { ...made, pieces: withFinishedMarks(made.pieces, made.spec) };
+  return made && formWords({ ...made, pieces: withFinishedMarks(made.pieces, made.spec) }, inputs.form);
 }
 
 function drafted({ result, values, finish, fabric, garment, ownFitting, carriedNotes, saved, dress, skirtStyle, trousersChoices, trousersStyle }: PrintInputs): Printable | undefined {
@@ -392,7 +395,10 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // A button front's facings, or a band collar, finish the neck.
     const neckDone = bodice.closure === 'front_buttons' || finishesNeck(bodice.collar);
     const facings = edges === 'facings' ? (bodice.drape ? drapeFacings(bodice, !sleeve, !neckDone) : bodiceFacings(...blockOf(bodice), !sleeve, !neckDone)) : [];
-    const pieces = allow([...main, ...(sleeve?.pieces ?? []), ...facings]);
+    // A back closed with buttons and loops is never sewn at the centre back: its edges fold under. Labelled a seam, a
+    // tester reading the pattern first would sew it shut (pretend tester DX walk, Nov 22).
+    const opening = (pc: Piece): Piece => (bodice.backLoops ? { ...pc, meta: { ...pc.meta, centreLabel: 'CENTRE BACK OPENING' } } : pc);
+    const pieces = allow([...main.map(opening), ...(sleeve?.pieces ?? []), ...facings]);
     // The hem allowance as the pieces are cut: the peplum's own narrow hem where there is one, else the top's below the
     // waist. (The note said 2.5 cm whatever was cut: the Ice Peplum's only hem is its peplum's 1 cm.)
     const hemCut = bodice.peplum ? pieces.find((pc) => /^Peplum/.test(pc.name))?.allowances.hem : below ? (pieces[0].allowances.hem ?? 2.5) : undefined;
@@ -410,7 +416,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // a look can close the back with buttons and loops in place of the zip.
     const sheer = fabric?.special === 'sheer' && finish.route !== 'couture' && edges === 'binding' && !bodice.top;
     const sheerTop = (g: SewingGuide) => {
-      const s0 = saved.bodice.shirtCut === 'house' && finish.route !== 'couture' && edges !== 'lined' ? withHouseShirtSeams(g, fmtCm(seams.seam)) : g;
+      const s0 = saved.bodice.shirtCut === 'house' && finish.route !== 'couture' && edges !== 'lined' ? withHouseShirtSeams(g, fmtCm(seams.seam), fmtCm(seams.curve)) : g;
       const s1 = sheer ? withSheerTop(s0, bodice, fmtCm(seams.seam), fmtCm(seams.curve)) : s0;
       return bodice.backLoops ? withBackLoops(s1, bodice, fmtCm(seams.seam)) : s1;
     };

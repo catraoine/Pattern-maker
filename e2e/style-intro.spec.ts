@@ -1,4 +1,4 @@
-import { expect, expectStyle, openFresh, skipToExample, test } from './fixtures';
+import { expect, expectStyle, openFresh, openLengthStep, skipToExample, test } from './fixtures';
 
 // How styling works (Cat's A, Nov 14): a screen of its own the first time Style's questions open, then never again.
 test('the first Style shows how styling works once, then the questions', async ({ page }) => {
@@ -9,7 +9,10 @@ test('the first Style shows how styling works once, then the questions', async (
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { level: 1, name: /How styling works/ })).toBeVisible();
   await expect(main.getByRole('listitem')).toHaveCount(4);
-  await expect(main.getByText('Tap an option card', { exact: true })).toBeVisible();
+  await expect(main.getByText('Tap a choice', { exact: true })).toBeVisible();
+  // Only details a skirt has, in words that are on the screens (clarity review A3, Nov 22).
+  await expect(main.getByText(/covers one detail of your skirt, such as the fit, the length and the waist/)).toBeVisible();
+  await expect(main.getByText(/neckline|option card|styling window/)).toHaveCount(0);
   await expect(main.getByText('The next screens take you through styling your skirt, one choice at a time.')).toBeVisible();
   const start = main.getByRole('button', { name: 'Start styling' });
   await expect(start).toBeInViewport();
@@ -29,5 +32,7 @@ test('after how styling works, the length hint shows', async ({ page }) => {
   await expectStyle(page, 'Skirt');
   for (let i = 0; i < 8 && !(await main.getByRole('button', { name: 'Type the skirt length' }).count()); i++) await main.getByRole('button', { name: /^Next/ }).first().click();
   await expect(main.getByRole('button', { name: 'Type the skirt length' })).toBeAttached();
+  // Shown where the length is asked, not over every question (declutter, Cat's E, Nov 21).
+  await openLengthStep(page);
   await expect(main.getByText('Drag the dot, or tap the length to type it.')).toBeVisible();
 });

@@ -9,10 +9,11 @@ import { withEstimates } from './estimate';
 import { taggedLength } from './engine/geometry';
 import type { MeasurementValues } from './measurements';
 import { MARK_TEXT, type Piece } from './engine/piece';
-import { cutCollisions, diamondCollisions, footerCollisions, grainCollisions, labelCollisions, layout, textWidth } from './engine/export';
+import { cutCollisions, diamondCollisions, footerCollisions, grainCollisions, labelCollisions, layout, textCorners, textWidth } from './engine/export';
 import { crossings } from './engine/easeMap';
 import { edgeLabels } from './engine/marks';
 import { checkPattern } from './engine/qc';
+import { inInches } from './units';
 
 // The five pieces the fit testers sew (Blush Shift, Ice Peplum Top, Black Pleated Skirt, Chocolate Barrel Trouser and the
 // Black Vest), made the way the app makes a look, in its own cloth, on a small, a middle and a large body, and read as a
@@ -73,14 +74,41 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
   });
 
   it("finishes the peplum's open edges on the centre back line, as the bodice's are", () => {
-    expect(step(p, 'Close the back with buttons and loops')).toContain('0.75 cm then 0.75 cm');
-    expect(step(p, 'Make the peplum')).toContain('Turn the open edges in twice by 0.75 cm');
+    // As halves of the allowance, not lengths: 0.75 cm read as 1/4 in each time in the inch booklet, 1/2 in of a 5/8 in
+    // allowance, so the edges overlapped (pretend tester DX walk, Nov 22).
+    expect(step(p, 'Close the back with buttons and loops')).toContain('Turn the 1.5 cm allowance on both backs under twice, half of it each time');
+    expect(step(p, 'Make the peplum')).toContain('Turn the open edges in twice, half the 1.5 cm allowance each time');
+    expect(inInches(step(p, 'Close the back with buttons and loops'))).toContain('Turn the ⅝ in allowance on both backs under twice, half of it each time');
+  });
+
+  it('labels the centre back an opening, as the booklet sews it, never a seam (DX walk, Nov 22)', () => {
+    for (const name of ['Bodice centre back', 'Peplum back']) {
+      const pc = p.pieces.find((x) => x.name.startsWith(name));
+      expect(pc, name).toBeDefined();
+      const words = edgeLabels(pc!).map((l) => l.text).join(' | ');
+      expect(words, name).toContain('CENTRE BACK OPENING');
+      expect(words, name).not.toContain('CENTRE BACK SEAM');
+    }
+  });
+
+  it('says the whole sleeve hem drawn up to the band, and the crown ease front and back, with no total to disagree with them in inches', () => {
+    const band = step(p, 'Attach the sleeve bands');
+    const [hem, cuff] = /the ([\d.]+) cm sleeve hem is drawn up to the ([\d.]+) cm band/.exec(band)!.slice(1).map(Number);
+    // A bishop sleeve: its hem much fuller than the band it is gathered into.
+    expect(hem).toBeGreaterThan(cuff * 1.5);
+    const crown = step(p, 'Ease the sleeve heads');
+    expect(crown).toMatch(/longer than the armhole by its ease, [\d.]+ cm at the front and [\d.]+ cm at the back/);
+    expect(crown).not.toMatch(/The crown is [\d.]+ cm longer/);
+  });
+
+  it('says the back shoulder ease is split between its two panels', () => {
+    expect(step(p, 'Sew the shoulders')).toContain('1 cm longer, half of it on each of its two panels');
   });
 
   it('lists no interfacing, which no step uses, and says the sheer is cut single layer in place of folding', () => {
     expect(p.guide.notions.join(' | ')).not.toMatch(/interfacing/);
     expect(p.guide.steps.some((s) => /interfac/i.test(s.text))).toBe(false);
-    expect(step(p, 'Cut the sheer')).toContain('takes the place of folding the fabric in the cutting step');
+    expect(step(p, 'Cut the sheer')).toContain('Where the cutting step puts a piece on the fold, trace the piece out whole first');
   });
 
   it('runs the front and back side seams the same way below the waist', () => {
@@ -134,7 +162,7 @@ describe.each(Object.entries(BODIES))('the other tester pieces on a %s body', (_
     const p = made('black-vest', body);
     expect(p.pieces.some((pc) => /sleeve/i.test(pc.name))).toBe(false);
     expect(p.notes.join(' ')).not.toMatch(/Sleeve: bicep/);
-    expect(step(p, 'Hem the shell')).toContain('Leave the front facings unfolded at the hem for now');
+    expect(step(p, 'Hem the vest')).toContain('Leave the front facings unfolded at the hem for now');
     expect(step(p, 'Bag the lining')).toContain('finish the foot of each front facing');
     // The front and back side seams are still one length.
     const [ft, fb] = sideEnds(piece(p.pieces, 'Vest front'));
@@ -189,8 +217,10 @@ describe('the page cut lines', () => {
   // DR walk, Nov 20: "ALLOWANCE" ran across skirt page A2's cut line, so half of it was cut away with the strip. The
   // seam names and the finished measurement words keep off the cut lines where they have room: 74 of them crossed one
   // across these pieces and bodies, and the 37 left have nowhere else to go on their seam, or would land on a diamond
-  // (taped, they read whole). 38 since the fit audit's hem fix (Cat, Nov 21: "Allow 38"): levelling the Blush Shift's hem
-  // moves its pieces a few millimetres on the pages, and one more seam name lands on a cut line.
+  // (taped, they read whole). 40 since the Ice Peplum's darts were left open at its peplum seam: its pieces moved a few mm
+  // and 4 more words landed on a page join on the small body (Cat chose "Allow 40", Nov 24). 43 since seam names stay
+  // beside their seams: 3 that escaped a join by drifting far from their seam now sit across it (Cat chose "Allow 43",
+  // Nov 28).
   it('have few piece words across them', () => {
     const hit = ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'].flatMap((id) =>
       Object.values(BODIES).flatMap((values) => {
@@ -198,7 +228,7 @@ describe('the page cut lines', () => {
         return cutCollisions(layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id })).filter((h) => /ALLOWANCE|^FINISHED |^YOU /.test(h.text));
       }),
     );
-    expect(hit.length).toBeLessThanOrEqual(38);
+    expect(hit.length).toBeLessThanOrEqual(43);
   });
 });
 
@@ -233,6 +263,46 @@ describe('the grain arrows, with the name block', () => {
 // front length as 12⅜ in, the length it was drafted with, so the tester couldn't tell which number it meant.
 it('quotes the front length as typed when the top cannot be drafted', () => {
   expect(() => made('ice-peplum', { ...BODIES.middle, nape_to_waist: 30.48, front_hps_to_waist: 30.48, bust_depth: 30 })).toThrow(/front length \(neck to waist, 30\.5 cm, which should be longer than your back length, 30\.5 cm\)/);
+});
+
+// EN walk, Nov 28: the Ice Peplum side front's "PEPLUM SEAM" was moved to make room until it printed above the waist
+// bullseye, a few cm from the seam it names, so the waist looked as if it sat under the peplum seam. A seam name may move
+// along its edge, but stays beside it.
+describe('the seam names', () => {
+  const near = (q: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const d = { x: b.x - a.x, y: b.y - a.y };
+    const l2 = d.x * d.x + d.y * d.y;
+    const t = l2 ? Math.min(1, Math.max(0, ((q.x - a.x) * d.x + (q.y - a.y) * d.y) / l2)) : 0;
+    return Math.hypot(q.x - a.x - d.x * t, q.y - a.y - d.y * t);
+  };
+  for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'])
+    it(`stay beside the edge they name on ${id}`, () => {
+      for (const [size, values] of Object.entries(BODIES)) {
+        const print = made(id, values);
+        const sheet = layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id });
+        const far: string[] = [];
+        print.pieces.forEach((pc, i) => {
+          // The piece as placed on the sheet: moved, or turned round in its place.
+          const flat = pc.outline.points();
+          const drawn = sheet.prims.find((pr) => pr.kind === 'poly' && pr.piece === i && pr.style === 'stitch' && pr.pts.length === flat.length);
+          if (!drawn || drawn.kind !== 'poly') return;
+          const [a, b] = [flat[0], drawn.pts[0]];
+          const turned = Math.hypot(drawn.pts[1].x - flat[1].x - (b.x - a.x), drawn.pts[1].y - flat[1].y - (b.y - a.y)) > 1e-6;
+          const at = (q: { x: number; y: number }) => (turned ? { x: a.x + b.x - q.x, y: a.y + b.y - q.y } : { x: q.x + b.x - a.x, y: q.y + b.y - a.y });
+          // (Not a name the piece also prints elsewhere, beside a balance line or as its own label.)
+          const elsewhere = new Set([...(pc.balance ?? []).map((b) => b.label), ...pc.labels.map((x) => x.text)]);
+          for (const l of edgeLabels(pc).filter((x) => !elsewhere.has(x.text))) {
+            const pr = sheet.prims.find((x) => x.kind === 'text' && x.piece === i && x.text === l.text);
+            if (!pr || pr.kind !== 'text') continue;
+            const c = textCorners(pr).reduce((s, q) => ({ x: s.x + q.x / 4, y: s.y + q.y / 4 }), { x: 0, y: 0 });
+            const edge = l.edge.map(at);
+            const d = Math.min(...edge.slice(1).map((q, k) => near(c, edge[k], q)));
+            if (d > 3.6) far.push(`${size} ${pc.name}: ${l.text} ${d.toFixed(1)} cm from its edge`);
+          }
+        });
+        expect(far).toEqual([]);
+      }
+    });
 });
 
 describe('the joining diamonds', () => {
@@ -291,7 +361,7 @@ describe('sewing in muslin', () => {
     expect(may('chocolate-barrel')).toMatch(/^the welt pockets .*, the belt loops, /);
     expect(may('black-vest')).toMatch(/^the lining .*, the welt pockets /);
     // And the interfacing, the zip and the buttons, where the steps use them, with what to do instead (DO walk, Nov 20).
-    expect(may('black-pleated-skirt')).toMatch(/the interfacing and the zip \(pin or tack the opening closed/);
+    expect(may('black-pleated-skirt')).toMatch(/the interfacing and the zip \(pin or baste the opening closed/);
     expect(may('black-vest')).toContain('the buttonholes and buttons (pin the fronts closed');
   });
   // DQ walk, Nov 20: stay tape named on a skirt and trouser that have none, "pin the fronts closed" for the trouser's
@@ -453,4 +523,100 @@ describe("the Blush Shift's front side seam above its dart", () => {
       expect(Math.max(...off)).toBeLessThan(0.5);
     }
   });
+});
+
+// The pleated skirt's panel seams join the front and back to the side panels: the neaten step named only the side and
+// centre back edges, so the front panel's were left raw (DZ pretend-tester walk, Nov 21; Cat: "Fix it now").
+describe('the Black Pleated Skirt neatens every seam it joins', () => {
+  it('names the panel seam edges in Neaten the edges', () => {
+    const p = made('black-pleated-skirt', BODIES.middle);
+    expect(p.guide.steps.some((s) => s.title === 'Join the side panels')).toBe(true);
+    expect(step(p, 'Neaten the edges')).toContain('Neaten the panel seam edges as well, on the front, the back and each side panel.');
+  });
+});
+
+describe('tester pieces: the maker pack table', () => {
+  it("a curved waistband's row gives the band as it is cut: twice, 6 cm wide, not the folded straight band's 9", () => {
+    for (const id of ['black-pleated-skirt', 'chocolate-barrel'])
+      for (const body of Object.values(BODIES)) {
+        const p = made(id, body);
+        const band = piece(p.pieces, 'Waistband');
+        const rows = p.spec.filter((r) => /^Waistband/.test(r.label));
+        expect(rows).toHaveLength(1);
+        if (band.meta.curved) {
+          // The piece is the finished width plus a seam allowance on each long edge.
+          const wide = (band.meta.finishedWidth as number) + 2 * band.seamAllowance;
+          expect(band.cut).toMatch(/^Cut 2/);
+          expect(rows[0].label).toBe('Waistband, curved (finished width 3)');
+          expect(rows[0].finished).toMatch(/^cut 2, band and facing, each [\d.]+ at the waist seam x [\d.]+$/);
+          expect(Number(String(rows[0].finished).split(' x ')[1])).toBe(wide);
+        } else {
+          // Folded: twice the finished width, plus a seam allowance on each long edge.
+          expect(rows[0].finished).toMatch(/^cut [\d.]+ x [\d.]+$/);
+          expect(Number(String(rows[0].finished).split(' x ')[1])).toBe(2 * 3 + 2 * band.seamAllowance);
+        }
+      }
+    // The test would prove nothing if no tester piece had a curved band.
+    expect(piece(made('chocolate-barrel', BODIES.middle).pieces, 'Waistband').meta.curved).toBe(true);
+  });
+
+  it('the slant pocket row says centimetres, so "4 in" is not read as inches', () => {
+    for (const body of Object.values(BODIES)) expect(made('chocolate-barrel', body).spec.find((r) => r.label === 'Slant pockets')!.finished).toBe('opening 4 cm in from the side seam, 17 cm down');
+  });
+});
+
+// The steps read for clarity, sewing terms and ease of use (sewing instructions review, 2026-11-28).
+describe('tester pieces: how the steps read', () => {
+  const body = BODIES.middle;
+
+  it('says how a dart ends before the darts are sewn, and how an invisible zip goes in', () => {
+    const p = made('blush-shift', body);
+    expect(step(p, 'Sew the bust and waist darts')).toMatch(/^At the point of every dart, run the stitching off the fold/);
+    const zip = step(p, 'Put in the zip');
+    expect(zip).toContain('press its coils flat');
+    expect(zip).toContain('invisible zip foot');
+    expect(zip).not.toMatch(/\bSew a \d/);
+  });
+
+  it("leaves the pleated skirt's panel seams as sewn, where they are the inside fold of a pleat, and opens them only in the hem", () => {
+    const p = made('black-pleated-skirt', body);
+    expect(step(p, 'Join the side panels')).toContain('press each seam flat as it was sewn');
+    expect(step(p, 'Join the side panels')).not.toContain('press the seams open');
+    expect(step(p, 'Hem the skirt')).toContain('press the seam open below the clip only');
+  });
+
+  it('binds the slip neckline all the way round, there being no opening, and lays the satin one way up in both cutting steps', () => {
+    const p = made('ivory-slip', body);
+    expect(step(p, 'Bind the neckline')).toContain('starting at a shoulder seam, all the way round');
+    expect(step(p, 'Bind the neckline')).not.toContain('extra at each end');
+    expect(step(p, 'Cut the satin')).toContain('right side up');
+    expect(step(p, 'Cut out')).toContain('right side up');
+    expect(step(p, 'Cut the satin')).not.toContain('side down');
+  });
+
+  it("says left and right on the trousers are as worn, and stitches the front pleat for its first centimetres, not at a distance", () => {
+    const p = made('chocolate-barrel', body);
+    expect(step(p, 'Put in the fly zip')).toMatch(/^The left and the right here are as you wear the trousers\./);
+    expect(step(p, 'Fold the front pleat')).toContain('for the first 4 cm below the waist edge');
+  });
+});
+
+// EM walk, Nov 28: the grain arrow ran through the Ice Peplum's "FINISHED BUST 37-1/2 IN" and "FINISHED WAIST 31 IN",
+// the words settled onto it round a page join. Across bodies from the small to the large, on every tester piece, the
+// finished measurement words keep off it.
+describe('the finished measurement words', () => {
+  const sweep = Array.from({ length: 11 }, (_, k) => {
+    const [S, L] = [BODIES.small, BODIES.large] as unknown as Record<string, number>[];
+    return Object.fromEntries(Object.keys(S).map((key) => [key, Math.round((S[key] + ((L[key] - S[key]) * k) / 10) * 10) / 10])) as unknown as MeasurementValues;
+  });
+  for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'])
+    it(`keep off the grain arrow on ${id}`, () => {
+      const hit = sweep.flatMap((values, k) => {
+        const print = made(id, values);
+        return grainCollisions(layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id }))
+          .filter((h) => /^FINISHED |^YOU /.test(h.text))
+          .map((h) => `body ${k}, ${print.pieces[h.piece].name}: ${h.text}`);
+      });
+      expect(hit).toEqual([]);
+    });
 });

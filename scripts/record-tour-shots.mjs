@@ -47,6 +47,22 @@ await ctx.route('**/.netlify/functions/analyze-photo', async (route) => {
   await new Promise((r) => setTimeout(r, 2200));
   await route.fulfill({ json: { ok: true, reading: PHOTO_READING, changes: [] } });
 });
+// Something else: the words typed in the film and the answer the live app gave for them (Nov 21), pinned so the
+// take never waits on the AI or gets a different reply.
+const IDEA_TEXT = 'A midi dress with long sleeves and a round neck';
+const IDEA_READING = {
+  ...PHOTO_READING,
+  details: 'A midi dress with long sleeves and a round neck.',
+  silhouette: { value: 'a_line', confidence: 'high' },
+  length: { value: 'midi', confidence: 'high' },
+  shape: { hemAt: 0.8, hemFullness: 1.3, flareAt: null, confidence: 'medium' },
+  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' },
+  fabric: { ...PHOTO_READING.fabric, print: 'none' },
+};
+await ctx.route('**/.netlify/functions/describe-idea', async (route) => {
+  await new Promise((r) => setTimeout(r, 1800));
+  await route.fulfill({ json: { ok: true, idea: { verdict: 'make', name: 'long-sleeved midi dress', note: "I've set up a midi dress with long sleeves and a round neck, using a bodice joined to an A-line skirt at the waist and a back zip. You can change the skirt shape or the fit if you like.", start: 'dress', bias: false, reading: IDEA_READING } } });
+});
 // photo and shop: the two moments the film used to draw itself (a framed photo, a strip of swatch cards), filmed from
 // the app's own screens instead (Cat, Nov 14: "all literal matches"). Taken last, from Style, so nothing after them
 // changes. shop: the Fabric step's partner-shop list for the silk already picked, gliding down through its swatches.
@@ -406,19 +422,55 @@ const captionRoom = 'main .testing-tag, main .testing-note, .topbar { display: n
 // little heavier to read on film (Cat, Nov 18: the page looked empty under the line).
 const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' });
 await wait(900);
-await start();
-await wait(900);
-// The pen presses Dress early, so the choice is seen to land before the film moves on (the critic's review, Nov 16:
-// Dress lit up only as the screen faded). press() clicks straight on the button: the form never stops moving.
-await press(main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Dress\b/ }), 0);
-await wait(2000);
-await stop('choose');
+// Design your own garment, as the app really does it (Cat picked it, Nov 22: "Something else"): the grid, a tap on
+// Something else, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
+// pinned to the one the live app gave for these words, so the film never depends on the AI's reply on the night.
+// TOUR_GRID=1 takes the old shot instead, the grid with Dress tapped. Each moment's time goes in choose-marks.json.
+if (process.env.TOUR_GRID) {
+  await start();
+  await wait(900);
+  // The pen presses Dress early, so the choice is seen to land before the film moves on (the critic's review, Nov 16:
+  // Dress lit up only as the screen faded). press() clicks straight on the button: the form never stops moving.
+  await press(main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Dress\b/ }), 0);
+  await wait(2000);
+  await stop('choose');
+} else {
+  const chooseMarks = {};
+  await start();
+  const ct0 = Date.now();
+  const cmark = (what) => { chooseMarks[what] = Number(((Date.now() - ct0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'choose-marks.json'), JSON.stringify(chooseMarks)); };
+  await wait(1100);
+  cmark('tap');
+  await press(main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Something else/ }), 0);
+  // The describe and answer pages keep their own titles: only the grid's question is left out.
+  await chooseOnly.evaluate((el) => el.remove());
+  const describeOnly = await p.addStyleTag({ content: captionRoom });
+  await main.locator('textarea#idea').waitFor();
+  await wait(900);
+  cmark('type');
+  await main.locator('textarea#idea').pressSequentially(IDEA_TEXT, { delay: 55 });
+  await wait(700);
+  cmark('ask');
+  await press(main.getByRole('button', { name: 'See what we can make' }), 0);
+  await main.getByRole('button', { name: /^(Style your dress|Next: \d+ dress)/ }).waitFor({ timeout: 15000 });
+  cmark('answer');
+  await wait(5200);
+  cmark('end');
+  await stop('choose');
+  // Back to the grid off camera, and Dress picked there as before, so every take after this one is unchanged.
+  await describeOnly.evaluate((el) => el.remove());
+  await p.goBack();
+  await main.locator('textarea#idea').waitFor({ timeout: 8000 });
+  await p.goBack();
+  await main.getByRole('heading', { name: 'What would you like to make?' }).waitFor({ timeout: 8000 });
+  await main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Dress\b/ }).click();
+}
 // TOUR_CHOOSE_ONLY=1 records the tape and choose shots and stops, to take the garment pick again on its own.
 if (process.env.TOUR_CHOOSE_ONLY) {
   await b.close();
   process.exit(0);
 }
-await chooseOnly.evaluate((el) => el.remove());
+if (process.env.TOUR_GRID) await chooseOnly.evaluate((el) => el.remove());
 await wait(800);
 await fillAll();
 await intoStyle();
@@ -448,9 +500,8 @@ await wait(1500);
 
 // collection: the Maison collection's looks, a slow scroll down through them from just under the drop alert, for
 // "start from a look" (Cat, 2026-10-29: add it back, the film longer, nothing cut). Taken before the dress is styled.
-await main.getByRole('group', { name: 'Garment' }).locator('.drop-button').click();
-// The collection is its own line in the Style title's drop-down now (Cat, Nov 12).
-await main.getByRole('menuitemradio', { name: /^The collection/ }).click();
+// Opened from the link under the garment's name: the drop-down no longer lists it (the declutter, Nov 21).
+await main.locator('.collection-go').first().click();
 await main.getByRole('heading', { level: 1, name: 'The collection' }).waitFor();
 await wait(1500);
 // From the top, so the season reads (Cat picked A, 2026-10-29), in one eased glide down to the last look. In the film
@@ -468,7 +519,8 @@ await glide(lastLook, WIDE ? 11000 : 14000);
 await wait(1400);
 await stop('collection');
 await filmOnly.evaluate((el) => el.remove());
-await main.getByRole('button', { name: 'Back to styling' }).click();
+// Back the way it came: the collection's own Back to styling went in the declutter (Nov 21).
+{ const back = main.getByRole('button', { name: 'Back to styling' }); if (await back.count()) await back.click(); else await p.goBack(); }
 await main.getByRole('heading', { level: 1, name: 'Style your dress' }).waitFor();
 await p.evaluate(() => window.scrollTo(0, 0));
 await wait(1500);
@@ -652,6 +704,11 @@ const PHONE_QS = !WIDE && (await next().count()) > 0;
 const H = process.env.TOUR_LOOK !== 'shift';
 const JADE = process.env.TOUR_CLOTH === 'jade'; // the jade python print of Nov 15, in place of her own cloth
 const [CUT, DARTS, NECK] = H ? ['Waist seam', 'Bust and waist', 'Crew'] : ['Shift', 'Bust only', 'Crew'];
+// The window's own buttons (Enlarge, Draw, Demo, the Garment and Pattern boxes, the Front / Flat / All round switch) are
+// left out of the film, so the choices under the window come up into view; the step bar under them goes clear but
+// stays there to be pressed (Cat, Nov 21: hide the buttons, show more of what's below the window).
+const styleOnly = await p.addStyleTag({ content: 'main .preview-corner, main .lookboxes, main .row.between:has(> .seg) { display: none !important; } .style-bar { opacity: 0 !important; }' });
+await wait(600);
 await start();
 t0 = Date.now();
 await wait(1600);
@@ -823,6 +880,7 @@ else if (WIDE) {
   await wait(1200);
 } else await press(main.getByRole('button', { name: 'Done', exact: true }), 1200);
 await stop('style');
+await styleOnly.evaluate((el) => el.remove());
 
 // pattern: the pattern tools on her pieces (Cat, Nov 18: "show a tool work on the actual pattern pieces instead, like
 // dragging darts and cutting pieces off"; "or design straight from your pattern"). Move points is opened off camera
@@ -1049,10 +1107,14 @@ if ((await paper.count()) && !/A4/.test(await paper.innerText())) {
 }
 await main.getByRole('button', { name: /^(Download PDF|Download pattern)/ }).waitFor({ timeout: 45000 });
 // On a phone the sheet of pages is folded away (Cat, 2026-10-24); it is opened off camera, so the film can glide to it.
+// Since the declutter (Nov 21) a paper's pages open with the fold about them; See the pages stays for projector and A0.
 const see = main.locator('button.see-pages');
+const fold = main.locator('details.pages-fold');
 if (!WIDE && (await see.count()) && (await see.getAttribute('aria-expanded')) !== 'true') await see.evaluate((el) => el.click());
+else if (!WIDE && (await fold.count()) && !(await fold.evaluate((el) => el.open))) await fold.locator('summary').evaluate((el) => el.click());
 await wait(800);
-const sheetAt = !WIDE && (await see.count()) ? await see.evaluate((el) => el.getBoundingClientRect().bottom + scrollY - 100) : 1120;
+const tiles = main.locator('.preview.tiles');
+const sheetAt = !WIDE && (await tiles.count()) ? await tiles.evaluate((el) => el.getBoundingClientRect().top + scrollY - 200) : 1120;
 await p.evaluate(() => window.scrollTo({ top: 0 }));
 await wait(800);
 await start();
@@ -1134,6 +1196,28 @@ await wait(WIDE ? 3600 : 4100);
 await stop('projector');
 await p.keyboard.press('Escape');
 await wait(600);
+// sew: the fourth step after Print (Cat, Nov 22: "Yes, add a Sew ending"). Start sewing on the Sew tab, Sewing mode
+// opening on the first step with its picture stitching in, one line ticked, then on to the next step. Topbar hidden.
+{
+  await p.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: /^Sew$/ }).click();
+  const startSew = main.getByRole('button', { name: /^(Start|Carry on) sewing/ });
+  await startSew.waitFor({ timeout: 20000 });
+  const sewTop = await p.addStyleTag({ content: captionRoom });
+  await wait(1500);
+  await start();
+  await wait(900);
+  await press(startSew, 0);
+  await p.locator('.sewmode').waitFor({ timeout: 10000 });
+  await wait(2600);
+  await press(p.locator('.sewmode .sew-lines li:not(.note) label').first(), 0);
+  await wait(1300);
+  await press(p.locator('.sewmode').getByRole('button', { name: /^Next step/ }), 0);
+  await wait(2400);
+  await stop('sew');
+  await p.locator('.sewmode .sewmode-close').click();
+  await sewTop.evaluate((el) => el.remove());
+  await wait(600);
+}
 await extras();
 
 await b.close();

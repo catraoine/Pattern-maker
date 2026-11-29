@@ -1,0 +1,25 @@
+/* The unmet needs review (Cat's picks A, C and D, Nov 22): three quiet lines on screens that exist. */
+
+/* C. "Good first make" is placed in 47-clarity.css, by one rule only. */
+
+/* A and D. A sentence with its quiet link, under the check page's button and under the name in "Who it is for". */
+.keep-safe,
+.ask-them {
+  margin: 0;
+  text-align: center;
+}
+.ask-them {
+  text-align: left;
+}
+.keep-safe button.later,
+.ask-them button.later {
+  min-height: 40px;
+  padding: 6px 0;
+}
+
+/* The label made the Skirt tile's content taller, and a tile centres its content, so the skirt's drawing sat higher
+   than Dress and Top beside it (seen on the live site, Nov 24; "Something else" on two lines did the same). Every tile
+   starts from the top now, so drawings and names line up along a row whatever sits under the name. */
+.make-grid button:not(.make-looks) {
+  justify-content: flex-start;
+}

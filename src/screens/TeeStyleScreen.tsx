@@ -26,7 +26,7 @@ import { Explain } from '../ui/Explain';
 import { DrawOnForm } from '../ui/DrawOnForm';
 import { FormSketch } from '../ui/FormSketch';
 import { TeeFormMeasurements, readTeeFit, readTeeHem, readTeeNeckline, readTeeSleeve, teeForm, teeLines } from '../ui/formTops';
-import { FABRIC, Group, InCorner, SHAPE, StyleLayout, TabPanel } from '../ui/StyleLayout';
+import { FABRIC, Group, OnFirstStep, InCorner, SHAPE, StyleLayout, TabPanel } from '../ui/StyleLayout';
 import { FabricDetails } from '../ui/FabricDetails';
 import { PiecesList, SummaryActions, formViews } from '../ui/StyleSummary';
 
@@ -76,7 +76,7 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
   const form = useMemo(() => (draft ? teeForm(m, choices, draft) : undefined), [draft, m, choices]);
   const formLines = useMemo(() => (draft && form ? teeLines(draft, form) : {}), [draft, form]);
   const pieces = useMemo(() => draft?.pieces ?? [], [draft]);
-  const sheet = useMemo(() => (draft ? layout(pieces, '', []) : undefined), [draft, pieces]);
+  const sheet = useMemo(() => (draft ? layout(pieces, '', [], undefined, { upright: true }) : undefined), [draft, pieces]);
   const flat = useMemo(() => (draft ? teeFlat(draft) : undefined), [draft]);
   const clothShapes = useMemo(() => (flat ? wornShapes(flat) : undefined), [flat]);
   const flatLines = useMemo(() => (flat ? wornLines(flat) : undefined), [flat]);
@@ -259,7 +259,7 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
           <InCorner>
             {draft && (
               <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-                <span className="tool-word">Draw</span>
+                <span className="tool-word">Draw on it</span>
               </button>
             )}
           </InCorner>
@@ -279,11 +279,17 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
         <p className="muted small">
           Drafted to your measurements as you choose.
         </p>
-        {draft?.warnings.map((w) => (
-          <p key={w} className="msg small">
-            {friendly(w)}
-          </p>
-        ))}
+        {/* On the first step only, with the way to fix it (as on the top's Style, EH walk). */}
+        <OnFirstStep>
+          {draft?.warnings.map((w) => (
+            <p key={w} className="msg small">
+              {friendly(w)}{' '}
+              <button type="button" className="link inline-link" onClick={onEditMeasurements}>
+                Edit measurements
+              </button>
+            </p>
+          ))}
+        </OnFirstStep>
       </section>
 
       <aside className="card" aria-labelledby="sum">

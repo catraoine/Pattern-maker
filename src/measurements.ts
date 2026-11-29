@@ -286,7 +286,7 @@ export const BODICE_FIELDS: MeasurementField[] = BODICE_ALL.map((f) => (ESTIMATE
 
 
 /** A dress takes the bodice's measurements and the skirt's lengths. */
-const DRESS_FIELDS: MeasurementField[] = [...BODICE_FIELDS, ...SKIRT_FIELDS.filter((f) => !BODICE_FIELDS.some((b) => b.id === f.id))].map((f) =>
+const DRESS_BASE: MeasurementField[] = [...BODICE_FIELDS, ...SKIRT_FIELDS.filter((f) => !BODICE_FIELDS.some((b) => b.id === f.id))].map((f) =>
   // The dress skirt needs the hip, which the bodice only asks for below the waist.
   f.id === 'full_hip' || f.id === 'waist_to_hip' ? { ...f, optional: undefined } : f,
 );
@@ -379,16 +379,20 @@ const KNIT_DRESS_FIELDS: MeasurementField[] = [
   ...TEE_FIELDS.filter((f) => f.fit),
 ];
 const JUMPSUIT_FIELDS: MeasurementField[] = [
-  ...DRESS_FIELDS.filter((f) => !f.fit),
-  ...TROUSERS_FIELDS.filter((f) => !f.fit && !DRESS_FIELDS.some((d) => d.id === f.id)),
-  ...DRESS_FIELDS.filter((f) => f.fit),
+  ...DRESS_BASE.filter((f) => !f.fit),
+  ...TROUSERS_FIELDS.filter((f) => !f.fit && !DRESS_BASE.some((d) => d.id === f.id)),
+  ...DRESS_BASE.filter((f) => f.fit),
 ];
 
 /** A top's front length and bust depth place its bust shaping and its waist seam (the Ice Peplum's princess seams
  *  and peplum seam), so a top asks for them in its standard steps rather than estimating them (Cat, Nov 13: testers
- *  were drafted from guesses for both). Dresses and jackets keep estimating them until they're taken. */
-const TOP_NEEDS: MeasurementId[] = ['front_hps_to_waist', 'bust_depth'];
-const TOP_FIELDS: MeasurementField[] = BODICE_FIELDS.map((f) => (TOP_NEEDS.includes(f.id) ? { ...f, optional: undefined } : f));
+ *  were drafted from guesses for both). A dress asks for them too (Cat, Nov 24: a shift tester's guessed bust point
+ *  put her dart about 8 cm above her own), except one with no bust dart, which leaves them out (garments.ts,
+ *  unusedFor) and keeps the guess. Jackets keep estimating them until they're taken. */
+export const TOP_NEEDS: MeasurementId[] = ['front_hps_to_waist', 'bust_depth'];
+const asked = (fields: MeasurementField[]) => fields.map((f) => (TOP_NEEDS.includes(f.id) ? { ...f, optional: undefined } : f));
+const TOP_FIELDS: MeasurementField[] = asked(BODICE_FIELDS);
+const DRESS_FIELDS: MeasurementField[] = asked(DRESS_BASE);
 
 export const FIELDS: Record<Garment, MeasurementField[]> = { skirt: SKIRT_FIELDS, bodice: TOP_FIELDS, dress: DRESS_FIELDS, trousers: TROUSERS_FIELDS, tee: TEE_FIELDS, knit_dress: KNIT_DRESS_FIELDS, hoodie: TEE_FIELDS, jumpsuit: JUMPSUIT_FIELDS, jacket: JACKET_FIELDS, coat: COAT_FIELDS, lingerie: LINGERIE_FIELDS };
 
@@ -399,10 +403,19 @@ export type MeasurementValues = Partial<Record<MeasurementId, number>>; // alway
 export type FormKind = 'womenswear' | 'menswear';
 /** The menswear form has no bust shaping, so these are never asked: the chest stands in for the high bust. */
 export const MENSWEAR_SKIPS: MeasurementId[] = ['high_bust', 'bust_depth', 'apex_separation'];
-/** A garment's measurements on this form. */
-export const fieldsFor = (garment: Garment, form: FormKind = 'womenswear') =>
-  // (The menswear form has no bust shaping to place, so its top keeps estimating the front length.)
-  form === 'menswear' ? (garment === 'bodice' ? BODICE_FIELDS : FIELDS[garment]).filter((f) => !MENSWEAR_SKIPS.includes(f.id)) : FIELDS[garment];
+/** A top's across back and armhole are guessed from the bust, which suits most people. Where the high bust is as big as
+ *  the bust or bigger (a broad, athletic upper body), the guesses come out an average back and armhole for that bust,
+ *  and a tester shaped that way found the upper back and armholes tight (row 158, Nov 24). So a top asks for both from
+ *  those makers only, and everyone else measures as before (Cat, Nov 24: "Ask only those makers"). They are asked on the measuring
+ *  pages and shown on the list, never made a must: saved work and "Estimate it for me" still draft from the guess. */
+const UPPER_NEEDS: MeasurementId[] = ['across_back', 'armscye'];
+const broadUpper = (v: MeasurementValues = {}) => v.high_bust !== undefined && v.full_bust !== undefined && v.high_bust >= v.full_bust;
+const askUpper = (fields: MeasurementField[]) => fields.map((f) => (UPPER_NEEDS.includes(f.id) ? { ...f, optional: undefined } : f));
+
+/** The measurements a garment takes on a form, as asked of someone measured `v` (a top asks more of a broad upper body). */
+export const fieldsFor = (garment: Garment, form: FormKind = 'womenswear', v?: MeasurementValues) =>
+  // (The menswear form has no bust shaping to place, so its top and dress keep estimating the front length.)
+  form === 'menswear' ? (garment === 'bodice' ? BODICE_FIELDS : garment === 'dress' ? DRESS_BASE : FIELDS[garment]).filter((f) => !MENSWEAR_SKIPS.includes(f.id)) : garment === 'bodice' && broadUpper(v) ? askUpper(FIELDS.bodice) : FIELDS[garment];
 /** Copy about the bust, said of the chest for the menswear form. */
 export const worded = (s: string, form: FormKind = 'womenswear') =>
   form === 'menswear' ? s.replace(/\b([Ff])ull bust\b/g, (_, f: string) => (f === 'F' ? 'Chest' : 'chest')).replace(/\bbust\b/g, 'chest').replace(/\bBust\b/g, 'Chest') : s;
@@ -504,8 +517,10 @@ function inchSlip(v: MeasurementValues, unit: Unit, c: CrossCheck): string | und
 export function checkMeasurements(v: MeasurementValues, unit: Unit, garment: Garment = 'skirt', form: FormKind = 'womenswear', body: BodyInfo = {}): Check[] {
   if (form === 'menswear') return checkMeasurements(v, unit, garment, 'womenswear', { ...body, form }).filter((c) => !MENSWEAR_SKIPS.includes(c.id)).map((c) => ({ ...c, message: worded(c.message, form) }));
   const out: Check[] = [];
-  // (Run here for the menswear form too: its top keeps estimating the front length, see fieldsFor.)
-  for (const f of body.form === 'menswear' && garment === 'bodice' ? BODICE_FIELDS : FIELDS[garment]) {
+  // (Run here for the menswear form too, on its own fields: its top and dress keep estimating the front length, see
+  // fieldsFor. Only the top was named here, so a menswear dress with a bust dart said "Front length is needed" with no
+  // page to give it on, and its Style button stayed off; nightly menswear screen check, Nov 27.)
+  for (const f of body.form === 'menswear' ? fieldsFor(garment, 'menswear') : FIELDS[garment]) {
     const x = v[f.id];
     if (x === undefined || Number.isNaN(x)) {
       if (!f.optional) out.push({ id: f.id, level: 'error', message: `${f.label} is needed.` });
@@ -585,7 +600,9 @@ export function checkMeasurements(v: MeasurementValues, unit: Unit, garment: Gar
     out.push({ id: 'underbust', level: 'warning', message: 'Just checking your full bust against your underbust. If both are right, carry on; if not, keep each tape level all the way round.' });
   }
   if (full_bust && high_bust && high_bust > full_bust + 2) {
-    out.push({ id: 'high_bust', level: 'warning', message: 'High bust is usually the same as or smaller than full bust. Are they swapped?' });
+    // Said as the top's own pages say it: the note that took a high bust over the bust as a broad back, and then this
+    // asking whether they were swapped, left a tester unsure which to believe (EL walk, Nov 27).
+    out.push({ id: 'high_bust', level: 'warning', message: 'Your high bust is more than your full bust, as it can be with a broad back. If both are right, carry on: a top also asks for your across back and armhole to fit your shoulders. If they are swapped, change them.' });
   } else if (full_bust && high_bust && full_bust - high_bust > 20) {
     out.push({ id: 'high_bust', level: 'warning', message: 'Just checking your full bust against your high bust. If both are right, carry on; if not, take the high bust up under the arms, above the bust.' });
   }

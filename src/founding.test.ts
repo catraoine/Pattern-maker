@@ -2,15 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { EARLY_ACCESS_FROM, FOUNDING_LINE, earlyAccessOpen, foundingLines } from './founding';
 
 describe('founding promises', () => {
-  it('opens early access at midnight on Feb 9, Vancouver time', () => {
-    expect(EARLY_ACCESS_FROM.toISOString()).toBe('2027-02-09T08:00:00.000Z');
-    expect(earlyAccessOpen(new Date('2027-02-08T23:59:00-08:00'))).toBe(false);
-    expect(earlyAccessOpen(new Date('2027-02-09T00:00:00-08:00'))).toBe(true);
+  it('opens early access at midnight on Mar 16, Vancouver time', () => {
+    expect(EARLY_ACCESS_FROM.toISOString()).toBe('2027-03-16T07:00:00.000Z');
+    expect(earlyAccessOpen(new Date('2027-03-15T23:59:00-07:00'))).toBe(false);
+    expect(earlyAccessOpen(new Date('2027-03-16T00:00:00-07:00'))).toBe(true);
   });
 
   it('says what each group was promised on Nov 12', () => {
     const tester = foundingLines({ n: 3, kind: 'tester' }).join(' ');
-    expect(tester).toContain('Feb 9');
+    expect(tester).toContain('Mar 16');
     expect(tester).toContain('free first year of Premium');
     expect(tester).toContain('$34 a year instead of $49, locked in for as long as you stay');
     expect(tester).toContain('vote on what we make next');
@@ -19,6 +19,12 @@ describe('founding promises', () => {
     expect(member).toContain('$34 a year instead of $49, locked in for as long as you stay');
     expect(member).toContain('next fit round');
     expect(member).toContain('a say in what we draft next');
+  });
+
+  it('shows a gift place no price and no end date', () => {
+    const gift = foundingLines({ n: 47, kind: 'gift' }).join(' ');
+    expect(gift).toContain('free, for as long as you want to use it');
+    expect(gift).not.toMatch(/\$|until|2028/);
   });
 
   it('keeps the discount in the one line strangers read true to the two prices', () => {

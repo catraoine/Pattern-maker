@@ -6,8 +6,9 @@ import { TeeDraft, TeeMeasurements, draftTee } from './engine/tee';
 import { LingerieDraft, LingerieMeasurements, draftLingerie } from './engine/lingerie';
 import { OuterDraft, OuterMeasurements, draftOuter } from './engine/outerwear';
 import { waistPieces } from './engine/finishing';
-import { SleeveDraft, SleeveMeasurements, draftSleeve, needsArms } from './engine/sleeve';
+import { SLEEVE_EASE, SleeveDraft, SleeveMeasurements, draftSleeve, needsArms } from './engine/sleeve';
 import { Fitting, toFitting } from './engine/fitting';
+import { MENS_POINTS } from './engine/menswearTailoring';
 import { MyFabric, withFabricEase } from './engine/fabrics';
 import { FormKind, Garment, MeasurementValues } from './measurements';
 import { DEFAULT_LINGERIE_CHOICES, describeLingerie } from './garments';
@@ -48,11 +49,21 @@ export interface DraftInputs {
   fabric?: MyFabric;
 }
 
+/**
+ * A man's shirt sleeve is cut wide and flat: its head takes at most `crown` cm of ease (a blouse's takes up to 3) and
+ * the sleeve is `wider` cm bigger round the upper arm than a blouse's, which lowers the head by about 3 cm. The
+ * blouse's tall, eased head stood up in peaks at the shoulder tips on the menswear toiles (CLO, Nov 22): less ease
+ * alone left them, the wider, flatter sleeve took them away.
+ */
+const MENSWEAR_SLEEVE = { crown: 1, wider: 4.5 };
+const menswearSleeveEase = (fit: BodiceChoices['fit']) => ({ bicep: SLEEVE_EASE[fit].bicep + MENSWEAR_SLEEVE.wider, crown: Math.min(SLEEVE_EASE[fit].crown, MENSWEAR_SLEEVE.crown) });
+
 /** The sleeve for a bodice, drafted to its armhole with its allowances, when one is chosen and the arms are measured. */
-function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: MeasurementValues): SleeveDraft | undefined {
+function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: MeasurementValues, form?: FormKind): SleeveDraft | undefined {
   const { length, shape, cm, cuff, fullness, headGather } = sleeveOf(choices);
   if (length === 'none' || needsArms(values as SleeveMeasurements)) return undefined;
   return draftSleeve(bodice, values as SleeveMeasurements, {
+    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : {}),
     length,
     shape,
     ...(cm !== undefined ? { lengthCm: cm } : {}),
@@ -72,7 +83,15 @@ const bodiceFitting = ({ fabric, form }: DraftInputs, f: Fitting | undefined) =>
 const skirtFitting = ({ fabric }: DraftInputs, f: Fitting | undefined) => withFabricEase(toFitting(f, 'skirt'), fabric, 'skirt');
 
 export const skirtStyleOf = (i: DraftInputs, f: Fitting | undefined) => ({ ...i.saved.choices, fitting: skirtFitting(i, f) });
-const bodiceStyleOf = (i: DraftInputs, f: Fitting | undefined) => ({ ...validDetails(i.saved.bodice), fitting: bodiceFitting(i, f) });
+/** A man's shirt on the menswear form: more room than a blouse of the same fit, and, under a collar that buttons at
+ * the throat, a neck drafted closer. An open or collarless neck keeps the block's. */
+const shirtFitting = (i: DraftInputs, f: Fitting | undefined) => {
+  const fit = bodiceFitting(i, f);
+  if (i.form !== 'menswear') return fit;
+  const buttoned = i.saved.bodice.collar === 'shirt' || i.saved.bodice.collar === 'mandarin';
+  return { ...fit, bustEase: (fit.bustEase ?? 0) + MENS_POINTS.shirtEase, waistEase: (fit.waistEase ?? 0) + MENS_POINTS.shirtEase, hipEase: (fit.hipEase ?? 0) + MENS_POINTS.shirtEase, ...(buttoned ? { neck: (fit.neck ?? 0) - MENS_POINTS.neckCloser } : {}) };
+};
+const bodiceStyleOf = (i: DraftInputs, f: Fitting | undefined) => ({ ...validDetails(i.saved.bodice), fitting: shirtFitting(i, f) });
 /** The dress's choices; until it is styled, it starts from the bodice and the skirt. */
 export const dressOf = (saved: DraftInputs['saved']): DressChoices =>
   saved.dress ?? { garment: 'dress', fit: saved.bodice.fit, bodice: { ...saved.bodice, length: 'waist' }, skirt: saved.choices };
@@ -153,13 +172,13 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     draft: (values, i, f) => {
       const style = bodiceStyleOf(i, f);
       const bodice = draftBodice(values as BodiceMeasurements, style);
-      return { bodice, sleeve: sleeveFor(bodice, style, values) };
+      return { bodice, sleeve: sleeveFor(bodice, style, values, i.form) };
     },
-    piecesWith: (values, i, f) => draftBodice(values as BodiceMeasurements, { ...i.saved.bodice, fitting: bodiceFitting(i, f) }).pieces,
+    piecesWith: (values, i, f) => draftBodice(values as BodiceMeasurements, { ...i.saved.bodice, fitting: shirtFitting(i, f) }).pieces,
     graded: (m, i, f, allow) => {
       const style = bodiceStyleOf(i, f);
       const b = draftBodice(m as BodiceMeasurements, style);
-      return allow([...b.pieces, ...(sleeveFor(b, style, m)?.pieces ?? [])]);
+      return allow([...b.pieces, ...(sleeveFor(b, style, m, i.form)?.pieces ?? [])]);
     },
     reset: { bodice: DEFAULT_BODICE },
   },
@@ -169,7 +188,7 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     draft: (values, i, f) => {
       const st = dressStylesOf(i, f);
       const d = draftDress(values as DressMeasurements, st.bodice, st.skirt, st.seam);
-      return { dress: d, sleeve: sleeveFor(d.bodice, st.bodice, values) };
+      return { dress: d, sleeve: sleeveFor(d.bodice, st.bodice, values, i.form) };
     },
     piecesWith: (values, i, f) => {
       const st = dressStylesOf(i, f);
@@ -178,7 +197,7 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     graded: (m, i, f, allow) => {
       const st = dressStylesOf(i, f);
       const d = draftDress(m as DressMeasurements, st.bodice, st.skirt, st.seam);
-      return allow([...d.pieces, ...(sleeveFor(d.bodice, st.bodice, m)?.pieces ?? [])]);
+      return allow([...d.pieces, ...(sleeveFor(d.bodice, st.bodice, m, i.form)?.pieces ?? [])]);
     },
     reset: { dress: undefined, choices: INITIAL.choices, bodice: DEFAULT_BODICE },
   },

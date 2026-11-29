@@ -18,15 +18,15 @@ export const kindOf = (g?: Garment): Kind | undefined =>
 
 type Film = { base: string; parts: FilmPart[]; length: string };
 
-const STYLE_SAYS = (fit: string) => [
-  'Your garment, drafted to your body. Change any part of it.',
+const STYLE_SAYS = (fit: string, kind: Kind) => [
   `Pick how close it fits. Here, ${fit}. The pattern redraws to fit you.`,
-  'Drag the hem up or down to set the length.',
+  // On the peplum top the dot moves the seam the peplum hangs from (the EC tester walk, Nov 22).
+  kind === 'bodice' ? 'Drag the dot to move the peplum seam up or down.' : 'Drag the hem up or down to set the length.',
   'Tap Pattern to see the pieces you will cut.',
 ];
 const style = (kind: Kind, fit: string, at: number[], length: string): Film => ({
   base: `/demos/style-${kind}`,
-  parts: ['Shape', 'Fit', 'Length', 'Pattern'].map((name, i) => ({ name, from: at[i], says: STYLE_SAYS(fit)[i] })),
+  parts: ['Fit', 'Length', 'Pattern'].map((name, i) => ({ name, from: at[i], says: STYLE_SAYS(fit, kind)[i] })),
   length,
 });
 
@@ -36,7 +36,7 @@ const patterns = (kind: Kind, fuller: string, cut: string, at: number[], length:
     { name: 'Pattern', from: at[0], says: 'These are your pattern pieces. Draw a line across one to change it.' },
     { name: 'Spread', from: at[1], says: `Choose what the line does. Here, spread it open. Drag the round handle to open it more. ${fuller}` },
     { name: 'New piece', from: at[2], says: cut },
-    { name: 'Edited', from: at[3], says: 'Notches are added so the pieces match. To start again, tap Back to drafted.' },
+    { name: 'Edited', from: at[3], says: 'Notches are added so the pieces match. To start again, tap Start again.' },
   ],
   length,
 });
@@ -44,13 +44,13 @@ const patterns = (kind: Kind, fuller: string, cut: string, at: number[], length:
 /** Where each part starts, from the recording log (update with the clips). */
 export const KIND_FILMS: Partial<Record<'style' | 'patterns', Record<Kind, Film>>> = {
   style: {
-    dress: style('dress', 'relaxed', [0, 8.4, 14.7, 20.1], '0:30'),
-    bodice: style('bodice', 'relaxed', [0, 8.4, 14.7, 23.0], '0:33'),
-    trousers: style('trousers', 'regular', [0, 8.4, 14.7, 20.6], '0:30'),
+    dress: style('dress', 'relaxed', [0, 8.8, 14.4], '0:22'),
+    bodice: style('bodice', 'relaxed', [0, 9.0, 20.6], '0:29'),
+    trousers: style('trousers', 'regular', [0, 8.9, 15.1], '0:23'),
   },
   patterns: {
-    dress: patterns('dress', 'The hem gets fuller.', 'Or draw across a piece and cut it off as a new piece. Here, a front yoke.', [0, 11.7, 24.3, 32.5], '0:42'),
-    bodice: patterns('bodice', 'The peplum gets fuller.', 'Or draw across a piece and cut it off as a new piece. Here, a back yoke.', [0, 11.9, 25.3, 34.0], '0:43'),
-    trousers: patterns('trousers', 'The leg gets wider at the hem.', 'Or draw across the hip and cut it off as a new piece. Here, a yoke.', [0, 11.9, 25.2, 34.1], '0:43'),
+    dress: patterns('dress', 'The hem gets fuller.', 'Or draw across a piece and cut it off as a new piece. Here, a front yoke.', [0, 11.8, 24.9, 32.9], '0:42'),
+    bodice: patterns('bodice', 'The peplum gets fuller.', 'Or draw across a piece and cut it off as a new piece. Here, a back yoke.', [0, 11.9, 24.5, 32.7], '0:42'),
+    trousers: patterns('trousers', 'The leg gets wider at the hem.', 'Or draw across the hip and cut it off as a new piece. Here, a yoke.', [0, 12.0, 24.6, 33.1], '0:42'),
   },
 };

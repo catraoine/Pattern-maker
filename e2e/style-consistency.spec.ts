@@ -50,8 +50,11 @@ test('the garment drop-down offers a new garment, the collection, a photo and sa
     await drop.locator('.drop-button').click();
   };
   await open();
+  // The collection is both the link under the name and a line in the menu: the open menu covers the link, and Cat
+  // looked for it here (Nov 22).
   await expect(drop.getByRole('menuitemradio')).toHaveText(['Start a new garment ›', 'The collection ›', 'Start from a photo ›', 'Saved patterns ›']);
-  await drop.getByRole('menuitemradio', { name: 'The collection ›' }).click();
+  await page.keyboard.press('Escape');
+  await main.getByRole('button', { name: 'The collection ›' }).click();
   await expect(main.getByRole('heading', { name: 'Leopard Shirt Dress' })).toBeVisible();
   await page.goBack();
   await expectStyle(page, 'Skirt');
@@ -88,7 +91,7 @@ test('a wrong measurement is explained, not looped', async ({ page }) => {
     await next();
   }
   // Weight is optional, on its own page after the base set.
-  await main.getByRole('button', { name: 'Skip this step' }).click();
+  await main.getByRole('button', { name: 'Leave my weight out' }).click();
   await main.getByRole('button', { name: 'Choose what to make' }).click();
   await pickToMake(page, 'Skirt');
   for (const v of ['20.5', '74']) {
@@ -99,8 +102,9 @@ test('a wrong measurement is explained, not looped', async ({ page }) => {
   await expect(main.getByRole('status').filter({ hasText: /Waist to knee should be shorter than waist to floor/ })).toBeVisible();
 });
 
-// A first dress asks only the essentials; the harder upper-body measurements wait for "a closer fit".
-test('a first dress asks five more measurements, not thirteen', async ({ page }) => {
+// A first dress asks only the essentials; the harder upper-body measurements wait for "a closer fit". A darted dress
+// also asks front length and bust depth, since a guessed bust point lands off on fuller busts (Cat, Nov 24).
+test('a first dress asks seven more measurements, not thirteen', async ({ page }) => {
   await openFresh(page);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
@@ -109,11 +113,11 @@ test('a first dress asks five more measurements, not thirteen', async ({ page })
   await main.getByRole('button', { name: 'Choose what to make' }).click();
   await pickToMake(page, 'Dress');
   await expect(main.getByRole('heading', { level: 1, name: 'Your high bust' })).toBeVisible();
-  expect(await fillStepPages(page)).toBe(5);
+  expect(await fillStepPages(page)).toBe(7);
   await expectStyle(page, 'Dress');
   await openReview(page);
   await main.getByRole('button', { name: 'Edit measurements' }).click();
-  await expect(main.getByRole('button', { name: /more for a closer fit$/ })).toBeVisible();
+  await expect(main.getByRole('button', { name: /^Add .* for a closer fit$/ })).toBeVisible();
 });
 
 // The enlarged window's Undo and Redo: a new change clears what could be redone.

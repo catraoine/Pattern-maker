@@ -29,7 +29,7 @@ export function teeGuide(d: TeeDraft, fabricM: number, finish: { width?: number 
     },
     {
       title: 'Set up your machine',
-      text: `Fit a ballpoint or stretch needle (size 75 or 80) and use polyester thread, which gives a little. Sew every seam ${seam} from the edge with a narrow zigzag (width 1 to 1.5 mm, length 2.5 mm) or your machine's stretch stitch: a straight stitch snaps when the knit stretches. With an overlocker (serger), sew and neaten each seam in one pass, the knife trimming at ${seam}. A walking foot helps the layers feed evenly. Try it on a scrap first: the seam should stretch with the fabric without the stitches popping. Knits do not fray, so there are no edges to neaten.`,
+      text: `Fit a ballpoint or stretch needle (size 75 or 80) and use polyester thread, which gives a little. Sew every seam ${seam} from the edge with a narrow zigzag (width 1 to 1.5 and length 2.5 on the dials) or your machine's stretch stitch: a straight stitch snaps when the knit stretches. With an overlocker (serger), sew and neaten each seam in one pass, the knife trimming at ${seam}. A walking foot helps the layers feed evenly. Try it on a scrap first: the seam should stretch with the fabric without the stitches popping. Knits do not fray, so there are no edges to neaten.`,
     },
     {
       title: 'Sew the shoulders',
@@ -44,7 +44,7 @@ export function teeGuide(d: TeeDraft, fabricM: number, finish: { width?: number 
     {
       title: 'Sew on the neckband',
       text: v
-        ? `Pin the band's centre back to the tee's centre back, on the right side, raw edges together. Stretch the band, not the neckline, round to the front, and pin its ends at the V so each runs down to the clipped point and on past it, the right end crossing over the left. Sew ${seam} from the edge with the band on top, from the point up round the back and down to the point, stretching the band gently to fit as you go. Fold the band up, tack the crossed ends together inside and trim them. Press the seam toward the tee.`
+        ? `Pin the band's centre back to the tee's centre back, on the right side, raw edges together. Stretch the band, not the neckline, round to the front, and pin its ends at the V so each runs down to the clipped point and on past it, the right end crossing over the left. Sew ${seam} from the edge with the band on top, from the point up round the back and down to the point, stretching the band gently to fit as you go. Fold the band up, baste the crossed ends together inside and trim them. Press the seam toward the tee.`
         : `Fold the tee's neckline in half to find the centre front and centre back, then again for the quarters, and mark each with a pin. Pin the band to the right side of the neckline, raw edges together, matching the band's seam to the centre back and its pins to the neckline's. The band is shorter: stretch it, not the neckline, to fit between the pins. Sew ${seam} from the edge with the band on top, stretching it gently as you go. Press the seam toward the tee.`,
     },
     {

@@ -37,7 +37,7 @@ import { DrawOnForm, armFor, formWidth } from '../ui/DrawOnForm';
 import { orSeam, readSeamLine } from '../ui/formSeams';
 import { bodiceHemLine, orNeckline, readBodiceHemShape, readUnevenNeckline, unevenNecklineLines } from '../ui/formBodice';
 import { FormLine, bodiceLines, landmarks, readDrape, readFit, readNeckline, readSeam } from '../ui/formLines';
-import { FABRIC, Group, InCorner, PRO, StyleLayout, TabPanel } from '../ui/StyleLayout';
+import { FABRIC, Group, InCorner, OnFirstStep, PRO, StyleLayout, TabPanel } from '../ui/StyleLayout';
 
 import { Mode, ProTool, shows } from '../mode';
 import { EaseMapView } from '../ui/EaseMapView';
@@ -87,7 +87,8 @@ interface Props {
 /** The engine's warnings are written for the pattern cutter; this turns the common ones into a nudge. */
 function friendly(w: string) {
   if (w.startsWith('shoulder width')) return 'Your shoulder width and shoulder length don’t quite agree. The pattern still drafts, but re-measuring both will make the shoulders fit better.';
-  if (w.startsWith('front length')) return 'Your front length came out shorter than your back length, which usually means a tape slip. It’s drafted with a little extra; please re-measure it.';
+  // Also said when the two are equal, so "shorter" was wrong for them (EG walk, Nov 24).
+  if (w.startsWith('front length')) return 'Your front length is no longer than your back length. It’s usually a little longer, as it goes over the bust, so this often means a tape slip. It’s drafted with a little extra; please re-measure it.';
   // The closer-fit measurements, named, so the person knows which page to go back to (the readiness check, 2026-11-02).
   if (w.startsWith('front shoulder slope')) return 'Your front shoulder slope doesn’t agree with your front length and shoulder width, so the shoulder is drafted at a standard slope. Please re-measure the front shoulder slope.';
   if (w.startsWith('back shoulder slope')) return 'Your back shoulder slope doesn’t agree with your back length and shoulder width, so the shoulder is drafted at a standard slope. Please re-measure the back shoulder slope.';
@@ -140,16 +141,18 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   const [onForm, setOnForm] = useState<BodiceChoices>();
   const m = values as BodiceMeasurements;
   const pieces = useMemo(() => (draft ? [...draft.pieces, ...(sleeve?.pieces ?? [])] : []), [draft, sleeve]);
-  const sheet = useMemo(() => (draft ? layout(pieces, '', []) : undefined), [draft, pieces]);
+  const sheet = useMemo(() => (draft ? layout(pieces, '', [], undefined, { upright: true }) : undefined), [draft, pieces]);
   const valid = validDetails(choices);
   const ease = bodiceEase(valid);
   const top = isTop(choices.neckline);
   const boned = valid.structure === 'boned';
   const extra = fabricEase(fabric, 'bodice');
-  const title = describeBodice(choices);
   // A length dragged or typed below the waist is said as where it sits on the Length row: a peplum set 10 cm below read
   // "Waist", the named length it starts from (pretend tester, Nov 18). Said as the draft makes it, not as typed.
   const setDrop = choices.dropCm !== undefined ? hemDrop(m, choices) : 0;
+  // The title says the drafted drop too, so it agrees with the measurements table when the draft stops short of the
+  // look's asked length (Leopard Shirt Dress read 47 cm above a table saying 39, Nov 29).
+  const title = describeBodice(choices, choices.dropCm !== undefined ? setDrop : undefined);
   // The house shirt can be let down to the longest top's hem and past it to a mini (the Leopard Shirt Dress), so the
   // title calls it what it is then, rather than "Your bodice" over a dress (Cat, Nov 12).
   const dressLength = choices.shirtCut === 'house' && hemDrop(m, choices) >= dropRange(m, choices.length).max;
@@ -364,7 +367,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     >
       <section className="card numbered" aria-labelledby="opts">
         {BODICE_GROUPS.filter((g) => shown(g.id)).map((g) => (
-          <Group key={g.id} label={g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${draft?.peplum ? 'Peplum seam ' : ''}${Math.round(setDrop * 10) / 10} cm below the waist` : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
+          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
             {/* Above the pictures, not under them: greyed sleeves read as locked until the reason is seen (cold read, Nov 14). */}
             {g.id === 'sleeve' && !arms && (
               <p className="muted small sleeve-why">
@@ -385,7 +388,9 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                   onClick={() => choose({ ...choices, [g.id]: id }, g.id)}
                 >
                   <ChoicePic set="bodice" group={g.id} id={id} />
-                  {label}
+                  {/* The Ice Peplum closes with buttons and loops where the zip would go: Style said Back zip, and a tester
+                      buying notions from it would buy a zip (EG walk, Nov 24). */}
+                  {g.id === 'closure' && id === 'back_zip' && draft?.backLoops ? 'Back buttons and loops' : label}
                   {optionInTesting(g.id, id) && <TestingTag tool="new_details" />}
                   {oversizedInTesting(g.id, id) && <TestingTag tool="oversized" />}
                   {/* One In testing tag: the balloon carries its own. */}
@@ -402,7 +407,12 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                 </button>
               ))}
             </div>
-            <Explain set="bodice" group={g.id} options={g.options} pick={handShaped(choices, g.id) ? undefined : valueOf(g.id)} />
+            {/* (The line under it says buttons and loops too: it said "A zip down the centre back", EI stills, Nov 26.) */}
+            {g.id === 'closure' && draft?.backLoops ? (
+              <Explain set="bodice" group={g.id} options={g.options.map(([id, label]) => [id, id === 'back_zip' ? 'Back buttons and loops' : label] as const)} pick={valueOf(g.id)} say={valueOf(g.id) === 'back_zip' ? 'Buttons and loops down the centre back.' : undefined} />
+            ) : (
+              <Explain set="bodice" group={g.id} options={g.options} pick={handShaped(choices, g.id) ? undefined : valueOf(g.id)} />
+            )}
             {g.id === 'neckline' && choices.neck && (
               <p className="muted small">
                 Drawn by hand.{' '}
@@ -535,7 +545,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                 </>
               ) : top ? (
                 <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-                  <span className="tool-word">Draw</span>
+                  <span className="tool-word">Draw on it</span>
                 </button>
               ) : (
                 <DrawMenu>
@@ -577,11 +587,17 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
           </p>
         )}
         {view === 'flat' && <p className="muted small">The technical flat, front and back, drawn to scale.</p>}
-        {draft?.warnings.map((w) => (
-          <p key={w} className="msg small">
-            {friendly(w)}
-          </p>
-        ))}
+        {/* On the first step only, with the way to fix it: it stood over every step and wasn't on the page to mend it (EH walk). */}
+        <OnFirstStep>
+          {draft?.warnings.map((w) => (
+            <p key={w} className="msg small">
+              {friendly(w)}{' '}
+              <button type="button" className="link inline-link" onClick={onEditMeasurements}>
+                Edit measurements
+              </button>
+            </p>
+          ))}
+        </OnFirstStep>
       </section>
 
       <aside className="card" aria-labelledby="sum">

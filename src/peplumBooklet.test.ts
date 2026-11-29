@@ -8,6 +8,8 @@ import { printableFor } from './printable';
 import { withEstimates } from './estimate';
 import { checkMeasurements, type MeasurementValues } from './measurements';
 import { checkPattern } from './engine/qc';
+import { inInches } from './units';
+import { layout, textWidth } from './engine/export';
 
 // The pretend-tester walk on release DW (Nov 21) read the Ice Peplum's booklet against its pattern and found four
 // places where the two said different things: the neck ruffle's length, the neck binding's seam, the sleeve crown ease
@@ -59,7 +61,22 @@ describe('the Ice Peplum booklet agrees with its pattern', () => {
       const [f, b] = [...c.detail.matchAll(/([\d.]+) cm/g)].map((m) => num(m[1]));
       const note = print.notes.find((n) => /crown ease/.test(n))!;
       expect(note).toContain(`crown ease ${f} cm front, ${b} cm back`);
-      expect(step(/^Ease the sleeve heads$/)).toContain(`The crown is ${Math.round((f + b) * 10) / 10} cm longer than the armhole`);
+      // Front and back, as the note says, with no total: in inches a total rounded on its own read 1-1/4 in beside 1/2 +
+      // 5/8 in (pretend tester DX walk, Nov 22).
+      expect(step(/^Ease the sleeve heads$/)).toContain(`longer than the armhole by its ease, ${f} cm at the front and ${b} cm at the back`);
+    });
+
+    it(`${name}: the shoulder ease is one number in the seam check and in the steps`, () => {
+      // Each panel's 0.5 cm read 1/4 in, so the two added up to 1/2 in beside step 9's 3/8 in (pretend tester EJ walk,
+      // Nov 27): a panel names its share as half the back's whole ease, the number the step gives.
+      const panels = checks.filter((x) => /shoulder seams$/i.test(x.label));
+      expect(panels.length).toBe(2);
+      for (const c of panels) {
+        expect(c.ok).toBe(true);
+        expect(c.detail).toMatch(/: its half of the back's 1\.0 cm of shoulder ease, as drafted$/);
+      }
+      expect(inInches(panels[0].detail)).toContain("half of the back's ⅜ in of shoulder ease");
+      expect(inInches(step(/^Sew the shoulders$/))).toContain('⅜ in longer');
     });
 
     it(`${name}: the French seam's fold is the 0.6 cm between its two rows of stitching`, () => {
@@ -82,4 +99,50 @@ describe('a number typed in inches in the cm form', () => {
     const w = checkMeasurements({ ...v, waist: 30 }, 'cm', 'bodice').find((c) => c.id === 'waist');
     expect(w?.message ?? '').not.toMatch(/inches/);
   });
+});
+
+// The EK walk (Nov 27) read the Ice Peplum's inch pattern: its bust mark said "EASE +1-5/8 IN" beside 36 in and
+// 37-1/2 in, where the booklet said +1-1/2, as the mark's ease was rounded on its own; and a FINISHED WAIST sat on the
+// peplum, whose waist edge is the peplum seam, not the waist.
+describe('the Ice Peplum finished marks', () => {
+  const eighths = (s: string) => {
+    const m = /^(\d*)(?:([⅛¼⅜½⅝¾⅞]))? IN$/.exec(s)!;
+    return Number(m[1] || 0) * 8 + (m[2] ? '⅛¼⅜½⅝¾⅞'.indexOf(m[2]) + 1 : 0);
+  };
+  for (const [name, body] of Object.entries(BODIES)) {
+    const pieces = made('ice-peplum', body).pieces;
+    const marks = pieces.flatMap((pc) => (pc.finished ?? []).map((f) => ({ piece: pc.name, ...f })));
+    it(`${name}: the inch ease is the finished size less the body, as the booklet works it`, () => {
+      const bust = marks.find((f) => f.title.startsWith('FINISHED BUST '))!;
+      const [, fin] = /^FINISHED BUST (.+)$/.exec(bust.inch!.title)!;
+      const [, you, sign, ease] = /^YOU (.+) · EASE ([+-])(.+)$/.exec(bust.inch!.note)!;
+      expect((sign === '-' ? -1 : 1) * eighths(ease)).toBe(eighths(fin) - eighths(you));
+    });
+    it(`${name}: no finished waist on the peplum`, () => {
+      expect(marks.filter((f) => /peplum/i.test(f.piece) && f.title.startsWith('FINISHED WAIST '))).toEqual([]);
+    });
+    // The booklet listed the waist's ease with no mark on the paper to check it against (EL walk, Nov 27): the top runs
+    // on past the waist, and is marked there.
+    it(`${name}: the waist the booklet lists is marked on the top, at the waist`, () => {
+      const w = marks.find((f) => f.title.startsWith('FINISHED WAIST '));
+      expect(w?.piece).toMatch(/^Bodice/);
+      // The bullseye on the drafted waist, wherever its words had room: it had moved down with its words, up to 3 cm
+      // below the waist, so a tester measured the side front's width in the wrong place (EM walk, Nov 28).
+      const waistY = pieces.find((pc) => pc.name === w!.piece)!.draft!.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))!.at.y;
+      expect(Math.abs(w!.at.y - waistY)).toBeLessThan(0.05);
+    });
+    // On D6 the bust's bullseye printed over its own "YOU 36 IN · EASE" (EL walk, Nov 27).
+    it(`${name}: the marks' words keep off the bullseyes`, () => {
+      const sheet = layout(made('ice-peplum', body).pieces, 'Ice', [], { pattern: 'Ice' });
+      const rings = sheet.prims.flatMap((x) => (x.kind === 'poly' && x.closed && x.pts.length === 25 ? [{ x: (x.pts[0].x + x.pts[12].x) / 2, y: (x.pts[0].y + x.pts[12].y) / 2 }] : []));
+      const words = marks.flatMap((f) => [f.title, f.note]);
+      const on = sheet.prims.flatMap((x) => {
+        if (x.kind !== 'text' || !words.includes(x.text)) return [];
+        const hw = Math.max(textWidth(x.text, x.size, 0.12), textWidth(x.inch ?? '', x.size, 0.12)) / 2;
+        const cy = x.at.y - x.size * 0.32;
+        return rings.some((c) => Math.abs(c.x - x.at.x) < hw + 0.6 && Math.abs(c.y - cy) < x.size * 0.4 + 0.6) ? [x.text] : [];
+      });
+      expect(on).toEqual([]);
+    });
+  }
 });

@@ -1,5 +1,6 @@
 // Plain-language sewing steps for the drafted skirt and bodice, shown in the app and added to the end of the PDF.
 // Keep to plain ASCII punctuation: the PDF uses a standard font without curly quotes.
+import { DART_POINT, INVISIBLE_ZIP_LAY, SEAM_BELOW_ZIP, boundAllRound } from './stepWords';
 import { longBandInterfacing, curvedBandOf } from './finishing';
 import { buttonFrontSteps, yokeSteps } from './skirtFront';
 import { taggedLength } from './geometry';
@@ -198,7 +199,7 @@ export function sewingGuide(draft: SkirtDraft, style: { silhouette: Silhouette; 
       : [
           {
             title: 'Put in the zip',
-            text: `Sew a ${draft.zipCm} cm invisible zip into the centre back edges, with the top of the teeth ${waist} below the waist edge, stopping at the ZIP ENDS notch.`,
+            text: `Sew the ${draft.zipCm} cm invisible zip into the centre back edges, with the top of the teeth ${waist} below the waist edge, stopping at the ZIP ENDS notch.${INVISIBLE_ZIP_LAY}${SEAM_BELOW_ZIP}`,
           },
           {
             title: 'Close the centre back',
@@ -221,7 +222,7 @@ export function sewingGuide(draft: SkirtDraft, style: { silhouette: Silhouette; 
           },
           {
             title: 'Put the lining in',
-            text: `Slip the lining inside the skirt, wrong sides together, matching the side seams.${elastic ? '' : " Turn the lining's centre back edges under beside the zip and slip-stitch them to the zip tape, clear of the teeth."} Tack the waist edges together ${n1(Math.max(0.5, sw.waist - 0.5))} from the edge, and treat them as one from here on.`,
+            text: `Slip the lining inside the skirt, wrong sides together, matching the side seams.${elastic ? '' : " Turn the lining's centre back edges under beside the zip and slip-stitch them to the zip tape, clear of the teeth."} Baste the waist edges together ${n1(Math.max(0.5, sw.waist - 0.5))} from the edge, and treat them as one from here on.`,
           },
         ]
       : []),
@@ -334,7 +335,7 @@ function frontPocketSteps(d: SkirtDraft, seam: string, piece: string): SewStep[]
       {
         title: 'Make the slant pockets',
         diagram: 'understitch',
-        text: `Pin a pocket lining to the skirt ${piece} along each slanted POCKET OPENING edge, right sides together. Sew ${seam} from the edge, trim the seam to 0.5 cm, then press the lining away from the ${piece} and understitch it to the seam allowance close to the seam. Turn the lining to the inside, press the opening edge so the lining rolls just out of sight, and topstitch 0.7 cm from the edge if you like. Lay a pocket facing under each lining, right side up toward the lining, matching the curved bag edges, and sew the bag edges together 1 cm in. Zigzag or overlock them together. Then lay the ${piece} flat: the facing fills in the corner cut away for the pocket. Match the facing's notch to the foot of the opening, and tack the facing to the ${piece} along the waist and down the side edge, inside the seam allowance. From here the ${piece} is one piece again.`,
+        text: `Pin a pocket lining to the skirt ${piece} along each slanted POCKET OPENING edge, right sides together. Sew ${seam} from the edge, trim the seam to 0.5 cm, then press the lining away from the ${piece} and understitch it to the seam allowance close to the seam. Turn the lining to the inside, press the opening edge so the lining rolls just out of sight, and topstitch 0.7 cm from the edge if you like. Lay a pocket facing under each lining, right side up toward the lining, matching the curved bag edges, and sew the bag edges together 1 cm in. Zigzag or overlock them together. Then lay the ${piece} flat: the facing fills in the corner cut away for the pocket. Match the facing's notch to the foot of the opening, and baste the facing to the ${piece} along the waist and down the side edge, inside the seam allowance. From here the ${piece} is one piece again.`,
       },
     ];
   return [];
@@ -403,7 +404,7 @@ function withZipThrough(g: SewingGuide, draft: BodiceDraft): SewingGuide {
         ? {
             ...st,
             text:
-              st.text.replace('stopping at the ZIP ENDS notch.', `running all the way down to ${edge}: your waist is narrower than your bust, so the top opens right out to go on.`) +
+              st.text.replace('stopping at the ZIP ENDS notch.', `running all the way down to ${edge}: your waist is narrower than your bust, so the top opens right out to go on.`).replace(SEAM_BELOW_ZIP, '') +
               ` If the zip is longer than the opening, close it, stitch across its teeth several times 1 cm above ${draft.peplum ? 'the seam line' : 'where the hem will fold'}, and cut the rest off 2 cm below the stitching.`,
           }
         : st.title === 'Make the lining'
@@ -476,7 +477,7 @@ function pullOnSteps(g: SewingGuide, d: BodiceDraft): SewingGuide {
         continue;
       case 'Bind the neckline':
         // With no centre back opening the neckline is a closed ring: the binding goes all the way round from a shoulder seam.
-        steps.push({ ...s, text: s.text.replace('and 1 cm extra at each end', 'and starting at a shoulder seam, all the way round').replace('Fold the ends in, then turn', 'Where the ends meet, fold the top end under and lap it 1 cm over the other, then turn') });
+        steps.push({ ...s, text: boundAllRound(s.text) });
         continue;
       default:
         steps.push(s);
@@ -559,13 +560,13 @@ function bodiceSteps(draft: BodiceDraft, _style: { length: BodiceLength }, fabri
           {
             title: `Sew the ${dartWords}`,
             text: [
+              DART_POINT,
               bust ? `Fold each bust dart with right sides together so the dart lines meet, stitch from the side seam to the point, and press it down.${pivoted ? ` The side bust dart is ${draft.bustDart} cm wide; the rest of the bust shaping is carried in the waist dart, which is wider than usual.` : ''}` : '',
               waist && below
                 ? `The ${draft.waistDarts.front > 0.3 ? 'waist darts' : 'two waist darts on the back'} are pointed at both ends. Fold each one along its centre, stitch from one point through the widest part at the waist to the other point, then clip into the fold at the waist so it lies flat. Press toward the centre.`
                 : waist
                   ? 'Fold each waist dart the same way, stitch from the waist edge to the point, and press toward the centre.'
                   : '',
-              'Run each line of stitching off the fold at the point and knot the threads.',
             ]
               .filter(Boolean)
               .join(' '),
@@ -574,7 +575,7 @@ function bodiceSteps(draft: BodiceDraft, _style: { length: BodiceLength }, fabri
       : []),
     {
       title: 'Put in the zip',
-      text: `Sew a ${draft.zipCm} cm invisible zip into the centre back edges, with the top of the teeth ${curve} below the neck edge, stopping at the ZIP ENDS notch.`,
+      text: `Sew the ${draft.zipCm} cm invisible zip into the centre back edges, with the top of the teeth ${curve} below the neck edge, stopping at the ZIP ENDS notch.${INVISIBLE_ZIP_LAY}${SEAM_BELOW_ZIP}`,
     },
     {
       title: 'Close the centre back',
@@ -832,7 +833,7 @@ function dressSteps(draft: DressDraft, style: { silhouette: Silhouette; length: 
       title: 'Cut out',
       text: `Fold the fabric in half with the selvedges together. ${placeWords(draft.bodice)}${wide ? '' : frontSlit ? ' Place the skirt front and the skirt back on both layers so you get a pair of each.' : ' Place the skirt front on the fold and the skirt back on both layers.'}${
         draft.skirt.bias
-          ? ' The skirt is cut on the bias, from a single layer opened out flat on a big table: the front once, whole, and the back twice, turning the pattern over for the second. Lay each with its grain arrow parallel to the selvedge, so it sits at 45 degrees across the cloth. As soon as the skirt pieces are cut, stay-stitch their waist edges 1 cm in, so the bias waist cannot stretch before it is joined to the bodice.'
+          ? ' The skirt is cut on the bias, from a single layer opened out flat on a big table: the front once, whole, and the back twice, turning the pattern over for the second. Lay each with its grain arrow parallel to the selvedge, so it sits at 45 degrees across the cloth. As soon as the skirt pieces are cut, staystitch their waist edges 1 cm in, so the bias waist cannot stretch before it is joined to the bodice.'
           : wide ? ' The skirt pieces are too wide for folded fabric: cut them from a single layer, turning the pattern over for the second of each so you get pairs.' : ''
       } Keep each grain arrow parallel to the selvedge. Cut along the solid outer line, snip the small notches${dartLines ? ', and chalk-mark the dart lines and the bust point' : ''}.${pockets ? ` ${POCKET_CUT}` : ''}${frontPocketCut(draft.skirt)}${collarCut(draft.bodice)}${
         lined
@@ -869,7 +870,7 @@ function dressSteps(draft: DressDraft, style: { silhouette: Silhouette; length: 
     },
     {
       title: 'Put in the zip',
-      text: `Sew a ${draft.zipCm} cm invisible zip into the centre back edges, with the top of the teeth ${curve} below the neck edge, across the waist seam, to the ZIP ENDS notch on the skirt. Sew one side, close the zip and mark where the waist seam crosses the other tape, so the waist meets exactly when you sew the second side.${OVER_HEAD(draft)}`,
+      text: `Sew the ${draft.zipCm} cm invisible zip into the centre back edges, with the top of the teeth ${curve} below the neck edge, across the waist seam, to the ZIP ENDS notch on the skirt.${INVISIBLE_ZIP_LAY} Sew one side, close the zip and mark where the waist seam crosses the other tape, so the waist meets exactly when you sew the second side.${SEAM_BELOW_ZIP}${OVER_HEAD(draft)}`,
     },
     {
       title: 'Close the centre back',
@@ -921,6 +922,8 @@ function pullOnDress(g: SewingGuide, draft: DressDraft): SewingGuide {
         return [{ ...st, text: st.text.replace(', the side edges of the skirt, and the centre back edges of both', ' and the side edges of the skirt').replace(', and the centre back edges of both', '') }];
       case 'Join the bodice to the skirt':
         return [{ ...st, text: st.text.replace('Pin each back half the same way.', 'Pin the back the same way, matching the centre backs.') }];
+      case 'Bind the neckline':
+        return [{ ...st, text: boundAllRound(st.text) }];
       case 'Finish':
         return [{ ...st, text: st.text.replace(/Sew a hook and eye at the top of the zip, inside the (neckline|top edge)\. ?/, '') }];
       default:
@@ -984,8 +987,10 @@ function biasDressGuide(g: SewingGuide, seamCm: number, hemOffFloor?: number): S
             text: 'Do this before you handle the pieces any further: bias edges stretch. Cut narrow stay tape (or strips of the selvedge) to the length of each neckline and armhole measured on the paper pattern, not on the cloth. Sew it to the wrong side just inside the seam line, easing the cloth back to the tape where it has grown.',
           },
         ];
+      // The slip is cut in satin and its next steps sew plain seams pressed open, so it no longer offers French seams here
+      // (Fit audit's steps check, Nov 27).
       case 'Neaten the edges':
-        return [{ ...st, text: 'Zigzag or overlock the shoulder and side edges without stretching them, so they will not fray inside. In a fine silk or a satin, sew French seams instead and skip this step.' }];
+        return [{ ...st, text: 'Zigzag or overlock the shoulder and side edges without stretching them, so they will not fray inside.' }];
       case 'Sew the shoulders':
         return [{ ...st, text: `Pin the front to the back at the shoulders, right sides together: the straps are the same width, front and back. Sew ${seam} from the edge and press the seams open.` }];
       case 'Sew the side seams':
@@ -997,6 +1002,9 @@ function biasDressGuide(g: SewingGuide, seamCm: number, hemOffFloor?: number): S
             text: `Hang the dress up for a day before hemming, on a hanger or a dress form: cut on the bias, it drops as it hangs, unevenly and often by 2 cm or more. The hem allowance has ${n1(SLIP_LEVEL)} spare for this. Try it on with the shoes you will wear and have someone mark the hem with pins measured up from the floor${hemOffFloor !== undefined ? `, ${n1(hemOffFloor)} above it all the way round: that is this dress's length, just above the ankle, however far the cloth has dropped` : ''}. Trim 0.8 cm below the marks. Finish with a fine baby hem, about 3 mm deep, which lies flat on the bias where a deeper hem ripples: stitch round 0.6 cm from the cut edge without stretching it, press the edge up along that stitching and stitch 2 mm from the fold. Trim the spare close to this row with small sharp scissors, turn the edge up once more and stitch over the last row. In a fine silk you can roll it by hand instead.`,
           },
         ];
+      // It goes on over the head, so the neckline is a closed ring: its binding has no ends to fold in at a zip.
+      case 'Bind the neckline':
+        return [{ ...st, text: boundAllRound(st.text) }];
       case 'Finish':
         return [{ ...st, text: 'Give the dress a final press, moving the iron along the grain arrow\'s line, not down the length of the dress, so the bias is not pressed out of shape.' }];
       default:
@@ -1107,7 +1115,6 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
   const puff = gatheredHead !== undefined;
   const band = !sl.cuff && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
   const cuff = sl.cuff;
-  const ease = Math.round((sl.crownEase.front + sl.crownEase.back) * 10) / 10;
   const hemAllowance = sl.pieces[0].allowances.hem ?? 2.5;
   return [
     ...(sl.elbowDart
@@ -1121,7 +1128,8 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
     ...(cuff?.kind === 'shirt' ? [placketStep(cuff)] : []),
     {
       title: 'Sew the sleeve seams',
-      text: `Fold each sleeve right sides together, matching the underarm corners, the notches and the hem. Sew the underarm seam ${seam} from the edge${
+      // The sleeve's notches are all on its crown, none on the underarm seam (Fit audit's steps check, Nov 27).
+      text: `Fold each sleeve right sides together, matching the underarm corners and the hem. Sew the underarm seam ${seam} from the edge${
         sl.vent
           ? `, from the underarm down to the ${cuff ? 'slit' : 'vent'} notch ${sl.vent.lengthCm} cm above the hem, and backstitch there: the seam stays open below it for the ${cuff ? "tie cuff's slit" : 'wrist vent'}. Press it`
           : ' and press it'
@@ -1132,12 +1140,16 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
       : band
       ? {
           title: 'Attach the sleeve bands',
-          text: `Sew two rows of long gathering stitches round each sleeve hem, inside the seam allowance. Join each band's short ends into a ring, ${seam} from the edge, and press the seam open. Pin one edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (${sl.gathers!.hem} cm is gathered into each band), and sew ${seam} from the edge. Fold the band in half to the inside along its fold line, turn its raw edge under ${seam}, and stitch it down over the seam.`,
+          text: `Sew two rows of long gathering stitches round each sleeve hem, inside the seam allowance. Join each band's short ends into a ring, ${seam} from the edge${
+            // The band closes round the wrist, so a hand has to go through it: worth a try before it is sewn on (Ice
+            // Peplum fit audit, Nov 22).
+            sl.pieces.some((pc) => pc.meta.overHand) ? '. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open' : ', and press the seam open'
+          }. Pin one edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (the ${Math.round((sl.gathers!.hem + sl.hemCm) * 10) / 10} cm sleeve hem is drawn up to the ${sl.hemCm} cm band), and sew ${seam} from the edge. Fold the band in half to the inside along its fold line, turn its raw edge under ${seam}, and stitch it down over the seam.`,
         }
       : sl.pieces[0].meta.flutter
         ? {
             title: 'Hem the flutters',
-            text: 'The hem is curved and flared, so it takes a narrow hem only. Stay-stitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
+            text: 'The hem is curved and flared, so it takes a narrow hem only. Staystitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
           }
         : {
           title: 'Hem the sleeves',
@@ -1154,7 +1166,7 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
         }
       : {
           title: 'Ease the sleeve heads',
-          text: `Sew two rows of long machine stitches round each crown between the front and back notches, one just inside the seam line and one 0.5 cm further out. The crown is ${ease} cm longer than the armhole, a little more at the back: draw the threads up just enough to cup it to the armhole's shape, with no gathers or tucks. Steam it over a ham and let it cool.`,
+          text: `Sew two rows of long machine stitches round each crown between the front and back notches, one just inside the seam line and one 0.5 cm further out. The crown is longer than the armhole by its ease, ${sl.crownEase.front} cm at the front and ${sl.crownEase.back} cm at the back: draw the threads up just enough to cup it to the armhole's shape, with no gathers or tucks. Steam it over a ham and let it cool.`,
         },
     {
       title: 'Set in the sleeves',

@@ -8,6 +8,7 @@ import type { SpecRow } from './techpack';
 import { isWaistRow } from './spec';
 import { crossings } from './easeMap';
 import { textWidth } from './export';
+import { toInches } from '../units';
 
 /** The pieces of the garment's own shell, fronts first: not its facings, linings, sleeves or bands. */
 function shells(pieces: Piece[]): Piece[] {
@@ -29,6 +30,8 @@ function waistSeam(pc: Piece): number | undefined {
 
 /** How far in from the stitching line a seam's name reaches, in cm. */
 const EDGE_WORDS = 1;
+/** How far the words keep off the grain arrow's line, in cm. */
+const GRAIN_CLEAR = 0.9;
 
 /**
  * Where across the piece a mark at level y sits: the middle of the widest stretch that no dart, grain
@@ -46,6 +49,9 @@ function across(pc: Piece, y: number, band: [number, number]): { x: number; w: n
   for (let k = 0; k <= 6; k++) {
     const yy = y + band[0] + ((band[1] - band[0]) * k) / 6;
     for (const ln of lines) cuts.push(...crossings(ln.length === 2 ? [...ln, ...ln.slice().reverse()] : ln, yy));
+    // The grain arrow is drawn with its heads and its word beside it: the words keep a little way off its line, or a
+    // waist mark's words that fitted beside it by a hair printed over it (EL walk fix, Nov 27).
+    if (pc.grain) for (const x of crossings([...pc.grain, ...pc.grain.slice().reverse()], yy)) cuts.push(x - GRAIN_CLEAR, x + GRAIN_CLEAR);
     // The outline itself narrows or widens across the band.
     const e = crossings(pc.outline.points(), yy);
     if (e.length >= 2) cuts.push(e[0] + EDGE_WORDS, e[e.length - 1] - EDGE_WORDS);
@@ -68,17 +74,33 @@ export function withFinishedMarks(pieces: Piece[], spec: SpecRow[]): Piece[] {
   const marks = new Map<Piece, FinishedMark[]>();
   // The level is tried as given, then a little either side, until the words fit clear of the lines.
   // `roomy`: only where the words fit whole, so a narrower piece can be passed over for one with room.
-  const add = (pc: Piece, y: number, name: string, r: SpecRow, above = false, tries = [0, 1.5, -1.5, 3], roomy = false) => {
+  // `fixed`: the bullseye stays at the level and only its words move to where they fit.
+  const add = (pc: Piece, y: number, name: string, r: SpecRow, above = false, tries = [0, 1.5, -1.5, 3], roomy = false, fixed = false) => {
     const title = `FINISHED ${name} ${fmt(r.finished as number)} CM`;
     const need = textWidth(title, MARK_TEXT, 0.12) * 1.3 + 0.6;
     const spots = tries.map((dy) => ({ y: y + dy, at: across(pc, y + dy, above ? [-2.4, 0.8] : [-0.8, 2.6]) }));
-    const spot = spots.find((s) => s.at && s.at.w >= need) ?? (roomy ? undefined : spots.find((s) => s.at && s.at.w >= 4));
+    // A bullseye held at its level sits where its words are centred, so that place must be clear at the level too.
+    const clearAt = (x: number) => {
+      if (!fixed) return true;
+      const edge = crossings(pc.outline.points(), y);
+      const lines = [...pc.lines.map((ln) => ln.points()), ...(pc.grain ? [pc.grain] : [])];
+      const near = lines.flatMap((ln) => crossings(ln.length === 2 ? [...ln, ...ln.slice().reverse()] : ln, y));
+      return edge.length >= 2 && x > edge[0] + EDGE_WORDS && x < edge[edge.length - 1] - EDGE_WORDS && near.every((c) => Math.abs(c - x) > 0.8);
+    };
+    const spot = spots.find((s) => s.at && s.at.w >= need && clearAt(s.at.x)) ?? (roomy ? undefined : spots.find((s) => s.at && s.at.w >= 4));
     if (!spot?.at) return false;
     // A low rise's waist is read against the body where its top sits: "YOU 89.9 CM" on a 79 cm waist read as a
     // mistake (pretend tester DN walk, Nov 20), so the note says where.
     const low = /^Top edge, ([\d.]+) cm (below|above) your waist$/.exec(r.label);
     const you = low ? `YOU ${fmt(r.body!)} CM, ${low[1]} CM ${low[2].toUpperCase()} YOUR WAIST` : `YOU ${fmt(r.body!)} CM`;
-    const mark = { at: p(spot.at.x, spot.y), title, note: `${you} · EASE ${signed(r.ease!)} CM` };
+    // In inches the ease is the finished size less the body, each to the eighth, as the booklet's table works it: the
+    // ease rounded on its own read +1-5/8 in beside 36 in and 37-1/2 in, where the booklet said +1-1/2 (EK walk, Nov 27).
+    const eighth = 2.54 / 8;
+    const e8 = Math.round((r.finished as number) / eighth) - Math.round(r.body! / eighth);
+    const inch = (cm: number) => toInches(cm).toUpperCase();
+    const youIn = low ? `YOU ${inch(r.body!)}, ${inch(Number(low[1]))} ${low[2].toUpperCase()} YOUR WAIST` : `YOU ${inch(r.body!)}`;
+    const easeIn = e8 === 0 ? '0' : `${e8 > 0 ? '+' : '-'}${inch(Math.abs(e8) * eighth)}`;
+    const mark = { at: p(spot.at.x, fixed ? y : spot.y), ...(fixed ? { wordsDy: spot.y - y } : {}), title, note: `${you} · EASE ${signed(r.ease!)} CM`, inch: { title: `FINISHED ${name} ${inch(r.finished as number)}`, note: `${youIn} · EASE ${easeIn}` } };
     marks.set(pc, [...(marks.get(pc) ?? []), above ? { ...mark, above } : mark]);
     return true;
   };
@@ -105,12 +127,25 @@ export function withFinishedMarks(pieces: Piece[], spec: SpecRow[]): Piece[] {
   if (waist) {
     // A top's waist is its lower edge, so its words go above the mark; a skirt's or trousers' waist is its
     // upper edge. The mark sits 3 cm inside.
-    const pc = (upper && waistSeam(upper) !== undefined ? upper : undefined) ?? fronts.find((x) => waistSeam(x) !== undefined);
+    // Not on a peplum: its waist edge is sewn at the peplum seam, below the waist, so "FINISHED WAIST" there named a
+    // round the piece doesn't have (EK walk, Nov 27). A top whose own waist is no seam goes without the mark.
+    const pc = (upper && waistSeam(upper) !== undefined ? upper : undefined) ?? fronts.find((x) => waistSeam(x) !== undefined && !/peplum/i.test(x.name));
     const wy = pc && waistSeam(pc);
     if (pc && wy !== undefined) {
       const ys = pc.outline.points().map((q) => q.y);
       const low = wy > (Math.min(...ys) + Math.max(...ys)) / 2;
       add(pc, low ? wy - 3 : wy + 3, 'WAIST', waist, low, low ? [0, -1.5, -3, -4.5] : [0, 1.5, 3, 4.5]);
+    } else {
+      // A top that runs on past the waist to a peplum seam is measured at the waist its draft marks, the words above:
+      // the booklet listed its waist ease with no mark on the paper to check it against (EL walk, Nov 27).
+      const level = (x: Piece) => x.draft?.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))?.at.y;
+      const at = [...(upper ? [upper] : []), ...fronts.filter((x) => x !== upper && !/peplum/i.test(x.name))].filter((x) => level(x) !== undefined);
+      // Only where the words fit whole, above the level or below it: squeezed in, they ran over the side front's grain
+      // arrow on a small body. The bullseye itself stays on the waist and only its words move: moved with them, it sat
+      // up to 3 cm below the waist (EM walk, Nov 28).
+      // Nearest first, so the words stay close to their bullseye: above it or below it by up to 2 cm, then further up.
+      const tries: [boolean, number[]][] = [[true, [0, -1, -2]], [false, [0, 1, 2]], [true, [-3, -4, -5]], [false, [3]]];
+      at.find((x) => tries.some(([above, dys]) => add(x, level(x)!, 'WAIST', waist, above, dys, true, true)));
     }
   }
   const hip = row('Hip');

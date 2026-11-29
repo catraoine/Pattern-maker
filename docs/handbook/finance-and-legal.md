@@ -49,15 +49,49 @@ receipts), Dec 28, Jan 11 (book the accountant), Feb 15, Mar 1, 2027 (incorporat
 ## Pricing (applied Oct 21)
 
 Premium $49/year; Maker $25/month; garment packs $6; the dress is free through launch and becomes
-the first $6 pack on Apr 15, 2027. Drops $28. Founding Atelier (Nov 13): 250 numbered places at $34 a year (Nov 16; $35 until then), locked while they stay; the $99
+the first $6 pack on May 19, 2027. Drops $28. Founding Atelier (Nov 13): 250 numbered places at $34 a year (Nov 16; $35 until then), locked while they stay; the $99
 lifetime pass and the $10 January deposit are dropped. The founding list lives on the server (Netlify Blobs store
 "founding", by email hash only): fit testers numbered first, then the waitlist in the order they joined, numbered by
-an hourly job. From Feb 9 a founding member gets past the waitlist by signing in with that email; Your account shows
-their number and what they were promised. The $34 price and the testers' free year (Feb 11 2027 to Feb 11 2028) are
+an hourly job. From Mar 16 a founding member gets past the waitlist by signing in with that email; Your account shows
+their number and what they were promised. A place of kind `gift` is free with no end date and must never be charged when billing
+switches on (Cat's promise of Nov 26, 2026; promises list row T15). The $34 price and the testers' free year (Mar 18 2027 to Mar 18 2028) are
 charged from the list once Paddle is switched on.
+Everything paid starts on one date, Wed May 19, 2027 (founding places, Premium, Maker, packs and the dress pack), and founding claims close
+May 31, 2027 (Cat, Nov 29, 2026): about nine weeks free after the Mar 18 launch, the same gap the old Feb 11 launch had. Nothing in the app shows a charging date; it says "when paid plans start".
 Sewist drop designers get 30% plus a free Premium year; no upfront prize.
 
 ## Plan cases (Oct 29)
 
 The business plan uses a **Base** case (12k actives by Sep 2028) for budget and cash, and keeps the
 old expected case as **Target** (20k). Older "expected" figures in memory are superseded.
+
+## Expert standard: CFO & Counsel
+
+The bar: a fractional CFO plus a careful small-business lawyer for a Canadian sole proprietor selling software and
+digital patterns worldwide. Counsel here is not a lawyer: anything binding gets a real lawyer's eye (below).
+
+- **Books closed monthly:** every receipt in the cost tally and labelled, the business card reconciled to the
+  statement, and the budget and break-even line updated by the 10th of the next month.
+- **Tax:** CRA's self-employment guide followed for what counts as a business expense; GST/HST registration watched
+  against the small supplier threshold (four consecutive quarters, per CRA) and handled through the merchant of record
+  once sales start; SR&ED hours logged weekly with what was uncertain and what was tried, as CRA's SR&ED guidance asks.
+- **Privacy:** what personal data we hold, where, why and for how long is written down and matches the privacy
+  policy; BC PIPA and PIPEDA for Canada, GDPR before any EU launch (Germany), with a data export and delete answer for
+  any person who asks.
+- **Email and marketing law:** every email to people who aren't testers meets CASL (consent recorded, who it's from,
+  a working unsubscribe, a mailing address); every affiliate link and paid or gifted post carries a clear disclosure
+  (Competition Bureau and Ad Standards guidance in Canada, the FTC's Endorsement Guides for US readers).
+- **Rights:** a signed content-rights agreement before anyone's photos, video, words or garments are used; patterns,
+  drawings and films are Maison Tracé's own work, and nothing is copied from another brand's patterns.
+- **Trademark:** CIPO deadlines diarised on Cat's clock; any office action answered through the agent before its
+  deadline.
+
+Reference works: CRA guide T4002 (self-employed business income); CRA GST/HST guidance for small suppliers and digital
+sellers; CRA SR&ED programme guidance and form T661; Office of the Information and Privacy Commissioner for BC and the
+Office of the Privacy Commissioner of Canada guidance; CRTC's CASL guidance; Ad Standards Canada's influencer
+disclosure guidelines; the FTC Endorsement Guides; the Canadian Trademarks Act and CIPO's trademarks examination manual.
+
+Human review, worth paying for: (1) the fixed-fee BC small-business lawyer already planned at incorporation, asked to
+cover the privacy policy and terms, CASL, the tester and content-rights agreements and Evan's agreement together;
+(2) the accountant booked for January, for the first return, GST/HST set-up and SR&ED. Guessed costs are in the private
+paid-review list.

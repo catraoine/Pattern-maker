@@ -8,7 +8,8 @@ test('returning visitor: a reload keeps the measurements and the saved pattern',
   // Measure is a short list of the skirt's measurements; tapping one opens its own page to redo it.
   await openReview(page);
   await main.getByRole('button', { name: 'Edit measurements' }).click();
-  await expect(main.getByRole('heading', { level: 1, name: 'Your measurements' })).toBeVisible();
+  // Still the example's numbers, and the list says so (bug hunt journey 16, Nov 29).
+  await expect(main.getByRole('heading', { level: 1, name: 'Example measurements' })).toBeVisible();
   await main.getByRole('list', { name: 'Tap one to measure it again' }).getByRole('button', { name: /^Waist [0-9]/ }).click();
   const waist = main.getByRole('textbox', { name: 'Waist', exact: true });
   await expect(waist).not.toHaveAttribute('placeholder');
@@ -37,12 +38,12 @@ test('returning visitor: a reload keeps the measurements and the saved pattern',
   await expect(main.getByText('By continuing you agree')).toHaveCount(0);
   // A saved pattern carries on to Print, ready to download (DI walk, Nov 19).
   await main.getByRole('button', { name: 'Carry on with your skirt' }).click();
-  await expect(main.getByRole('heading', { level: 1, name: 'Your summary' })).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1, name: 'Print it' })).toBeVisible();
 
   // The style chosen is still there.
   await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Style' }).click();
   await expectStyle(page, 'Skirt');
-  await expect(lengthDot(page)).toHaveAttribute('aria-valuetext', /^Midi · [\d.]+ cm$/);
+  await expect(lengthDot(page)).toHaveAttribute('aria-valuetext', /^Midi, [\d.]+ cm$/);
   await openReview(page);
   await expect(main.getByRole('status').filter({ hasText: 'Saved in' })).toBeVisible();
 

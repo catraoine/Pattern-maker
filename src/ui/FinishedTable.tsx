@@ -22,6 +22,11 @@ interface FinishedLine {
   fit?: string;
 }
 
+/** The upper arm's word. An arm needs less room than a body to feel the same, so its steps are smaller: a set-in sleeve
+ *  with about 5 cm over the arm is an ordinary, comfortable sleeve. The row showed "+5" with no word beside the bust's
+ *  "+7 Comfy" and read as missing (cold read EK, Nov 27). */
+const armLevel = (ease: number) => (ease < 0 ? 'Held in' : ease < 4 ? 'Close' : ease < 9 ? 'Comfy' : 'Roomy');
+
 /**
  * The rows the table shows, from the garment's spec: its girths against you with the ease, then its
  * lengths. A knit's negative ease is the cloth stretching on; an elastic waist is read at the elastic.
@@ -36,8 +41,9 @@ export function finishedLines(rows: SpecRow[], opts: { knit?: boolean; elasticCm
       out.push({ label: 'Waist, on elastic', body: r.body, finished: opts.elasticCm, ease: Math.round((opts.elasticCm - r.body) * 10) / 10, fit: 'Snug' });
       continue;
     }
+    const arm = /^Upper arm/.test(r.label);
     const fit =
-      r.ease === undefined || !GIRTH.test(r.label) ? undefined : opts.knit && r.ease < 0 ? 'Stretches on' : easeLevel(r.ease).label;
+      r.ease === undefined || !(GIRTH.test(r.label) || arm) ? undefined : opts.knit && r.ease < 0 ? 'Stretches on' : arm ? armLevel(r.ease) : easeLevel(r.ease).label;
     out.push({ label: r.label.replace(/ \(hem\)$/, ', at the hem'), body: r.body, finished: r.finished, ease: r.ease, fit });
   }
   // The girths first, then the lengths; a dress is read nape to hem, not by its bodice and skirt apart.
@@ -55,6 +61,9 @@ const PLAIN: Record<string, string> = { 'Hem circumference': 'Hem, all the way r
 // centimetres under an "All in cm" note (pretend-tester walk, Nov 17): they are written in the sewist's unit here,
 // inches to the nearest eighth like the rest of the app.
 const fmtIn = (unit: 'cm' | 'in') => (v: number) => (unit === 'cm' ? `${Math.round(v * 10) / 10}` : toInches(v).replace(/ in$/, ''));
+
+/** The fit word as it reads after the ease: "close fit", "comfy", "stretches on". */
+const fitWords = (fit: string) => (fit === 'Close' ? 'Close fit' : fit);
 
 /** The finished measurements table: You, the garment, and the ease with its fit word. */
 export function FinishedTable({ lines, noun, children }: { lines: FinishedLine[]; noun: string; children?: ReactNode }) {
@@ -90,7 +99,8 @@ export function FinishedTable({ lines, noun, children }: { lines: FinishedLine[]
               <td className="fin">{fmt(l.finished)}</td>
               <td className="ease">
                 {l.ease !== undefined && signed(shownEase(l))}
-                {l.fit && <span className={`fitword fit-${l.fit.split(' ')[0].toLowerCase()}`}>{l.fit}</span>}
+                {/* Plain words after the number, not a filled tag (clarity review A2, Nov 22: CLOSE read as a button to close the row). */}
+                {l.fit && <span className={`fitword fit-${l.fit.split(' ')[0].toLowerCase()}`}>{fitWords(l.fit)}</span>}
               </td>
             </tr>
           ))}

@@ -26,6 +26,7 @@ import { TestingTag } from './TestingTag';
 import { CHALK, DARK, SHADOW, type Tone } from './palette';
 import { filmDark } from './filmTape';
 import { inTestingNote } from './allRoundWhy';
+import { partFile } from '../screens/load';
 
 // Matching --gild, --gild-glow, --guide, --muted and --ok in styles.css.
 const OK = '#a9c49b';
@@ -176,7 +177,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   useEffect(() => {
     if (new URLSearchParams(location.search).get('round') === '2d' || (window as Window & { __round2d?: boolean }).__round2d) return;
     let live = true;
-    import('./allRoundMesh').then(({ createRoundView }) => {
+    partFile(import('./allRoundMesh')).then(({ createRoundView }) => {
       if (!live) return;
       v3ref.current = createRoundView();
       setV3ready(true);
@@ -212,8 +213,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   const jobKey = useMemo(() => (job ? drapeKey(job) : ''), [job]);
   // The same garment on the same form, whatever its cloth: a Feel step changes only the cloth's card, and while that is
   // re-sewn the last sewn garment stays on screen with the settling line under it, rather than the shape preview
-  // jumping in for a second and out again (Cat, Nov 22: "how come this weird jump in fabric").
-  const shapeKey = useMemo(() => (job ? drapeKey({ ...job, card: undefined } as DrapeJob) : ''), [job]);
+  // jumping in for a second and out again (Cat, Nov 22: "how come this weird jump in fabric"). Picking another fabric type
+  // changes the fibre and crispness too, and the window went blank between types (Cat, Nov 28: "delayed not smooth"),
+  // so those are left out of the shape as well.
+  const shapeKey = useMemo(() => (job ? drapeKey({ ...job, card: undefined, fibre: undefined, crisp: undefined } as DrapeJob) : ''), [job]);
   const [draped, setDraped] = useState<{ key: string; shape: string; view: DrapedView } | undefined>();
   // (Drawn at the wearer's shoulder width only under a sleeveless garment, as the drape worker's form is: see makeSpace.)
   const widenForm = !drape || widensForm(drape);
@@ -350,7 +353,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
     const v3 = through ? undefined : v3ref.current;
     const sewnIn = drapedNow && drapedNow !== 'pending' ? drapedNow : undefined;
     const fitNow = fitOn && !!sewnIn?.d.fit;
-    if (v3) v3.build({ round, sh, cloth, film, striped: !!striped, draped: drapedNow, formX, fit: fitNow, tone });
+    if (v3) v3.build({ round, sh, cloth, film, striped: !!striped, draped: drapedNow, formX, formK: spaceOf.formK, fit: fitNow, tone });
     const { hemY, topY, wh, yAt, yOf, kY, N, krB, krW, krH, longest, highest, bandTop, arm, yS, yU, sl, ra, rh, neckOnly, radius, foldTilt, depthAt, shell, zAcross, clothDown, yE, yCap, axisX, capDepth, sleeveR, lg, yC, yH, legHemR, legR, legAxis, rAt, reach } = sh;
     // The sewn cloth's own lowest point: a full sleeve or a soft hem hangs lower than the pattern's length says, and the
     // Lilac Lace Blouse's hem and cuffs ran off the bottom of the view (Cat, Nov 12, "Fix").
@@ -1458,7 +1461,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       cv.removeEventListener('pointerup', up);
       cv.removeEventListener('pointercancel', up);
     };
-  }, [round, m, striped, tiles, layers, v3ready, drawing, drapedNow, formX, fitOn, tone]);
+  }, [round, m, striped, tiles, layers, v3ready, drawing, drapedNow, formX, spaceOf, fitOn, tone]);
 
   return (
     <div className={`all-round${standIn ? ' all-round-stand-in' : ''}`}>
@@ -1488,7 +1491,9 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
               )}
               {canFit && (
                 <button type="button" className="all-round-closer" aria-pressed={fitOn} onClick={() => setFitOn(!fitOn)}>
-                  {fitOn ? 'Fabric' : 'Fit map'}
+                  {/* Its own name while on, with the picked outline: it read "Fabric", taken for the mode now showing
+                      (cold read EE, Nov 24; Cat applied). */}
+                  Fit map
                 </button>
               )}
               {(drape?.kind === 'skirt' || drape?.kind === 'dress') && (
@@ -1560,6 +1565,11 @@ function FeelControl({ feel, onFeel, open }: { feel: Feel; onFeel: (f: Feel) => 
       <p className="all-round-feel-head">
         {/* (Opened from the Feel button on a short phone, the button already says it: see 30-steady-view.css.) */}
         <span className="all-round-feel-word">Feel</span> <TestingTag tool="fabric_feel" />
+      </p>
+      {/* "Feel" alone said nothing (cold read EE, Nov 24; Cat applied). Skirts and dresses only: they hang free. */}
+      {/* On a phone only the first words: the column beside the garment is narrow, and the buttons say the rest. */}
+      <p className="all-round-feel-why">
+        How the cloth hangs<span className="feel-why-more">: try it softer or stiffer, lighter or heavier</span>.
       </p>
       {/* Two pairs, each one choice: Softer or Stiffer, and Lighter or Heavier. Laid as four in a run they read as one
           choice, so one lit in each pair looked like two buttons stuck on (Cat, Nov 22: "how come both buttons stay lit"). */}

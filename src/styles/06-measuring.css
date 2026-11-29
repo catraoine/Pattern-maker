@@ -234,6 +234,13 @@ button.link.how-link {
   justify-content: center;
 }
 
+/* Something else's "How your pattern is made": on its own line under the tip, with room above, not run on from the
+   paragraph's last words (the EC tester walk, Nov 22: it looked squashed under it). */
+.measure-step .step-tip > button.link.inline-link {
+  display: block;
+  margin-top: 12px;
+}
+
 /* "Something else", described: the picks it starts from, read-only, laid out like the check list */
 .idea-picks {
   margin: 4px 0 20px;
@@ -454,7 +461,8 @@ button.step-next {
 
 /* "Do these look right?" with no form (Cat, Nov 11: "it can be plain"): the words start a little way down the page,
    the rows have room between them, and the button sits clear of the list. */
-.measure-step:not(.has-hero):not(.centred):has(.check-list) {
+/* Not on Something else's answer, whose picks use the same list: it starts under the steps like its question page. */
+.measure-step:not(.has-hero):not(.centred):has(.check-list:not(.idea-picks)) {
   padding-top: clamp(24px, 9vh, 96px);
 }
 .measure-step:not(.has-hero):not(.centred):has(.check-list) .step-tip {

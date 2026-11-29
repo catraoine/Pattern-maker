@@ -572,3 +572,17 @@ details.more[open] > summary h2::after {
 .cloth p {
   margin: 0;
 }
+/* A line chalked from the pattern (a pocket box), and the small capitals naming the pattern's marks on a close-up. */
+.stepdg .dg-chalk {
+  stroke: var(--ink);
+  /* Round dots, not short dashes: as dashes they read as more machine stitching (EL cold read, Nov 27). */
+  stroke-width: 0.32;
+  stroke-dasharray: 0 0.6;
+  stroke-linecap: round;
+}
+.stepdg .dg-note {
+  font-family: var(--mono);
+  font-size: 1.6px;
+  letter-spacing: 0.08em;
+  fill: var(--ink);
+}

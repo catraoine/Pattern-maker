@@ -1,19 +1,19 @@
 import { typeCaps } from './typeCaps';
 import { TesterReport } from './TesterReport';
+import { NameFitProblems } from './NameFitProblems';
+import type { FitTarget } from '../engine/fitting';
 import { BodyScan } from './BodyScan';
 import type { Unit } from '../measurements';
 import { useState } from 'react';
 import { TESTER_CAPS, cleanCode } from '../photo/limit';
 import { CODE_MESSAGE, checkCode } from '../access';
 
-/** The header that tells the photo and idea readers this is a fit tester, when a code is kept. */
-export const testerHeaders = (code: string | undefined): Record<string, string> => (code ? { 'x-tester-code': code } : {});
 
 /**
- * Your account > Fit testing: type the code from the tester email. It's checked once, then kept on this device
+ * Your account > Tester: type the code from the tester email. It's checked once, then kept on this device
  * and sent with each photo, so testers get more readings a day than everyone else.
  */
-export function TesterCode({ code, unit, onCode }: { code?: string; unit: Unit; onCode: (code: string | undefined) => void }) {
+export function TesterCode({ code, unit, onCode, bustDart }: { code?: string; unit: Unit; onCode: (code: string | undefined) => void; bustDart: (g: FitTarget) => boolean }) {
   const [typed, setTyped] = useState('');
   const [msg, setMsg] = useState('');
   const [checking, setChecking] = useState(false);
@@ -36,6 +36,7 @@ export function TesterCode({ code, unit, onCode }: { code?: string; unit: Unit; 
       <div className="stack">
         <p className="small">You're in as a fit tester. Thank you. You can start from a photo {TESTER_CAPS.visitor} times a day.</p>
         <TesterReport lead="Sewn your toile?" />
+        <NameFitProblems testerCode={code} hasBustDart={bustDart} />
         <BodyScan code={code} unit={unit} />
         <button type="button" className="link" onClick={() => onCode(undefined)}>
           Remove the code
