@@ -35,7 +35,9 @@ test('a tester on a computer with nothing here brings her work across from her p
   await computer.keyboard.press('Escape');
   if (process.env.SHOTS) await computer.waitForTimeout(3000);
   if (process.env.SHOTS) await computer.screenshot({ path: `${process.env.SHOTS}/from-phone-welcome.png` });
-  await main(computer).getByRole('button', { name: 'Measured on your phone? Bring your work here' }).click();
+  // Starting here is said first, so the phone reads as one way in, not the only one (shift tester, Nov 29).
+  await expect(main(computer).getByText('You can measure and print on this computer, start to finish.')).toBeVisible();
+  await main(computer).getByRole('button', { name: 'Already measured on your phone? Bring your work here' }).click();
   await expect(computer.getByText('Under Other ways, tap Print from my computer.')).toBeVisible();
   if (process.env.SHOTS) await computer.screenshot({ path: `${process.env.SHOTS}/from-phone-sheet.png` });
   await main(computer).getByLabel('Link you sent yourself').fill(link);
@@ -49,5 +51,15 @@ test('someone who is not a tester is not pointed to a phone', async ({ page }, i
   await page.goto('/?fresh');
   await page.keyboard.press('Escape');
   await expect(main(page).getByRole('button', { name: 'Begin' })).toBeVisible();
-  await expect(main(page).getByRole('button', { name: /Measured on your phone/ })).toHaveCount(0);
+  await expect(main(page).getByRole('button', { name: /measured on your phone/i })).toHaveCount(0);
+  await expect(main(page).getByText(/on this computer, start to finish/)).toHaveCount(0);
+});
+
+test('a tester on a phone is not told about a computer', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a phone');
+  await page.route('**/.netlify/functions/tester', (r) => r.fulfill({ json: { ok: true, tester: true } }));
+  await page.goto('/?tester=EXAMPLE-ONLY');
+  await page.keyboard.press('Escape');
+  await expect(main(page).getByRole('button', { name: 'Begin' })).toBeVisible();
+  await expect(main(page).getByText(/on this computer, start to finish/)).toHaveCount(0);
 });
