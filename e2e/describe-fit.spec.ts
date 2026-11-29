@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, goPrint, showAllTools, startWithExample, test } from './fixtures';
+import { expect, goCut, showAllTools, startWithExample, test } from './fixtures';
 
 // Describe your toile in your own words (Cat, Nov 28): the reader's answer is stood in for here, so the walk checks
 // what the page does with it. Nothing is ticked until the person confirms, and they set the amounts.
@@ -9,7 +9,8 @@ const main = (page: Page) => page.getByRole('main');
 async function openFitting(page: Page, answer: object) {
   await page.route('**/.netlify/functions/describe-fit', (route) => route.fulfill({ json: answer }));
   await startWithExample(page);
-  await goPrint(page);
+  // The toile button is on Cut it, the Sew tab's first page, since the Nov 28 chapters.
+  await goCut(page);
   const all = await showAllTools(page);
   if (await all.count()) await all.click();
   await main(page).getByRole('button', { name: 'I’ve tried on my toile' }).click();
