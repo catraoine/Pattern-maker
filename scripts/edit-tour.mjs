@@ -63,6 +63,10 @@ const endCard = () => {
 // One size for every title card, How it works included, small enough that HOW IT WORKS sits on one line on a phone
 // (Cat, 2026-11-06: "on one line and smaller", and the same size as Measure, Choose, Style and Print).
 const HEAD = WIDE ? 62 : 52;
+// Each chapter card held briefly, so the film doesn't stop and start on black (Cat, Nov 29: about 10 s of black cards
+// made it choppy; was 2.4 s each).
+const CARD_DUR = 1.4;
+const CARD_FADE = 0.35;
 // A chapter's number and line are blush, the narration's colour, its title champagne (Cat, Nov 18).
 const card = (kicker, title, line = '', size = HEAD) => words(`<div class="f mid">${kicker ? `<div class="k" style="color:#f2c2b8">${kicker}</div><div class="r" style="background:#f2c2b8"></div>` : ''}<h1 class="t" style="font-size:${size}px">${title}</h1>${line ? `<p class="l" style="margin-top:18px">${line}</p>` : ''}</div>`, { solid: true });
 
@@ -107,7 +111,7 @@ const eased = (stops, i) => {
   return e;
 };
 // notes: captions, each [picture, when it fades in, when it fades out], so a first-time viewer knows what each tap does.
-async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold }) {
+async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow }) {
   const edge = frame ? await mask(frame) : undefined;
   const out = join(work, `p${String(k++).padStart(3, '0')}.mp4`);
   const frames = Math.round(dur * FPS);
@@ -129,6 +133,15 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   // bold: thin dark lines on light paper thickened, so a pattern sheet's lines read at film size (dark-on-light only:
   // on black it would thin light lines).
   if (bold) v = v.replace(`scale=${2 * W}:${2 * H},`, `scale=${2 * W}:${2 * H},erosion,`);
+  // glow: the same for light lines on black (the projector's piece), so they read at film size.
+  if (glow) v = v.replace(`scale=${2 * W}:${2 * H},`, `scale=${2 * W}:${2 * H},dilation,`);
+  // soft: each frame blended with the next few, so a screen that snaps from one step to the next eases across in
+  // that many frames, and a take whose frames came unevenly moves evenly (Cat, Nov 29: "still choppy"). A still
+  // screen is unchanged by it.
+  // A slow push in or camera move steps a whole pixel at a time in zoompan, holding still for a few frames between
+  // steps; four frames blended after it hide the steps (Nov 29: most of the judder left in Style and the opening).
+  if (cam || z0 !== z1) v = v.replace(',trim=end_frame=', ',tmix=frames=4,trim=end_frame=');
+  if (soft) v = v.replace(`fps=${FPS},scale=`, `fps=${FPS},tmix=frames=${soft},scale=`);
   // slide: the picture travels in from the right edge to its place over that many seconds, starting gently and
   // gathering speed as it goes, like a camera move (Cat, 2026-10-24: "starts slower and ramps up slightly").
   // lift: [how far, of the frame height, the picture moves up; when it starts to; over how long], so the pattern
@@ -321,7 +334,7 @@ const styleJourney = async () => {
     const lifting = LIFT && liftAt < b ? { lift: [LIFT, inPart(liftAt), 1.6] } : {};
     // On a computer the drawing comes up centred on black, away from where the dress stood beside the steps, so a
     // dissolve would show two dresses: it goes through a short fade to black instead.
-    pieces.push(await piece({ shot: 'style', from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting }));
+    pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting }));
   }
   let out = pieces[0];
   for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : 0.6);
@@ -349,7 +362,11 @@ const PAGES = { shot: 'print', from: 5.2, speed: 0.75, ...(WIDE ? { from: 0, spe
 const SHEET = join(SHOTS, 'print-sheet.png');
 // On a computer the sheet is wider than tall against a wide frame, so it fills the width and drifts from its top
 // pieces down to its foot instead (Fable's review, Nov 15: a still shot of the whole Print page read as clutter).
+const [W1, H1] = [W, H];
 function sheetPan(dur) {
+  // Drawn at twice the film's size and scaled down, so a slow drift moves by half pixels and never steps (Cat, Nov 29:
+  // the pan across the pages stuttered at its slow ends).
+  const [W, H] = [2 * W1, 2 * H1];
   const out = join(work, 'sheet-pan.mp4');
   const u = `(0.5-0.5*cos(PI*min(1,t/${dur})))`;
   // On a phone the sheet sits under the line over it (Cat, Nov 18: "Print your pattern," above the pages).
@@ -362,7 +379,7 @@ function sheetPan(dur) {
     ? [`scale=${tw}:-2:flags=lanczos`, String((W - tw) / 2), `if(gt(overlay_h+${2 * m},${H}),${m}-(overlay_h+${2 * m}-${H})*${u},(${H}-overlay_h)/2)`]
     : [`scale=-2:${th}:flags=lanczos`, `${m}-(overlay_w+${2 * m}-${W})*${u}`, String(Math.round(H * 0.17))];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=black:s=${W}x${H}:d=${dur + 0.5}:r=${FPS}`, '-loop', '1', '-framerate', String(FPS), '-t', String(dur + 0.5), '-i', SHEET,
-    '-filter_complex', `[1:v]erosion,${fit}[s];[0:v][s]overlay=x='${x}':y='${y}':shortest=1,format=yuv420p[v]`,
+    '-filter_complex', `[1:v]erosion,${fit}[s];[0:v][s]overlay=x='${x}':y='${y}':shortest=1,scale=${W1}:${H1}:flags=lanczos,format=yuv420p[v]`,
     '-map', '[v]', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', out]);
   return out;
 }
@@ -464,7 +481,7 @@ const note = (line0, where, shade = true) => {
 };
 // The scroll down the collection's looks, the way down to Print my pattern, and projector mode, as recorded
 // (record-tour-shots.mjs: the phone's scrolls are longer).
-const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1, 1.03], at: [0.5, 0.5] } : { from: 4.6, dur: 4.4, speed: 0.85, drop: 0.05, frame: [0.21, 1.1] }; // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
+const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1.02, 1.02], at: [0.5, 0.5] } : { from: 4.6, dur: 4.4, speed: 0.85, drop: 0.05, frame: [0.21, 1.1] }; // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
 // The garment grid drawn in a little and sitting right under its line, the page's question left out in the take
 // (Cat, Nov 18: bigger, less empty black); then the Style page's drawing window alone, for the dress the pick opens.
 const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], frame: [0.18, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], frame: [0.17, 1.1, -1, 2, 0.02, 0.03] };
@@ -573,12 +590,12 @@ const CUTS = {
     // The waist close-up Cat liked (Nov 18), its number typed in under the tape (the recorder leaves the page's other
     // words out), with a line over it; then the app's own Do these look right? page, every number together, its
     // heading and Weight row masked, under the second line (Cat, Nov 18: "Measure section does need narration").
-    const WAIST_IN = WIDE ? { zoom: [1, 1.03], at: [0.5, 0.5], frame: [0.18, 1.1, -0.1, 1.1, 0.04, 0.03] } : { zoom: [1.2, 1.23], at: [0.46, 0.45], frame: [0.16, 0.9, -1, 0.94, 0.04, 0.04] }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
+    const WAIST_IN = WIDE ? { zoom: [1, 1.03], at: [0.5, 0.5], frame: [0.18, 1.1, -0.1, 1.1, 0.04, 0.03] } : { zoom: [1.2, 1.2], at: [0.46, 0.45], frame: [0.16, 0.9, -1, 0.94, 0.04, 0.04] }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
     // From the tape round the waist to the number in, ending just before Next is pressed: the recorder holds the
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
     const WAIST = span(T.waist + 0.5, T['next-0'] - 0.15, 1);
     const said = await note(WIDE ? 'Enter your measurements, just once.' : 'Enter your measurements,<br>just once.', 'low');
-    const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, fadeIn: 0.5, notes: [[said, 0.3, WAIST.dur + 1]] });
+    const shaping = await piece({ shot: 'tape', soft: 3, ...WAIST, ...WAIST_IN, fadeIn: 0.5, notes: [[said, 0.3, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
     const CHECK = { from: (T.check ?? T.end - 2.6) + 0.9, dur: 3.4, speed: 0.6 };
     const drafted = await note(WIDE ? 'Every pattern is drafted from your numbers.' : 'Every pattern is drafted<br>from your numbers.', 'low');
@@ -591,14 +608,14 @@ const CUTS = {
     // Drawn in close and moving slowly down the list, held 5.5 s so the line can be read (Cat, Nov 21: closer, and
     // scrolling for interest).
     const listDur = existsSync(LIST) ? 5.5 : 0;
-    const LIST_CAM = WIDE ? undefined : [[0, 1.12, 0.5, 0.38], [listDur, 1.12, 0.5, 0.54]]; // stops above the row offering more measurements (no count shown)
+    const LIST_CAM = WIDE ? undefined : [[0, 1.03, 0.5, 0.46], [listDur, 1.03, 0.5, 0.46]]; // held still (a slow camera move stepped a pixel at a time; the take glides itself), the row offering more measurements kept out of sight (no count shown), and not drawn in so far that the names lose their first letters (Nov 29)
     const checked = listDur
-      ? await piece({ shot: 'list', from: 0.5, dur: listDur, speed: Math.min(1, (length(LIST) - 0.6) / listDur), ...LIST_IN, ...(LIST_CAM && { cam: LIST_CAM }), fadeOut: f, notes: [[drafted, 0.3, listDur - 0.3]] })
+      ? await piece({ shot: 'list', soft: 4, from: 0.5, dur: listDur, speed: Math.min(1, (length(LIST) - 0.6) / listDur), ...LIST_IN, ...(LIST_CAM && { cam: LIST_CAM }), fadeOut: f, notes: [[drafted, 0.3, listDur - 0.3]] })
       : await piece({ shot: 'tape', ...CHECK, ...CHECK_IN, fadeOut: f, notes: [[drafted, 0.3, CHECK.dur - 0.3]] });
     const measuring = [
       // A released opening (OPENER_FILM) already ends on its own Measure card. No count of measurements: it can be
       // many more than five (Cat, Nov 17).
-      released ? shaping : await dissolve(await dissolve(await piece({ still: await card('01', 'Measure'), dur: 2.2, fadeIn: f, fadeOut: 0.5 }), shaping, 0.04), checked, 0.5),
+      released ? shaping : await dissolve(await dissolve(await piece({ still: await card('01', 'Measure'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }), shaping, 0.04), checked, 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
     const opening = [
@@ -609,7 +626,7 @@ const CUTS = {
     if (process.env.TOUR_PREVIEW) return opening;
     return [
       ...opening,
-      await piece({ still: await card('02', 'Choose'), dur: 2.4, fadeIn: f, fadeOut: f }),
+      await piece({ still: await card('02', 'Choose'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
       // Three ways in, in the order Cat set (Nov 18): design your own, a collection, then a photo, the way the film's
       // own journey goes, so the photo leads straight into Style. One sentence across the three lines, each word
       // after the first in lower case. No close-up of the dress on the form after the photo (Cat, Nov 18: take it out).
@@ -626,12 +643,20 @@ const CUTS = {
         if (existsSync(CM)) {
           const C = JSON.parse(readFileSync(CM, 'utf8'));
           const grid = span(0.3, C.type, 1);
-          const typing = span(C.type, C.answer - 0.1, 1.7);
-          const answer = { from: C.answer - 0.1, dur: 5, speed: 1 };
+          // The typing ends just after See what we can make is pressed and eases into the answer, so the app's
+          // "Reading your idea…" wait never flashes past (Cat, Nov 29: choppy).
+          const typing = span(C.type, C.ask + 0.35, 1.7);
+          const answer = { from: C.answer + 0.1, dur: 5.4, speed: 1 };
+          // The answer's foot (how many more measurements it needs, and the Next button that counts them) is left
+          // out: the film never states a count of measurements (Cat, Nov 17).
+          const answerLook = { ...look, frame: WIDE ? [0.18, 0.76, -1, 2, 0.02, 0.03] : [0.17, 0.8, -1, 2, 0.02, 0.03] };
           return [
             await piece({ shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }),
-            await piece({ shot: 'choose', ...typing, ...look, notes: [[said, -1, typing.dur + 1]] }),
-            await piece({ shot: 'choose', ...answer, ...look, fadeOut: f, notes: [[said, -1, answer.dur - 0.3]] }),
+            await dissolve(
+              await piece({ shot: 'choose', ...typing, ...look, notes: [[said, -1, typing.dur + 1]] }),
+              await piece({ shot: 'choose', ...answer, ...answerLook, fadeOut: f, notes: [[said, -1, answer.dur - 0.3]] }),
+              0.5,
+            ),
           ];
         }
         const pick = Number(process.env.CHOOSE_PICK ?? (WIDE ? 1.36 : 1.34));
@@ -645,7 +670,7 @@ const CUTS = {
       })(),
       await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: f, notes: [[await note(WIDE ? 'choose from a collection,' : 'choose from<br>a collection,', 'low'), 0, COLLECTION.dur - 0.3]] }),
       await photoMoment('or start with a photo.'),
-      await piece({ still: await card('03', 'Style'), dur: 2.4, fadeIn: f, fadeOut: f }),
+      await piece({ still: await card('03', 'Style'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
       // 2026-10-24: no flash back to the dress between them), each dissolving into the next.
       // Shop the fabric sits with Style, straight after the dress is styled (Cat, 2026-11-02: not after the
@@ -663,16 +688,16 @@ const CUTS = {
       // The whole turn, at the speed it was recorded (Cat, Nov 18: slow down the spin), so it ends facing front as the
       // real dress does; held whole in frame, hem and
       // all, with the words beside it on a computer and under its hem on a phone (the critic's review, Nov 17).
-      beats.turn = await piece({ shot: 'round', from: 0.3, dur: 8.8, speed: 1, fadeIn: 0.6, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1.03], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), overs: (await threeChecks()).map((p, i) => [p, 1 + i * 2.2]) }),
+      beats.turn = await piece({ shot: 'round', from: 0.3, dur: 8.8, speed: 1, fadeIn: 0.35, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1.03], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), overs: (await threeChecks()).map((p, i) => [p, 1 + i * 2.2]) }),
       // Print and the ending as in the Nov 15 film Cat liked (Cat, Nov 17: start from it, change only what she asked).
-      await piece({ still: await card('04', 'Print'), dur: 2.4, fadeIn: f, fadeOut: f }),
+      await piece({ still: await card('04', 'Print'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
       ...(REVIEW ? [await piece({ shot: 'review', ...REVIEW, fadeIn: f })] : []),
       await pages(5.4, { fadeIn: f, fadeOut: f, notes: [[await note('Print your pattern,', 'low'), 0.3, 5.1]] }),
-      await piece({ shot: 'projector', ...PROJECTOR, fadeIn: f, fadeOut: f, notes: [[await note(WIDE ? 'or project it, true size.' : 'or project it,<br>true size.', 'low', !WIDE), 0.3, PROJECTOR.dur - 0.3]] /* on a computer no dark band, which hid the piece's shoulder */ }),
+      await piece({ shot: 'projector', glow: !WIDE, ...PROJECTOR, fadeIn: f, fadeOut: f, notes: [[await note(WIDE ? 'or project it, true size.' : 'or project it,<br>true size.', 'low', !WIDE), 0.3, PROJECTOR.dur - 0.3]] /* on a computer no dark band, which hid the piece's shoulder */ }),
       // Sew, the step after Print (Cat, Nov 22: "Yes, add a Sew ending"): Start sewing tapped, Sewing mode opening on the
       // first step as its picture draws itself in, a line ticked, then on to the next step. Sped up a little so the line
       // still holds 5 s; set lower so the words' band at the top never covers the picture.
-      await piece({ shot: 'sew', ...SEW, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it,<br>one step at a time.', 'low'), 0.2, SEW.dur - 0.2]] }),
+      await piece({ shot: 'sew', soft: 7, ...SEW, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it,<br>one step at a time.', 'low'), 0.2, SEW.dur - 0.2]] }),
       // REAL_END=1 closes on her real dress instead (the dress turning dissolving into it), once the shoot's clip is in.
       ...(process.env.REAL_END === '1'
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]

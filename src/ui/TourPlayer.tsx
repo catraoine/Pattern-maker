@@ -24,11 +24,11 @@ const WIDE_SCREEN = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
 /** says: what the part shows, in words, for anyone who can't see the film (the accessibility review, 2026-10-30). */
 const PARTS: FilmPart[] = [
   { name: 'Measure', from: 0, says: 'Enter your measurements just once, taken with a soft tape: every pattern is drafted from your numbers.' },
-  { name: 'Choose', from: 15.8, says: 'Then what to make: design your own garment by describing it, choose from a collection, or start with a photo of a piece you love.' },
-  { name: 'Style', from: 37.8, says: 'Select your style details: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
-  { name: 'Print', from: 65.8, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
+  { name: 'Choose', from: 14.9, says: 'Then what to make: design your own garment by describing it, choose from a collection, or start with a photo of a piece you love.' },
+  { name: 'Style', from: 34.5, says: 'Select your style details: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
+  { name: 'Print', from: 61.0, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
 ];
-export const TOUR_LABEL = '1:32';
+export const TOUR_LABEL = '1:26';
 
 export type FilmPart = { name: string; from: number; says: string };
 
@@ -130,9 +130,24 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const g0 = { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
+    // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
+    // opening starts cropped the same way and the crop eases off as the push comes in. Without it the form's hidden foot
+    // flashed in over the words on the first frame.
+    const hero = from.parentElement;
+    const heroBox = hero?.getBoundingClientRect();
+    const crop = hero && heroBox && getComputedStyle(hero).overflow === 'hidden' && page.bottom > heroBox.bottom + 1 ? { bottom: heroBox.bottom, fade: heroBox.height * 0.18 } : undefined;
     const lay = (el: HTMLElement, t: number) => {
       const w = 1 - openingAt(t).p;
-      el.style.transform = w > 0 ? `translate(${(px - g0.x) * w}px, ${(py - g0.y) * w}px) scale(${1 + (k - 1) * w})` : '';
+      const [tx, ty, sc] = [(px - g0.x) * w, (py - g0.y) * w, 1 + (k - 1) * w];
+      el.style.transform = w > 0 ? `translate(${tx}px, ${ty}px) scale(${sc})` : '';
+      if (crop) {
+        // The crop's foot on screen, sliding down past the frame as the push comes in, then into the element's own
+        // (untransformed) lengths, as the mask is drawn before the transform.
+        const foot = crop.bottom + (1 - w) * box.height;
+        const at = (y: number) => g0.y - box.top + (y - g0.y - ty) / sc;
+        el.style.maskImage = w > 0 ? `linear-gradient(to bottom, #000 ${at(foot - crop.fade)}px, transparent ${at(foot)}px)` : '';
+        el.style.webkitMaskImage = el.style.maskImage;
+      }
       return w > 0;
     };
     v.style.transformOrigin = origin;
@@ -178,6 +193,8 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     return () => {
       cancelAnimationFrame(raf);
       v.style.transform = '';
+      v.style.maskImage = '';
+      v.style.webkitMaskImage = '';
       from.style.visibility = formWas;
     };
   }, [from, shape]);

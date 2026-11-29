@@ -163,7 +163,9 @@ async function stop(name) {
 // body takes longer to draw than a frame lasts in the recorder's browser, so filmed live the turn only moved every
 // half second or so. Here the page's time stands still between frames: each frame the clock moves on 1/30 s, the
 // page draws it, and it is captured, so the film turns smoothly at the speed a maker sees.
-async function stepped(name, ms, kick) {
+// rate: how fast the page's clock runs against the film's, for a take the edit plays at that speed (0.85 for a
+// glide shown at 0.85x): each frame then lands on one frame of the film, with none held twice or skipped.
+async function stepped(name, ms, kick, rate = 1) {
   await p.evaluate(() => {
     const real = { raf: window.requestAnimationFrame.bind(window), caf: window.cancelAnimationFrame.bind(window), now: performance.now.bind(performance) };
     let vt = real.now();
@@ -183,18 +185,18 @@ async function stepped(name, ms, kick) {
   const done = kick ? kick() : Promise.resolve();
   const session = await ctx.newCDPSession(p);
   const work = mkdtempSync(join(tmpdir(), 'shot-'));
-  const n = Math.round((ms / 1000) * 30);
+  const n = Math.round((ms / 1000) * 30 / rate);
   for (let i = 0; i < n; i++) {
-    await p.evaluate(() => window.__step(1000 / 30));
+    await p.evaluate((dt) => window.__step(dt), (1000 / 30) * rate);
     const { data } = await session.send('Page.captureScreenshot', { format: 'jpeg', quality: 92 });
     writeFileSync(join(work, `${String(i).padStart(5, '0')}.jpg`), Buffer.from(data, 'base64'));
   }
   await session.detach();
   await p.evaluate(() => window.__unstep());
   await done;
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', '30', '-i', '%05d.jpg', '-vf', `scale=${FW}:${FH},format=yuv420p`, '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', join(OUT, `${name}.mp4`)], { cwd: work });
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(30 / rate), '-i', '%05d.jpg', '-vf', `scale=${FW}:${FH},format=yuv420p`, '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', join(OUT, `${name}.mp4`)], { cwd: work });
   rmSync(work, { recursive: true, force: true });
-  console.log(`${name}: ${(n / 30).toFixed(1)} s (stepped)`);
+  console.log(`${name}: ${((n / 30) * rate).toFixed(1)} s (stepped)`);
 }
 // A slimmer, taller sample figure, so the clothes read long and lean on the form (Cat, 2026-10-23).
 const VALUES = { Height: '176', Weight: '', Waist: '62', 'Full hip': '90', 'Waist to hip': '21', 'Waist to knee': '62', 'Waist to floor': '112', 'Crotch depth': '27', 'Crotch length': '68', 'Full bust': '82', 'High bust': '78', Neck: '33', 'Shoulder width': '37', 'Back length': '43', 'Front length': '45', 'Bust depth': '25', 'Bust point to bust point': '17', 'Shoulder length': '12', 'Across back': '34', 'Across front': '31', Armhole: '38', 'Upper arm': '25', Wrist: '15', 'Arm length': '61' };
@@ -238,8 +240,10 @@ async function fillAll() {
 async function intoStyle() {
   const startStyling = main.getByRole('button', { name: /^Start styling/ });
   const styled = main.getByRole('heading', { level: 1, name: /^Style your/ });
-  for (let i = 0; i < 100 && !(await styled.count()); i++) {
-    if (await startStyling.count()) await startStyling.click();
+  // The intro's own heading now reads "Style your dress / How styling works", so Start styling is looked for first.
+  await wait(600);
+  for (let i = 0; i < 100 && ((await startStyling.count()) || !(await styled.count())); i++) {
+    if (await startStyling.count()) await startStyling.first().click();
     await wait(200);
   }
   await styled.first().waitFor();
@@ -251,6 +255,22 @@ const glide = (to, ms) => p.evaluate(([to, ms]) => new Promise((done) => {
   const step = (now) => { const x = Math.min(1, (now - t0) / ms); scrollTo(0, from + (to - from) * ease(x)); x < 1 ? requestAnimationFrame(step) : done(); };
   requestAnimationFrame(step);
 }), [to, ms]);
+
+// The same glide after a still hold, all on the page's own clock, for a take filmed frame by frame (stepped): a glide
+// filmed live came out juddery, the recorder's frames arriving unevenly (Cat, Nov 29: "still choppy").
+const glideAfter = (to, ms, hold) => p.evaluate(([to, ms, hold]) => new Promise((done) => {
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  let t0, from;
+  const step = (now) => {
+    t0 ??= now;
+    if (now - t0 < hold) return requestAnimationFrame(step);
+    from ??= scrollY;
+    const x = Math.min(1, (now - t0 - hold) / ms);
+    scrollTo(0, from + (to - from) * ease(x));
+    x < 1 ? requestAnimationFrame(step) : done();
+  };
+  requestAnimationFrame(step);
+}), [to, ms, hold]);
 
 // TOUR_EXTRAS=<saved design json> records just photo and shop, from a design saved by SAVE_DESIGN, and stops.
 if (process.env.TOUR_EXTRAS) {
@@ -381,7 +401,7 @@ let noTop, onlyNumber;
     if (!v) {
       tmark(`skip-${n}`);
       // By its words: hidden from the film, it is out of the accessibility tree.
-      await press(main.locator('button', { hasText: 'Skip this step' }).first(), 300);
+      await press(main.locator('button', { hasText: /^(Skip this step|Leave my weight out)/ }).first(), 300);
       await wait(1500);
       break;
     }
@@ -486,22 +506,28 @@ await p.evaluate(() => window.scrollTo(0, 0));
 await wait(1200);
 {
   const listEnd = await main.locator('.measure-list .check-list li').last().evaluate((el) => el.getBoundingClientRect().bottom + scrollY - innerHeight + 40);
-  await start();
-  await wait(1000);
-  if (listEnd > 0) await glide(listEnd, WIDE ? 3500 : 5000);
-  await wait(1200);
-  await stop('list');
+  // Frame by frame, so the glide is smooth (Cat, Nov 29).
+  const ms = WIDE ? 3500 : 5000;
+  await stepped('list', 1000 + ms + 1200, () => (listEnd > 0 ? glideAfter(listEnd, ms, 1000) : Promise.resolve()));
 }
 await listOnly.evaluate((el) => el.remove());
 await p.evaluate(() => window.scrollTo(0, 0));
 await p.locator('nav[aria-label="Steps"] button', { hasText: /^Style$/i }).first().click();
-await main.getByRole('heading', { level: 1, name: /^Style your/ }).first().waitFor({ timeout: 20000 });
+await intoStyle();
 await wait(1500);
 
 // collection: the Maison collection's looks, a slow scroll down through them from just under the drop alert, for
 // "start from a look" (Cat, 2026-10-29: add it back, the film longer, nothing cut). Taken before the dress is styled.
 // Opened from the link under the garment's name: the drop-down no longer lists it (the declutter, Nov 21).
-await main.locator('.collection-go').first().click();
+// Or from the name's drop-down, where it came back (Nov 24).
+{
+  const go = main.locator('.collection-go').filter({ visible: true }).first();
+  if (await go.count()) await go.click();
+  else {
+    await main.getByRole('group', { name: 'Garment' }).locator('.drop-button').click();
+    await main.getByRole('menuitemradio', { name: /The collection/ }).or(main.getByRole('menuitem', { name: /The collection/ })).first().click();
+  }
+}
 await main.getByRole('heading', { level: 1, name: 'The collection' }).waitFor();
 await wait(1500);
 // From the top, so the season reads (Cat picked A, 2026-10-29), in one eased glide down to the last look. In the film
@@ -511,13 +537,17 @@ const filmOnly = await p.addStyleTag({ content: captionRoom + ' main .drop-slot 
 await wait(300);
 const lookTop = (el) => el.getBoundingClientRect().top + scrollY - 70;
 const lastLook = await main.locator('li.house-look').last().evaluate(lookTop);
+// Down to the foot and back first, off camera, so every look's picture is loaded before the take.
+await glide(lastLook, 2500);
+await wait(1500);
 await p.evaluate(() => window.scrollTo(0, 0));
 await wait(1000);
-await start();
-await wait(1400);
-await glide(lastLook, WIDE ? 11000 : 14000);
-await wait(1400);
-await stop('collection');
+// Frame by frame at the speed the edit shows it (0.85 on a phone, 0.65 on a computer), so no frame is held twice
+// (Cat, Nov 29: the scroll through the collection was the choppiest moment).
+{
+  const ms = WIDE ? 11000 : 14000;
+  await stepped('collection', 1400 + ms + 1400, () => glideAfter(lastLook, ms, 1400), WIDE ? 0.65 : 0.85);
+}
 await filmOnly.evaluate((el) => el.remove());
 // Back the way it came: the collection's own Back to styling went in the declutter (Nov 21).
 { const back = main.getByRole('button', { name: 'Back to styling' }); if (await back.count()) await back.click(); else await p.goBack(); }
@@ -1051,7 +1081,8 @@ const RLEN = Number(process.env.ROUND_MS ?? 12000);
 // The turn (Cat picked S2, 2026-11-08: "a more complete turn, but shouldn't look fast"): almost all the way round,
 // ROUND_TURN degrees over the whole shot, from a standstill and settling softly, ending a few degrees off square to the
 // front (straight on, a hair-thin line shows past each shoulder at full size), ready for "Seams meet.".
-const ROUND_TURN = Number(process.env.ROUND_TURN ?? 320);
+// 220 since Nov 29 (Cat: "The 3d spins too fast"): the same 12 s and the same end, a shorter way round.
+const ROUND_TURN = Number(process.env.ROUND_TURN ?? 220);
 const turnAround = () => p.evaluate(([deg, ms, end]) => {
   const c = document.querySelector('.all-round-canvas');
   const t0 = performance.now();
@@ -1129,11 +1160,14 @@ await stop('print');
 // demo button (a film inside the film). A computer's film drifts down the same sheet (Fable's review, Nov 15).
 if (await main.locator('.preview.tiles').count()) {
   await main.locator('.preview.tiles').evaluate((el) => el.querySelectorAll('button').forEach((b) => (b.style.visibility = 'hidden')));
+  // On a computer the step tabs stay pinned at the top as the page scrolls, and came out over the sheet's top pieces.
+  const noTabs = await p.addStyleTag({ content: 'nav.steps, .topbar { visibility: hidden !important; }' });
   const box = await main.locator('.preview.tiles').boundingBox();
   const y = await p.evaluate(() => scrollY);
   const s = await ctx.newCDPSession(p);
   const shot = await s.send('Page.captureScreenshot', { format: 'png', clip: { ...box, y: box.y + y, scale: 7 }, captureBeyondViewport: true });
   writeFileSync(join(OUT, 'print-sheet.png'), Buffer.from(shot.data, 'base64'));
+  await noTabs.evaluate((el) => el.remove());
 }
 
 // projector: Projector picked as the paper, then projector mode showing a piece at true size (Cat, 2026-10-29: show
@@ -1201,6 +1235,10 @@ await wait(600);
 {
   await p.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: /^Sew$/ }).click();
   const startSew = main.getByRole('button', { name: /^(Start|Carry on) sewing/ });
+  // Sew now opens on Cut it, its first page (Cat, Nov 28), so the film goes on to Sew it before it starts.
+  const toSewIt = main.getByRole('button', { name: /^Next: Sew it/ });
+  await Promise.race([startSew.waitFor({ timeout: 20000 }), toSewIt.waitFor({ timeout: 20000 })]);
+  if (await toSewIt.count()) await toSewIt.click();
   await startSew.waitFor({ timeout: 20000 });
   const sewTop = await p.addStyleTag({ content: captionRoom });
   await wait(1500);
