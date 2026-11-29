@@ -314,32 +314,8 @@ input.inline:focus,
   gap: 4px 10px;
 }
 
-/* Measure list (H2 + W1): the garment as a small label above the title, with "Make something else" beside it;
-   each row carries an arrow instead of a "tap one" hint, and a closer fit is the list's last row */
-.measure-list .garment-eyebrow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 14px;
-  margin: 0 0 -8px;
-  font-family: var(--mono);
-  font-size: var(--caps-size);
-  letter-spacing: var(--caps-track);
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.measure-list .garment-eyebrow button.link.garment-change {
-  flex-basis: auto;
-  margin: 0;
-  min-height: 32px;
-  color: var(--gild);
-  font-family: var(--mono);
-  font-size: var(--caps-size);
-  letter-spacing: var(--caps-track);
-  text-transform: uppercase;
-}
-
+/* Measure list (W1): each row carries an arrow instead of a "tap one" hint, and a closer fit is the list's last row;
+   the garment and Make something else are Style's header now (54-measure-head.css). */
 /* drawn with borders, not a character, so the row's name stays just its label and number */
 .measure-list .check-list button > :last-child::after,
 .measure-step .check-list button > :last-child::after {

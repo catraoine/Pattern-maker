@@ -433,7 +433,7 @@ body:has(.tape-band.carried) {
 }
 .step-list li.on {
   color: var(--ink);
-  background: rgba(217, 196, 155, 0.08);
+  background: rgba(207, 185, 142, 0.08);
   box-shadow: inset 2px 0 0 var(--gild);
 }
 .step-list li em {
@@ -720,11 +720,6 @@ button.later.name-edit {
 }
 .step-words > button.later.skip-link {
   align-self: center;
-}
-button.later.garment-change {
-  flex-basis: auto;
-  padding: 6px 0;
-  text-align: right;
 }
 .fineprint.plain .inline-link {
   text-decoration: none;

@@ -45,9 +45,10 @@ test('enlarge the garment drawing', async ({ page }) => {
   await main.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(preview).not.toHaveClass(/live-big/);
 
-  // The turning form has nothing to enlarge. (Back to the garment first, where the window has one.)
+  // The turning garment enlarges too, from the same corner, as every view does (Cat, Nov 29; it had none before).
+  // (Back to the garment first, where the window has one.)
   const garment = main.getByRole('group', { name: 'Preview view' }).getByRole('button', { name: /^Garment/ });
   if ((await garment.count()) && (await garment.getAttribute('aria-pressed')) !== 'true') await garment.click();
   await main.getByRole('button', { name: 'All round' }).click();
-  await expect(main.getByRole('button', { name: /^Enlarge the drawing/ })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /^Enlarge the drawing/ })).toHaveCount(1);
 });

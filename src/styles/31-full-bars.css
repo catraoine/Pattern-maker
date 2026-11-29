@@ -166,10 +166,10 @@
   padding: 0;
   /* Champagne written out, not var(--gild): the chalk window sets --gild to dark ink inside the preview, which left
      this button dark grey on the black around the enlarged window (Cat, Nov 11: "X button too dark to see"). */
-  border: 1px solid #d9c49b;
+  border: 1px solid #cfb98e;
   border-radius: 50%;
   background: var(--paper);
-  color: #d9c49b;
+  color: #cfb98e;
 }
 .style-pin > section.live-big .preview-corner > .enlarge svg {
   display: block;

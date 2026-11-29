@@ -19,7 +19,7 @@ test('the Black Vest\'s Measure list is the vest\'s, without arms', async ({ pag
   await expect(main.getByText('Hem and cuffs')).toHaveCount(0);
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/vest-hem-${test.info().project.name}.png` });
   await stepButton(page, 'Measure').click();
-  await expect(main.locator('.garment-eyebrow')).toContainText(/vest/i);
+  await expect(main.locator('.measure-head .garment-drop')).toContainText(/vest/i);
   await expect(main.getByRole('button', { name: 'Style your vest' })).toBeVisible();
   // Its list leaves off the arms a sleeveless piece doesn't use.
   await expect(main.getByText('Upper arm', { exact: true })).toHaveCount(0);

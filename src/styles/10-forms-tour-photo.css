@@ -372,7 +372,7 @@ body:has(.welcome.pulling) .topbar {
   top: 0;
   height: 2px;
   background: var(--ink);
-  box-shadow: 0 0 18px 4px rgba(217, 196, 155, 0.35);
+  box-shadow: 0 0 18px 4px rgba(207, 185, 142, 0.35);
   animation: photo-sweep 2.4s ease-in-out infinite alternate;
 }
 @keyframes photo-sweep {

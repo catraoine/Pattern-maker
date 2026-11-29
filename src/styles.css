@@ -58,3 +58,6 @@
 @import './styles/50-draw.css'; /* Draw alone in the drawing's bottom-right corner, and its page in a chalk window like Style's (Cat, Nov 29). */
 @import './styles/51-testing-star.css'; /* In testing as a small star on a choice, explained once per question (Cat picked A, Nov 29). */
 @import './styles/51-smooth.css'; /* Smooth the whole app (Cat, Nov 29): nothing jumps when a choice is made. */
+@import './styles/52-all-round-enlarge.css'; /* All round enlarges from the top-right corner like every other view (Cat, Nov 29). */
+@import './styles/53-round-tool-marks.css'; /* Fit map and Feel each start with a small picture of what they do (Cat picked B, Nov 29). */
+@import './styles/54-measure-head.css'; /* Measure's header is Style's: the garment's name, and Example body with Measure me at the right (Cat, Nov 29). */

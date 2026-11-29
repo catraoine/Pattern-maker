@@ -1,0 +1,32 @@
+/* All round enlarges from the window's top-right corner like every other view (Cat, Nov 29: "This should be enlarge in
+   top right consistent with other windows"). Enlarged, the turning garment takes the window's room under the corner's
+   row, and its tools work as in the small window: Feel's steps wait behind the Feel button and open over the view. */
+.style-pin > section.live-big > .preview > .all-round {
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 0;
+  padding-top: 52px;
+  box-sizing: border-box;
+}
+.style-pin > section.live-big > .preview > .all-round > .all-round-canvas {
+  flex: 1 1 0;
+  min-height: 0;
+  max-height: none;
+  width: auto;
+  max-width: 100%;
+  align-self: center;
+}
+.style-pin > section.live-big > .preview > .all-round > .all-round-quiet {
+  flex: none;
+}
+.style-pin > section.live-big > .preview .all-round-feel-toggle {
+  display: inline-block;
+}
+.style-pin > section.live-big > .preview > .all-round > .all-round-quiet > .all-round-feel:not(.open) {
+  display: none;
+}
+.style-pin > section.live-big > .preview > .all-round > .all-round-quiet > .all-round-feel.open {
+  z-index: 5;
+  background: var(--chalk, #dcd5c7);
+  padding: 6px;
+}

@@ -55,7 +55,7 @@ body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
   color: var(--muted);
 }
 
-/* The turning view keeps Look closer and its other tools in this corner, so Draw steps out there, as it does on
+/* The turning view keeps Fit map and Feel in this corner, so Draw steps out there, as it does on
    Pattern. */
 .preview:has(.all-round) > .preview-corner.preview-low {
   display: none;
@@ -73,4 +73,28 @@ body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
     height: calc(100% - 68px);
     max-height: calc(100% - 68px);
   }
+}
+
+/* The mark sits on a small chalk ground, so it reads clear of the turning garment's legs behind it (release EQ's
+   walk, Nov 29). */
+.form-draw section[aria-label='Your dress form'] > .preview > .window-tags {
+  padding: 2px 6px;
+  background: var(--chalk, #dcd5c7);
+}
+.form-draw section[aria-label='Your dress form'] > .preview > .window-tags:empty {
+  display: none;
+}
+
+/* Front, Back and All round keep each word on one line: at 390 px "ALL ROUND" broke in two, and Redo ran past the
+   screen's edge (release EQ's walk, Nov 29). Where the row has no room, Undo and Redo take a line of their own, at the
+   right. */
+.form-draw .card > .row.form-sides {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.form-draw .form-sides .seg button {
+  white-space: nowrap;
+}
+.form-draw .form-undo {
+  margin-left: auto;
 }

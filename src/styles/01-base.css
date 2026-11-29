@@ -1,7 +1,7 @@
 /* Contour Line in champagne (Cat's G4 pick): true black, fine champagne lines, warm ivory text, small tracked labels in Chakra Petch, Instrument Sans for reading (Cat's pick A, Nov 11). */
 :root {
   --ink: #efe4cc;
-  --gild: #d9c49b; /* champagne: drawings, the name, the main button */
+  --gild: #cfb98e; /* champagne: drawings, the name, the main button */
   --gild-glow: #f3e6c8;
   --muted: #9a8e78;
   /* M1 across the app (Cat's K1, 2026-10-18): no thin rules and no tinted panels, and every outline is the one

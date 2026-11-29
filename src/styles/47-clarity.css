@@ -898,8 +898,8 @@ body .style-layout .style-pin > section > .preview > .preview-corner > .pe-open-
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid #d9c49b;
-  color: #d9c49b;
+  border: 1px solid #cfb98e;
+  color: #cfb98e;
   background: var(--paper);
 }
 .form-draw.big .screen-head .enlarge svg {
@@ -960,8 +960,8 @@ body .style-layout .style-pin > section.live-big > .preview > .preview-corner > 
   right: 16px;
   z-index: 50;
   height: 44px;
-  border-color: #d9c49b;
-  color: #d9c49b;
+  border-color: #cfb98e;
+  color: #cfb98e;
   background: #000;
 }
 body .pattern-pane:has(> .point-editor) {

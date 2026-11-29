@@ -62,16 +62,14 @@ for (const [w, h] of [[1024, 768], [1280, 720], [1280, 800], [1366, 768], [1440,
       await page.evaluate(() => scrollTo(0, 0));
     }
 
-    // The Measure list: the garment, then the title, then the list, in one column.
+    // The Measure list: Style's header (the garment's name and its example note), then the list, in one column.
     await stepButton(page, 'Measure').click();
-    await expect(main(page).getByRole('heading', { name: 'Your measurements' })).toBeVisible();
+    await expect(main(page).getByRole('heading', { name: 'Your measurements' })).toBeAttached();
     await shot('measure');
-    const eyebrow = await box(page, '.measure-list .garment-eyebrow');
-    const title = await box(page, '.measure-list h1');
+    const head = await box(page, '.measure-list .measure-head');
     const list = await box(page, '.measure-list .check-list');
-    expect(eyebrow.y, 'the garment over the title').toBeLessThan(title.y);
-    expect(title.y + title.height, 'the title over the list').toBeLessThanOrEqual(list.y + 1);
-    expect(Math.abs(title.x - list.x), 'one column').toBeLessThan(2);
+    expect(head.y + head.height, 'the header over the list').toBeLessThanOrEqual(list.y + 1);
+    expect(Math.abs(head.x - list.x), 'one column').toBeLessThan(2);
 
     await stepButton(page, 'Print').click();
     await expect(main(page).getByRole('button', { name: /^Download (PDF|pattern) \(\d+ pages?\)$/ })).toBeVisible({ timeout: 60_000 });

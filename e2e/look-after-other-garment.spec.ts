@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fillStepPages, measureMe, openFresh, pickToMake, test } from './fixtures';
+import { chooseDrop, expect, fillStepPages, measureMe, openFresh, pickToMake, test } from './fixtures';
 
 // Measured for trousers, then Measure, Make something else, The collection and the Blush Shift's Make this look: the
 // app came back to "What would you like to make?" with nothing picked, and the shift was never made (testers' route,
@@ -16,7 +16,7 @@ test('a look made after measuring for another garment goes on to its own measure
   await pickToMake(page, 'Trousers');
   if (await main(page).getByRole('textbox').count()) await fillStepPages(page);
   await page.getByRole('navigation').getByRole('button', { name: 'Measure' }).click();
-  await main(page).getByRole('button', { name: 'Make something else' }).click();
+  await chooseDrop(page, 'Garment', 'Start a new garment ›');
   await main(page).getByRole('button', { name: /The collection/ }).click();
   await main(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Blush Shift', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
   // The dress's own measurements, one page each, and then the look itself.
