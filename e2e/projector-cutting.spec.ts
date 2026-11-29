@@ -54,9 +54,38 @@ test('projector: open out a fold, tick off a cut piece, and hide the pattern in 
   await pj.getByRole('button', { name: 'Show pattern' }).click();
   await expect(pj.locator('#pj-piece')).toHaveCount(1);
 
+  // Closing projector mode mid-cut keeps the ticks too.
+  await tools.getByRole('button', { name: 'Close' }).click();
+  await main.getByRole('button', { name: 'Open projector mode' }).click();
+  await expect(tools).toContainText('1 cut');
+
   // Lining up again mid-cut keeps the ticks.
   await tools.getByRole('button', { name: 'Line up again' }).click();
   await pj.getByRole('button', { name: /^Next: check the grid$/ }).click();
   await pj.getByRole('button', { name: 'Yes: start projecting' }).click();
   await expect(tools).toContainText('1 cut');
+});
+
+// A phone turned sideways, mirrored to the projector: the row scrolls, but every cutting tool up to Loupe shows, and Hide
+// pattern and Close always stay on the screen.
+test('projector: on a phone turned sideways, the cutting tools and Close are all on screen', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a short phone screen');
+  await startWithExample(page);
+  await goPrint(page);
+  const main = page.getByRole('main');
+  await chooseDrop(page, 'Paper', 'Projector');
+  await expect(main.getByRole('button', { name: /^Download pattern \(1 page\)$/ })).toBeEnabled({ timeout: 45_000 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await main.getByRole('button', { name: 'Open projector mode' }).click();
+  const pj = page.getByRole('dialog', { name: 'Projector mode' });
+  await pj.getByRole('button', { name: /^Next: check the grid$/ }).click();
+  await pj.getByRole('button', { name: 'Yes: start projecting' }).click();
+  const tools = pj.getByRole('toolbar', { name: 'Projector tools' });
+  const end = (await tools.locator('.pj-end').boundingBox())!;
+  expect(end.x + end.width).toBeLessThanOrEqual(844);
+  for (const name of ['Turn 90°', 'Flip', 'Open out', 'Mark cut', 'Lines', 'Loupe']) {
+    const b = (await tools.getByRole('button', { name, exact: true }).boundingBox())!;
+    expect(b.x + b.width, name).toBeLessThanOrEqual(end.x + 2);
+  }
+  await page.screenshot({ path: info.outputPath('sideways.png') });
 });

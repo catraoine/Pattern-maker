@@ -801,8 +801,9 @@ button.later.edit-measure {
     width: 4px;
   }
 }
-/* A phone turned sideways: with the three cutting tools (Nov 29) the one row no longer fits, so it scrolls under a
-   fixed end that keeps Hide pattern, Hide tools and Close always on the screen. */
+/* A phone turned sideways: with the three cutting tools (Nov 29) the one row no longer fits. It scrolls under a fixed
+   end that keeps Hide pattern and Close on the screen; with slimmer buttons every tool up to Loupe shows too, and only
+   Line up again and Hide tools sit off the edge until the row is scrolled. */
 .pj-end {
   display: flex;
   flex-wrap: wrap;
@@ -818,5 +819,15 @@ button.later.edit-measure {
     padding-left: 6px;
     background: #000;
     box-shadow: -10px 0 8px #000;
+  }
+  .projector-tools button {
+    padding: 6px 5px;
+  }
+  /* The fixed end reaches the screen edge itself, so nothing scrolling peeks out beside Close. */
+  .projector-tools {
+    padding-right: 0;
+  }
+  .pj-end {
+    padding-right: 10px;
   }
 }

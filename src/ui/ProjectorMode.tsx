@@ -20,6 +20,7 @@ import {
   lensAt,
   loadLineUp,
   loadLook,
+  loadTicks,
   localMatrix,
   matToScreen,
   onScreenArea,
@@ -28,6 +29,7 @@ import {
   pxPerCm,
   saveLineUp,
   saveLook,
+  saveTicks,
   startCorners,
 } from '../engine/projector';
 import { mirrorAcross, openRing } from '../engine/projectorFold';
@@ -109,14 +111,17 @@ export function ProjectorMode({ pieces, unit, onClose }: Props) {
   const [stage, setStage] = useState<Stage>(() => (loadLineUp(screen) ? 'project' : 'corners'));
   // A first line-up, not yet touched: its corners may still be re-seated clear of the panel.
   const [fresh, setFresh] = useState(() => !loadLineUp(screen));
-  // Pieces ticked off as cut (Cat, Nov 29, from the Notch review): kept here, so lining up again mid-cut keeps them.
-  const [done, setDone] = useState<ReadonlySet<number>>(() => new Set());
+  // Pieces ticked off as cut (Cat, Nov 29, from the Notch review): kept here, so lining up again mid-cut keeps them,
+  // and on this device for a day, so closing projector mode mid-cut keeps them too.
+  const names = useMemo(() => pieces.map((p) => p.name), [pieces]);
+  const [done, setDone] = useState<ReadonlySet<number>>(() => loadTicks(names));
   // Pieces opened out across their fold, kept with the ticks for the same reason.
   const [open, setOpen] = useState<Record<number, boolean>>({});
   const tick = (i: number) =>
     setDone((all) => {
       const next = new Set(all);
       if (!next.delete(i)) next.add(i);
+      saveTicks(names, next);
       return next;
     });
 
@@ -716,13 +721,13 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
             <button type="button" onClick={onLineUp}>
               Line up again
             </button>
+            <button type="button" onClick={() => setTools(false)}>
+              Hide tools
+            </button>
             {/* Kept together, so on a phone turned sideways they stay on the screen while the rest of the row scrolls. */}
             <span className="pj-end">
               <button type="button" onClick={() => setHidden(true)}>
                 Hide pattern
-              </button>
-              <button type="button" onClick={() => setTools(false)}>
-                Hide tools
               </button>
               <button type="button" onClick={onClose}>
                 Close
