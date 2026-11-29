@@ -61,3 +61,14 @@ describe('the era lines', () => {
     for (const p of ERA_PIECES) expect(lookPatch(p).garment).toBe(p.garment);
   });
 });
+
+// The cigarette capri's line said "to mid-calf" while the draft and CLO end it a little above the ankle (Nov 29). A
+// trouser line names the length it is drafted to: only culottes stop at mid-calf.
+describe('the era trouser lines', () => {
+  it('say mid-calf only for culottes', () => {
+    for (const p of ERA_PIECES.filter((p) => p.garment === 'trousers')) {
+      const leg = (p.choices as { leg?: string }).leg;
+      if (leg !== 'culotte') expect(p.line, p.id).not.toMatch(/mid-calf/);
+    }
+  });
+});
