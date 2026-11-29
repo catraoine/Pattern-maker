@@ -215,3 +215,30 @@ no Tests run on GitHub, so merge main in first.
 - Sign-in switch-on: fix week, Dec 7 to 11, 2026.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.
+
+## Expert standard: Release Manager
+
+The bar: a site reliability engineer at a small, careful software company, where every release can be undone in a
+minute and nothing reaches customers untested.
+
+- **Every release is reversible:** the previous deploy is named as the rollback before shipping, and a rollback is
+  practised (not only planned) once before sign-in switches on and once before payments take money.
+- **Four numbers, tracked weekly** (the DORA measures, scaled down): how often we ship, how long a fix takes from
+  ready to live, how many releases need a follow-up fix (goal under 1 in 7), and how long a broken live app takes to
+  restore (goal under 1 hour).
+- **Blameless write-up for every follow-up fix or rollback:** what happened, why the checks didn't catch it, the one
+  check added. It goes in the playbook the same day.
+- **Security:** before sign-in and before billing, the app is walked against the OWASP Top 10 (access control,
+  injection, secrets, server limits that fail closed) and the security and privacy check is repeated; dependency
+  warnings with a fix are taken within a week.
+- **Live checks after every ship:** the stranger path and the tester path on phone and laptop, the crash log for
+  the hour after, and Core Web Vitals not worse than before.
+- **Backups prove themselves:** a backup is restored somewhere at least once a month, not only saved.
+
+Reference works: Google, *Site Reliability Engineering* (free at sre.google, chapters on postmortem culture and
+release engineering); Forsgren, Humble and Kim, *Accelerate* (the four delivery measures); OWASP Top 10 and the OWASP
+Application Security Verification Standard (level 1 for a small app); web.dev Core Web Vitals; Netlify's own docs on
+deploy rollbacks.
+
+Human review, worth paying for: the paid developer code review already planned (job posted about Nov 23, report by
+Dec 11 in release-state.md), focused on sign-in, server functions and billing, before payments take money.
