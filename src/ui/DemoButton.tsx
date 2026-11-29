@@ -121,11 +121,11 @@ const DEMOS = {
     base: '/demos/allround',
     parts: [
       { name: 'Turn', from: 0, says: 'Drag to turn it, and see every side.' },
-      { name: 'Fit map', from: 15.1, says: 'Tap Fit map, under the view at the right, to see the room your pattern leaves around you.' },
-      { name: 'Feel', from: 22.8, says: 'Tap Feel, beside it, to make the cloth softer or stiffer, lighter or heavier. Here, softer, then stiffer.' },
-      { name: 'Closer', from: 33.2, says: 'Double-tap to look closer.' },
+      { name: 'Fit map', from: 10.9, says: 'Tap Fit map, under the view at the right, to see the room your pattern leaves around you.' },
+      { name: 'Feel', from: 18.6, says: 'Tap Feel, beside it, to make the cloth softer or stiffer, lighter or heavier. Here, softer, then stiffer.' },
+      { name: 'Closer', from: 29.2, says: 'Double-tap to look closer.' },
     ],
-    length: '0:43',
+    length: '0:40',
   },
   shop: {
     title: 'How shopping the fabric works',
