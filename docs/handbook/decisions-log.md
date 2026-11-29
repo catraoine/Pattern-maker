@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## November 2026
 
+- **Nov 29** Founding members are first charged on Wed May 19, 2027 and founding claims close May 31, 2027 (Cat: "Yes"). The launch moved to Mar 18, so the old Apr 15 start and Apr 30 close moved with it, keeping about nine weeks free after launch. Everything else paid (Premium, Maker, packs, the dress becoming a pack) starts the same day, not in April (Cat picked "Yes, one date for everything"). Lives in `finance-and-legal.md` (Pricing) and the promises list.
 - **Nov 29** Every department works to a written expert standard instead of "training" (Cat: "Yes draft standard", after
   asking whether the department heads should train to a top level): the checks, real reference works and quality bars a
   top person in that field uses, as an "Expert standard" section at the end of each department's handbook page, with
