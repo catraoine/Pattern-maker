@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## November 2026
 
+- **Nov 29** Fit testers get a name-only describe-your-toile box beside the tester form (Cat: "Go with your recommendation - name only box"). It names matching fitting problems for the form and never redraws their pattern, keeping the Nov 21 rule. Lives in product-and-fit-rules.md (Fixing problems).
 - **Nov 29** Every department works to a written expert standard instead of "training" (Cat: "Yes draft standard", after
   asking whether the department heads should train to a top level): the checks, real reference works and quality bars a
   top person in that field uses, as an "Expert standard" section at the end of each department's handbook page, with
