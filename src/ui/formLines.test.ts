@@ -176,6 +176,20 @@ describe('reading lines drawn on the form', () => {
     expect(Math.min(...hemPts.map((q) => q.y))).toBeGreaterThanOrEqual(corner.y - 0.3);
   });
 
+  // CLO thread, Nov 29: on a skirt flared 10 cm the same line stopped a few cm short of the side seam, and the side came
+  // back 2.5 cm lower than drawn, a droop on the body.
+  it('carries a hem line that stops short of a flared side on at the height it was drawn', () => {
+    const legs = { ...m, full_hip: 105, waist_to_hip: 21, waist_to_knee: 59, waist_to_floor: 103 };
+    const skirt = { fit: 'regular', silhouette: 'a_line', length: 'above_knee', flareCm: 10 } as const;
+    const sd = draftSkirt(legs, skirt);
+    const u = Array.from({ length: 25 }, (_, i) => {
+      const x = -34 + (i * 68) / 24;
+      return { x, y: Math.abs(x) > 16 ? sd.lengthCm - 10 : sd.lengthCm - 10 * (Math.abs(x) / 16) ** 2 };
+    });
+    const hem = readSkirtHem(u, 0, sd, legs, skirt, 'front', 'skirt').choices!.hem!;
+    for (const v of hem.front.slice(5)) expect(v).toBeCloseTo(-10, 0);
+  });
+
   it("flares a dress's skirt from its side line, keeping the dress's one fit", () => {
     const legs = { ...m, waist_to_knee: 58, waist_to_floor: 104 };
     const skirt = { fit: 'regular', silhouette: 'straight', length: 'knee' } as const;
