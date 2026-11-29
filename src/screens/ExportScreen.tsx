@@ -155,10 +155,13 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // The paper starts on what was picked before, else on US Letter for a sewist measuring in inches or on a
   // North American browser (the tester walk, 2026-10-27: an inch tester printed A4 tiles on Letter paper). The pick
   // is kept with the saved work, so it holds across visits and garments.
-  const [picked, setPicked] = useState<Output>(savedPaper ?? defaultPaper(unit));
+  // A0 is for one trip to the copy shop, so it isn't kept: kept, the next pattern opened on A0 too, and a tester printed
+  // at home from it (EN walk, Nov 28). The home paper is the one kept, and the one the copy shop goes back to.
+  const home: Paper = savedPaper && savedPaper !== 'a0' ? savedPaper : defaultPaper(unit);
+  const [picked, setPicked] = useState<Output>(home);
   const setPaper = (p: Output) => {
     setPicked(p);
-    if (!isProjector(p)) onPaper?.(p);
+    if (!isProjector(p) && p !== 'a0') onPaper?.(p);
   };
   // The copy-shop sheet (Cat, 2026-10-22) and the projector file (Cat, 2026-10-28) show in every view: many
   // sewists, beginners too, project instead of taping pages.
@@ -236,7 +239,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
           isProjector(paper) ? toProjectorPdf(sheet, { dark: paper === 'projectorDark', title: lookName ?? (unit === 'in' ? inInches(title) : title) }) : toTiledPdf(sheet, paper, { title, name: lookName, unit, part: 'pattern' }),
           // On home paper: for a projector or the copy shop's A0, the sewist's own size, Letter for inches (an inch tester's
           // A0 booklet came on A4, EM walk, Nov 28).
-          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? defaultPaper(unit) : paper, { title, name: lookName, guide, summary, unit, part: 'booklet' }),
+          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet' }),
         ]);
         const pages = await pdfPageCount(book);
         // A booklet with nothing in it isn't offered.
@@ -299,7 +302,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // Named for its paper too: the Letter and A4 booklets shared one name, so the second overwrote the first or came down
   // as "(1)" (pretend tester, Nov 18).
   // The paper it's laid out on, which for A0 and a projector is A4 or Letter (see the booklet's toTiledPdf above).
-  const bookletName = `${fileBase}-${isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? defaultPaper(unit) : paper}${inchPart}-instructions.pdf`;
+  const bookletName = `${fileBase}-${isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper}${inchPart}-instructions.pdf`;
   // Both files together, for sharing and emailing.
   const files = () => [new File([ready!], fileName, { type: 'application/pdf' }), ...(booklet ? [new File([booklet.bytes], bookletName, { type: 'application/pdf' })] : [])];
 
@@ -495,7 +498,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                     Share the files
                   </button>
                 )}
-                <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(defaultPaper(unit))} unit={unit} />
+                <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />
                 {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
                 {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
               </div>
