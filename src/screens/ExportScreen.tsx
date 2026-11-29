@@ -563,7 +563,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                     instructions", which would read as printing the instructions booklet just above. */}
                 <p className="eyebrow">How to print</p>
                 <p>
-                  <b>Check the size.</b> The test square on page A2 (row A, column 2, as its footer says) must measure exactly 10 cm before you cut.
+                  <b>Check the size.</b> The test square on page A2 (its footer says PAGE A2) must measure exactly 10 cm before you cut.
                 </p>
                 {pages < grid.rows * grid.cols && (
                   <p>
