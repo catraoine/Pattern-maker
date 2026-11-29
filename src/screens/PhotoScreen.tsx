@@ -206,6 +206,14 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   /** Close-ups of details, read again with the front photo (Cat, Nov 28: more than one photo of a garment). */
   const [closeups, setCloseups] = useState<{ image: string; mediaType: string; preview: string }[]>([]);
   const [closeState, setCloseState] = useState<'none' | 'reading' | 'done' | 'limit' | 'failed'>('none');
+  // The pattern as it stood before the last close-up, so the screen can say whether the close-up changed it (EP walk).
+  const [closeBefore, setCloseBefore] = useState('');
+  // An opened row on a laptop can sit below the fold, so the link seemed to do nothing (EP walk): bring it into view.
+  const panel = useRef<HTMLDivElement>(null);
+  const fixPanel = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    (more === 'add' ? panel : fixPanel).current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+  }, [more]);
   const pending = useRef<AbortController>();
   const top = useRef<HTMLElement>(null);
 
@@ -298,6 +306,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       if (ctrl.signal.aborted) return;
       if (!data.ok) return setCloseState(data.error === 'limit_reached' || data.error === 'busy' ? 'limit' : 'failed');
       if (data.reading.garment === 'none') return setCloseState('failed');
+      setCloseBefore(JSON.stringify(final()));
       setCloseups(close);
       setReading(data.reading);
       setChoices(skirtChoices(data.reading, piece === 'dress' ? 'dress' : 'skirt'));
@@ -666,7 +675,11 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
               Reading the close-up…
             </p>
           )}
-          {closeState === 'done' && <p className="muted small">Read again with your close-up{closeups.length > 1 ? 's' : ''}.</p>}
+          {closeState === 'done' && (
+            <p className="muted small" role="status">
+              {JSON.stringify(final()) === closeBefore ? 'Your close-up agrees with the first reading, so nothing changed.' : 'Updated from your close-up.'}
+            </p>
+          )}
           {closeState === 'limit' && <p className="muted small">That's today's photo readings, so the close-up isn't used.</p>}
           {closeState === 'failed' && <p className="muted small">We couldn't read that close-up, so the reading stays as it was.</p>}
         </div>
@@ -692,8 +705,14 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
         </button>
       </div>
       {more === 'add' && (
-        <div className="photoadd">
-          <p className="muted small">Optional. A back photo helps with vents, slits and zips. A close-up helps with collars, buttons and pockets.</p>
+        <div className="photoadd" ref={panel}>
+          <p className="muted small">
+            {[
+              'Optional.',
+              ...(backState === 'none' ? ['A back photo helps with vents, slits and zips.'] : []),
+              closeups.length < MAX_CLOSEUPS ? 'A close-up helps with collars, buttons and pockets.' : `Your ${closeups.length} close-ups are in, the most for one photo.`,
+            ].join(' ')}
+          </p>
           <div className="chips">
             {backState === 'none' && (
               <label className="chip filechip">
@@ -711,7 +730,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
         </div>
       )}
       {choosing && (
-        <fieldset className="group">
+        <fieldset className="group" ref={fixPanel}>
           <legend className="muted small">What is it?</legend>
           <div className="chips">
             {PIECE_KINDS.map((g) => (
