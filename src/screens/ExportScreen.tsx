@@ -37,7 +37,7 @@ import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
 import { cloud } from '../cloud/api';
-import { testerHeaders } from '../ui/TesterCode';
+import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
 
@@ -264,6 +264,14 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // On the example body, the first print asks once whether to measure first or print the example anyway.
   const [asking, setAsking] = useState<(() => void) | undefined>();
   const [exampleOk, setExampleOk] = useState(false);
+  // The ask sits under Other ways, out of view below Download on a phone, so Download seemed to do nothing (EO walk,
+  // Nov 29): it is brought into view and its first button takes the focus.
+  const askRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!asking) return;
+    askRef.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    askRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [asking]);
   // On a computer the pages sit in their own column beside the controls, so they stay open there.
   const wide = useWide();
   // On an iPad the pages have the room to show from the start, under the cover and the print buttons (the iPad check, 2026-10-30).
@@ -456,10 +464,19 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               </button>
             </div>
             <div className="stack">
-              {booklet && (
+              {booklet ? (
                 <button type="button" className="secondary" onClick={checked(downloadBooklet)}>
                   {`Download instructions (${booklet.pages} ${booklet.pages === 1 ? 'page' : 'pages'})`}
                 </button>
+              ) : (
+                // Its place is held while the PDFs are made, so the print rule and Other ways under it don't drop 66 px
+                // a few seconds after the page opens (jumpiness sweep, Nov 29).
+                !ready &&
+                !pdfFailed && (
+                  <button type="button" className="secondary" disabled>
+                    Making the instructions…
+                  </button>
+                )
               )}
               {/* The one rule that spoils a print, said where you download, not further down under How to print (EM walk,
                   Nov 28). */}
@@ -503,7 +520,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
               </div>
               {asking && (
-                <div className="example-ask" role="alertdialog" aria-labelledby="example-ask-title">
+                <div ref={askRef} className="example-ask" role="alertdialog" aria-labelledby="example-ask-title">
                   <p id="example-ask-title" className="small">
                     This is drafted to an example body, not yours, so it won't fit you.
                   </p>

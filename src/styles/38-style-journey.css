@@ -181,10 +181,10 @@ section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true
   font-stretch: 100%;
 }
 
-/* A fabric heads up on Style's Fabric step, under the fabric's name, in the fabric notes' heads-up colour, with a
+/* A fabric heads up on Style's Fabric step, under the fabric cards, in the fabric notes' heads-up colour, with a
    link to the style detail that would fix it (Cat, Nov 14). */
 .fabric-heads-up {
-  margin: 4px 0 14px;
+  margin: 12px 0 14px;
   padding: 12px 14px;
   border: 1px solid var(--warn);
   font-size: 15px;

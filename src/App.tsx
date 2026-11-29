@@ -38,6 +38,7 @@ updatePerson,
 recordMeasurements,
 withPeople,
 } from './account';
+import { isShirtDress } from './bodiceTitle';
 import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, PatternChoices, outerWord, unusedFor } from './garments';
 import type { Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
@@ -90,7 +91,7 @@ import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from '
 import { PhotoCheck } from './ui/PhotoCheck';
 import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
-import { testerHeaders } from './ui/TesterCode';
+import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
 
 
@@ -461,6 +462,8 @@ export default function App() {
   const lingerieChoices = lingerieChoicesOf(saved);
   const rangeChoices = garment === 'knit_dress' ? knitDressChoicesOf(saved) : garment === 'hoodie' ? hoodieChoicesOf(saved) : jumpsuitChoicesOf(saved);
   const isOuterGarment = isOuterwear(garment);
+  /** The top has a bust dart, so the toile's dart problems apply (a skirt, trousers or outerwear take them as listed). */
+  const bustDarted = isLowerBody(garment) || isOuterGarment || (garment === 'dress' ? dress.bodice : saved.bodice).darts !== 'none';
   const outerChoices = useMemo(() => outerChoicesOf(inputs.saved, garment === 'coat' ? 'coat' : 'jacket'), [inputs, garment]);
 
   const drafts = useMemo((): Drafts & { error?: string; crash?: unknown } => {
@@ -550,7 +553,7 @@ export default function App() {
   );
 
   const current = drafting.choices(inputs.saved);
-  const title = drafting.title(inputs.saved);
+  const title = drafting.title(inputs.saved, values);
   // The collection look these choices still are, for Style's title and the print's title card.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- current is made fresh from inputs.saved on every render
   const lookName = useMemo(() => lookNameOf(garment, current, values), [garment, inputs.saved, values]);
@@ -1162,7 +1165,8 @@ export default function App() {
               opening={stepsStart.at !== stepsShown.current}
               unused={(g) => skipFor(g, saved)}
               asks={(g) => designNeeds(g)}
-              named={(g) => (vestOf(g, saved) ? 'vest' : GARMENT_NAME[g])}
+              // The Leopard Shirt Dress is asked for as a dress, as Style and the booklet name it (EP walk, Nov 29).
+              named={(g) => (vestOf(g, saved) ? 'vest' : g === 'bodice' && isShirtDress(saved.bodice, values) ? 'dress' : GARMENT_NAME[g])}
               testerCode={account.testerCode}
               start={stepsStart.start}
               onSomeoneElse={(name, f) => {
@@ -1248,6 +1252,7 @@ export default function App() {
           {step === 'plans' && <PlansScreen account={account} onBack={() => setStep(beforePlans)} />}
           {step === 'account' && (
             <AccountScreen
+              bustDart={(g) => isLowerBody(g) || isOuterwear(g) || (g === 'dress' ? dress.bodice : saved.bodice).darts !== 'none'}
               onPlans={plansShown() ? openPlans : undefined}
               cloud={cloud.usable ? cloud : undefined}
               founding={founding.state === 'member' ? founding.place : undefined}
@@ -1604,7 +1609,7 @@ export default function App() {
           )}
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
-            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} cut={{
+            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
                 garment,
                 finish,
                 onFinish: setFinish,
@@ -1711,7 +1716,7 @@ export default function App() {
               carried={carried.from}
               draftWith={draftWith}
               testerCode={account.testerCode}
-              hasBustDart={isLowerBody(garment) || isOuterGarment || (garment === 'dress' ? dress.bodice : saved.bodice).darts !== 'none'}
+              hasBustDart={bustDarted}
               onSave={(f, shown) => {
                 const next = saveVersion(ownFitting, f, new Date().toISOString().slice(0, 10), shown);
                 setAccount(updatePerson(account, person.id, { fittings: { ...person.fittings, [garment]: next } }));

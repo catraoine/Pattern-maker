@@ -157,9 +157,9 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
                   : readTrouserPocket(stroke, draft, m, choices)
           }
           onDone={() => {
+            // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
             undo.change(choices, drawing);
             setDrawing(undefined);
-            setView('pattern');
           }}
           onCancel={() => {
             setChoices(drawing);
@@ -337,10 +337,11 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
               <FitSwitch on={fit} onChange={setFit} />
             </InCorner>
           )}
-          <InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
             {draft && formBody && values.waist_to_floor && (
               <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setDrawing(choices)}>
-                <span className="tool-word">Draw on it</span>
+                <span className="tool-word">Draw</span>
               </button>
             )}
           </InCorner>

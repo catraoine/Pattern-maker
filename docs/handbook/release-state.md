@@ -4,12 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EO** (Nov 29, Cat's 7:52 am "Ship"): the EN walk fixes (the copy shop no longer leaves the paper on
-A0, and home goes back to the paper picked; seam names on the printed pattern stay beside their seam; the Blush Shift on
-the form without stray lines or a stepped hem; FOLD on the Sew it piece pictures so the keys agree; the test square and
-Help give the right numbers; the toile card mentions describing it in your own words); a flared skirt's hem on the form
-carries on level; the example body's Measure tab says the numbers are the example's; each department's expert standard
-in the handbook; on top of EN. Rollback = release EN. Releases CW to EO went out Nov 17 to 29;
+Live: **release EQ** (Nov 29, Cat's 1:50 pm "Ship"): the Style window with Draw in the corner, no collection link, a
+chalk Draw page with one heading and In testing as a small star; the app smoothed so choices don't jump; Begin's form at
+the waitlist's size; trousers' lines follow the cloth on the form; the Leopard Shirt Dress PDFs give its drafted length and
+call it a dress; the example body's Download ask comes into view; the tester toile box asks which piece; photo close-ups
+say what changed; on top of EP. Rollback = release EP. Releases CW to EQ went out Nov 17 to 29;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

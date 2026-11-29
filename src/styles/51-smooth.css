@@ -1,0 +1,37 @@
+/* Smooth the whole app (Cat, Nov 29: "every possible view and journey needs to be smooth"): nothing on a page jumps
+   when a choice is made. */
+
+/* Draw your lines: every hint the garment can show sits unseen in the same spot as the one showing (DrawOnForm.tsx),
+   so the box is always the height of the longest and the line kinds and sides under it hold still. */
+.form-draw .form-said-box {
+  display: grid;
+}
+.form-draw .form-said-box > .form-said {
+  grid-area: 1 / 1;
+}
+.form-draw .form-said-box > .form-said-room {
+  visibility: hidden;
+}
+/* The turning garment is kept ready under the flat form; shown, it takes the flat form's place in the window. */
+.form-draw .round-keep {
+  display: contents;
+}
+.form-draw .round-keep[hidden] {
+  display: none;
+}
+
+/* Style on a phone: a note that comes and goes under the garment window (a measurement warning) takes its room out of
+   the window (StyleLayout sets --pin-notes), so the choices below it hold still. */
+@media (max-width: 760px) {
+  .style-layout:not(.compact) .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
+    height: max(160px, calc(max(216px, calc(var(--view-h) + 6px), min(var(--view-target, 0px), calc(44dvh + 6px))) - var(--pin-notes, 0px)));
+  }
+  .style-layout.compact .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
+    height: max(160px, calc(var(--view-h) + 6px - var(--pin-notes, 0px)));
+  }
+}
+
+/* Measuring: "Estimate it for me" keeps its room once a number is typed, so the page doesn't slide as it goes. */
+.estimate-link.kept-room {
+  visibility: hidden;
+}

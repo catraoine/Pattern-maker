@@ -33,12 +33,21 @@ test('enlarge the garment drawing', async ({ page }) => {
   await expect(preview).toHaveClass(/live-big/);
   await main.getByRole('button', { name: 'Draw on your form' }).first().evaluate((el) => (el as HTMLElement).click());
   await expect(main.getByRole('button', { name: 'Smaller', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  // Done goes back to the enlarged window it came from (Cat, Nov 29: the draw journey "is not smooth").
+  await main.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(preview).toHaveClass(/live-big/);
+  await main.getByRole('button', { name: /^Make the drawing .* smaller$/ }).click();
+  await expect(preview).not.toHaveClass(/live-big/);
+  // Made smaller inside the drawing tool, Done goes back to the smaller window.
+  await main.getByRole('button', { name: /^Enlarge the drawing/ }).click();
+  await main.getByRole('button', { name: 'Draw on your form' }).first().evaluate((el) => (el as HTMLElement).click());
   await main.getByRole('button', { name: 'Smaller', exact: true }).click();
   await main.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(preview).not.toHaveClass(/live-big/);
 
-  // The turning form has nothing to enlarge. (Done shows the pattern; back to the garment first.)
+  // The turning form has nothing to enlarge. (Back to the garment first, where the window has one.)
   const garment = main.getByRole('group', { name: 'Preview view' }).getByRole('button', { name: /^Garment/ });
-  if (await garment.count()) await garment.click();
+  if ((await garment.count()) && (await garment.getAttribute('aria-pressed')) !== 'true') await garment.click();
   await main.getByRole('button', { name: 'All round' }).click();
   await expect(main.getByRole('button', { name: /^Enlarge the drawing/ })).toHaveCount(0);
 });

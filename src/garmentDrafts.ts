@@ -12,7 +12,8 @@ import { MENS_POINTS } from './engine/menswearTailoring';
 import { MyFabric, withFabricEase } from './engine/fabrics';
 import { FormKind, Garment, MeasurementValues } from './measurements';
 import { DEFAULT_LINGERIE_CHOICES, describeLingerie } from './garments';
-import { BodiceChoices, DEFAULT_BODICE, DEFAULT_COAT_CHOICES, DEFAULT_JACKET_CHOICES, DEFAULT_TEE_CHOICES, DEFAULT_TROUSERS_CHOICES, OuterChoices, validDetails, DressChoices, PatternChoices, describeBodice, describeOuter, describeTee, describeTrousers, sleeveOf } from './garments';
+import { BodiceChoices, DEFAULT_BODICE, DEFAULT_COAT_CHOICES, DEFAULT_JACKET_CHOICES, DEFAULT_TEE_CHOICES, DEFAULT_TROUSERS_CHOICES, OuterChoices, validDetails, DressChoices, PatternChoices, describeOuter, describeTee, describeTrousers, sleeveOf } from './garments';
+import { bodiceTitle } from './bodiceTitle';
 import { describe } from './skirtChoices';
 import { describePattern } from './screens/describe';
 import type { Piece } from './engine/piece';
@@ -133,8 +134,8 @@ const own = (pcs: Piece[]) => pcs.filter((pc) => pc.kind !== 'pocket');
 interface GarmentDrafting {
   /** The choices it's styled with, as a saved pattern keeps them. */
   choices(saved: DraftInputs['saved']): PatternChoices;
-  /** Its name on the page: "A-line skirt, knee length". */
-  title(saved: DraftInputs['saved']): string;
+  /** Its name on the page: "A-line skirt, knee length". With the measurements, as drafted for them (see bodiceTitle). */
+  title(saved: DraftInputs['saved'], values?: MeasurementValues): string;
   /** Its draft, with any toile corrections. Throws a DraftError for a message to the maker. */
   draft(values: MeasurementValues, i: DraftInputs, f: Fitting | undefined): Drafts;
   /** Its main pieces with another set of corrections, for the fitting screen's before and after. */
@@ -168,7 +169,7 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
   },
   bodice: {
     choices: (s) => s.bodice,
-    title: (s) => describeBodice(s.bodice),
+    title: (s, values) => bodiceTitle(s.bodice, values),
     draft: (values, i, f) => {
       const style = bodiceStyleOf(i, f);
       const bodice = draftBodice(values as BodiceMeasurements, style);

@@ -10,6 +10,10 @@ test('printing the example body asks before it prints', async ({ page }) => {
   await pdf.click();
   const ask = main.getByRole('alertdialog');
   await expect(ask).toContainText('drafted to an example body');
+  // On a phone the ask sits under Other ways, below Download: it is brought into view, so the tap visibly did
+  // something (EO walk, Nov 29).
+  await expect(ask).toBeInViewport();
+  await expect(ask.getByRole('button', { name: 'Measure me' })).toBeFocused();
   await ask.getByRole('button', { name: 'Measure me' }).click();
   await expect(main.getByRole('heading', { name: /Your waist/i })).toBeVisible();
 });

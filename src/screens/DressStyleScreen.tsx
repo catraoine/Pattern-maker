@@ -538,9 +538,9 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           return { said: r.said, choices: r.choices && { ...choices, bodice: r.choices } };
         }}
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           undo.change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           setChoices(onForm);
@@ -744,9 +744,10 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
               <FitSwitch on={fit} onChange={setFit} />
             </InCorner>
           )}
-          <InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
             <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-              <span className="tool-word">Draw on it</span>
+              <span className="tool-word">Draw</span>
             </button>
           </InCorner>
         </div>
