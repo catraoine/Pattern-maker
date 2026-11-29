@@ -49,7 +49,7 @@ The header steps (Measure, Style, Print, Sew) each fit their word, with equal sp
 
 Draw your lines opens in a chalk window like Style's, with one heading and its In testing marks in the window's
 bottom-left corner. Done goes back to the view and size it came from: enlarged stays enlarged, and Front stays Front
-(Cat, Nov 29). Draw steps out of the window on All round and Pattern, which keep their own tools in that corner.
+(Cat, Nov 29). Draw stands on Front only: All round and Pattern keep their own tools in that corner, and Flat is a drawing to look at.
 
 ## The chapters after Style
 
