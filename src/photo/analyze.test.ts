@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it, vi } from 'vitest';
-import { analyzePhoto, toReading, unstring } from './analyze';
+import { analyzePhoto, checkPhoto, toReading, unstring } from './analyze';
 
 const reading = {
   garment: 'skirt',
@@ -37,6 +37,27 @@ const fakeClient = (result: object | Error) => {
 };
 
 const photo = { image: 'aGVsbG8=', mediaType: 'image/jpeg' };
+
+describe('close-ups', () => {
+  it('sends up to two close-ups with the front photo, in one request, and says what they are for', async () => {
+    const { client, parse } = fakeClient({ stop_reason: 'end_turn', parsed_output: reading });
+    const close = { image: 'aGk=', mediaType: 'image/jpeg' };
+    const out = await analyzePhoto({ ...photo, closeups: [close, close] }, client);
+    expect(out.ok).toBe(true);
+    expect(parse).toHaveBeenCalledTimes(1);
+    const content = (parse.mock.calls[0][0] as { messages: { content: { type: string; text?: string }[] }[] }).messages[0].content;
+    expect(content.filter((c) => c.type === 'image')).toHaveLength(3);
+    expect(content[content.length - 1]?.text).toMatch(/proportions, lengths, fit and sizes\) from the first photo only/);
+  });
+
+  it('turns away more than two close-ups, or one that is not a photo', () => {
+    const close = { image: 'aGk=', mediaType: 'image/jpeg' };
+    expect(checkPhoto({ ...photo, closeups: [close, close, close] })).toBe('bad_image');
+    expect(checkPhoto({ ...photo, closeups: [{ image: 'x', mediaType: 'image/gif' }] })).toBe('bad_image');
+    expect(checkPhoto({ ...photo, closeups: [{ ...close, image: 'x'.repeat(3_000_000) }, { ...close, image: 'x'.repeat(3_000_000) }] })).toBe('too_large');
+    expect(checkPhoto({ ...photo, closeups: [close] })).toBeNull();
+  });
+});
 
 describe('analyzePhoto', () => {
   it('says so when no API key is set', async () => {
