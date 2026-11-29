@@ -72,7 +72,7 @@ const BRING = {
     field: 'Link you copied',
   },
   phone: {
-    ask: 'Measured on your phone? Bring your work here',
+    ask: 'Already measured on your phone? Bring your work here',
     lead: 'Your measurements stay on the phone you took them on. To print from this computer:',
     steps: [
       'On your phone, open your tester link and tap Print.',
@@ -89,7 +89,7 @@ const BRING = {
  *  its size and named only Safari in one long sentence (Cat, Nov 15).
  *  `browser`: "Started in your browser?", on the app added to the home screen only, which keeps its own copy of
  *  everything, apart from the browser's (an iPhone does this whatever the browser).
- *  `phone`: "Measured on your phone?", for a tester on a computer with nothing here yet. */
+ *  `phone`: "Already measured on your phone?", for a tester on a computer with nothing here yet. */
 function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => Promise<boolean>; from?: keyof typeof BRING }) {
   const say = BRING[from];
   const [open, setOpen] = useState(false);
@@ -371,6 +371,10 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
               Begin
             </button>
             {onBringLink && standalone && <BringWork onBring={onBringLink} />}
+            {/* A tester on a computer can start right here. The emails said to open the link on a phone, and the only line
+                under Begin was about bringing work from one, so a tester who prints from a computer took it that they had
+                to start on a phone (shift tester, Nov 29). */}
+            {!standalone && tester && !onPhone() && <p className="resume-more muted small">You can measure and print on this computer, start to finish.</p>}
             {onBringLink && !standalone && tester && !onPhone() && <BringWork onBring={onBringLink} from="phone" />}
           </div>
         )}
