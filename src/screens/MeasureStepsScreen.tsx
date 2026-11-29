@@ -824,7 +824,9 @@ export function Shell({
           <ShellTitle text={title} />
           {children}
           {skip ? (
-            <button type="button" className="later" onClick={skip}>
+            // Drawn as Finish later is, which takes its place once a number is typed: a different gap under Next made
+            // the form and the whole page nudge down as the first number went in (jumpiness sweep, Nov 29).
+            <button type="button" className="later skip-link" onClick={skip}>
               Try it with an example body
             </button>
           ) : (
@@ -1250,11 +1252,14 @@ export function MeasurePage({
         {estimated && value !== undefined ? (
           <p className="muted small estimate-note">Estimated from your other measurements. Swap in your own when you can, for a closer fit.</p>
         ) : (
-          guess !== undefined &&
-          value === undefined && (
+          guess !== undefined && (
+            // Kept in its place, unseen, once a number is typed: it went as the first digit went in, and the page slid
+            // 42 px under the finger (jumpiness sweep, Nov 29).
             <button
               type="button"
-              className="later go estimate-link"
+              className={value === undefined ? 'later go estimate-link' : 'later go estimate-link kept-room'}
+              aria-hidden={value !== undefined || undefined}
+              tabIndex={value === undefined ? undefined : -1}
               onClick={() => {
                 setText(null);
                 setTried(false);

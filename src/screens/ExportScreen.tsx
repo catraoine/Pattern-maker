@@ -456,10 +456,19 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               </button>
             </div>
             <div className="stack">
-              {booklet && (
+              {booklet ? (
                 <button type="button" className="secondary" onClick={checked(downloadBooklet)}>
                   {`Download instructions (${booklet.pages} ${booklet.pages === 1 ? 'page' : 'pages'})`}
                 </button>
+              ) : (
+                // Its place is held while the PDFs are made, so the print rule and Other ways under it don't drop 66 px
+                // a few seconds after the page opens (jumpiness sweep, Nov 29).
+                !ready &&
+                !pdfFailed && (
+                  <button type="button" className="secondary" disabled>
+                    Making the instructions…
+                  </button>
+                )
               )}
               {/* The one rule that spoils a print, said where you download, not further down under How to print (EM walk,
                   Nov 28). */}

@@ -192,6 +192,9 @@ const Fold = createContext<{ open: Record<string, string>; set: (tab: string, la
 
 /** Set by the click-throughs, so a pick doesn't fold its question away while a test is still checking it. */
 const STEADY = 'maison-trace-steady';
+/** How long a newly opened step may still change size (its pictures and type arriving) before the phone's window
+ *  stops following it. */
+const SETTLE_MS = 600;
 const steadyNow = () => {
   try {
     return localStorage.getItem(STEADY) === '1';
@@ -907,10 +910,15 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // A short step (Fit's three words and one line) left a band of nothing between its words and Next on a phone (Cat's
   // phone, Nov 23), while a step of picture tiles needs the shorter window C8 gave it. So the window grows into
   // whatever room the open step leaves, up to the tall height it had before C8, and a long step keeps it short.
-  useEffect(() => {
+  // The window is sized as the step opens, before it is drawn, and then holds still while choices are made on it: a
+  // note or an extra row appearing under a pick used to resize the window and slide every choice under the finger
+  // (Cat, Nov 29: "all the jumpiness when you select different options"). Only the first moments of a step (its
+  // pictures and fonts settling) and a turned or resized screen size it again.
+  useLayoutEffect(() => {
     const el = root.current;
     const box = panel.current;
     if (wide || page !== 'edit' || !el || !box) return;
+    const opened = performance.now();
     const fit = () => {
       // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.)
       const end = box.lastElementChild?.getBoundingClientRect().bottom;
@@ -922,20 +930,52 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
       const view = pin.current?.querySelector<HTMLElement>(':scope > section:not(.live-big) > .preview');
       if (!view) return;
       const target = Math.round(view.getBoundingClientRect().height + bar - 24 - last);
-      if (el.style.getPropertyValue('--view-target') !== `${target}px`) el.style.setProperty('--view-target', `${target}px`);
+      if (el.style.getPropertyValue('--view-target') === `${target}px`) return;
+      // Sized at once, not eased: the step's choices appear where they then stay. (The ease is kept for the page
+      // scrolling into the choices, where the window shrinks as the finger moves.)
+      view.style.transition = 'none';
+      el.style.setProperty('--view-target', `${target}px`);
+      void view.offsetHeight;
+      view.style.removeProperty('transition');
     };
     fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(box);
+    // The step's own size is watched only while it settles; after that a pick changing its length leaves the window be.
+    const settling = new ResizeObserver(() => {
+      if (performance.now() - opened < SETTLE_MS) fit();
+      else settling.disconnect();
+    });
+    settling.observe(box);
     // An open tool (Move points' nudges) makes the pinned part taller, and that takes the room back.
-    if (pin.current) watch.observe(pin.current);
+    const watch = new ResizeObserver(() => fit());
+    // (The pinned part itself draws no box of its own, so its sections are watched.)
+    pin.current?.querySelectorAll(':scope > section').forEach((sec) => watch.observe(sec));
     window.addEventListener('resize', fit);
     return () => {
+      settling.disconnect();
       watch.disconnect();
       window.removeEventListener('resize', fit);
       el.style.removeProperty('--view-target');
     };
   }, [wide, page, active]);
+
+  // A note that comes and goes under the window (a measurement warning on the first step, as Fitted can bring on the
+  // T-shirt) is given room out of the window's own height, so the choices under it don't move (51-smooth.css). Checked
+  // on every drawing of the screen, before it shows, since the note arrives with the pick that brings it.
+  useLayoutEffect(() => {
+    const el = root.current;
+    const sec = pin.current?.querySelector<HTMLElement>(':scope > section:not(.live-big)');
+    const view = sec?.querySelector<HTMLElement>(':scope > .preview');
+    if (!el || !sec || !view || wide) return;
+    const h = [...sec.querySelectorAll<HTMLElement>(':scope > .msg')].reduce((sum, m) => {
+      const st = getComputedStyle(m);
+      return sum + m.offsetHeight + parseFloat(st.marginTop) + parseFloat(st.marginBottom);
+    }, 0);
+    if (el.style.getPropertyValue('--pin-notes') === `${Math.round(h)}px`) return;
+    view.style.transition = 'none';
+    el.style.setProperty('--pin-notes', `${Math.round(h)}px`);
+    void view.offsetHeight;
+    view.style.removeProperty('transition');
+  });
 
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   // The summary folded under one line, with its own Print and Edit measurements hidden (they're drawn here instead).

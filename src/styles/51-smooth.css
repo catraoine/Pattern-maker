@@ -19,3 +19,19 @@
 .form-draw .round-keep[hidden] {
   display: none;
 }
+
+/* Style on a phone: a note that comes and goes under the garment window (a measurement warning) takes its room out of
+   the window (StyleLayout sets --pin-notes), so the choices below it hold still. */
+@media (max-width: 760px) {
+  .style-layout:not(.compact) .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
+    height: max(160px, calc(max(216px, calc(var(--view-h) + 6px), min(var(--view-target, 0px), calc(44dvh + 6px))) - var(--pin-notes, 0px)));
+  }
+  .style-layout.compact .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
+    height: max(160px, calc(var(--view-h) + 6px - var(--pin-notes, 0px)));
+  }
+}
+
+/* Measuring: "Estimate it for me" keeps its room once a number is typed, so the page doesn't slide as it goes. */
+.estimate-link.kept-room {
+  visibility: hidden;
+}
