@@ -1,5 +1,5 @@
 import { Children, createContext, CSSProperties, ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import type { Mode } from '../mode';
 import { TESTING_WHY } from '../launch';
 import type { Garment } from '../measurements';
@@ -188,6 +188,30 @@ export function OnFirstStep({ children }: { children: ReactNode }) {
   return useContext(FirstStep) ? <>{children}</> : null;
 }
 
+// Opening a question folds the one above it, which pulled the tapped line up the page by as much as the closed answer
+// was tall (100 to 550 px on a computer: jumpiness sweep, Nov 29). The page scrolls by the same amount where it can,
+// so the line the eye is on stays where it was. Near the top of the page there is no room to scroll, so what is left
+// glides up into the closed answer's place instead of snapping there.
+const keepPlace = (el: Element | null | undefined, change: () => void) => {
+  const row = el?.closest('fieldset.group');
+  const all = row?.parentElement ? [...row.parentElement.children] : [];
+  const tops = all.map((c) => c.getBoundingClientRect().top);
+  const before = el?.getBoundingClientRect().top;
+  flushSync(change);
+  if (!el || before === undefined) return;
+  const dy = el.getBoundingClientRect().top - before;
+  if (Math.abs(dy) < 1) return;
+  let box = el.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (box) box.scrollTop += dy;
+  else window.scrollBy(0, dy);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  all.forEach((c, i) => {
+    const moved = c.getBoundingClientRect().top - tops[i];
+    if (Math.abs(moved) >= 1 && c instanceof HTMLElement && !c.hidden) c.animate([{ transform: `translateY(${-moved}px)` }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
+  });
+};
+
 const Fold = createContext<{ open: Record<string, string>; set: (tab: string, label: string) => void; steady: boolean; one?: boolean } | undefined>(undefined);
 
 /** Set by the click-throughs, so a pick doesn't fold its question away while a test is still checking it. */
@@ -251,7 +275,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     const keys = e.detail === 0;
     if (next)
       timer.current = window.setTimeout(() => {
-        fold.set(t, next.dataset.label!);
+        keepPlace(next.querySelector('.fold-head'), () => fold.set(t, next.dataset.label!));
         if (keys) requestAnimationFrame(() => next.querySelector<HTMLElement>('.fold-head')?.focus());
       }, 700);
   };
@@ -270,7 +294,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     >
       <legend>
         {folds ? (
-          <button type="button" className="fold-head" aria-expanded={open} onClick={() => fold.set(t, label)}>
+          <button type="button" className="fold-head" aria-expanded={open} onClick={(e) => keepPlace(e.currentTarget, () => fold.set(t, label))}>
             <span className="fold-name">{label}</span>
             {/* Shown, not read out: the picked choice says so itself, and the line's name stays the question's. */}
             {pick && (
@@ -921,8 +945,20 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     if (wide || page !== 'edit' || !el || !box) return;
     const opened = performance.now();
     const fit = (onlyShrink = false) => {
-      // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.)
-      const end = box.lastElementChild?.getBoundingClientRect().bottom;
+      // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.) Measured with each
+      // of the step's questions open in turn, the longest kept: a phone opens a step with its questions folded, and
+      // the window had to shrink as one was opened, pulling it up under the finger (jumpiness sweep, Nov 29). Opened
+      // and shut again here, before the screen is drawn, so nothing shows.
+      const endOf = () => box.lastElementChild?.getBoundingClientRect().bottom;
+      const bodies = [...box.querySelectorAll<HTMLElement>('fieldset.group.fold:not([hidden]) > .fold-body')];
+      const was = bodies.map((b) => b.hidden);
+      let end = endOf();
+      if (end !== undefined)
+        for (const open of bodies) {
+          bodies.forEach((b) => (b.hidden = b !== open));
+          end = Math.max(end, endOf() ?? end);
+        }
+      bodies.forEach((b, i) => (b.hidden = was[i]));
       const last = end === undefined ? undefined : end + window.scrollY;
       const bar = document.querySelector('.style-bar')?.getBoundingClientRect().top ?? window.innerHeight;
       if (last === undefined) return;
@@ -933,8 +969,10 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
       const target = Math.round(view.getBoundingClientRect().height + bar - 24 - last);
       const now = parseFloat(el.style.getPropertyValue('--view-target'));
       if (now === target || (onlyShrink && !(target < now))) return;
-      // Sized at once, not eased: the step's choices appear where they then stay. (The ease is kept for the page
-      // scrolling into the choices, where the window shrinks as the finger moves.)
+      // Sized at once, not eased, as a step opens: its choices appear where they then stay. (The ease is kept for the
+      // page scrolling into the choices, where the window shrinks as the finger moves.) Room given up later, for a note
+      // a pick brings on under the choices, eases too: snapped, the choices leapt up 60 px (jumpiness sweep, Nov 29).
+      if (onlyShrink) return el.style.setProperty('--view-target', `${target}px`);
       view.style.transition = 'none';
       el.style.setProperty('--view-target', `${target}px`);
       void view.offsetHeight;

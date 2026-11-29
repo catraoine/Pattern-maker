@@ -76,3 +76,20 @@ test('Print: the print rule stays put while the PDFs are made', async ({ page })
   await expect(main.getByRole('button', { name: /^Download instructions \(\d+ pages?\)$/ })).toBeVisible({ timeout: 60_000 });
   expect(await top(rule)).toBe(at);
 });
+
+test('Style on a computer: opening a question keeps its line under the pointer', async ({ page }, info) => {
+  test.skip(!!info.project.use.isMobile, 'a phone shows one question at a time');
+  await startWithExample(page);
+  const main = page.getByRole('main');
+  const heads = main.locator('button.fold-head:visible');
+  await heads.nth(0).click();
+  await expect(heads.nth(0)).toHaveAttribute('aria-expanded', 'true');
+  // Room to scroll, as there is once the page has been read down: the answer above folds away as the next one opens.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const next = heads.nth(1);
+  const at = await next.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  await next.click();
+  await expect(heads.nth(0)).toHaveAttribute('aria-expanded', 'false');
+  await page.waitForTimeout(400);
+  expect(await next.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(at);
+});

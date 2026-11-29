@@ -454,7 +454,6 @@ export function FabricSwatches({ finish, onFinish, garment, details }: { finish:
           <span className="muted">See it in your fabric</span>
         )}
       </p>
-      <FabricHeadsUp fabric={fabric} />
       <div className="swatches" role="radiogroup" aria-label="Fabric for the sketch">
         <button
           type="button"
@@ -495,6 +494,9 @@ export function FabricSwatches({ finish, onFinish, garment, details }: { finish:
           );
         })}
       </div>
+      {/* Under the cards, not above them: above, a heads up arriving with a low-stretch knit pushed the cards down 170 px
+          from under the finger (jumpiness sweep, Nov 29). */}
+      <FabricHeadsUp fabric={fabric} />
       {allToBuy.length > 0 && typeLabel && (
         <div className="shopwrap">
           <p className="shopwrap-q">
