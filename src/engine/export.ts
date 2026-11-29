@@ -312,17 +312,32 @@ interface Lab {
   soft?: boolean;
   /** Never moved onto the places `settle` is given as `never` (a finished mark's words, kept off the grain arrow). */
   offArrow?: boolean;
+  /** The edge a seam name names: moved to make room, it stays within `SEAM_NAME_REACH` of it. */
+  edge?: P[];
 }
 
+/** How far from its own edge a seam name may be moved, in cm. Further, it read as naming the wrong line: the Ice Peplum
+ *  side front's "PEPLUM SEAM" was pushed up above the waist bullseye, a few cm from the seam it names (EN walk, Nov 28). */
+const SEAM_NAME_REACH = 3.5;
+
 const LABEL_GAP = 0.3;
+
+/** How far a point is from the segment a to b. */
+function segmentDistance(q: P, a: P, b: P): number {
+  const ab = sub(b, a);
+  const l2 = dot(ab, ab);
+  const t = l2 ? Math.min(1, Math.max(0, dot(sub(q, a), ab) / l2)) : 0;
+  return Math.hypot(q.x - a.x - ab.x * t, q.y - a.y - ab.y * t);
+}
 
 function moveLab(l: Lab, d: P) {
   l.prim.at = add(l.prim.at, d);
   l.box = shifted(l.box, d);
 }
 
-/** Whether a label beside a line would still be beside it. */
+/** Whether a label beside a line would still be beside it, and a seam name still beside its edge. */
 function besides(l: Lab, box: Box): boolean {
+  if (l.edge && !l.edge.some((a, i) => i > 0 && segmentDistance(box.c, l.edge![i - 1], a) <= SEAM_NAME_REACH)) return false;
   if (!l.along) return true;
   const [a, b] = l.along;
   const u = unit(sub(b, a));
@@ -364,7 +379,9 @@ function settle(labs: Lab[], poly: P[], marks: P[][] = [], never: Box[] = []) {
         // Just clear of the other label along each axis, or farther when something else is there.
         const options = [mv.box.u, mv.box.n].flatMap((ax) => {
           const need = reach(stay.box, mv.box, ax) + LABEL_GAP;
-          return [0, 0.5, 1, 1.5, 2, 3].flatMap((more) => [mul(ax, need + more), mul(ax, -need - more)]);
+          // A seam name, held beside its edge, may slide further along it to find room.
+          const further = mv.edge && ax === mv.box.u ? [4, 6, 8, 10, 13, 16] : [];
+          return [0, 0.5, 1, 1.5, 2, 3, ...further].flatMap((more) => [mul(ax, need + more), mul(ax, -need - more)]);
         });
         const dist = (m: P) => Math.hypot(m.x, m.y);
         const inside = (m: P) => within(shifted(mv.box, m), poly) && besides(mv, shifted(mv.box, m));
@@ -722,8 +739,8 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     const tl = (q: P, size: number, rotate = 0) => (turned ? add(t(q), mul(turn(p(0, 1), rotate), size * 0.64)) : t(q));
     const stitch = pc.outline.points().map(t);
     const labs: Lab[] = [];
-    const lab = (prim: TextPrim, rank: number, tracking = 0, along?: [P, P]) =>
-      labs.push({ prim, box: textBox(prim.at, prim.text, prim.size, prim.rotate, tracking), rank, ...(along ? { along } : {}) });
+    const lab = (prim: TextPrim, rank: number, tracking = 0, along?: [P, P], edge?: P[]) =>
+      labs.push({ prim, box: textBox(prim.at, prim.text, prim.size, prim.rotate, tracking), rank, ...(along ? { along } : {}), ...(edge ? { edge } : {}) });
     order = { piece, step: 'allowance' };
     poly(cutLine(pc).map(t), 'cut', true);
     order = { piece, step: 'outline' };
@@ -853,7 +870,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     order = { piece, step: 'labels' };
     allNotches(pc).forEach(([pt, d]) => poly(notchSlit(pc, pt, d).map(t), 'notch'));
     // Facings are too narrow for seam names; their notches and the garment's own labels say it.
-    if (pc.kind !== 'facing') edgeLabels(pc).forEach((l) => lab(text(tl(l.at, 0.45, l.rotate), l.text, 0.45, l.rotate, 'middle', { face: 'label', tracking: 0.12, grey: 0.3 }), 3, 0.12));
+    if (pc.kind !== 'facing') edgeLabels(pc).forEach((l) => lab(text(tl(l.at, 0.45, l.rotate), l.text, 0.45, l.rotate, 'middle', { face: 'label', tracking: 0.12, grey: 0.3 }), 3, 0.12, undefined, l.edge.map(t)));
     const name = pc.name.toUpperCase();
     const fabric = FABRIC_NOTES.reduce((s, [re, to]) => s.replace(re, to), pc.fabric ?? 'Self fabric').toUpperCase();
     // Cutting words a piece carries beyond its count ("Cut 1 on fold, stretch along it") go in the

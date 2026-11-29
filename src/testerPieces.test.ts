@@ -9,7 +9,7 @@ import { withEstimates } from './estimate';
 import { taggedLength } from './engine/geometry';
 import type { MeasurementValues } from './measurements';
 import { MARK_TEXT, type Piece } from './engine/piece';
-import { cutCollisions, diamondCollisions, footerCollisions, grainCollisions, labelCollisions, layout, textWidth } from './engine/export';
+import { cutCollisions, diamondCollisions, footerCollisions, grainCollisions, labelCollisions, layout, textCorners, textWidth } from './engine/export';
 import { crossings } from './engine/easeMap';
 import { edgeLabels } from './engine/marks';
 import { checkPattern } from './engine/qc';
@@ -261,6 +261,46 @@ describe('the grain arrows, with the name block', () => {
 // front length as 12⅜ in, the length it was drafted with, so the tester couldn't tell which number it meant.
 it('quotes the front length as typed when the top cannot be drafted', () => {
   expect(() => made('ice-peplum', { ...BODIES.middle, nape_to_waist: 30.48, front_hps_to_waist: 30.48, bust_depth: 30 })).toThrow(/front length \(neck to waist, 30\.5 cm, which should be longer than your back length, 30\.5 cm\)/);
+});
+
+// EN walk, Nov 28: the Ice Peplum side front's "PEPLUM SEAM" was moved to make room until it printed above the waist
+// bullseye, a few cm from the seam it names, so the waist looked as if it sat under the peplum seam. A seam name may move
+// along its edge, but stays beside it.
+describe('the seam names', () => {
+  const near = (q: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
+    const d = { x: b.x - a.x, y: b.y - a.y };
+    const l2 = d.x * d.x + d.y * d.y;
+    const t = l2 ? Math.min(1, Math.max(0, ((q.x - a.x) * d.x + (q.y - a.y) * d.y) / l2)) : 0;
+    return Math.hypot(q.x - a.x - d.x * t, q.y - a.y - d.y * t);
+  };
+  for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'])
+    it(`stay beside the edge they name on ${id}`, () => {
+      for (const [size, values] of Object.entries(BODIES)) {
+        const print = made(id, values);
+        const sheet = layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id });
+        const far: string[] = [];
+        print.pieces.forEach((pc, i) => {
+          // The piece as placed on the sheet: moved, or turned round in its place.
+          const flat = pc.outline.points();
+          const drawn = sheet.prims.find((pr) => pr.kind === 'poly' && pr.piece === i && pr.style === 'stitch' && pr.pts.length === flat.length);
+          if (!drawn || drawn.kind !== 'poly') return;
+          const [a, b] = [flat[0], drawn.pts[0]];
+          const turned = Math.hypot(drawn.pts[1].x - flat[1].x - (b.x - a.x), drawn.pts[1].y - flat[1].y - (b.y - a.y)) > 1e-6;
+          const at = (q: { x: number; y: number }) => (turned ? { x: a.x + b.x - q.x, y: a.y + b.y - q.y } : { x: q.x + b.x - a.x, y: q.y + b.y - a.y });
+          // (Not a name the piece also prints elsewhere, beside a balance line or as its own label.)
+          const elsewhere = new Set([...(pc.balance ?? []).map((b) => b.label), ...pc.labels.map((x) => x.text)]);
+          for (const l of edgeLabels(pc).filter((x) => !elsewhere.has(x.text))) {
+            const pr = sheet.prims.find((x) => x.kind === 'text' && x.piece === i && x.text === l.text);
+            if (!pr || pr.kind !== 'text') continue;
+            const c = textCorners(pr).reduce((s, q) => ({ x: s.x + q.x / 4, y: s.y + q.y / 4 }), { x: 0, y: 0 });
+            const edge = l.edge.map(at);
+            const d = Math.min(...edge.slice(1).map((q, k) => near(c, edge[k], q)));
+            if (d > 3.6) far.push(`${size} ${pc.name}: ${l.text} ${d.toFixed(1)} cm from its edge`);
+          }
+        });
+        expect(far).toEqual([]);
+      }
+    });
 });
 
 describe('the joining diamonds', () => {
