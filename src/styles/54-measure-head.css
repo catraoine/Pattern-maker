@@ -1,0 +1,70 @@
+/* Measure's header is Style's (Cat picked "Like Style", Nov 29): the garment's name in the heading type with its
+   drop-down, and "Example body" with Measure me level with it at the right. The same sizes as Style's header
+   (18-calm-style.css, 32-straight-to-questions.css): 40 px on a computer, 22 px on a phone. */
+.measure-list .screen-head.measure-head {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 8px;
+}
+.measure-list .measure-head .drop.garment-drop {
+  width: auto;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.measure-list .measure-head .drop.garment-drop .drop-button {
+  width: auto;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: var(--head-tracking);
+  text-transform: uppercase;
+  text-align: left;
+  white-space: normal;
+}
+.measure-list .measure-head .drop.garment-drop .drop-button svg {
+  width: 16px;
+  height: 11px;
+  margin-left: 4px;
+  color: var(--gild);
+}
+.measure-list .measure-head .measure-example {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 13px/1.2 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+.measure-list .measure-head .measure-example-body {
+  color: var(--muted);
+}
+.measure-list .measure-head .measure-example-go {
+  color: var(--gild);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 760px) {
+  .measure-list .measure-head .drop.garment-drop .drop-button {
+    min-height: 36px;
+    height: 36px;
+  }
+  .measure-list .measure-head .drop.garment-drop .drop-button > span {
+    font-size: min(22px, 5vw);
+    line-height: 1;
+  }
+  .measure-list .measure-head .measure-example {
+    font-size: min(11px, 2.8vw);
+  }
+}

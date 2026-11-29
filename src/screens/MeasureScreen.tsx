@@ -1,6 +1,6 @@
 import { fmtMeasure } from '../units';
 import { Check, Garment, MeasurementId, MeasurementValues, Unit, fieldsFor, secondLooks, worded } from '../measurements';
-import { GarmentSwitch } from '../ui/GarmentSwitch';
+import { GarmentDrop } from '../ui/GarmentSwitch';
 import { GARMENT_NAME } from '../measureFlow';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { ME, formOf, type Account, type Person } from '../account';
@@ -71,21 +71,21 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
             {notice}
           </p>
         )}
-        <p className="garment-eyebrow">
-          <span>{name}</span>
-          <GarmentSwitch onChoose={onChooseGarment} label="Make something else" />
-        </p>
-        <h1 id="mtitle">{allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}</h1>
-        {fromExample.length > 0 && (
-          <p className="muted example-note">
-            {allExample ? `These are not ${account.active === ME ? 'your' : `${profile}’s`} measurements.` : `Some of these are an example body’s: ${andList(fromExample.map((f) => worded(f.label, form).toLowerCase()))}.`}{' '}
-            {onMeasureMe && (
-              <button type="button" className="link inline-link" onClick={onMeasureMe}>
-                Measure me
-              </button>
-            )}
-          </p>
-        )}
+        {/* The header is Style's (Cat picked "Like Style", Nov 29: "the hierarchy is off here and this little sentence
+            isn't even necessary"): the garment's name is the big line with its drop-down, and "Example body, Measure
+            me" sits level with it at the right. The page's heading is only read out, as on Style. */}
+        <div className="screen-head measure-head">
+          <h1 id="mtitle" className="visually-hidden">
+            {allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}
+          </h1>
+          <GarmentDrop label={`your ${name}`} onChoose={onChooseGarment} />
+          {fromExample.length > 0 && onMeasureMe && (
+            <button type="button" className="measure-example" onClick={onMeasureMe}>
+              <span className="measure-example-body">Example body</span>
+              <span className="measure-example-go">Measure me</span>
+            </button>
+          )}
+        </div>
         {account.people.length > 1 && <PeopleSwitch account={account} onSwitch={onSwitchPerson} onAdd={onAddPerson} />}
         <ul className="check-list" aria-label="Tap one to measure it again">
           {onChangeForm && (

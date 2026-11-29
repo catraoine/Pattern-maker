@@ -22,15 +22,6 @@ export const LookName = createContext<string | undefined>(undefined);
 // lengthStays: the length set here won't come across to the look, so the link says so first.
 export const TesterLook = createContext<{ name: string; open: () => boolean; lengthStays?: boolean } | undefined>(undefined);
 
-/** You stay in what you picked to make; this quiet link opens the list to pick something else. */
-export function GarmentSwitch({ onChoose, label = 'Choose another garment' }: { onChoose: () => void; label?: string }) {
-  return (
-    <button type="button" className="later go garment-change" onClick={onChoose}>
-      {label}
-    </button>
-  );
-}
-
 /** The Style title's drop-down. It was the list of garments (Cat applied, 2026-10-24); since Cat's pick on Nov 12 it
  *  is the ways to start or find a piece: "Start a new garment", the collection, a photo, and Saved patterns. The
  *  collection left it in the declutter (Nov 21) and came back on Nov 22: Cat went to this menu to find it, and the open

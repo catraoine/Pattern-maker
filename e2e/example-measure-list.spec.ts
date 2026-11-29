@@ -6,9 +6,9 @@ test('the measure list says when its numbers are the example body, with Measure 
   const main = page.getByRole('main');
   await startWithExample(page);
   await page.getByRole('navigation').getByRole('button', { name: 'Measure' }).click();
-  await expect(main.getByRole('heading', { level: 1, name: 'Example measurements' })).toBeVisible();
-  await expect(main.getByText(/These are not your measurements\./)).toBeVisible();
-  await main.getByRole('button', { name: 'Measure me', exact: true }).click();
+  // Style's header (Cat, Nov 29): the page's heading is read out, and "Example body, Measure me" stands beside the name.
+  await expect(main.getByRole('heading', { level: 1, name: 'Example measurements' })).toBeAttached();
+  await main.getByRole('button', { name: 'Example body Measure me', exact: true }).click();
   // Measuring starts from the first page, the example's numbers gone.
   await expect(main.getByRole('heading', { level: 1, name: 'Example measurements' })).toHaveCount(0);
   await expect(main.getByRole('textbox').first()).toHaveValue('');
