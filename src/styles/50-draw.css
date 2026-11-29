@@ -55,7 +55,7 @@ body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
   color: var(--muted);
 }
 
-/* The turning view keeps Look closer and its other tools in this corner, so Draw steps out there, as it does on
+/* The turning view keeps Fit map and Feel in this corner, so Draw steps out there, as it does on
    Pattern. */
 .preview:has(.all-round) > .preview-corner.preview-low {
   display: none;

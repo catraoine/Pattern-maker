@@ -1194,7 +1194,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       }
 
       // "Drag to turn" is no longer painted here: the sewn garment, drawn over this canvas, hid it (Cat, Nov 11 sweep).
-      // It sits under the view, beside Look closer.
+      // It sits under the view, beside Fit map.
       // The line being drawn, a fine chalk line over the garment.
       if (st.stroke && st.stroke.length > 1) {
         g.save();
@@ -1506,9 +1506,13 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
                   Feel
                 </button>
               )}
-              <button type="button" className="all-round-closer" onClick={() => zoomRef.current?.(!closer)}>
-                {closer ? 'Whole garment' : 'Look closer'}
-              </button>
+              {/* No Look closer button: Enlarge in the window's top-right corner gives the bigger look, as on every
+                  other view (Cat, Nov 29). A double tap or a pinch still goes closer, and then this brings it back. */}
+              {closer && (
+                <button type="button" className="all-round-closer" onClick={() => zoomRef.current?.(false)}>
+                  Whole garment
+                </button>
+              )}
             </div>
           )}
           {canFit && fitOn && (

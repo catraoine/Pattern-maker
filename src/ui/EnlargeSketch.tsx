@@ -6,10 +6,12 @@ import { createPortal } from 'react-dom';
 // itself full screen, its views and tools working there as on the page: drawing on the form, dragging a hem,
 // moving points, the pattern (Cat, 2026-10-24: enlarge is for using the tools with a larger view).
 
-/** The drawing in the preview to enlarge: the sketch or the pattern, not the turning form (a canvas). */
+/** The drawing in the preview to enlarge: the sketch, the pattern, or the turning garment. */
 // The drawing in the preview: not the fabric's own defs, and not the Enlarge button's icon, which sits in the preview too.
-const sketchIn = (preview: Element) =>
-  preview.querySelector('.all-round') ? null : Array.from(preview.querySelectorAll<SVGSVGElement>('svg:not(.fabric-defs)')).find((svg) => !svg.closest('.enlarge, .preview-corner')) ?? null;
+// All round enlarges like every other window, from Enlarge in the top-right corner (Cat, Nov 29: Look closer "should be
+// enlarge in top right consistent with other windows"); its canvas redraws to the bigger size by itself.
+const sketchIn = (preview: Element): Element | null =>
+  preview.querySelector('canvas.all-round-canvas:not([hidden])') ?? Array.from(preview.querySelectorAll<SVGSVGElement>('svg:not(.fabric-defs)')).find((svg) => !svg.closest('.enlarge, .preview-corner')) ?? null;
 
 // When the enlarged preview gives way to the drawing tool (Draw on your form), the tool opens enlarged too. The tool
 // is drawn while the preview is still up, so it asks whether the preview is enlarged now, or was a moment ago.

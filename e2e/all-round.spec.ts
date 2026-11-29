@@ -61,18 +61,20 @@ test('all round shows the garment in the fabric picked', async ({ page }) => {
   await expect.poll(tealAt).toBeGreaterThan(40);
 });
 
-// Closer look (Cat's C, 2026-11-05): the button zooms in on the turning garment so its cloth's weave shows, and says
-// how to go back; a double tap does the same.
-test('look closer zooms in on the garment and back', async ({ page }) => {
+// Closer look (Cat's C, 2026-11-05): a double tap zooms in on the turning garment so its cloth's weave shows, and
+// Whole garment goes back. The bigger look is Enlarge in the window's top-right corner, as on every view (Cat, Nov 29).
+test('a double tap looks closer, Whole garment goes back, and All round enlarges', async ({ page }) => {
   await startWithExample(page);
   const main = page.getByRole('main');
   await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
-  await main.getByRole('button', { name: 'Look closer' }).click();
-  await main.getByRole('button', { name: 'Whole garment' }).click();
-  await expect(main.getByRole('button', { name: 'Look closer' })).toBeVisible();
-  // A double tap on the view goes closer too.
+  await expect(main.getByRole('button', { name: 'Look closer' })).toHaveCount(0);
   await main.locator('canvas.all-round-canvas').dblclick();
-  await expect(main.getByRole('button', { name: 'Whole garment' })).toBeVisible();
+  await main.getByRole('button', { name: 'Whole garment' }).click();
+  await expect(main.getByRole('button', { name: 'Whole garment' })).toHaveCount(0);
+  const enlarge = page.locator('.preview-corner > .enlarge');
+  await enlarge.click();
+  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('section.live-big canvas.all-round-canvas')).toBeVisible();
 });
 
 // The fit map (Cat's D, 2026-11-07): once the garment is sewn, its button colours it by the room it leaves the body,
