@@ -36,22 +36,23 @@ describe('a slip rises with the bust', () => {
     expect(look.bodice.riseWithBust).toBe(true);
   });
 
-  it('raises the Ivory Slip armhole by the rise, and its scoop with it, on 20 random bodies', () => {
-    for (let s = 1; s <= 20; s++) {
-      const m = randomBody(rng(s));
+  it('raises the Ivory Slip armhole and its scoop by the rise, on 20 random bodies and a full bust with a low bust point', () => {
+    const full = { ...randomBody(rng(4)), full_bust: 118, high_bust: 104, bust_depth: 35 };
+    for (const m of [full, ...Array.from({ length: 20 }, (_, s) => randomBody(rng(s + 1)))]) {
       const rise = slipRise(m.full_bust);
       const { riseWithBust: _r, ...flat } = look.bodice;
       const [was, now] = [drawn(m, flat), drawn(m)];
       expect(was.underarm - now.underarm).toBeCloseTo(rise, 0);
-      expect(was.neck - now.neck).toBeGreaterThanOrEqual(-0.05);
-      expect(was.neck - now.neck).toBeLessThanOrEqual(rise + 0.05);
+      // The scoop comes up by the whole rise, whether its own depth or the bust point set it (unless it is at the neck already).
+      if (now.neck > 3) expect(was.neck - now.neck).toBeCloseTo(rise, 0);
     }
   });
 
-  it('lifts only how low the scoop may go: a neck the maker drew higher is cut where she drew it', () => {
+  it('leaves a neck the maker drew herself where she drew it', () => {
     const m = { ...randomBody(rng(4)), full_bust: 118 };
-    const shallow = { ...look.bodice, neck: { ...look.bodice.neck!, frontDepth: 8 } };
-    const { riseWithBust: _r, ...flat } = shallow;
-    expect(drawn(m, shallow).neck).toBeCloseTo(drawn(m, flat).neck, 1);
+    const { rises: _n, ...neck } = look.bodice.neck!;
+    const own = { ...look.bodice, neck: { ...neck, frontDepth: 8 } };
+    const { riseWithBust: _r, ...flat } = own;
+    expect(drawn(m, own).neck).toBeCloseTo(drawn(m, flat).neck, 1);
   });
 });

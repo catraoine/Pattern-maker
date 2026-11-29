@@ -99,6 +99,9 @@ export interface DrawnNeck {
   /** How many cm past the usual stop (2 cm above the bust point) a strap neckline may go: a slip's deeper scoop, drawn
    *  for a small bust (2 reaches the bust point's level). A fuller bust lifts it back (`riseWithBust`). Older saves have none. */
   pastStop?: number;
+  /** A look's own scoop, lifted with a fuller bust by the slip's rise (see `riseWithBust`), wherever its depth and the
+   *  bust point leave it. A neck the maker draws herself has none, so it is cut where she drew it. */
+  rises?: boolean;
 }
 
 /** A front neckline drawn differently on the two sides (see uneven.ts), cut across a whole front: its
@@ -1093,7 +1096,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   frontSlope = dropped(frontSlope, SL - widen + ext);
   // Deep necklines stop 5 cm above the bust point; a plunge runs on past it, nearly to the waist.
   const plunge = s.neckline === 'plunge' && !s.neck;
-  const cfNeck = p(0, Math.max(cfNeck0.y, Math.min(cfNeck0.y + nl.frontDepth, plunge ? wf - (s.plungeDepth === 'waist' ? PLUNGE.toWaist : PLUNGE.aboveWaist) : apex.y - (strap !== undefined ? 2 - (s.neck?.pastStop ?? 0) : 5) - (s.riseWithBust ? slipRise(m.full_bust) : 0))));
+  const cfNeck = p(0, Math.max(cfNeck0.y, Math.min(cfNeck0.y + nl.frontDepth, plunge ? wf - (s.plungeDepth === 'waist' ? PLUNGE.toWaist : PLUNGE.aboveWaist) : apex.y - (strap !== undefined ? 2 - (s.neck?.pastStop ?? 0) : 5)) - (s.riseWithBust && s.neck?.rises ? slipRise(m.full_bust) : 0)));
 
   // A neck gape pinned out at the toile is closed the way a pattern cutter does it: slash from the
   // middle of the neckline to the bust point, and pivot the shoulder, armhole and upper side seam
