@@ -913,13 +913,14 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The window is sized as the step opens, before it is drawn, and then holds still while choices are made on it: a
   // note or an extra row appearing under a pick used to resize the window and slide every choice under the finger
   // (Cat, Nov 29: "all the jumpiness when you select different options"). Only the first moments of a step (its
-  // pictures and fonts settling) and a turned or resized screen size it again.
+  // pictures and fonts settling) and a turned or resized screen size it again; after that it gives up room only when
+  // the step would otherwise run under the bar (a question opened from its folded line), and never grows back mid-step.
   useLayoutEffect(() => {
     const el = root.current;
     const box = panel.current;
     if (wide || page !== 'edit' || !el || !box) return;
     const opened = performance.now();
-    const fit = () => {
+    const fit = (onlyShrink = false) => {
       // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.)
       const end = box.lastElementChild?.getBoundingClientRect().bottom;
       const last = end === undefined ? undefined : end + window.scrollY;
@@ -930,7 +931,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
       const view = pin.current?.querySelector<HTMLElement>(':scope > section:not(.live-big) > .preview');
       if (!view) return;
       const target = Math.round(view.getBoundingClientRect().height + bar - 24 - last);
-      if (el.style.getPropertyValue('--view-target') === `${target}px`) return;
+      const now = parseFloat(el.style.getPropertyValue('--view-target'));
+      if (now === target || (onlyShrink && !(target < now))) return;
       // Sized at once, not eased: the step's choices appear where they then stay. (The ease is kept for the page
       // scrolling into the choices, where the window shrinks as the finger moves.)
       view.style.transition = 'none';
@@ -939,21 +941,19 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
       view.style.removeProperty('transition');
     };
     fit();
-    // The step's own size is watched only while it settles; after that a pick changing its length leaves the window be.
-    const settling = new ResizeObserver(() => {
-      if (performance.now() - opened < SETTLE_MS) fit();
-      else settling.disconnect();
-    });
+    // The step's own size: followed while it settles, then only when it would run under the bar.
+    const settling = new ResizeObserver(() => fit(performance.now() - opened > SETTLE_MS));
     settling.observe(box);
     // An open tool (Move points' nudges) makes the pinned part taller, and that takes the room back.
     const watch = new ResizeObserver(() => fit());
     // (The pinned part itself draws no box of its own, so its sections are watched.)
     pin.current?.querySelectorAll(':scope > section').forEach((sec) => watch.observe(sec));
-    window.addEventListener('resize', fit);
+    const resized = () => fit();
+    window.addEventListener('resize', resized);
     return () => {
       settling.disconnect();
       watch.disconnect();
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', resized);
       el.style.removeProperty('--view-target');
     };
   }, [wide, page, active]);
