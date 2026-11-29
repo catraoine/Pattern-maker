@@ -78,7 +78,7 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
         <h1 id="mtitle">{allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}</h1>
         {fromExample.length > 0 && (
           <p className="muted example-note">
-            {allExample ? `These are an example body’s, not ${account.active === ME ? 'yours' : `${profile}’s`}.` : `Some of these are an example body’s: ${andList(fromExample.map((f) => worded(f.label, form).toLowerCase()))}.`}{' '}
+            {allExample ? `These are not ${account.active === ME ? 'your' : `${profile}’s`} measurements.` : `Some of these are an example body’s: ${andList(fromExample.map((f) => worded(f.label, form).toLowerCase()))}.`}{' '}
             {onMeasureMe && (
               <button type="button" className="link inline-link" onClick={onMeasureMe}>
                 Measure me
