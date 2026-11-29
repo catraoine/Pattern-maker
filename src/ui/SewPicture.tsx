@@ -71,6 +71,26 @@ function runs(pc: Piece, tags: string[]): P[][] {
   return out;
 }
 
+/** FOLD written along a cut-on-the-fold edge, just inside the piece and turned to read along it. The key said
+ *  "dashed edge: cut on the fold" while the close-ups' key said "black dashes: machine stitching", and the two keys
+ *  read as one disagreeing with the other (EN walk, Nov 28). */
+function FoldWord({ ends: [a, b], centre }: { ends: P[]; centre: P }) {
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  let deg = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+  if (deg > 90) deg -= 180;
+  if (deg <= -90) deg += 180;
+  // A step of 2.2 along the edge's normal, toward the piece's middle.
+  const n = { x: -(b.y - a.y) / len, y: (b.x - a.x) / len };
+  const side = (centre.x - mid.x) * n.x + (centre.y - mid.y) * n.y >= 0 ? 1 : -1;
+  const at = { x: mid.x + n.x * 2.2 * side, y: mid.y + n.y * 2.2 * side };
+  return (
+    <text x={at.x} y={at.y} textAnchor="middle" dominantBaseline="middle" transform={`rotate(${deg.toFixed(1)} ${at.x.toFixed(2)} ${at.y.toFixed(2)})`}>
+      FOLD
+    </text>
+  );
+}
+
 /** One step's picture, ink on chalk. `still` draws it finished, for the small pictures along the foot. */
 export function SewPicture({ picture, pieces, lays, flat, label, still }: { picture: StepPicture; pieces: Piece[]; lays: Lay[]; flat: ReactNode; label?: string; still?: boolean }) {
   const cls = still ? 'sewpic still' : 'sewpic';
@@ -174,7 +194,6 @@ export function SewPicture({ picture, pieces, lays, flat, label, still }: { pict
         ...(has('place') ? ['Fine dots: bring the fold to here'] : []),
         ...(has('stitch') ? ['Thick line and stitches: stitch down here'] : []),
         ...(has('press') ? ['Solid line: press the crease here'] : []),
-        ...(shown.some((pc) => pc.fold) ? ['Dashed edge: cut on the fold'] : []),
       ];
   const pic = (
     <svg viewBox={`0 0 ${W} ${H}`} className={cls} role="img" aria-label={label ?? 'The pieces for this step'}>
@@ -186,6 +205,7 @@ export function SewPicture({ picture, pieces, lays, flat, label, still }: { pict
           <g key={k}>
             <path d={outline} className="sp-cloth" />
             {fold && <path d={fold} className="sp-ghost" />}
+            {a.pc.fold && <FoldWord ends={f(a.pc.fold)} centre={{ x: ox + (a.x + a.w / 2) * s, y: oy + (a.h / 2) * s }} />}
             {!picture.darts && !picture.lines && a.pc.lines.map((ln, j) => <path key={j} d={line(f(ln.points(8)))} className="sp-mark" />)}
             {picture.darts && a.pc.lines.map((ln, j) => (isDart(ln) ? <Stitch key={j} d={line(f(ln.points(8)))} delay={j * 0.2} /> : <path key={j} d={line(f(ln.points(8)))} className="sp-mark" />))}
             {picture.around?.includes(picture.pieces[k]) && <Stitch d={outline} delay={k * 0.3} />}
