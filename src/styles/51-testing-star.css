@@ -1,0 +1,30 @@
+/* In testing, quieter (Cat picked A, Nov 29: "Do we really need so many in testing labels everywhere? They add a lot
+   of clutter"). On a choice the boxed tag becomes a small star after the name; the question's own line under the
+   choices says what the star means, once. The words stay for screen readers, so a choice is still called
+   "Peak lapel In testing" out loud. Only inside a style question, which has that line; elsewhere (a tool's page, the
+   collection, a fabric card) it stays the quiet word, now without its box. */
+/* (The class repeated to outrank the older tag rules, which name the chip it sits in.) */
+body .testing-tag.testing-tag.testing-tag {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+body fieldset.group :is(button, label) .testing-tag.testing-tag.testing-tag {
+  display: inline;
+  margin: 0 0 0 1px;
+  font-size: 0;
+  letter-spacing: 0;
+  vertical-align: super;
+  line-height: 0;
+}
+body fieldset.group :is(button, label) .testing-tag.testing-tag.testing-tag::after {
+  content: '*';
+  font: 400 15px/1 var(--sans);
+  letter-spacing: 0;
+  color: var(--muted);
+}
+/* The picked choice's star in its own ink, like its name. */
+body fieldset.group button[aria-pressed='true'] .testing-tag.testing-tag.testing-tag::after,
+body fieldset.group .chip.on .testing-tag.testing-tag.testing-tag::after {
+  color: inherit;
+}

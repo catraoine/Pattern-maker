@@ -286,7 +286,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
             general line read as a warning about the tester's own piece (pretend tester EF walk, Nov 24). */}
         {/* Only when the look's own choice is tagged: under a tag on Oversized alone, "the Ice Peplum Top is what our
             fit testers are sewing now" read as if the whole top were in testing (cold read EJ, Nov 27). */}
-        {testing && <p className="testing-why">{look && testing === 'picked' ? `In testing: the ${look} is what our fit testers are sewing now.` : TESTING_WHY}</p>}
+        {testing && <p className="testing-why">{look && testing === 'picked' ? `* In testing: the ${look} is what our fit testers are sewing now.` : TESTING_WHY}</p>}
       </div>
     </fieldset>
   );

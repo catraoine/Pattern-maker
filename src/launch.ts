@@ -11,7 +11,8 @@ export const IN_TESTING = 'In testing';
 // Said as "not passed its fit test yet", not "not yet sewn": testers are sewing some garments in testing now (the
 // Chocolate Barrel Trouser is a pair of trousers), and the old words told them their own piece wasn't being sewn
 // (the Nov 22 walk).
-export const TESTING_WHY = 'In testing: you can use it now, but it hasn\'t passed our fit test yet.';
+// Starts with the star the choices carry now in place of a boxed tag (Cat picked A, Nov 29), so the line reads as its key.
+export const TESTING_WHY = '* In testing: you can use it now, but it hasn\'t passed our fit test yet.';
 
 /** True for a garment that hasn't passed its fit test yet. */
 export const inTesting = (g: Garment | undefined) => !!g && !LAUNCH_GARMENTS.includes(g);

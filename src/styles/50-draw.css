@@ -40,7 +40,7 @@ body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
 .form-draw section[aria-label='Your dress form'] > .preview .demo-play-mark {
   color: var(--muted);
 }
-/* Its In testing marks, moved off the heading into the window, sit together in the bottom-left corner, out of the way. */
+/* Its In testing marks, moved off the heading into the window, sit together in the bottom-left corner as quiet words. */
 .form-draw section[aria-label='Your dress form'] > .preview > .window-tags {
   position: absolute;
   left: 12px;
@@ -52,8 +52,7 @@ body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
 .form-draw section[aria-label='Your dress form'] > .preview > .window-tags > .testing-tag {
   position: static;
   margin: 0;
-  background: var(--ink);
-  color: var(--chalk);
+  color: var(--muted);
 }
 
 /* The turning view keeps Look closer and its other tools in this corner, so Draw steps out there, as it does on

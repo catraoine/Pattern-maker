@@ -21,7 +21,7 @@ inventing a new one. The shared rules live in `src/styles/47-clarity.css`.
 | Download pair | Download pattern (filled) and Download instructions (outlined) are the same height, 56 px. | `.print-go`, `.print-controls .stack` |
 | Play mark | Words then ▶ ("Demo ▶"), 13.5 px, one size everywhere. | `.demo-play` |
 | Picked choice | 2 px champagne outline, never a fill. Views (Front, Flat, All round, Pattern) too. | `.on` |
-| Tag | 11 px, 1 px outline, never filled ("In testing"). Fit words are plain muted text. | `.testing-tag`, `.fitword` |
+| In testing | On a style choice, a small * after its name, with the question's own "* In testing: ..." line as its key. Anywhere else, the quiet word "In testing" in 11 px muted text, no box (Cat, Nov 29). Fit words are plain muted text. | `.testing-tag`, `.testing-why`, `.fitword` |
 | Small label | 13.5 px spaced capitals, muted. | `.eyebrow` |
 | Headings | Page 40, part 28, section 22 (Archivo 600). A garment's description is 17 px sentence case. | `h1`, `.print-part h2`, `.sew-card > h2` |
 | Reading text | 16 px; help lines 14 px muted. Nothing under 11 px. | `body`, `.muted` |
