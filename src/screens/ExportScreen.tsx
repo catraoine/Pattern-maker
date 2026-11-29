@@ -264,12 +264,12 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // On the example body, the first print asks once whether to measure first or print the example anyway.
   const [asking, setAsking] = useState<(() => void) | undefined>();
   const [exampleOk, setExampleOk] = useState(false);
-  // The ask sits under Other ways, out of view below Download on a phone, so Download seemed to do nothing (EO walk,
-  // Nov 29): it is brought into view and its first button takes the focus.
+  // Download seemed to do nothing when the ask opened out of view (EO walk, Nov 29): it opens under Download and is
+  // brought into view, as little as it takes, and its first button takes the focus.
   const askRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!asking) return;
-    askRef.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    askRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     askRef.current?.querySelector('button')?.focus({ preventScroll: true });
   }, [asking]);
   // On a computer the pages sit in their own column beside the controls, so they stay open there.
@@ -464,6 +464,31 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               </button>
             </div>
             <div className="stack">
+              {/* The example ask opens straight under Download, not after Other ways, where it was scrolled to 400 px
+                  down the page, away from the button pressed (EQ walk, Nov 29). */}
+              {asking && (
+                <div ref={askRef} className="example-ask" role="alertdialog" aria-labelledby="example-ask-title">
+                  <p id="example-ask-title" className="small">
+                    This is drafted to an example body, not yours, so it won't fit you.
+                  </p>
+                  {onMeasureMe && (
+                    <button type="button" className="primary" onClick={onMeasureMe}>
+                      Measure me
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="later"
+                    onClick={() => {
+                      setExampleOk(true);
+                      setAsking(undefined);
+                      asking();
+                    }}
+                  >
+                    Print the example anyway
+                  </button>
+                </div>
+              )}
               {booklet ? (
                 <button type="button" className="secondary" onClick={checked(downloadBooklet)}>
                   {`Download instructions (${booklet.pages} ${booklet.pages === 1 ? 'page' : 'pages'})`}
@@ -519,29 +544,6 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
                 {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
               </div>
-              {asking && (
-                <div ref={askRef} className="example-ask" role="alertdialog" aria-labelledby="example-ask-title">
-                  <p id="example-ask-title" className="small">
-                    This is drafted to an example body, not yours, so it won't fit you.
-                  </p>
-                  {onMeasureMe && (
-                    <button type="button" className="primary" onClick={onMeasureMe}>
-                      Measure me
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="later"
-                    onClick={() => {
-                      setExampleOk(true);
-                      setAsking(undefined);
-                      asking();
-                    }}
-                  >
-                    Print the example anyway
-                  </button>
-                </div>
-              )}
               {shareNote && <p className="msg small">{shareNote}</p>}
               {kept && (
                 <p className="small muted" role="status">
