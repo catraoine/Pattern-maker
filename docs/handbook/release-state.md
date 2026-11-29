@@ -4,11 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EQ** (Nov 29, Cat's 1:50 pm "Ship"): the Style window with Draw in the corner, no collection link, a
-chalk Draw page with one heading and In testing as a small star; the app smoothed so choices don't jump; Begin's form at
-the waitlist's size; trousers' lines follow the cloth on the form; the Leopard Shirt Dress PDFs give its drafted length and
-call it a dress; the example body's Download ask comes into view; the tester toile box asks which piece; photo close-ups
-say what changed; on top of EP. Rollback = release EP. Releases CW to EQ went out Nov 17 to 29;
+Live: **release ER** (Nov 29, Cat's 4:20 pm "Ship"): Style and Measure round two (dotted Pattern paper, All round
+Enlarge top right, deeper champagne, Measure header like Style, EQ walk fixes); smooth the app part 2 (one drawing height
+on a phone, Fit map and Feel without a freeze); projector cutting helps (In testing); testers told they can work on a
+computer; smoothed How it works films; capri text; the example Download ask under its button; kids groundwork in the
+handbook and engine only; on top of EQ. Rollback = release EQ. Releases CW to ER went out Nov 17 to 29;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
