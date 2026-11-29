@@ -480,6 +480,7 @@ function half(f: Frame, a: HalfArgs): Half {
     },
     seamAllowance: f.s.seamAllowance,
     allowances: { hem: f.s.hemAllowance, crotch: 1 },
+    hemTurnsUp: true,
     meta: { dartsCm: sup.darts.map((d) => Math.round(d * 100) / 100), creaseX: crease, fork: fork, crotchCurve: true },
   };
   return { piece, crotch: taggedLength(out, 'crotch'), side: taggedLength(out, 'side'), inseam: taggedLength(out, 'inseam'), sideToHip: toHip.length() };
@@ -922,6 +923,6 @@ function ruffledTrousers(body: TrousersMeasurements, style: Partial<TrousersStyl
     meta: { ruffleDepth: depth, gatheredTo: r(d.hemCm / 2) },
   };
   // The legs' hems are now seams the ruffle is gathered onto.
-  const pieces = [...d.pieces.map((pc) => (pc === d.pieces[0] || pc === d.pieces[1] ? { ...pc, allowances: { ...pc.allowances, hem: sa }, meta: { ...pc.meta, ruffleSeam: true } } : pc)), strip];
+  const pieces = [...d.pieces.map((pc) => (pc === d.pieces[0] || pc === d.pieces[1] ? { ...pc, allowances: { ...pc.allowances, hem: sa }, hemTurnsUp: false, meta: { ...pc.meta, ruffleSeam: true } } : pc)), strip];
   return { ...d, pieces, lengthCm: whole.lengthCm, ruffle: { depth, cutLength, cutWidth } };
 }
