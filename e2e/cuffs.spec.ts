@@ -24,9 +24,10 @@ test('cuffs: shirt, elastic and tie on the bodice and the dress', async ({ page 
   await expect(cuffs.getByRole('button', { name: 'Shirt cuff' })).toBeDisabled();
   await chooseChip(page, 'Cuffs', 'Elastic');
   await expect(main.getByText(/elbow-length sleeves with elastic cuffs$/i).first()).toBeAttached();
-  // A short sleeve has no cuff choice.
+  // A short sleeve can't take an elastic cuff. (On a computer the Cuffs question now stays open under Sleeves, so the
+  // choice shows, switched off: it was only out of sight while opening Sleeves folded Cuffs shut. Cat, Nov 29.)
   await chooseChip(page, 'Sleeves', 'Short');
-  await expect(main.getByRole('button', { name: 'Elastic', exact: true })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'Elastic', exact: true, disabled: false })).toHaveCount(0);
 
   await switchGarment(page, 'Dress');
   await chooseChip(page, 'Sleeves', 'Three-quarter');
