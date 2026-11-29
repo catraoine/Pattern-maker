@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { P } from '../engine/geometry';
+import { sub } from '../engine/geometry';
 import { Piece, bounds, cutLine } from '../engine/piece';
 import { screenKey } from '../engine/scale';
 import {
@@ -19,6 +20,7 @@ import {
   lensAt,
   loadLineUp,
   loadLook,
+  loadTicks,
   localMatrix,
   matToScreen,
   onScreenArea,
@@ -27,8 +29,10 @@ import {
   pxPerCm,
   saveLineUp,
   saveLook,
+  saveTicks,
   startCorners,
 } from '../engine/projector';
+import { mirrorAcross, openRing } from '../engine/projectorFold';
 import type { Unit } from '../measurements';
 import { TestingTag } from './TestingTag';
 
@@ -107,6 +111,19 @@ export function ProjectorMode({ pieces, unit, onClose }: Props) {
   const [stage, setStage] = useState<Stage>(() => (loadLineUp(screen) ? 'project' : 'corners'));
   // A first line-up, not yet touched: its corners may still be re-seated clear of the panel.
   const [fresh, setFresh] = useState(() => !loadLineUp(screen));
+  // Pieces ticked off as cut (Cat, Nov 29, from the Notch review): kept here, so lining up again mid-cut keeps them,
+  // and on this device for a day, so closing projector mode mid-cut keeps them too.
+  const names = useMemo(() => pieces.map((p) => p.name), [pieces]);
+  const [done, setDone] = useState<ReadonlySet<number>>(() => loadTicks(names));
+  // Pieces opened out across their fold, kept with the ticks for the same reason.
+  const [open, setOpen] = useState<Record<number, boolean>>({});
+  const tick = (i: number) =>
+    setDone((all) => {
+      const next = new Set(all);
+      if (!next.delete(i)) next.add(i);
+      saveTicks(names, next);
+      return next;
+    });
 
   // Full screen hides the browser's bars, which would otherwise shine onto the cloth.
   useEffect(() => {
@@ -156,7 +173,7 @@ export function ProjectorMode({ pieces, unit, onClose }: Props) {
         />
       )}
       {stage === 'check' && <Check lineUp={lineUp} unit={unit} view={view} onBack={() => setStage('corners')} onOk={() => setStage('project')} />}
-      {stage === 'project' && <Project pieces={pieces} lineUp={lineUp} unit={unit} view={view} onLineUp={() => setStage('corners')} onClose={onClose} />}
+      {stage === 'project' && <Project pieces={pieces} lineUp={lineUp} unit={unit} view={view}  done={done} onTick={tick} open={open} onOpen={(i, v) => setOpen((all) => ({ ...all, [i]: v }))} onLineUp={() => setStage('corners')} onClose={onClose} />}
     </div>,
     document.body,
   );
@@ -391,8 +408,43 @@ function Check({ lineUp, unit, view, onBack, onOk }: { lineUp: LineUp; unit: Uni
   );
 }
 
+/**
+ * What is drawn of a piece, in its own cm: as cut on the fold, or opened out across the fold line (Cat, Nov 29, from the
+ * Notch review) so it can be cut from one layer. Opened out, the cutting and stitching lines go round the whole piece
+ * with no line down the fold, and the darts, notches and balance lines show on both halves; the names and the grain
+ * stay on the first half only, so no word reads backwards.
+ */
+function drawn(pc: Piece, opened: boolean) {
+  const cut = cutLine(pc);
+  const stitch = pc.outline.points();
+  const lines = pc.lines.map((l) => l.points());
+  const balance = pc.balance?.map((b) => b.pts) ?? [];
+  const f = opened ? pc.fold : undefined;
+  const m = (q: P) => (f ? mirrorAcross(q, f) : q);
+  const both = (ps: P[][]) => (f ? [...ps, ...ps.map((l) => l.map(m))] : ps);
+  // One ring round the whole piece; if the outline meets the fold oddly, the two halves side by side instead.
+  const ring = (ps: P[]) => {
+    const whole = f && openRing(ps, f);
+    return whole ? [whole] : f ? both([ps]) : [ps];
+  };
+  const notches = f ? [...pc.notches, ...pc.notches.map(([n, d]): [P, P] => [m(n), sub(m({ x: n.x + d.x, y: n.y + d.y }), m(n))])] : pc.notches;
+  const cuts = ring(cut);
+  const all = [...cuts.flat(), ...ring(stitch).flat()];
+  const xs = all.map((q) => q.x), ys = all.map((q) => q.y);
+  const [x0, y0, x1, y1] = f ? [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] : bounds(pc);
+  return {
+    cuts,
+    stitches: ring(stitch),
+    lines: both(lines),
+    balance: both(balance),
+    notches,
+    mid: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 },
+    half: { x: (x1 - x0) / 2, y: (y1 - y0) / 2 },
+  };
+}
+
 /** Step 3: one piece at a time at true size, to move and turn on the cloth. */
-function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Piece[]; lineUp: LineUp; unit: Unit; view: { w: number; h: number }; onLineUp: () => void; onClose: () => void }) {
+function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLineUp, onClose }: { pieces: Piece[]; lineUp: LineUp; unit: Unit; view: { w: number; h: number }; done: ReadonlySet<number>; onTick: (i: number) => void; open: Record<number, boolean>; onOpen: (i: number, v: boolean) => void; onLineUp: () => void; onClose: () => void }) {
   const [which, setWhich] = useState(0);
   const [look, setLookState] = useState<Look>(loadLook);
   const [lines, setLines] = useState(false);
@@ -400,6 +452,8 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
   const [loupe, setLoupe] = useState<P>();
   const [tools, setTools] = useState(true);
   const [places, setPlaces] = useState<Record<number, Placement>>({});
+  // The pattern hidden in one tap to see the cloth (Cat, Nov 29).
+  const [hidden, setHidden] = useState(false);
   const drag = useRef<{ mode: 'move' | 'turn' | 'loupe'; from: P; start: Placement; spot?: P } | undefined>(undefined);
   // The tools wrap to several rows on an upright phone: the Lines panel and the loupe keep clear of however tall they are.
   const bar = useRef<HTMLDivElement>(null);
@@ -420,17 +474,10 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
   const h = useMemo(() => matToScreen(lineUp), [lineUp]);
   const back = useMemo(() => (h ? invert(h) : undefined), [h]);
   const pc = pieces[which];
-  const shape = useMemo(() => {
-    if (!pc) return undefined;
-    const [x0, y0, x1, y1] = bounds(pc);
-    return {
-      cut: cutLine(pc),
-      stitch: pc.outline.points(),
-      lines: pc.lines.map((l) => l.points()),
-      mid: { x: (x0 + x1) / 2, y: (y0 + y1) / 2 },
-      half: { x: (x1 - x0) / 2, y: (y1 - y0) / 2 },
-    };
-  }, [pc]);
+  // Open out is offered only where the cutting line meets the fold along one edge, so it always opens into one ring.
+  const canOpen = useMemo(() => !!(pc?.fold && openRing(cutLine(pc), pc.fold)), [pc]);
+  const opened = canOpen && !!open[which];
+  const shape = useMemo(() => (pc ? drawn(pc, opened) : undefined), [pc, opened]);
   if (!pc || !shape || !h || !back) return null;
   const place: Placement = places[which] ?? { at: { x: lineUp.mat.w / 2, y: lineUp.mat.h / 2 }, turn: 0, flip: false };
   const set = (p: Placement) => setPlaces((all) => ({ ...all, [which]: p }));
@@ -457,12 +504,26 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
   const firstNotch = () => {
     const n = pc.notches[0];
     if (n) return toScreen(n[0]);
-    const c = shape.cut.map(toScreen);
+    const c = shape.cuts[0].map(toScreen);
     return c.reduce((a, b) => (b.x - b.y > a.x - a.y ? b : a), c[0]);
   };
 
+  // Opening out keeps the drawn half where it lies on the cloth: the piece's middle moves, so its place moves with it.
+  const openOut = () => {
+    const next = drawn(pc, !opened);
+    onOpen(which, !opened);
+    set({ ...place, at: placePoint(next.mid, shape.mid, place) });
+  };
+  const isDone = done.has(which);
+  const doneCount = pieces.filter((_, i) => done.has(i)).length;
+
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('.projector-tools, .projector-show, .pj-pop')) return;
+    // Hidden, any tap on the cloth brings the pattern back, so it is one tap each way.
+    if (hidden) {
+      setHidden(false);
+      return;
+    }
     e.currentTarget.setPointerCapture?.(e.pointerId);
     if (loupe && Math.hypot(e.clientX - loupe.x, e.clientY - loupe.y) < Math.max(36, lensR / ZOOM + 8)) {
       drag.current = { mode: 'loupe', from: { x: e.clientX, y: e.clientY }, start: place, spot: loupe };
@@ -492,7 +553,7 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
     }
   };
   const pick = (i: number) => setWhich((i + pieces.length) % pieces.length);
-  const turnText = place.turn ? `Turned ${Math.round(place.turn)}°${place.flip ? ', flipped' : ''}` : place.flip ? 'Flipped' : '';
+  const turnText = [place.turn ? `Turned ${Math.round(place.turn)}°` : '', place.flip ? 'flipped' : '', opened ? 'opened out' : ''].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
   // Lines keep their width inside the loupe, so a notch reads sharp at three times the size.
   const keep = 'non-scaling-stroke';
 
@@ -506,28 +567,33 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
       onPointerCancel={() => (drag.current = undefined)}
     >
       <ScreenLayer>
-        <g id="pj-piece">
-          {show.cut && <polygon points={line(shape.cut)} className="pj-ink" strokeWidth={w} strokeLinejoin="round" vectorEffect={keep} />}
-          {show.stitch && <polygon points={line(shape.stitch)} className="pj-ink pj-stitch" strokeWidth={Math.max(1, 0.06 * k)} strokeDasharray={dash(0.7, 0.6)} vectorEffect={keep} />}
-          {show.inner &&
-            shape.lines.map((l, i) => <polyline key={i} points={line(l)} className="pj-ink" strokeWidth={w * 0.7} strokeLinejoin="round" vectorEffect={keep} />)}
-          {show.inner &&
-            pc.balance?.map((b, i) => <polyline key={`b${i}`} points={line(b.pts)} className="pj-ink pj-stitch" strokeWidth={Math.max(1, 0.05 * k)} strokeDasharray={dash(0.3, 0.3)} vectorEffect={keep} />)}
-          {show.grain && pc.grain && <polyline points={line(arrow(pc.grain[0], pc.grain[1]))} className="pj-ink" strokeWidth={w * 0.6} strokeLinejoin="round" vectorEffect={keep} />}
-          {show.grain && pc.fold && <polyline points={line(pc.fold)} className="pj-ink" strokeWidth={w * 0.6} strokeDasharray={dash(1.4, 0.8)} vectorEffect={keep} />}
-          {show.notches &&
-            pc.notches.map(([n, d], i) => (
-              <polyline key={`n${i}`} points={line([n, { x: n.x + d.x * (pc.seamAllowance + 0.4), y: n.y + d.y * (pc.seamAllowance + 0.4) }])} className="pj-ink" strokeWidth={w} vectorEffect={keep} />
-            ))}
-          {show.labels &&
-            pc.labels.map((l, i) => (
-              <text key={`l${i}`} transform={`${localMatrix(toScreen, l.at)}${l.rotate ? ` rotate(${l.rotate})` : ''}`} fontSize={l.size} className="pj-text" textAnchor="middle">
-                {l.text}
-              </text>
-            ))}
-        </g>
-        {tools && <circle cx={dotOnScreen.x} cy={dotOnScreen.y} r={0.9 * k} className="pj-turn" strokeWidth={0.2 * k} />}
-        {loupe && lens && (
+        {!hidden && (
+          <g id="pj-piece" className={isDone ? 'pj-done' : undefined}>
+            {show.cut && shape.cuts.map((c, i) => <polygon key={`c${i}`} points={line(c)} className="pj-ink" strokeWidth={w} strokeLinejoin="round" vectorEffect={keep} />)}
+            {show.stitch &&
+              shape.stitches.map((c, i) => <polygon key={`s${i}`} points={line(c)} className="pj-ink pj-stitch" strokeWidth={Math.max(1, 0.06 * k)} strokeDasharray={dash(0.7, 0.6)} vectorEffect={keep} />)}
+            {show.inner &&
+              shape.lines.map((l, i) => <polyline key={i} points={line(l)} className="pj-ink" strokeWidth={w * 0.7} strokeLinejoin="round" vectorEffect={keep} />)}
+            {show.inner &&
+              shape.balance.map((b, i) => <polyline key={`b${i}`} points={line(b)} className="pj-ink pj-stitch" strokeWidth={Math.max(1, 0.05 * k)} strokeDasharray={dash(0.3, 0.3)} vectorEffect={keep} />)}
+            {show.grain && pc.grain && <polyline points={line(arrow(pc.grain[0], pc.grain[1]))} className="pj-ink" strokeWidth={w * 0.6} strokeLinejoin="round" vectorEffect={keep} />}
+            {/* Opened out, the fold line would run down the middle of the piece, where it could read as a line to cut. */}
+            {show.grain && pc.fold && !opened && <polyline points={line(pc.fold)} className="pj-ink" strokeWidth={w * 0.6} strokeDasharray={dash(1.4, 0.8)} vectorEffect={keep} />}
+            {show.notches &&
+              shape.notches.map(([n, d], i) => (
+                <polyline key={`n${i}`} points={line([n, { x: n.x + d.x * (pc.seamAllowance + 0.4), y: n.y + d.y * (pc.seamAllowance + 0.4) }])} className="pj-ink" strokeWidth={w} vectorEffect={keep} />
+              ))}
+            {/* Opened out, the piece is cut from one layer, so its label no longer says on the fold. */}
+            {show.labels &&
+              pc.labels.map((l, i) => (
+                <text key={`l${i}`} transform={`${localMatrix(toScreen, l.at)}${l.rotate ? ` rotate(${l.rotate})` : ''}`} fontSize={l.size} className="pj-text" textAnchor="middle">
+                  {opened ? l.text.replace(/^(cut\b.*?) on (the )?fold/i, '$1') : l.text}
+                </text>
+              ))}
+          </g>
+        )}
+        {tools && !hidden && <circle cx={dotOnScreen.x} cy={dotOnScreen.y} r={0.9 * k} className="pj-turn" strokeWidth={0.2 * k} />}
+        {loupe && lens && !hidden && (
           <g className="pj-loupe">
             <defs>
               <clipPath id="pj-lens">
@@ -548,13 +614,17 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
           </g>
         )}
       </ScreenLayer>
-      {tools ? (
+      {hidden ? (
+        <button type="button" className="projector-show pj-unhide" onClick={() => setHidden(false)} onPointerDown={(e) => e.stopPropagation()}>
+          Show pattern
+        </button>
+      ) : tools ? (
         <>
           <p className="eyebrow pj-top">
             Projector mode, true size <TestingTag tool="projector" />
           </p>
           <p className="muted small pj-hint">
-            {loupe ? 'Drag the small ring over a notch' : 'Drag to move, or drag the dot to turn'}
+            {loupe ? 'Drag the small ring over a notch' : isDone ? 'Ticked off as cut' : 'Drag to move, or drag the dot to turn'}
             {turnText && <span className="pj-turned">, {turnText}</span>}
           </p>
           {lines && (
@@ -621,6 +691,7 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
             </button>
             <span className="pj-name">
               {pc.name} <span className="muted">{which + 1} of {pieces.length}</span>
+              {doneCount > 0 && <span className="pj-turned">, {doneCount === pieces.length ? 'all cut' : `${doneCount} cut`}</span>}
             </span>
             <button type="button" aria-label="Next piece" onClick={() => pick(which + 1)} disabled={pieces.length < 2}>
               ›
@@ -631,6 +702,14 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
             </button>
             <button type="button" aria-pressed={place.flip} className={place.flip ? 'on' : ''} onClick={() => set({ ...place, flip: !place.flip })}>
               Flip
+            </button>
+            {canOpen && (
+              <button type="button" aria-pressed={opened} className={opened ? 'on' : ''} onClick={openOut}>
+                Open out
+              </button>
+            )}
+            <button type="button" aria-pressed={isDone} className={isDone ? 'on' : ''} onClick={() => onTick(which)}>
+              Mark cut
             </button>
             <button type="button" aria-expanded={lines} className={lines ? 'on' : ''} onClick={() => setLines(!lines)}>
               Lines
@@ -645,9 +724,15 @@ function Project({ pieces, lineUp, unit, view, onLineUp, onClose }: { pieces: Pi
             <button type="button" onClick={() => setTools(false)}>
               Hide tools
             </button>
-            <button type="button" onClick={onClose}>
-              Close
-            </button>
+            {/* Kept together, so on a phone turned sideways they stay on the screen while the rest of the row scrolls. */}
+            <span className="pj-end">
+              <button type="button" onClick={() => setHidden(true)}>
+                Hide pattern
+              </button>
+              <button type="button" onClick={onClose}>
+                Close
+              </button>
+            </span>
           </div>
         </>
       ) : (

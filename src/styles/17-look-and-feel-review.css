@@ -783,3 +783,51 @@ button.later.edit-measure {
     letter-spacing: 0.04em;
   }
 }
+/* A piece ticked off as cut dims on the cloth, so the ones still to cut stand out (Cat, Nov 29). */
+#pj-piece.pj-done {
+  opacity: 0.35;
+}
+/* With Open out, Mark cut and Hide pattern (Nov 29) the tools no longer fit one row on a laptop: tighter tracking and
+   padding keep them to one row from 1280px, so the bar covers no more of the cloth than before. */
+@media (min-height: 501px) and (max-width: 1700px) {
+  .projector-tools {
+    gap: 6px;
+  }
+  .projector-tools button {
+    padding: 8px 8px;
+    letter-spacing: 0.04em;
+  }
+  .projector-tools .pj-gap {
+    width: 4px;
+  }
+}
+/* A phone turned sideways: with the three cutting tools (Nov 29) the one row no longer fits. It scrolls under a fixed
+   end that keeps Hide pattern and Close on the screen; with slimmer buttons every tool up to Loupe shows too, and only
+   Line up again and Hide tools sit off the edge until the row is scrolled. */
+.pj-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  align-items: center;
+}
+@media (max-height: 500px) {
+  .pj-end {
+    position: sticky;
+    right: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-left: 6px;
+    background: #000;
+    box-shadow: -10px 0 8px #000;
+  }
+  .projector-tools button {
+    padding: 6px 5px;
+  }
+  /* The fixed end reaches the screen edge itself, so nothing scrolling peeks out beside Close. */
+  .projector-tools {
+    padding-right: 0;
+  }
+  .pj-end {
+    padding-right: 10px;
+  }
+}

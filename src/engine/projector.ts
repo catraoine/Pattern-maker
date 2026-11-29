@@ -269,3 +269,27 @@ export function lensAt(target: P, r: number, zoom: number, screenW: number, scre
   const lo = r + 8, hi = screenH - bottom - r - 8;
   return { x: Math.min(screenW - r - 8, Math.max(r + 8, x)), y: hi < lo ? screenH / 2 : Math.min(hi, Math.max(lo, target.y)) };
 }
+
+const TICKS_KEY = 'pattern-maker:projector-cut';
+// Ticks are for one cutting session: closing projector mode mid-cut keeps them, but a day later the same pattern
+// starts clean, so a second garment from it isn't shown as already cut.
+const TICKS_LAST = 24 * 60 * 60 * 1000;
+
+/** The pieces ticked off as cut for this set of pieces (named in order), if ticked within the last day. */
+export function loadTicks(names: string[], now = Date.now()): Set<number> {
+  try {
+    const t = JSON.parse(localStorage.getItem(TICKS_KEY) ?? 'null') as { names?: string[]; done?: number[]; at?: number } | null;
+    if (!t || t.names?.join('\n') !== names.join('\n') || typeof t.at !== 'number' || now - t.at > TICKS_LAST) return new Set();
+    return new Set((t.done ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < names.length));
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveTicks(names: string[], done: ReadonlySet<number>, now = Date.now()): void {
+  try {
+    localStorage.setItem(TICKS_KEY, JSON.stringify({ names, done: [...done], at: now }));
+  } catch {
+    // Kept until projector mode closes.
+  }
+}
