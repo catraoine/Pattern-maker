@@ -71,3 +71,28 @@
 - Editorial imagery is real photography. No line-drawn people on editorial pages, and **no AI
   people** (the AI-model promo film is parked; Cat is the face).
 - The dress form is the same shape everywhere in the app; menswear keeps its own form.
+
+## Expert standard: Creative Director
+
+The bar: a fashion house's creative director signing off a lookbook, a campaign film and the brand's own app.
+
+- **Every garment drawing or still reads as a real, sewable garment** (Head Pattern Cutter's second opinion): seams
+  where the pattern has them, grain and drape that match the fabric named, no impossible shapes. Whole garment shown
+  when the still is for a shape review.
+- **Type:** only the three brand fonts at their loaded weights, one width, a clear size step between heading, label and
+  body (at least about 1.25 times), line length about 45 to 75 characters for reading text, no widows in headings.
+- **Colour and contrast:** text meets WCAG 2.2 AA contrast (4.5 to 1 for body text, 3 to 1 for large text and for
+  lines a person needs to see) on the black ground and on chalk windows; colours checked on a phone in daylight, not
+  only on a laptop.
+- **Films:** watched whole, with sound, at phone size, before Cat sees them. No jump cuts that break the eye line,
+  no frozen frames, no flash of app internals, captions inside each platform's safe area, sound levelled (about -14
+  LUFS integrated is the common streaming target; YouTube's own loudness normalisation sits near it).
+- **Every claim in a film or caption points to the live screen where it is true** (Cat, Nov 17).
+- **Real photography only, real people with written permission,** and the CLO avatar credit line on any CLO picture.
+
+Reference works: Robert Bringhurst, *The Elements of Typographic Style* (measure, scale, rhythm); Josef Albers,
+*Interaction of Color* (why a colour looks different on black and on chalk); Walter Murch, *In the Blink of an Eye*
+(cutting on emotion and eye trace); W3C WCAG 2.2 (contrast); each platform's own help pages for safe areas and sizes.
+
+Human review: not worth paying for before launch. Cat's eye is the brand's taste; a paid brand consultant would argue
+with it rather than raise it. Revisit for the first paid campaign.

@@ -224,7 +224,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
             </ul>
           ) : (
             <p className="muted">
-              Sew it in cheap fabric first (a toile, or muslin) and try it on. Tick what you see, such as {isLowerBody(garment) ? 'pulling across the hips or folds below the back waist' : 'pulling at the bust or a gaping neckline'}, and your
+              Sew it in cheap fabric first (a toile, or muslin) and try it on. Tick what you see, or describe it in your own words, such as {isLowerBody(garment) ? 'pulling across the hips or folds below the back waist' : 'pulling at the bust or a gaping neckline'}, and your
               pattern is redrawn to fix it.
             </p>
           )}

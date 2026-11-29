@@ -699,8 +699,11 @@ function pieceOnForm(s: P[], body: FormBody, underarmY: number, sewnHalf?: numbe
         const sewn = Math.sign(q.x) * (sewnHalf ?? w + Math.min(Math.abs(q.x) - w, FITTED_UP_TO) * WORN_EASE);
         x = sewn * (1 - ease) + x * ease;
       }
-      // The hem falls at its centre, seen a little from above.
-      const y = q.y > hemTop - 0.8 && q.y > underarmY + 4 ? q.y + HEM_FALL * hemHalf * (1 - Math.min(1, (q.x / hemHalf) ** 2)) : q.y;
+      // The hem falls at its centre, seen a little from above. Faded in over the hem's last few cm rather than cut off
+      // 0.8 cm above its lowest point: the Blush Shift's hem curves up 1.2 cm at the centre, so its middle stayed put
+      // while the rest fell 3 cm, and the hem showed a step either side of the length dot (EN walk, Nov 28).
+      const falls = q.y > underarmY + 4 ? Math.min(1, Math.max(0, (q.y - (hemTop - HEM_WAVE)) / (HEM_WAVE - 0.8))) : 0;
+      const y = q.y + falls * HEM_FALL * hemHalf * (1 - Math.min(1, (q.x / hemHalf) ** 2));
       return { x, y };
     };
   }
@@ -730,11 +733,14 @@ export function wornFolds(cloth: P[][], worn: P[][], at?: { waist: number; hip: 
     if (hemY - topY < 14) return;
     const half = (s: P[], y: number) => Math.max(0, ...s.filter((q) => Math.abs(q.y - y) < 1.5).map((q) => Math.abs(q.x)));
     const extra = half(flat, hemY) - half(w, Math.max(...w.map((q) => q.y)));
-    if (extra < FOLDS_FROM) return;
+    // Hung from the shoulders, a little fullness gave one straight line a side from the hip, which read as a seam
+    // or a slit on the Blush Shift (EN walk, Nov 28): such a piece only shows folds once it is truly full.
+    const hung = !!at && topY < at.waist - 7;
+    if (extra < (hung ? 2 * FOLDS_FROM : FOLDS_FROM)) return;
     const n = Math.max(1, Math.min(4, Math.round(extra / 6)));
     const wornHemY = Math.max(...w.map((q) => q.y));
     const wornHem = half(w, wornHemY);
-    const fromY = at && topY < at.waist - 7 && at.hip < hemY - 10 ? at.hip : topY + 2.5;
+    const fromY = hung && at.hip < hemY - 10 ? at.hip : topY + 2.5;
     const held = Math.max(0.5, half(w, fromY));
     for (const s of [1, -1]) {
       for (let k = 1; k <= n; k++) {

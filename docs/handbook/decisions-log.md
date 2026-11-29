@@ -5,6 +5,11 @@ something that changes how a department works. Design picks for single screens s
 
 ## November 2026
 
+- **Nov 29** Every department works to a written expert standard instead of "training" (Cat: "Yes draft standard", after
+  asking whether the department heads should train to a top level): the checks, real reference works and quality bars a
+  top person in that field uses, as an "Expert standard" section at the end of each department's handbook page, with
+  paid human review only where it is worth it (patternmaking, sewing steps, legal, tax, code). How it's used is in
+  [departments.md](departments.md); the paid review list with guessed costs is private, in project files.
 - **Nov 28** The fitting page gets a box to describe your toile in your own words (Cat: "Yes I want that"). It ticks matching problems from the fitting list only after the person confirms, and they set every amount; In testing. Sleeve, crotch and leg, and knit corrections are not approved. Lives in product-and-fit-rules.md (Fixing problems).
 - **Nov 28** No middle dots ("·") as separators anywhere on screen: they read as AI (Cat). Use a comma, plain words, brackets or a line break instead. The shop heading is just "Shop lace" with no count. Sheer and Lace are drawn see-through: the form shows through a sheer, whose doubled edges and seams show, and through a lace's net between its motifs. A picked fabric card keeps its size and gets the outline. (brand-and-voice.md, UX/UI: Fabric look and app polish.)
 - **Nov 27** The bug hunt's app fixes apply themselves once their checks pass, as pattern fixes have since Nov 25, then wait on the ready list for "ship", listed in plain words (Cat: "add"). Cat still decides changes to a pattern or its steps that an active tester is using, to a launch pattern in the freeze, and look judgments. Lives in release-state.md (ship rule 8).

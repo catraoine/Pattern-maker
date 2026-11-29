@@ -10,7 +10,8 @@ const h1 = (page: Page, name: string | RegExp) => main(page).getByRole('heading'
 test('a side trip from Style to fix a measurement comes back to Style', async ({ page }) => {
   await startWithExample(page);
   await stepButton(page, 'Measure').click();
-  await expect(h1(page, 'Your measurements')).toBeVisible();
+  // Still the example body's numbers, and the list says so (bug hunt journey 16, Nov 29).
+  await expect(h1(page, 'Example measurements')).toBeVisible();
   await main(page).getByRole('button', { name: /^Waist/ }).first().click();
   await main(page).getByRole('textbox').fill('80');
   await main(page).getByRole('button', { name: 'Save' }).click();

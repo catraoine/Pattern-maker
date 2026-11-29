@@ -58,3 +58,31 @@ step pictures and every step as a list. Back (the phone's or ‹ Cut it) steps f
 The clarity checks' "one style per role" pass ([playbooks/clarity-checks.md] in the project files) lists every
 button, link, play mark, back, close, tab, picked state, tag, label, heading, help line, fold and type size with its
 computed style at five sizes, and compares them with this table. A role drawn two ways is a finding.
+
+## Expert standard: Head of Product
+
+The bar: a senior product designer at a calm, well-made consumer app, shipping to people who are not technical and
+are often on a phone with fabric in the other hand.
+
+- **Usability heuristics on every new screen:** walked against Nielsen's ten (in particular visibility of where you
+  are, plain words that match the sewing room, undo, error prevention, recognition over recall). A broken heuristic is
+  a finding with a fix.
+- **Accessibility, WCAG 2.2 AA:** tap targets at least 44 by 44 px (Apple's guideline; WCAG 2.2's own floor is 24),
+  reachable by keyboard with a visible focus ring, works at 200% text zoom with no lost words, every image that
+  carries meaning has words, nothing relies on colour alone.
+- **Content:** plain English that a 9-year-old could read, as GOV.UK aims for, one idea per sentence, verbs on
+  buttons, the same name for the same thing everywhere (design-system.md).
+- **Test with people, not only with Claude:** three to five first-time sewists per big change find most of the
+  problems (Krug's "three users a month"). Where real people aren't available, the pretend-tester walk is run and
+  labelled as such, never reported as user evidence.
+- **Measure what matters:** each change names which scorecard number it should move (visit to waitlist, printed
+  patterns) and is checked a week after it ships.
+- **Speed on a mid-range phone:** Core Web Vitals "good" (largest paint under 2.5 s, response to a tap under 200 ms,
+  layout shift under 0.1) on the live site, phone and laptop.
+
+Reference works: Nielsen Norman Group, "10 Usability Heuristics for User Interface Design"; Steve Krug, *Don't Make Me
+Think* and *Rocket Surgery Made Easy*; W3C WCAG 2.2; Apple Human Interface Guidelines; GOV.UK Service Manual and its
+content design guidance; Erika Hall, *Just Enough Research*; web.dev's Core Web Vitals pages.
+
+Human review: real first-time sewists using the app (the fit testers' Help & feedback notes and their sessions) beat a
+paid UX audit at this size. A paid accessibility audit is worth it only before a public sector or school partnership.
