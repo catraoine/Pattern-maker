@@ -1,0 +1,18 @@
+/* On a phone, Begin and Carry on draw the form as large as the waitlist does, cropped from the bottom with the same
+   fade (Cat, Nov 29: "stay consistent with the larger size"). `form-room` is only on for the moment the room is
+   measured, before the first paint (WelcomeScreen fullForm). */
+.welcome.form-room .welcome-card > .stack,
+.welcome.form-room .welcome-card > .fineprint {
+  position: absolute;
+  visibility: hidden;
+}
+.welcome.full-form .welcome-hero {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+}
+.welcome.full-form .welcome-hero canvas {
+  /* A plain length: Safari doesn't resolve percentages inside the flexed hero (see .welcome-hero canvas) */
+  height: var(--full-form-h, 100%);
+  bottom: auto;
+}

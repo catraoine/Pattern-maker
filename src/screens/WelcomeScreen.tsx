@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ShareLink } from '../ui/ShareLink';
 import { OWNER } from '../legal';
 import { ContourForm, type FormStart } from '../ui/ContourForm';
@@ -174,10 +174,17 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   useLayoutEffect(() => {
     const el = hero.current;
     if (!el) return;
-    const keep = () => el.clientHeight && document.documentElement.style.setProperty('--welcome-hero-h', `${el.clientHeight}px`);
+    // The canvas's height, not the hero's: on a phone the form is drawn larger than the hero and cropped (see fullForm).
+    const keep = () => {
+      const h = el.querySelector('canvas')?.clientHeight || el.clientHeight;
+      if (h) document.documentElement.style.setProperty('--welcome-hero-h', `${h}px`);
+    };
     keep();
     const ro = new ResizeObserver(keep);
     ro.observe(el);
+    // The canvas grows past the hero when the form is drawn large (fullForm), with the hero staying put.
+    const c = el.querySelector('canvas');
+    if (c) ro.observe(c);
     return () => ro.disconnect();
   }, []);
 
@@ -205,6 +212,30 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());
   }, [formStart]);
+
+  // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
+  // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
+  // opens (Cat, Nov 29: "stay consistent with the larger size"; it had fitted the whole form above Begin, about a
+  // third smaller). Measured before the first paint with the button and fine print out of the way, as the waitlist's
+  // curtain is.
+  const [fullForm, setFullForm] = useState<number>();
+  useLayoutEffect(() => {
+    if (waitlist) return;
+    const el = hero.current;
+    const page = el?.closest('.welcome');
+    if (!el || !page) return;
+    const measure = () => {
+      if (matchMedia(SIDE_BY_SIDE).matches) return setFullForm(undefined);
+      const now = el.clientHeight;
+      page.classList.add('form-room');
+      const room = el.clientHeight;
+      page.classList.remove('form-room');
+      setFullForm(room > now ? room : undefined);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [waitlist]);
 
   // Down, the waitlist is out of the way and the form takes Begin's room. Up, the form's canvas keeps that full height
   // and the hero shrinks over it, cropping the form from the bottom while the waitlist rises into the room.
@@ -271,10 +302,10 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   );
 
   return (
-    <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, atOnce && 'curtain-now', waitlistNow && 'waitlist-now'].filter(Boolean).join(' ')}>
+    <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, atOnce && 'curtain-now', waitlistNow && 'waitlist-now', fullForm && 'full-form'].filter(Boolean).join(' ')}>
       <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
-        <div className="welcome-hero" ref={hero}>
+        <div className="welcome-hero" ref={hero} style={fullForm ? ({ '--full-form-h': `${fullForm}px` } as CSSProperties) : undefined}>
           <ContourForm start={formStart} kind={form} />
           <button type="button" className="tour-play" onClick={() => setTouring(true)} aria-label={`Watch how it works, ${TOUR_LABEL}`}>
             {/* The label above the ring, off the waist lines and without the running time (Cat, 2026-10-25) */}
