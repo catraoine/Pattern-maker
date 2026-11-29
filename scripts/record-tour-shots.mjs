@@ -1081,7 +1081,8 @@ const RLEN = Number(process.env.ROUND_MS ?? 12000);
 // The turn (Cat picked S2, 2026-11-08: "a more complete turn, but shouldn't look fast"): almost all the way round,
 // ROUND_TURN degrees over the whole shot, from a standstill and settling softly, ending a few degrees off square to the
 // front (straight on, a hair-thin line shows past each shoulder at full size), ready for "Seams meet.".
-const ROUND_TURN = Number(process.env.ROUND_TURN ?? 320);
+// 220 since Nov 29 (Cat: "The 3d spins too fast"): the same 12 s and the same end, a shorter way round.
+const ROUND_TURN = Number(process.env.ROUND_TURN ?? 220);
 const turnAround = () => p.evaluate(([deg, ms, end]) => {
   const c = document.querySelector('.all-round-canvas');
   const t0 = performance.now();
