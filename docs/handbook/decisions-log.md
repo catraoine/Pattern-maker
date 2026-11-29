@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## November 2026
 
+- **Nov 29** Kids get their own collection, started now rather than after launch (Cat: "I want kids to have their own collection", "Why wait so long?"). Ages 2 to 10; babies are out of made-to-measure. Order: basic blocks, then styling options, then era pieces. No drawstrings, no sleepwear, no photo reading for children. Stays In testing and hidden until Cat says, with no kids fit testers before the Jan 18 gate. Plan and safety sources in [garment-range.md](garment-range.md) and project files, kids/.
 - **Nov 29** Every department works to a written expert standard instead of "training" (Cat: "Yes draft standard", after
   asking whether the department heads should train to a top level): the checks, real reference works and quality bars a
   top person in that field uses, as an "Expert standard" section at the end of each department's handbook page, with

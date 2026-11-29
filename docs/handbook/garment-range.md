@@ -31,6 +31,15 @@ rate (All round quality), pockets, jacket and trouser options (styling options),
   turns his picks into drawings, still mock-ups until Cat says "apply". Contributor terms are signed first. Nothing
   goes to him until Cat sends it.
 
+- **Kids collection** (Cat, Nov 29): its own collection, not small copies of the launch pieces, for ages 2 to 10.
+  Babies are out of made-to-measure, because a baby changes size every few weeks. Work starts now, on spare capacity
+  only, never ahead of fit week or the Jan 18 gate: four basic blocks (top, skirt, trouser, dress) to mid December,
+  each checked on CLO's kid bodies behind adult work; collection and styling options as an option sheet in December;
+  kids era pieces in January. Safety is built in: no drawstrings anywhere (Health Canada, sizes newborn to 12 at the
+  hood and neck, 2T to 16 at the waist and hem), no buttons that can come off for under-3s, no sleepwear, no photo
+  reading for children. Kids drafting goes in its own files and starts In testing. No kids fit testers before
+  Jan 18. Body numbers, groundwork and sources are in project files, kids/ (kids-and-baby-groundwork.md).
+
 ## Where it stands
 
 - Nov 7: round 1 sheet sent (J1 to J5 jumpsuits, K1 to K5 knit dresses, H1 to H5 hoodies), waiting on Cat's pick.
