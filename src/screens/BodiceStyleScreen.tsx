@@ -147,10 +147,12 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   const top = isTop(choices.neckline);
   const boned = valid.structure === 'boned';
   const extra = fabricEase(fabric, 'bodice');
-  const title = describeBodice(choices);
   // A length dragged or typed below the waist is said as where it sits on the Length row: a peplum set 10 cm below read
   // "Waist", the named length it starts from (pretend tester, Nov 18). Said as the draft makes it, not as typed.
   const setDrop = choices.dropCm !== undefined ? hemDrop(m, choices) : 0;
+  // The title says the drafted drop too, so it agrees with the measurements table when the draft stops short of the
+  // look's asked length (Leopard Shirt Dress read 47 cm above a table saying 39, Nov 29).
+  const title = describeBodice(choices, choices.dropCm !== undefined ? setDrop : undefined);
   // The house shirt can be let down to the longest top's hem and past it to a mini (the Leopard Shirt Dress), so the
   // title calls it what it is then, rather than "Your bodice" over a dress (Cat, Nov 12).
   const dressLength = choices.shirtCut === 'house' && hemDrop(m, choices) >= dropRange(m, choices.length).max;

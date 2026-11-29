@@ -839,7 +839,10 @@ export function bodiceDetails(c: BodiceChoices) {
   return listed([neck, seamNoun(v), sleeves, v.back && v.back !== 'plain' ? BACK_WORDS[v.back] : ''].filter(Boolean));
 }
 
-export function describeBodice(c: BodiceChoices) {
+/** `drop` is the hem's drop below the waist as drafted for the person, when known: the draft can stop short of the
+ *  length a look asks for (the Leopard Shirt Dress asks 47 cm and is cut to about 39 on a middle body), and the Style
+ *  text should say the length the pattern actually has, as its measurements table does. */
+export function describeBodice(c: BodiceChoices, drop?: number) {
   const v = validDetails(c);
   if (isTop(v.neckline)) return withPeplum(topWords(v, `${LENGTH_WORDS[v.length]} `, 'top'), v);
   const peplum = v.peplum && v.peplum !== 'none' ? `a ${v.peplumSize === 'big' ? 'big ' : ''}${v.peplum} peplum${v.peplumHem === 'high_low' ? ' longer at the back' : ''}` : '';
@@ -857,5 +860,5 @@ export function describeBodice(c: BodiceChoices) {
   const shapedHem = isShaped(c.hem) && (c.length !== 'waist' || dropped) ? ', with a shaped hem' : '';
   // Oversized is a cut of its own, so it is named; the other fits are read off the drawing.
   const big = v.fit === 'oversized' ? 'oversized ' : '';
-  return `${lengthWords}${big}${neck}${princess}${seam} top${sleeve}${dropped ? `, ${Math.round(c.dropCm! * 10) / 10} cm below the waist` : ''}${shapedHem}`;
+  return `${lengthWords}${big}${neck}${princess}${seam} top${sleeve}${dropped ? `, ${Math.round((drop ?? c.dropCm!) * 10) / 10} cm below the waist` : ''}${shapedHem}`;
 }
