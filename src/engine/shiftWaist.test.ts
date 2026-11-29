@@ -37,4 +37,11 @@ describe('a shift with waist darts', () => {
     }
     expect(shapedBodies).toBeGreaterThan(20);
   });
+
+  it('is never drafted on a dress cut on the bias, which has no Waist choice to switch it off', () => {
+    const m = randomBody(rng(4));
+    const bias = (shaped: boolean) =>
+      draftDress(m, { fit: 'regular', neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, ...(shaped ? { shiftWaist: 'shaped' as const } : {}) }, { silhouette: 'straight', length: 'maxi', noSeam: 'bias', flareCm: 16, slit: 'none' });
+    expect(bias(true).bodice.waistDarts).toEqual(bias(false).bodice.waistDarts);
+  });
 });

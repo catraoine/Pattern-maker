@@ -420,7 +420,9 @@ const UNDERARM_RAISE_MAX = 1.5;
 const UNDERARM_RAISE_DART = 1;
 
 /** Above a French or side dart, how far the underarm's own line may lean from the line to the dart, in degrees, before
- *  the seam is drawn to leave along that line (and the armhole's foot re-trued square to it): see fairRun. */
+ *  the seam is drawn to leave along that line (and the armhole's foot re-trued square to it): see fairRun. It applies to
+ *  every top and dress with such a dart, sleeved ones too: there the front armhole's length moves by under 2 mm (80
+ *  sleeved drafts, Nov 29), well inside a sleeve head's ease. */
 const UNDERARM_LEAN_DART = 4;
 
 /**

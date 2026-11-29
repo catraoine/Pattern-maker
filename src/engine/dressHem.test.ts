@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { COLLECTION } from '../collection';
+import type { DressChoices } from '../garments';
 import { draftDress } from './dress';
 import { hipToHem, levelSideHem, squareHem } from './dressHem';
 import { Path, p, taggedLength } from './geometry';
@@ -10,8 +12,9 @@ import { randomBody, rng } from './randomBodies';
 // handle and came back up to the centre's level.
 const shift = (m: Parameters<typeof draftDress>[0]) =>
   draftDress(m, { fit: 'regular', neckline: 'crew', sleeve: 'none', darts: 'bust', bustDart: 'french', bustEase: 5, shiftBack: 'shaped' }, { silhouette: 'straight', length: 'mini', noSeam: 'shift', flareCm: 4 });
-const slip = (m: Parameters<typeof draftDress>[0]) =>
-  draftDress(m, { fit: 'regular', neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 14.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3 }, armholeLower: 8 }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' });
+// The slip as the collection has it, so this check follows the look.
+const slipLook = COLLECTION.find((l) => l.id === 'ivory-slip')!.choices as DressChoices;
+const slip = (m: Parameters<typeof draftDress>[0]) => draftDress(m, slipLook.bodice, slipLook.skirt);
 
 /** The hem's points, from one side seam to the centre (a half piece) or to the other side seam (a piece cut whole). */
 function hemOf(pc: Piece) {

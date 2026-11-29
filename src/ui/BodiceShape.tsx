@@ -238,7 +238,7 @@ export function strokeToNeck(stroke: P[], side: Side, draft: BodiceDraft, curren
   const high = pts.reduce((a, b) => (b.y < a.y ? b : a));
   if (low.y - high.y < 1) return undefined;
   const round1 = (v: number) => Math.round(v * 10) / 10;
-  if (side === 'back') return { ...current, backDepth: round1(Math.min(12, Math.max(0, low.y - block.neckY))) };
+  if (side === 'back') return { ...current, backDepth: round1(Math.min(draft.backNeckMost, Math.max(0, low.y - block.neckY))) };
   const neckX = Math.max(high.x, block.neckX);
   // However far it was drawn, the neckline stays 8 cm above the waist and leaves 3 cm of shoulder.
   const top = worn(draft, 'front').top;
