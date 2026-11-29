@@ -56,6 +56,8 @@ an hourly job. From Mar 16 a founding member gets past the waitlist by signing i
 their number and what they were promised. A place of kind `gift` is free with no end date and must never be charged when billing
 switches on (Cat's promise of Nov 26, 2026; promises list row T15). The $34 price and the testers' free year (Mar 18 2027 to Mar 18 2028) are
 charged from the list once Paddle is switched on.
+Founding charging starts Wed May 19, 2027 and founding claims close May 31, 2027 (Cat, Nov 29, 2026): about nine weeks free after the
+Mar 18 launch, the same gap the old Feb 11 launch had. Nothing in the app shows a charging date; it says "when paid plans start".
 Sewist drop designers get 30% plus a free Premium year; no upfront prize.
 
 ## Plan cases (Oct 29)
