@@ -11,7 +11,7 @@ import type { MyFabric } from '../engine/fabrics';
 import { isBodice, isDress, type PatternChoices } from '../garments';
 import { describePattern } from './describe';
 import { bodyOutline } from '../ui/bodyOutline';
-import { testerHeaders } from '../ui/TesterCode';
+import { testerHeaders } from '../ui/testerHeaders';
 import { DemoButton } from '../ui/DemoButton';
 import type { PhotoSource } from '../photo/check';
 

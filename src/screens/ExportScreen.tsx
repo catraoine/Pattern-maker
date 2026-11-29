@@ -37,7 +37,7 @@ import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
 import { cloud } from '../cloud/api';
-import { testerHeaders } from '../ui/TesterCode';
+import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
 

@@ -15,7 +15,7 @@ import { ideaChoices, ideaRows, pieceGarment } from '../photo/idea';
 import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
-import { testerHeaders } from '../ui/TesterCode';
+import { testerHeaders } from '../ui/testerHeaders';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
