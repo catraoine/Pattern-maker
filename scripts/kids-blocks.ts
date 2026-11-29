@@ -7,7 +7,7 @@ import { KidSize, kidBlocks } from '../src/engine/kidsBlocks';
 
 const [table, out] = process.argv.slice(2);
 if (!table || !out) throw new Error('Usage: vite-node scripts/kids-blocks.ts <clo-kids-sizes.csv> <out folder>');
-const [head, ...rows] = readFileSync(table, 'utf8').trim().split('\n').map((l) => l.split(','));
+const [head, ...rows] = readFileSync(table, 'utf8').trim().split(/\r?\n/).map((l) => l.split(','));
 // Ages 3 to 10: toddler 3 to 6, then girls and boys 7, 8 and 10 (the table has no 9). Age 2 waits on its numbers.
 const WANTED = /^(Kid_[3-6]|Girl_R_(7|8|10)|Boy_R_(7|8|10))$/;
 mkdirSync(out, { recursive: true });
