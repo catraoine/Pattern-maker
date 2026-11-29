@@ -26,6 +26,10 @@ interface Props {
   onChangeForm?: () => void;
   /** What the piece is called when its style makes it something narrower: a sleeveless jacket is a vest. */
   name?: string;
+  /** The measurements here that are an example body's, not the person's own (Try it with an example body). */
+  example?: MeasurementId[];
+  /** Drops the example's numbers and opens measuring from the start. */
+  onMeasureMe?: () => void;
   /** Measurements this piece's style doesn't use (a vest has no sleeves, so no arms), left off the list. */
   unused?: MeasurementId[];
 }
@@ -38,7 +42,7 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 /** "a", "a and b", "a, b and c". */
 const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [] }: Props) {
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe }: Props) {
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -52,6 +56,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
   const doubts = checks.filter((c) => c.level === 'warning' && values[c.id] !== undefined && rows.some((f) => f.id === c.id));
   const doubtful = (id: MeasurementId) => doubts.some((c) => c.id === id);
   // Once everything is in and nothing is off: the few numbers worth one more look, each a tap from its page.
+  // Tried with the example body, the list was headed "Your measurements" over the example's numbers, with no word that
+  // they weren't hers and no way to put in her own (bug hunt journey 16, Nov 29). Style and Print say "Drafted to an
+  // example body", and so does this.
+  const fromExample = rows.filter((f) => example.includes(f.id) && values[f.id] !== undefined);
+  const allExample = fromExample.length > 0 && fromExample.length === rows.filter((f) => values[f.id] !== undefined).length;
   const looks = missing.length || problem ? [] : secondLooks(values, garment, form).filter((c) => !doubtful(c.id) && !doubtful(c.with) && values[c.id] !== undefined).slice(0, 3);
 
   return (
@@ -66,7 +75,17 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           <span>{name}</span>
           <GarmentSwitch onChoose={onChooseGarment} label="Make something else" />
         </p>
-        <h1 id="mtitle">{account.active === ME ? 'Your' : `${profile}'s`} measurements</h1>
+        <h1 id="mtitle">{allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}</h1>
+        {fromExample.length > 0 && (
+          <p className="muted example-note">
+            {allExample ? `These are an example body’s, not ${account.active === ME ? 'yours' : `${profile}’s`}.` : `Some of these are an example body’s: ${andList(fromExample.map((f) => worded(f.label, form).toLowerCase()))}.`}{' '}
+            {onMeasureMe && (
+              <button type="button" className="link inline-link" onClick={onMeasureMe}>
+                Measure me
+              </button>
+            )}
+          </p>
+        )}
         {account.people.length > 1 && <PeopleSwitch account={account} onSwitch={onSwitchPerson} onAdd={onAddPerson} />}
         <ul className="check-list" aria-label="Tap one to measure it again">
           {onChangeForm && (

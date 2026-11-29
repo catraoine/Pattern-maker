@@ -30,5 +30,6 @@ test('a front length no longer than the back is noted on the first step only, wi
   // Back on the first, Edit measurements opens the list to fix it.
   await (await stepTabs(page)).getByRole('tab').first().click();
   await note.getByRole('button', { name: 'Edit measurements' }).click();
-  await expect(main.getByRole('heading', { level: 1, name: 'Your measurements' })).toBeVisible();
+  // Still the example body (bug hunt journey 16, Nov 29: the list says so).
+  await expect(main.getByRole('heading', { level: 1, name: 'Example measurements' })).toBeVisible();
 });

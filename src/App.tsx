@@ -1313,6 +1313,8 @@ export default function App() {
               notice={measureNote}
               name={vestOf(garment, saved) ? 'vest' : undefined}
               unused={skipFor(garment, saved)}
+              example={person.example}
+              onMeasureMe={measureMe}
               onMeasure={(ids) => openSteps({ kind: 'redo', garment, ids })}
               onChangeForm={() => openSteps({ kind: 'form' })}
               onNext={() => {
