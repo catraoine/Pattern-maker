@@ -38,14 +38,18 @@ keeps each control in the same corner:
 
 | Corner | What sits there |
 | --- | --- |
-| Top right | Enlarge, or the shrink icon when the window is big. The tool words (Draw on it, Move points) sit just left of it. With a tool open, its Done takes the shrink icon's spot. |
+| Top right | Enlarge, or the shrink icon when the window is big. Move points sits just left of it. With a tool open, its Done takes the shrink icon's spot. |
 | Top left | Demo ▶, plain words then ▶, never a circled play. |
 | Bottom left | Draft it ▶ on Pattern. With a tool open, the tool's how-to. |
-| Bottom right | Undo and Redo, with Start again while Move points is open. All round keeps Look closer here. |
+| Bottom right | Draw, the one word, which opens the draw list upward into the window (Cat, Nov 29). Undo and Redo sit under the window, with Start again while Move points is open. All round keeps Look closer here. |
 
-Above the window, two lines at most: the garment's name with "Example body · Measure me" level with it at the right,
-then The collection and Your tester look side by side. The header steps (Measure, Style, Print, Sew) each fit their
-word, with equal space between them.
+Above the window, two lines at most: the garment's name with "Example body, Measure me" level with it at the right,
+then Your tester look for a tester. The collection is a line in the name's drop-down, not a link of its own (Cat, Nov 29).
+The header steps (Measure, Style, Print, Sew) each fit their word, with equal space between them.
+
+Draw your lines opens in a chalk window like Style's, with one heading and its In testing marks in the window's
+bottom-left corner. Done goes back to the view and size it came from: enlarged stays enlarged, and Front stays Front
+(Cat, Nov 29). Draw steps out of the window on All round and Pattern, which keep their own tools in that corner.
 
 ## The chapters after Style
 

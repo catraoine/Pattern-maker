@@ -317,11 +317,8 @@ async function fromGarmentDrop(page: Page, item: string) {
   await main(page).getByRole('menuitemradio', { name: item }).click();
 }
 
-/** From a style screen, the "The collection ›" link under the garment's name (the drop-down has a line for it too). */
-export async function openCollection(page: Page) {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await main(page).locator('button.collection-go').click();
-}
+/** From a style screen, "The collection ›" in the garment's drop-down (its own link under the name went, Cat, Nov 29). */
+export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection ›');
 
 /** From a style screen, "Start from a photo" in the garment's drop-down: straight to the photo page. */
 export const openPhoto = (page: Page) => fromGarmentDrop(page, 'Start from a photo ›');

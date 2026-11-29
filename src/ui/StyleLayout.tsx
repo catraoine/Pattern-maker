@@ -10,7 +10,7 @@ import { ShownView } from './PreviewSwitch';
 import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { Envelope } from './Envelope';
 import { GarmentFabric } from './FabricFill';
-import { CollectionLink, ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
+import { ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
 import { LengthAsk, LengthBox, TypeLength, UnitNow } from './LengthEntry';
 import { ModeLink } from './ModeLink';
 import { PhotoEntry } from './PhotoEntry';
@@ -294,6 +294,8 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
 
 /** The drawing's top-left corner, where its tools stand stacked in square frames: Enlarge, then Draw (Cat, 2026-10-29). */
 const Corner = createContext<HTMLElement | null>(null);
+/** The drawing's bottom-right corner, where Draw stands on its own (Cat, Nov 29: "Draw should be moved bottom right"). */
+const LowCorner = createContext<HTMLElement | null>(null);
 
 /** Puts the garment's style back to how it started, measurements untouched: given by the app around the style screens. */
 /** Puts the garment's choices back to how they started, and hands back a way to undo that. */
@@ -352,9 +354,12 @@ function StartOverLink() {
   );
 }
 
-/** A tool for the drawing, such as Draw on your form: stood in the drawing's corner, or in place where there is none. */
-export function InCorner({ children }: { children: ReactNode }) {
-  const corner = useContext(Corner);
+/** A tool for the drawing, such as Draw on your form: stood in the drawing's corner, or in place where there is none.
+ *  `low` stands it in the bottom-right corner instead, as Draw is. */
+export function InCorner({ children, low }: { children: ReactNode; low?: boolean }) {
+  const top = useContext(Corner);
+  const bottom = useContext(LowCorner);
+  const corner = low ? bottom : top;
   return corner ? createPortal(children, corner) : <>{children}</>;
 }
 
@@ -571,7 +576,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const swipe = useRef<{ x: number; y: number; sideways: boolean }>();
   const wide = useWide();
   const exampleTag = useContext(ExampleTag);
-  const openCollection = useContext(CollectionLink);
   const testerLook = useContext(TesterLook);
   const unit = useContext(UnitNow);
   // A length typed instead of dragged: the drawing's length label opens the box under it (testers, Nov 17).
@@ -807,6 +811,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const at = steps.indexOf(active ?? '');
   // The drawing's corner for its tools, made inside the drawing's area.
   const [corner, setCorner] = useState<HTMLElement | null>(null);
+  const [lowCorner, setLowCorner] = useState<HTMLElement | null>(null);
   // The Demo plays the clip for the view the drawing shows (Cat, Nov 21: "specific to the tools on the style window
   // the user is on"): Front, the styling clip; All round, its own; Pattern, drawing a line on the pattern. Flat is
   // only a drawing to look at, so it has none.
@@ -1074,30 +1079,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <GarmentDrop label={look ?? label} onChoose={onChooseGarment} onPhoto={onPhoto} />
       </div>
       {/* Two lines at most above the window (Cat, Nov 28: "Lots of text here looks very busy"): the name with the
-          example note on the first, the two ways to another piece on the second. */}
+          example note on the first, Your tester look on the second. The collection is in the name's drop-down just
+          above, so it has no link of its own here (Cat, Nov 29: "it already is in the drop down above it"). */}
       {exampleTag}
-      {(openCollection || testerLook) && (
+      {testerLook && (
         <div className="style-links">
-          {/* The collection one tap away: from Style it was only in the name's drop-down, and a tester looking for it
-              didn't find it there (testers, Nov 17; Cat applied). */}
-          {openCollection && (
-            <button type="button" className="collection-go" onClick={openCollection}>
-              The collection ›
-            </button>
-          )}
           {/* A tester on the plain garment their look is made from is one tap from the look itself: picked from the
               garment list, the plain top had no peplum to choose (testers, Nov 18). "Tester" so it never reads as the
               In testing label (cold read EE, Nov 24); the look's name is read out rather than shown, to keep one line.
               Made on the same garment, Style stays open rather than opening afresh, so the look's Review is opened
               here; sent to measure first, Style opens afresh afterwards and does it itself. */}
-          {testerLook && (
-            <span className="tester-look">
-              <button type="button" aria-label={`Your tester look, the ${testerLook.name}`} onClick={() => testerLook.open() && lookNext && lookReview()}>
-                Your tester look ›
-              </button>
-              {testerLook.lengthStays && <span className="tester-look-note">It has its own length, so the length you set here won't come across. You can change it there.</span>}
-            </span>
-          )}
+          <span className="tester-look">
+            <button type="button" aria-label={`Your tester look, the ${testerLook.name}`} onClick={() => testerLook.open() && lookNext && lookReview()}>
+              Your tester look ›
+            </button>
+            {testerLook.lengthStays && <span className="tester-look-note">It has its own length, so the length you set here won't come across. You can change it there.</span>}
+          </span>
         </div>
       )}
       <div className="style-edit">
@@ -1106,11 +1103,13 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           <ActiveTab.Provider value={active}>
             <Sections.Provider value={sections}>
               <Corner.Provider value={corner}>
-                <ShownView.Provider value={setShown}>
-                  <FirstStep.Provider value={wide || qAt < 0 ? at <= 0 : qAt === 0}>
-                    <TypeLength.Provider value={setAsking}>{preview}</TypeLength.Provider>
-                  </FirstStep.Provider>
-                </ShownView.Provider>
+                <LowCorner.Provider value={lowCorner}>
+                  <ShownView.Provider value={setShown}>
+                    <FirstStep.Provider value={wide || qAt < 0 ? at <= 0 : qAt === 0}>
+                      <TypeLength.Provider value={setAsking}>{preview}</TypeLength.Provider>
+                    </FirstStep.Provider>
+                  </ShownView.Provider>
+                </LowCorner.Provider>
               </Corner.Provider>
             </Sections.Provider>
           </ActiveTab.Provider>
@@ -1118,6 +1117,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             createPortal(
               <>
                 <div className="preview-corner" ref={setCorner} />
+                {/* After the top corner, so code that looks for the corner still finds the top one first. It shares
+                    the corner's class, so Draw keeps the look of the corner's tool words. */}
+                <div className="preview-corner preview-low" ref={setLowCorner} />
                 {/* No fabric card beside the form (Cat, Nov 8): the fabric tapped is on the form itself. */}
               </>,
               host,
