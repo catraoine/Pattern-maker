@@ -61,3 +61,17 @@ body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
 .preview:has(.all-round) > .preview-corner.preview-low {
   display: none;
 }
+/* Draw draws on the form, so it stands on Front only: Flat is a drawing to look at, as the skirt and top already had
+   it. */
+.preview:has(svg.techflat) > .preview-corner.preview-low {
+  display: none;
+}
+/* On a phone the drawing ends above Draw's row, as it starts under the top corner's (screen check, Nov 29: a long leg
+   or hem ran under Draw). */
+@media (max-width: 760px) {
+  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .preview-low:not(:empty)) > svg.preview-svg,
+  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .preview-low:not(:empty)) svg.preview-svg.sketch {
+    height: calc(100% - 68px);
+    max-height: calc(100% - 68px);
+  }
+}
