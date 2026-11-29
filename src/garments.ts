@@ -64,6 +64,8 @@ export interface BodiceChoices {
   shirtCut?: ShirtCut;
   /** A shift's back with a small fish-eye dart each side (see SHIFT_BACK in bodice.ts), set by a look: older saves have none. */
   shiftBack?: 'shaped';
+  /** A shift taken in a little at the waist by darts front and back (engine/shiftWaist.ts): older saves have none. */
+  shiftWaist?: 'shaped';
   /** A house look's own armhole, this many cm lower than the body's measurements draft it (engine/bodice.ts). */
   armholeLower?: number;
   sides?: 'straight';

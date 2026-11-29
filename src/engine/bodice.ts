@@ -9,6 +9,9 @@
 import { wrapFront, wrapStyle, wrapTies } from './wrap';
 import { P, Path, add, len, lerp, mul, p, sub, taggedLength, unit } from './geometry';
 import { finishDart } from './darts';
+import { shiftWaistDart } from './shiftWaist';
+import { hipToHem, levelSideHem, squareHem } from './dressHem';
+import { aLineFlare, aLineShare, straighter } from './aLineSide';
 import { Piece, withAlternate } from './piece';
 import { DraftError, Side, cm } from './skirt';
 import type { DartPlace, PrincessLine } from './manipulate';
@@ -92,6 +95,12 @@ export interface DrawnNeck {
    * wide, in cm, so a narrow neckline still has a narrow strap, sitting over the middle of the shoulder. With it the
    * neckline may go lower, to 2 cm above the bust point (In testing, Cat 2026-11-11, SS27 Look 07). */
   strap?: number;
+  /** The front neck lifted this many cm from wherever its depth and the bust point leave it (never above the block's
+   * neck), so a slip's scoop rises on a fuller bust (see slipRise.ts). Older saves have none. */
+  rise?: number;
+  /** How many cm past the usual stop (2 cm above the bust point) a strap neckline may go: a slip's deeper scoop, drawn
+   *  for a small bust (2 reaches the bust point's level). A fuller bust's `rise` lifts it back. Older saves have none. */
+  pastStop?: number;
 }
 
 /** A front neckline drawn differently on the two sides (see uneven.ts), cut across a whole front: its
@@ -141,6 +150,9 @@ export interface BodiceStyle {
   /** A shift's back with one small fish-eye dart each side, so it follows the hollow of the back instead of hanging
    * from the shoulder blades like a tube (see SHIFT_BACK). Set by a look; shifts without it hang straight. */
   shiftBack?: 'shaped';
+  /** A shift taken in a little at the waist by four fish-eye darts, front and back (see shiftWaist.ts). Older saves
+   * have none and hang straight. */
+  shiftWaist?: 'shaped';
   /** A house look's own armhole, cut this many cm lower than the measurements draft it: a slip's, dropping down the
    *  side (the Ivory Bias Slip, Cat 2026-11-11). Set on a look only, not on the style page; a toile's own armhole
    *  correction adds to it. */
@@ -335,7 +347,9 @@ export const LONG_BELOW_HIP = 14;
 /** The house shirt cut as a dress goes with the leg, not the hip's depth: its centre front may reach this share of the
  *  waist to knee (the sample body's 39.5 cm). Capped by the hip's depth alone it ended 33 to 44 cm below the waist, and
  *  its scooped sides at or above the crotch on a short waist to hip (Fable cut review, 2026-11-11). */
-const HOUSE_SHIRT_TO_KNEE = 0.637;
+// (0.7, was 0.637: at 39 cm on an average body it read as a shirt, so it gains about 4 cm and ends near 43 cm, some
+// 18 cm above the knee. The full 47 cm was tried and judged too much against the sewn toile. Cat, Nov 29.)
+const HOUSE_SHIRT_TO_KNEE = 0.7;
 /** And never so short that its scooped sides (7.5 cm above the centre front) ride up to the crotch: the centre front
  *  clears the crotch level by this much. A top's wearer gives no crotch depth, so it is judged as the trouser block's
  *  random bodies have it: the deeper of the hip's depth plus 5.5 and 0.43 of the waist to knee, a little more on a full hip. */
@@ -838,28 +852,15 @@ const THROUGH_ZIPS = [...ZIPS, 65, 70, 75];
 const zipFor = (opening: number) => [...ZIPS].reverse().find((z) => z <= opening) ?? ZIPS[0];
 
 /** Side seam below the waist: out from the waist and straight down at the hem, like a skirt's hip curve. */
-function hipCurve(path: Path, from: P, to: P, tag: string, leaving?: P): Path {
+function hipCurve(path: Path, from: P, to: P, tag: string, leaving?: P, straight = 0): Path {
   const dy = to.y - from.y;
   // Coming in toward a narrower hip, it leaves the waist the way the seam above arrives, so it doesn't turn a corner.
   const first = leaving && to.x < from.x ? add(from, mul(leaving, dy * 0.3 / Math.max(leaving.y, 0.3))) : p(from.x + (to.x - from.x) * 0.5, from.y + dy * 0.3);
-  return path.curve(first, p(to.x, to.y - dy * 0.4), to, tag);
+  // (`straight`: the share of the way to one straight line, for a shift cut as an A-line; see aLineSide.ts.)
+  const [c1, c2] = straighter(from, first, p(to.x, to.y - dy * 0.4), to, straight);
+  return path.curve(c1, c2, to, tag);
 }
-const hipCurveLength = (from: P, to: P, leaving?: P) => hipCurve(new Path(from), from, to, '', leaving).length();
-
-/** A dress's side seam on from the hip to the hem. The hip curve arrives straight down, so a seam running straight out
- *  to a flared hem turned a corner at the hip, a kick that shows on the body (SS27 Blush Shift, Nov 12: "to a 10"): it
- *  leaves the hip straight down and bends into the hem's line instead, ending on that same line, so the hem still meets
- *  it square and the hem is as wide as before. */
-function hipToHem(path: Path, hip: P, hem: P, tag: string): Path {
-  if (Math.abs(hem.x - hip.x) <= 0.3) return path.line(hem, tag);
-  return path.curve(p(hip.x, hip.y + (hem.y - hip.y) * 0.3), add(hip, mul(sub(hem, hip), 0.55)), hem, tag);
-}
-
-/** The hem's first control point leaving the foot of a sloping side seam square to it, toward the centre. */
-function squareHem(hip: P, hem: P): P {
-  const d = unit(sub(hem, hip));
-  return add(hem, mul(p(-d.y, d.x), hem.x * 0.35));
-}
+const hipCurveLength = (from: P, to: P, leaving?: P, straight = 0) => hipCurve(new Path(from), from, to, '', leaving, straight).length();
 
 /** A waist dart carried on below the waist (a fish-eye dart), for tops longer than the waist. */
 const fishEye = (top: P, left: P, right: P, bottom: P) => new Path(top).line(left).line(bottom).line(right).line(top);
@@ -1017,9 +1018,10 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     );
   }
   const uB = unit(sub(spB, hpsB));
-  // A deep back neck still leaves room for a zip; a scoop or V back is cut lower on purpose.
+  // A deep back neck still leaves room for a zip; a scoop or V back is cut lower on purpose. A dress cut in one on the
+  // bias has no zip, so its back goes as deep as its look asks (the Ivory Slip asked 18 cm and got 12).
   const backStyle = backNeckOf(s);
-  const bd = backStyle === 'scoop' || backStyle === 'v' ? backDepthFor(backStyle, NW) : Math.min(12, Math.max(0, nl.backDepth));
+  const bd = backStyle === 'scoop' || backStyle === 'v' ? backDepthFor(backStyle, NW) : Math.min(s.dressHem?.straightSide ? 20 : 12, Math.max(0, nl.backDepth));
   const key = backStyle === 'keyhole' ? KEYHOLE.length : 0;
 
   // (A slip's strap: the armhole runs in a hollow curve from the strap's end to the underarm, so the across back, and
@@ -1034,11 +1036,19 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   // Without waist darts the side seams take their share and the rest is left as ease.
   const low = Math.min(suppB, suppF);
   const easySide = low > 0 ? Math.min(2.5, 0.4 * low) : low;
-  // A shift hangs straight from the bust: no waist shaping at all.
-  const sideSupp = shiftDress ? 0 : waistDarts ? Math.max(easySide, suppF - FRONT_DART_MAX, suppB - BACK_DART_MAX) : easySide;
-  const dartB = waistDarts ? Math.max(0, suppB - sideSupp) : shiftDress && s.shiftBack === 'shaped' ? Math.max(0, Math.min(SHIFT_BACK.dart, backW + frontW - (W + SHIFT_BACK.room) / 2)) : 0;
-  const dartF = waistDarts ? Math.max(0, suppF - sideSupp) : 0;
-  const swB0 = p(backW - sideSupp, wb);
+  // A shift hangs straight from the bust: no waist shaping at all. But where the hip is much bigger than the bust its
+  // side seam is one straight line from the underarm to the hip (aLineSide.ts), so the waist is let out to lie on it.
+  const aLineOut = (hemFull / 2 - backW - frontW) / 2;
+  const aLine = shiftDress && s.dressHem && !s.dressHem.straightSide ? aLineShare(aLineOut) : 0;
+  const underarmToWaist = wb - (scye - dropShoulder);
+  // (The bust's extra width is all on the front, so the back's seam has further to go out to the hip than the front's:
+  // the waist is let out a little more on the back and less on the front, by `aLineBack`, so each lies on its own line.)
+  const aLineBack = (aLine * (frontW - backW - 1) * underarmToWaist) / (2 * (underarmToWaist + drop));
+  const sideSupp = shiftDress ? (-aLine * aLineOut * underarmToWaist) / (underarmToWaist + drop) : waistDarts ? Math.max(easySide, suppF - FRONT_DART_MAX, suppB - BACK_DART_MAX) : easySide;
+  const shapedWaist = shiftDress && s.shiftWaist === 'shaped' ? shiftWaistDart(2 * (backW + frontW - 2 * sideSupp), W) : 0;
+  const dartB = waistDarts ? Math.max(0, suppB - sideSupp) : shapedWaist > 0.3 ? shapedWaist : shiftDress && s.shiftBack === 'shaped' ? Math.max(0, Math.min(SHIFT_BACK.dart, backW + frontW - (W + SHIFT_BACK.room) / 2)) : 0;
+  const dartF = waistDarts ? Math.max(0, suppF - sideSupp) : shapedWaist > 0.3 ? shapedWaist : 0;
+  const swB0 = p(backW - sideSupp + aLineBack, wb);
   // A hem below the waist is never cut narrower than the bodice at the waist, so it doesn't pull in.
   if (below) hemFull = Math.max(hemFull, 2 * (backW + frontW - 2 * sideSupp - dartB - dartF));
   // A boxy or oversized hem is no narrower than the bust: it hangs straight down, or eases out over a fuller hip.
@@ -1080,7 +1090,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   frontSlope = dropped(frontSlope, SL - widen + ext);
   // Deep necklines stop 5 cm above the bust point; a plunge runs on past it, nearly to the waist.
   const plunge = s.neckline === 'plunge' && !s.neck;
-  const cfNeck = p(0, Math.max(cfNeck0.y, Math.min(cfNeck0.y + nl.frontDepth, plunge ? wf - (s.plungeDepth === 'waist' ? PLUNGE.toWaist : PLUNGE.aboveWaist) : apex.y - (strap !== undefined ? 2 : 5))));
+  const cfNeck = p(0, Math.max(cfNeck0.y, Math.min(cfNeck0.y + nl.frontDepth, plunge ? wf - (s.plungeDepth === 'waist' ? PLUNGE.toWaist : PLUNGE.aboveWaist) : apex.y - (strap !== undefined ? 2 - (s.neck?.pastStop ?? 0) : 5)) - (s.neck?.rise ?? 0)));
 
   // A neck gape pinned out at the toile is closed the way a pattern cutter does it: slash from the
   // middle of the neckline to the bust point, and pivot the shoulder, armhole and upper side seam
@@ -1164,7 +1174,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   }
   const { bustX, underF: sideF, underB: sideB0, swB } = sideAt(forward);
   // The front's side waist, moved forward with the seam.
-  const waistXF = frontW - sideSupp - forward;
+  const waistXF = frontW - sideSupp - aLineBack - forward;
 
   // Straight sides (a house cut, the SS27 vest): the hem's width is shared out as the waist's is, each side seam going
   // straight down, rather than evenly front and back; split evenly, a big bust's wider front bowed in below the waist
@@ -1208,6 +1218,8 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   const dartTipB = p(dartXB, scye - dropShoulder + 2.5);
   let hipB = swB;
   let hemB = swB;
+  // The hem's level at the centre back: the side seam's foot, but for a flared dress, whose seam ends a little higher.
+  let backHem: number | undefined;
   if (!below) {
     // Waist darts are pressed toward the centre, trued, and the waist seam is peaked over them.
     const waistB = squaredWaist(wb, swB.x, wb, unit(sub(swB, sideB)));
@@ -1221,18 +1233,22 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   } else {
     hipB = p(straightSides || evenSides ? swB.x + sideOut : hemFull / 4 - 0.5 + forward, wb + drop);
     hemB = hipB;
-    hipCurve(back, swB, hipB, 'side');
+    hipCurve(back, swB, hipB, 'side', undefined, aLine);
     if (dartB > 0.3) {
       const depth = open?.back ? eyeDepth(drop, dartB, open.back) : Math.max(2, Math.min(12, shallowest - 3));
       backLines.push(fishEye(p(dartXB, scye - dropShoulder + 2.5), p(dartXB - dartB / 2, wb), p(dartXB + dartB / 2, wb), p(dartXB, wb + depth)));
     }
     // A dress with no waist seam carries the side seam on from the hip, straight to its hem.
     if (s.dressHem) {
-      hemB = p(hipB.x + (s.dressHem.shape === 'shift' && s.dressHem.flare !== undefined ? s.dressHem.flare : DRESS_HEM_TAPER[s.dressHem.shape]), wb + Math.max(drop + 2, s.dressHem.belowWaist));
+      backHem = wb + Math.max(drop + 2, s.dressHem.belowWaist);
+      // The foot of a flared seam is raised a little, so the seam is no longer than the drop at the centre and the
+      // hem hangs level (dressHem.ts).
+      const flare = s.dressHem.shape === 'shift' && s.dressHem.flare !== undefined ? s.dressHem.flare : DRESS_HEM_TAPER[s.dressHem.shape];
+      hemB = levelSideHem(hipB, p(hipB.x + aLineFlare(flare, swB, hipB, backHem, aLine), backHem), !!s.dressHem.straightSide, aLine, swB);
       if (s.dressHem.straightSide) back.line(hemB, 'side');
-      else hipToHem(back, hipB, hemB, 'side');
+      else hipToHem(back, hipB, hemB, 'side', aLine, swB);
       // Square off the tapered (or flared) side seam, then level to the centre back.
-      back.curve(squareHem(hipB, hemB), p(hemB.x * 0.35, hemB.y), p(0, hemB.y), 'hem');
+      back.curve(squareHem(hipB, hemB, backHem), p(hemB.x * 0.35, backHem), p(0, backHem), 'hem');
     } else back.line(p(0, hemB.y), 'hem');
   }
   if (key) {
@@ -1240,7 +1256,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     back.line(p(0, bd + key), 'centre').curve(p(KEYHOLE.width * 1.3, bd + key - 1.5), p(KEYHOLE.width * 1.1, bd + 2), p(0, bd), 'keyhole');
   } else back.line(p(0, bd), 'centre');
   back.closed = true;
-  const backHem = hemB.y;
+  backHem ??= hemB.y;
   // A sheath past the knee opens at the centre back hem, so you can walk in it.
   const slitCm = s.dressHem?.shape === 'sheath' && s.dressHem.belowWaist - drop > 25 ? SHEATH_SLIT_CM : 0;
 
@@ -1281,7 +1297,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
       {
         n: '7',
         at: swB,
-        note: `Side waist: a quarter of the waist with ease less 0.5 cm is ${cm(backWq)}; the side seam comes in ${cm(sideSupp)}${dartB > 0.3 ? ` and the dart takes ${cm(dartB)}` : ''}${forward > 0.05 ? `, then out ${cm(forward)} with the side seam moved forward` : ''}.`,
+        note: `Side waist: a quarter of the waist with ease less 0.5 cm is ${cm(backWq)}; the side seam ${sideSupp - aLineBack < 0 ? `goes out ${cm(-(sideSupp - aLineBack))} toward the hip` : `comes in ${cm(sideSupp - aLineBack)}`}${dartB > 0.3 ? ` and the dart takes ${cm(dartB)}` : ''}${forward > 0.05 ? `, then out ${cm(forward)} with the side seam moved forward` : ''}.`,
       },
       ...(dartB > 0.3 ? [{ n: 'D', at: dartTipB, note: `Waist dart: ${cm(dartB)} wide, ending 2.5 cm below the underarm line.` }] : []),
     ],
@@ -1411,20 +1427,20 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     } else waistRun(front, waistY, 0);
   } else {
     // Drop the front side seam below the waist by whatever makes it the back's length.
-    const target = hipCurveLength(swB, hipB);
+    const target = hipCurveLength(swB, hipB, undefined, aLine);
     const hx = straightSides || evenSides ? waistXF + sideOut : hemFull / 4 + 0.5 - forward;
     let lo = 0;
     let hi = target;
     for (let i = 0; i < 40; i++) {
       const mid = (lo + hi) / 2;
-      if (hipCurveLength(swF, p(hx, swF.y + mid), sideIn) < target) lo = mid;
+      if (hipCurveLength(swF, p(hx, swF.y + mid), sideIn, aLine) < target) lo = mid;
       else hi = mid;
     }
     const dy = (lo + hi) / 2;
     hipF = p(hx, swF.y + dy);
     // Below the waist a big bust dart's fish-eye takes the waist in, so the hem's side can sit inside the waist's: the
     // seam ran on in toward it from a corner at the waist, which the Ice Peplum's tester printed as a step (Nov 12).
-    hipCurve(front, swF, hipF, 'side', sideIn);
+    hipCurve(front, swF, hipF, 'side', sideIn, aLine);
     if (dartF > 0.3) {
       const depth = open?.front ? eyeDepth(dy, dartF, open.front) : Math.max(2, Math.min(12, shallowest - 3));
       frontLines.push(
@@ -1436,13 +1452,16 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     if (s.dressHem) {
       hemF = p(hipF.x + (hemB.x - hipB.x), hipF.y + (hemB.y - hipB.y));
       if (s.dressHem.straightSide) front.line(hemF, 'side');
-      else hipToHem(front, hipF, hemF, 'side');
+      else hipToHem(front, hipF, hemF, 'side', aLine, swF);
     }
     // The hem runs parallel to the waist, so the front keeps the length the bust needs.
-    cfHem = wf + dy + (hemF.y - hipF.y);
-    // Square to the side seam and to the centre front, even where the front hangs longer at the centre.
+    // (Measured from the hem's own level, not from a flared seam's raised foot.)
+    const sideLevel = hemF.y + (backHem ?? hemB.y) - hemB.y;
+    cfHem = wf + dy + (sideLevel - hipF.y);
+    // Square to the side seam and to the centre front, even where the front hangs longer at the centre. (No lower than
+    // the hem's level at the side, nor than the centre front where that is the higher of the two.)
     const k = hemF.x * 0.35;
-    front.curve(s.dressHem ? squareHem(hipF, hemF) : sub(hemF, p(k, 0)), p(k, cfHem), p(0, cfHem), 'hem');
+    front.curve(s.dressHem ? squareHem(hipF, hemF, Math.min(sideLevel, cfHem)) : sub(hemF, p(k, 0)), p(k, cfHem), p(0, cfHem), 'hem');
   }
   front.line(cfNeck, 'fold');
   front.closed = true;
@@ -1473,7 +1492,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
       {
         n: '8',
         at: swF,
-        note: `Side waist: a quarter of the waist with ease plus 0.5 cm is ${cm(frontWq)}; the side seam comes in ${cm(sideSupp)}${forward > 0.05 ? `, and ${cm(forward)} more with the side seam moved forward,` : ''} and is made the back's length.`,
+        note: `Side waist: a quarter of the waist with ease plus 0.5 cm is ${cm(frontWq)}; the side seam ${sideSupp + aLineBack < 0 ? `goes out ${cm(-(sideSupp + aLineBack))} toward the hip` : `comes in ${cm(sideSupp + aLineBack)}`}${forward > 0.05 ? `, and ${cm(forward)} more with the side seam moved forward,` : ''} and is made the back's length.`,
       },
       ...(bustDart > 0.3 ? [{ n: 'B', at: bustTip, note: `Bust dart: ${cm(sideDart)}, the extra length the front needs over the bust, pointing at the bust point and ending 2.5 cm short of it.${swung ? ` The bust needs ${cm(bustDart)}, too wide for one dart to sew smooth: the piece below it swings up about the bust point and the rest opens in the waist dart.` : ''}` }] : []),
       ...(dartF > 0.3 ? [{ n: 'D', at: p(apex.x, apex.y + 2.5), note: `Waist dart: ${cm(waistDartF)} wide, under the bust point and ending 2.5 cm below it${swung ? `, ${cm(waistDartF - dartF)} of it bust shaping from the side dart` : ''}.` }] : []),

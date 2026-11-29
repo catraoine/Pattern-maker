@@ -104,7 +104,9 @@ export const LEG_WIDTHS: Record<Leg, { knee: number; hem: number }> = {
   bootcut: { knee: 0.43, hem: 0.5 },
   // (Hem 0.37, was 0.4: about 40 cm round on the Chocolate Barrel Trouser, so the leg narrows to the ankle and reads full
   // length, where 46 cm read cropped; Cat, Nov 14.)
-  barrel: { knee: 0.62, hem: 0.37 },
+  // (Hem 0.34, was 0.37: in CLO the 46.7 cm hem on the middle body hung nearly as wide as the knee and the barrel read
+  // soft and straight; about 43 cm brings the leg in under the knee. Cat, Nov 28: "Fix both a little".)
+  barrel: { knee: 0.62, hem: 0.34 },
 };
 
 export const LEG_WORDS: Record<Leg, string> = { straight: 'straight-leg trousers', wide: 'wide-leg trousers', tapered: 'tapered trousers', culotte: 'culottes', flare: 'flared trousers', bootcut: 'bootcut trousers', barrel: 'barrel-leg trousers' };
