@@ -35,3 +35,18 @@
 .estimate-link.kept-room {
   visibility: hidden;
 }
+
+/* All round in the Style window: its buttons, the fit map's key and Feel lie over the foot of the view instead of
+   under it, so switching Fit map or Feel never changes the view's size. Sized under them, the view snapped shorter
+   and the skirt shrank and the buttons jumped from under the finger (Cat, Nov 29: choppy). The figure eases up out
+   of their way instead (AllRound.tsx). */
+.style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+/* The buttons at the very foot, where the finger is, with the key and Feel opening above them. */
+.style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-tools {
+  order: 9;
+}

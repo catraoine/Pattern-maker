@@ -93,3 +93,21 @@ test('Style on a computer: opening a question keeps its line under the pointer',
   await page.waitForTimeout(400);
   expect(await next.evaluate((el) => Math.round(el.getBoundingClientRect().top))).toBe(at);
 });
+
+test('All round: Fit map and Feel leave the view its size and the buttons where they were', async ({ page }) => {
+  test.slow();
+  await startWithExample(page);
+  const main = page.getByRole('main');
+  await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: /all round/i }).click();
+  await expect(main.locator('.all-round-canvas[data-sewn="ready"]')).toBeVisible({ timeout: 120_000 });
+  const canvas = main.locator('.all-round-canvas');
+  const tall = await canvas.evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  for (const name of ['Fit map', 'Feel', 'Fit map', 'Feel']) {
+    const b = main.locator('.all-round-tools button', { hasText: new RegExp(`^${name}$`) });
+    const at = await top(b);
+    await b.click();
+    await page.waitForTimeout(300);
+    expect(await top(b), `after ${name}`).toBe(at);
+    expect(await canvas.evaluate((el) => Math.round(el.getBoundingClientRect().height)), `after ${name}`).toBe(tall);
+  }
+});

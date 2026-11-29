@@ -468,6 +468,9 @@ export interface Pick {
 
 export interface RoundView {
   build(o: BuildOptions): void;
+  /** The fit map on or off, on the garment already built: the sewn cloth and its fit map are each built once and the
+   *  switch only shows one or the other (Cat, Nov 29: rebuilt whole, the switch froze the view for a beat). */
+  setFit(on: boolean): void;
   /** Draw the frame; the canvas returned is clear where there is nothing, to lay over the backdrop. */
   render(f: Frame): HTMLCanvasElement;
   /** What stands under the point (px, py) of the canvas, in CSS px, for the draw tool. In the air past everything,
@@ -1051,8 +1054,19 @@ export function createRoundView(): RoundView | undefined {
   let lwBuilt = 0;
   let built: BuildOptions | undefined;
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  /** The sewn garment in its cloth and in its fit map, each built when first shown or soon after the other while the
+   *  view is idle, with the way to build either for the garment now built. */
+  let sewnCloth: THREE.Group | undefined;
+  let sewnFit: THREE.Group | undefined;
+  let sewAs: ((fit: boolean) => THREE.Group) | undefined;
+  let canFit = false;
+  let fitWanted = false;
+  let soon = 0;
 
   const clear = () => {
+    window.clearTimeout(soon);
+    sewnCloth = sewnFit = sewAs = undefined;
+    canFit = false;
     turning.clear();
     still.clear();
     for (const d of disposables) d.dispose();
@@ -1061,21 +1075,43 @@ export function createRoundView(): RoundView | undefined {
     outline = undefined;
   };
 
+  /** The sewn garment in its cloth (fit false) or its fit map, built now if it isn't yet. */
+  const ensure = (fit: boolean) => {
+    if (!sewAs || (fit ? sewnFit : sewnCloth)) return;
+    const made = sewAs(fit);
+    if (fit) sewnFit = made;
+    else sewnCloth = made;
+    // Its lines are made at the width the others were last made at (render makes them all once that is known).
+    if (lwBuilt) for (const l of lineSets) if (!l.objects.length) l.build(lwBuilt, res);
+  };
+  const showFit = () => {
+    const fit = fitWanted && canFit;
+    ensure(fit);
+    if (sewnCloth) sewnCloth.visible = !fit;
+    if (sewnFit) sewnFit.visible = fit;
+  };
+  const setFit = (on: boolean) => {
+    fitWanted = on;
+    showFit();
+  };
+
   const build = (o: BuildOptions) => {
     setTone(o.tone);
     clear();
     built = o;
+    fitWanted = !!o.fit;
     const { round, sh, cloth, film } = o;
     const { trousers, isTop, yAt, yOf, kY, longest, highest, bandTop, arm, yS, yU, sl, rh, radius, shell, clothDown, yE, yCap, axisX, capDepth, sleeveR, lg, yC, yK, yH, legR, legAxis, rAt } = sh;
     const k = 1 / kY; // cm of cloth to a unit of the form
-    const add = (geo: THREE.BufferGeometry, mat: RoundMaterial, order = 1, part: PickPart = 'cloth', e = 0) => {
+    const adder = (into: THREE.Group) => (geo: THREE.BufferGeometry, mat: RoundMaterial, order = 1, part: PickPart = 'cloth', e = 0) => {
       const mesh = new THREE.Mesh(geo, mat);
       mesh.renderOrder = order;
       mesh.userData = { part, e };
-      turning.add(mesh);
+      into.add(mesh);
       disposables.push(geo, mat);
       return mesh;
     };
+    const add = adder(turning);
     /** A point round the body at angle a and radius r. */
     const P = (a: number, r: number, y: number): V3 => [Math.sin(a) * r, y, Math.cos(a) * r];
     /** A point round a tube standing at x = X. */
@@ -1135,12 +1171,31 @@ export function createRoundView(): RoundView | undefined {
     }
 
     if (o.draped && o.draped !== 'pending') {
-      buildDraped(o.draped, cloth, add, (style) => {
-        const l = new Lines(style, turning);
-        lineSets.push(l);
-        return l;
-      }, maxAniso, disposables, !!o.fit);
+      const sewn = o.draped;
+      sewAs = (fit: boolean) => {
+        const into = new THREE.Group();
+        turning.add(into);
+        buildDraped(sewn, cloth, adder(into), (style) => {
+          const l = new Lines(style, into);
+          lineSets.push(l);
+          return l;
+        }, maxAniso, disposables, fit);
+        return into;
+      };
+      canFit = !!sewn.d.fit;
       lwBuilt = 0;
+      showFit();
+      // The other one made a moment later, while the view is idle, so the first tap on Fit map switches at once.
+      if (canFit)
+        soon = window.setTimeout(() => {
+          ensure(!(fitWanted && canFit));
+          // Its shaders made now too, while both show for a moment unseen (nothing is drawn till the next frame): made
+          // on its first frame instead, they held the view still for a beat on the first switch.
+          if (sewnCloth) sewnCloth.visible = true;
+          if (sewnFit) sewnFit.visible = true;
+          renderer.compile(scene, camera);
+          showFit();
+        }, 1500);
       return;
     }
 
@@ -1760,6 +1815,7 @@ export function createRoundView(): RoundView | undefined {
 
   return {
     build,
+    setFit,
     render,
     pick,
     project,
