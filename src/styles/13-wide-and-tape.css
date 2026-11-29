@@ -721,11 +721,6 @@ button.later.name-edit {
 .step-words > button.later.skip-link {
   align-self: center;
 }
-button.later.garment-change {
-  flex-basis: auto;
-  padding: 6px 0;
-  text-align: right;
-}
 .fineprint.plain .inline-link {
   text-decoration: none;
   color: var(--muted);

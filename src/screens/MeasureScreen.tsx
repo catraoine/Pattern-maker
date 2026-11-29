@@ -78,10 +78,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           <h1 id="mtitle" className="visually-hidden">
             {allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}
           </h1>
-          <GarmentDrop label={`your ${name}`} onChoose={onChooseGarment} />
+          <GarmentDrop label={`${account.active === ME ? 'your' : `${profile}’s`} ${name}`} onChoose={onChooseGarment} />
           {fromExample.length > 0 && onMeasureMe && (
             <button type="button" className="measure-example" onClick={onMeasureMe}>
-              <span className="measure-example-body">Example body</span>
+              {/* Only some of them the example's: said so, rather than "Example body" over numbers mostly yours. */}
+              <span className="measure-example-body">{allExample ? 'Example body' : 'Some from an example body'}</span>
               <span className="measure-example-go">Measure me</span>
             </button>
           )}

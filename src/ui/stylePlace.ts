@@ -2,14 +2,15 @@
 // shorter hem makes the "Knee A-line skirt" an "Above knee" one, and a changed look is "Your dress"), so Done on the
 // drawing tool came back to the first question (pretend-tester walk of release EQ, Nov 29). The drawing tool hands the
 // place back as it closes, and Style takes it whatever the name is now.
-let backAt = 0;
+let back = false;
 /** Called by the drawing tool as it closes, Done or back alike. */
 export const handBackPlace = () => {
-  backAt = Date.now();
+  back = true;
 };
-/** Whether Style is opening again just after the drawing tool closed. Read only: React may run Style's setup twice. */
-export const placeHandedBack = () => Date.now() - backAt < 1000;
+/** Whether Style is opening again after the drawing tool closed (the tool always closes back to Style). Read only:
+ *  React may run Style's setup twice. */
+export const placeHandedBack = () => back;
 /** Clears the hand-back once Style has opened with it. */
 export const placeTaken = () => {
-  backAt = 0;
+  back = false;
 };

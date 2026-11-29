@@ -640,17 +640,6 @@ textarea:focus,
   outline-offset: 0;
 }
 
-/* "Choose another garment": a quiet link on its own line under the title */
-button.link.garment-change {
-  flex-basis: 100%;
-  align-self: flex-start;
-  padding: 0;
-  text-align: left;
-  font-size: 14px;
-  text-decoration-color: var(--gild);
-  text-underline-offset: 5px;
-}
-
 /* The Measure step: this garment's measurements as a short list, tap one to redo it */
 .measure-list {
   gap: 16px;
@@ -658,10 +647,6 @@ button.link.garment-change {
 
 .measure-list h1 {
   margin: 0;
-}
-
-.measure-list button.link.garment-change {
-  margin-top: -10px;
 }
 
 /* A number out of range: shown in ink, with Check beside it underlined, so it reads as the row to fix. */

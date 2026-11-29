@@ -309,7 +309,8 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     const moved = kind === 'side' && at.x + r + 3.2 * k + full.length * 2.6 * k * 0.85 > right;
     // Under the side's disc, it also clears the hem's disc and its arrow when they sit level (release EQ's walk, Nov 29:
     // "WIDTH A-LINE" ran across the length's dot on the example skirt).
-    const reaches = right - k - `↔ Width ${text}`.length * 2.6 * k * 0.85 < cx + SQUEEZE * hemCentre.x + r + k;
+    const level = !drawing && Math.abs(at.y - hemCentre.y) < 2 * r + 4.8 * k;
+    const reaches = level && right - k - `↔ Width ${text}`.length * 2.6 * k * 0.85 < cx + SQUEEZE * hemCentre.x + r + k;
     const under = kind === 'side' && reaches ? Math.max(at.y + r + 3.6 * k, hemCentre.y + r + 1.2 * k + 3.6 * k) : at.y + r + 3.6 * k;
     const below = moved && under + 0.8 * k < shown.bottom;
     const above = moved && !below;
