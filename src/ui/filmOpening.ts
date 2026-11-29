@@ -45,7 +45,7 @@ export function paintOpening(g: CanvasRenderingContext2D, r: FormRect, vw: numbe
   g.fillStyle = '#000000';
   g.fillRect(0, 0, r.w, r.h);
   const S = Math.min(r.w * 0.82, r.h * 0.46), wy = r.h * 0.5;
-  g.strokeStyle = '#d9c49b';
+  g.strokeStyle = '#cfb98e';
   paintFigure(g, S, r.w / 2, (y) => wy + (y - 0.1) * S, Math.max(0.7, S / 252) * 1.2, 0, false, turn);
   g.globalAlpha = 1;
   const fade = g.createLinearGradient(0, r.h * FADE_FROM, 0, r.h);
@@ -81,7 +81,7 @@ export function paintTitle(g: CanvasRenderingContext2D, vw: number, vh: number, 
     if ('fontStretch' in g) g.fontStretch = 'semi-condensed';
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillStyle = '#d9c49b';
+    g.fillStyle = '#cfb98e';
     g.fillText(T.text.toUpperCase(), vw / 2, vh / 2);
   }
   if (out > 0) {

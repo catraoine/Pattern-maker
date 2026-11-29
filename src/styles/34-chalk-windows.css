@@ -168,10 +168,10 @@ section[aria-label='Preview'] > .preview:has(.watch-draft) .draft-caption {
    window's dark ink (Cat, Nov 11: dark words on black, hard to read). Written out, because --gild and --ink are ink
    inside the window. */
 section[aria-label='Preview'] > .preview .drawmenu-list {
-  border-color: #d9c49b;
+  border-color: #cfb98e;
 }
 section[aria-label='Preview'] > .preview .drawmenu-list button {
-  color: #d9c49b;
+  color: #cfb98e;
 }
 section[aria-label='Preview'] > .preview .drawmenu-list button + button {
   border-top-color: #4a4338;

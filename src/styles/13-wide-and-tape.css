@@ -433,7 +433,7 @@ body:has(.tape-band.carried) {
 }
 .step-list li.on {
   color: var(--ink);
-  background: rgba(217, 196, 155, 0.08);
+  background: rgba(207, 185, 142, 0.08);
   box-shadow: inset 2px 0 0 var(--gild);
 }
 .step-list li em {

@@ -275,3 +275,4 @@ something that changes how a department works. Design picks for single screens s
 - **Oct 14** Name Maison Tracé; look Contour Line in champagne; releases bundled to save Netlify credits.
 - **Oct 13** Netlify hosting; device-first accounts.
 - **Oct 12** Home sewists first; freemium; guests draft freely.
+- **Nov 29** Champagne goes a touch deeper, #D9C49B to #CFB98E (Cat picked E from six slight shifts: "I do really prefer this new colour"). The app's styles and drawings change; the app icons and films already made keep the old shade.

@@ -5,7 +5,7 @@ export const GROUND = '#000000';
 /** The ground as r,g,b for fades into the page. */
 export const GROUND_RGB = '0,0,0';
 export const SHADOW = '#000000';
-export const GILD = '#d9c49b';
+export const GILD = '#cfb98e';
 export const GLOW = '#f3e6c8';
 export const INK = '#efe4cc';
 const MUTED = '#9a8e78';

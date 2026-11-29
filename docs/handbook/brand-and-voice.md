@@ -40,7 +40,7 @@
 - Brand direction: high fashion mixed with street style (Paris, Berlin, London, Scandi), cutting-edge,
   not cliché Paris. Taste references and the yes/never lists are in the **taste brief** (Claude Doc,
   linked from the business plan); read it before any promo, editorial or image work.
-- App look: Contour Line on a true black ground #000000, champagne lines (#D9C49B) and ivory text (#EFE4CC), muted
+- App look: Contour Line on a true black ground #000000, champagne lines (#CFB98E, a touch deeper from Nov 29; #D9C49B before) and ivory text (#EFE4CC), muted
   #9A8E78 (`src/styles/01-base.css`). No oxblood (Cat, Nov 22: an oxblood ground was tried on Nov 6 and the app has
   stayed black). Square outline buttons; no shadows or rounded cards. Every button, link and label is drawn one way per job: see
   [design-system.md](design-system.md). One fill only (Oct 31): champagne
