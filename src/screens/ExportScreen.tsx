@@ -250,7 +250,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     return () => {
       live = false;
     };
-  }, [sheet, paper, title, lookName, guide, summary, unit]);
+  }, [sheet, paper, title, lookName, guide, summary, unit, home]);
 
   // These hooks sit above the early return below so every render calls them in the same order.
   // Once the pattern has left the app (downloaded, shared or opened to print), the fit question comes up.
