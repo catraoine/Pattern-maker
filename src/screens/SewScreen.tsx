@@ -5,6 +5,8 @@ import { SewPicture } from '../ui/SewPicture';
 import { TechFlatView } from '../ui/TechFlatView';
 import { hasPlace, readAt, readDone } from '../ui/sewPlace';
 import { TesterReport } from '../ui/TesterReport';
+import { NameFitProblems } from '../ui/NameFitProblems';
+import type { FitTarget } from '../engine/fitting';
 import { inCm } from '../units';
 import { WrittenSteps } from '../ui/WrittenSteps';
 import { CutPart, type CutProps } from './CutPart';
@@ -39,9 +41,12 @@ interface Props {
   onPrint?: () => void;
   /** A fit tester: sewn to the end, the finished state points to the tester form. */
   tester?: boolean;
+  /** For a fit tester's name-only "What do you see on your toile?" box: which garment, whether its top has a bust
+   *  dart, and the tester code that counts it in the testers' allowance. */
+  fit?: { garment: FitTarget; hasBustDart: boolean; testerCode?: string };
 }
 
-export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle, onPrint, tester }: Props) {
+export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle, onPrint, tester, fit }: Props) {
   // Sewing mode, open on the kept step (undefined) or on one picked from the list.
   const [open, setOpen] = useState<{ from?: number }>();
   const steps = useMemo(() => made?.guide.steps ?? [], [made]);
@@ -146,6 +151,7 @@ export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle
                 picture below opens it again. */}
             <p className="small">All {steps.length} steps sewn.</p>
             {tester && <TesterReport lead="Tried it on?" />}
+            {tester && fit && <NameFitProblems {...fit} />}
           </div>
         ) : (
         <div className="sew-start">

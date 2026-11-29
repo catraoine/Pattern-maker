@@ -65,10 +65,11 @@ test('an outfit photo asks which piece, and drafts the jacket', async ({ page })
   await expect(main.getByRole('heading', { name: /double-breasted jacket with notched lapels/ })).toBeVisible();
 
   // Back to the photo for the other piece, then the wrong-garment switch, all from the one reading.
+  await main.getByRole('button', { name: 'Not right?' }).click();
   await main.getByRole('button', { name: 'Another piece' }).click();
   await main.getByRole('button', { name: 'Trousers', exact: true }).click();
   await expect(main.getByRole('heading', { name: /Wide-leg trousers with a fly front and slant pockets/i })).toBeVisible();
-  await main.getByRole('button', { name: 'Wrong garment?' }).click();
+  await main.getByRole('button', { name: 'Not right?' }).click();
   await main.getByRole('group', { name: 'What is it?' }).getByRole('button', { name: 'Coat', exact: true }).click();
   await expect(main.getByText('We see a coat')).toBeVisible();
   await main.getByRole('button', { name: 'Draft my coat' }).click();

@@ -136,10 +136,10 @@ describe('the finished measurement marks in inches (pretend tester, Nov 17)', ()
 });
 
 // The inch Print page told testers the square "must measure 3⅞ in" while the PDF says 3.94 in (pretend-tester walk,
-// Nov 17): the square's line on screen keeps the exact figure, like the PDF.
+// Nov 17): the square's line on screen keeps the exact figure, like the PDF. Help said "If it isn't 3⅞ in" too (EN walk, Nov 28).
 describe('the test square on screen in inches', () => {
   it('reads 3.94 in, never 3⅞', () => {
-    for (const t of ['The test square on page A2 must measure exactly 10 cm before you cut.', 'Lay a ruler across the square. Each side should be exactly 10 cm.']) {
+    for (const t of ['The test square on page A2 must measure exactly 10 cm before you cut.', 'Lay a ruler across the square. Each side should be exactly 10 cm.', 'Measure the 10 cm test square on page A2. If it isn’t exactly 10 cm, print again at 100%.']) {
       expect(inInches(t)).toContain('10 cm (3.94 in)');
       expect(inInches(t)).not.toContain('⅞');
     }

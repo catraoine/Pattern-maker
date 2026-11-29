@@ -80,3 +80,27 @@ bodice's estimated upper-body measurements, stretchy toile fabric, forgetting th
   pages line up. Three fixes on #265 (inches height boxes, named warnings, near-empty pages). The walk
   scripts and PDF checker live in the project folder under readiness-check/spec so the run can be repeated
   after each fix week. A large body's dress is 34 Letter pages: point big-size testers at the free A0 file and a copy shop.
+
+## Expert standard: Community Lead
+
+The bar: the tester coordinator at a respected independent sewing pattern company, whose testers finish, feel looked
+after and come back for the next pattern.
+
+- **A clear tester call and brief:** what to sew, by when, in what fabric, what to send back, what they get, and what
+  happens to their photos, all on one page before they say yes.
+- **Questions that don't lead:** the fit form asks what happened ("Where did it pull?", "What did you change?"), not
+  what we hope ("Did it fit well?"), and never asks people to predict what they would pay. Scores use one fixed scale
+  with words for each point, the same in every round, so the Jan 18 gate compares like with like.
+- **Testers kept going:** a check-in before anyone falls behind, replies within a day, dropouts counted with a reason,
+  and every tester thanked personally when the round ends with what changed because of them.
+- **Fairness and care:** thank-yous paid on time and logged; content used only with a signed agreement and the
+  consent level they picked; people Cat hasn't met get a soft, optional photo ask.
+- **The group as a whole:** the six hip bands and a range of skills are kept in the tester mix, and a gap is named
+  early with a plan to fill it.
+
+Reference works: Rob Fitzpatrick, *The Mom Test* (asking about what people did, not what they would do); Bailey
+Richardson, Kevin Huynh and Kai Elmer Sotto, *Get Together* (building a group people want to stay in); Jono Bacon,
+*People Powered* (running a community with measurable goals); the tester calls and tester terms that established
+indie pattern companies publish, as examples of norms (read, never copied).
+
+Human review: not needed. A few testers asked at the end of the round what would have made it easier is the review.

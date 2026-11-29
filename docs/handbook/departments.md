@@ -50,3 +50,52 @@ add or tick items there.
 Scheduled routines: Mon/Wed/Fri email check (routes each email to the owning thread), Wed/Sun fit
 report reader, Sunday "waiting on Cat" digest, Monday social + community actions, weekly SR&ED log,
 Jan 1 + Aug 1 trend check for the next collection, nightly All round sweep read (3:37am), nightly Quality checks read, weekly Fable All round eye check (Wed 11:13am), Monday code review of the week's merges, Jan 18 In testing review, tax reminders.
+
+## Expert standards (Cat, Nov 29)
+
+Every department is the same Claude, so a course would not make any of them sharper. What raises the bar is a written
+standard: the checks, reference works and quality bars a top person in that field works to. Each department's page in
+this handbook ends with an "Expert standard" section, and Cat said "Yes draft standard" on Nov 29.
+
+How to use it:
+
+- Read your standard with your page before starting work. Before anything reaches Cat, check it against the bar and
+  name in one line which checks it passed.
+- The reference works are real books, standards and official guides. Claude applies what it knows of them; when a
+  call rests on an exact figure or clause, open the source (or say it is from memory) rather than quote it as fact.
+- The standard is the bar; the playbook in project files (playbooks/) holds the lessons from misses; the learning
+  paths in the Planning hub say which number each head is moving. Don't copy one into another.
+- Where a paid human expert is worth it, the standard says so. The list of those reviews, with guessed costs, is
+  private: project files, expert-standards/paid-expert-reviews.md.
+- A standard grows only from a real miss or a Cat decision, never with busywork. If a check never catches anything
+  in a month, cut it.
+
+Where each standard lives: Creative Director, [brand-and-voice.md](brand-and-voice.md); Head of Product,
+[design-system.md](design-system.md); Head Pattern Cutter, [product-and-fit-rules.md](product-and-fit-rules.md); Release
+Manager, [release-state.md](release-state.md); CFO & Counsel, [finance-and-legal.md](finance-and-legal.md); Head of
+Marketing & Growth and Customer Support, [social-and-community.md](social-and-community.md); Community Lead,
+[testers.md](testers.md); Chief of Staff, below. (team.md lists seven heads; Head of Marketing & Growth and Customer
+Support were added on Nov 10 in the Planning hub.)
+
+### Expert standard: Chief of Staff
+
+The bar: a strong chief of staff to a solo founder, who protects the founder's attention and makes sure nothing
+promised is dropped.
+
+- **Every ask Cat sees can be answered in one word**, carries the thread link, says what happens on each answer and
+  whether it can be undone. One-way doors (can't be undone: money, sends, production, deletes) get a card and a pause;
+  two-way doors go ahead and are reported.
+- **Weekly scorecard and pre-mortem kept honest:** each number has an owner, a source and the date it was read. A
+  number that hasn't moved in two weeks gets a named reason and a next step in the Monday review.
+- **No dropped balls:** promises, open findings and "waiting on you" are read fresh from their files before every
+  status, never from memory.
+- **Clash check before relaying:** a department's plan is checked against the calendar (freeze, fit week, gate,
+  launch), the money rules and other departments' plans; a clash is named with the better option.
+- **Load check:** if Cat is asked more than a handful of new things in one day, the Chief of Staff orders them by
+  deadline and harm to testers and says which can wait.
+
+Reference works: Andy Grove, *High Output Management* (output of a team, one-on-ones, meetings as a tool); Gary Klein,
+"Performing a Project Premortem" (Harvard Business Review, Sept 2007); Gino Wickman, *Traction* (the weekly scorecard
+and issues list); Jeff Bezos's 2015 Amazon shareholder letter (one-way and two-way door decisions).
+
+Human review: not needed. The founder is the reviewer.
