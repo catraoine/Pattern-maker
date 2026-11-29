@@ -21,6 +21,7 @@ import type { RoundGarment } from '../engine/allRound';
 import type { RoundMeasurements } from './allRoundShape';
 import type { MyFabric } from '../engine/fabrics';
 import { handBackEnlarged, tookEnlarged } from './EnlargeSketch';
+import { handBackPlace } from './stylePlace';
 import { isLadderStep } from '../nav';
 import { CHALK, SHADOW } from './palette';
 
@@ -280,6 +281,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
       } else {
         leaving.current = true;
         if (fromBig.current && bigNow.current) handBackEnlarged();
+        handBackPlace();
         cancel.current();
       }
     };
@@ -291,6 +293,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
     leaving.current = true;
     if ((window.history.state as { sub?: unknown } | null)?.sub === DRAWING) window.history.back();
     if (fromBig.current && bigNow.current) handBackEnlarged();
+    handBackPlace();
     then();
   };
   const frontOnly = (k: FormLine) => FRONT_ONLY.includes(k) || (!!backKinds && !backKinds.includes(k));
@@ -539,11 +542,9 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
         <div className={roundOn ? 'preview round-draw' : 'preview'}>
           <DemoButton demo="draw" />
           {!big && enlarge}
-          {/* Both marks together in the window's bottom-left corner: drawing, and drawing on the turning garment. */}
-          <span className="window-tags">
-            <TestingTag tool="draw_lines" />
-            {roundOn && <TestingTag tool="draw_round" />}
-          </span>
+          {/* One mark in the window's bottom-left corner, for the drawing tool showing: two side by side read "IN
+              TESTING IN TESTING" over the turning garment (release EQ's walk, Nov 29). */}
+          <span className="window-tags">{roundOn ? <TestingTag tool="draw_round" /> : <TestingTag tool="draw_lines" />}</span>
           {allRound && (
             // Made as the page opens and kept, hidden under the flat form, so All round shows the garment straight
             // away rather than a black window while it loads and sews (Cat, Nov 29: the jumpiness on Draw).

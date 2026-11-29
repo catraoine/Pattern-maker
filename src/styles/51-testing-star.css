@@ -28,3 +28,16 @@ body fieldset.group button[aria-pressed='true'] .testing-tag.testing-tag.testing
 body fieldset.group .chip.on .testing-tag.testing-tag.testing-tag::after {
   color: inherit;
 }
+
+/* On a phone the line explaining the star comes before the choices: under tall choices (the Blush Shift's Cut, with
+   pictures) it fell below the Next bar, and the star had no key in sight (release EQ's walk, Nov 29). */
+@media (max-width: 760px) {
+  .style-panel fieldset.group > .fold-body:not([hidden]):has(> .testing-why) {
+    display: flex;
+    flex-direction: column;
+  }
+  .style-panel fieldset.group > .fold-body > .testing-why {
+    order: -1;
+    margin: 0 0 12px;
+  }
+}

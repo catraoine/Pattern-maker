@@ -307,7 +307,11 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     const right = shown.width ? shown.left! + shown.width : 2 * cx + MARGIN * k;
     const full = kind === 'hem' ? (text.includes(', ') ? `↕ ${text}` : `↕ Length ${text}`) : `↔ Width ${text}`;
     const moved = kind === 'side' && at.x + r + 3.2 * k + full.length * 2.6 * k * 0.85 > right;
-    const below = moved && at.y + r + 4.4 * k < shown.bottom;
+    // Under the side's disc, it also clears the hem's disc and its arrow when they sit level (release EQ's walk, Nov 29:
+    // "WIDTH A-LINE" ran across the length's dot on the example skirt).
+    const reaches = right - k - `↔ Width ${text}`.length * 2.6 * k * 0.85 < cx + SQUEEZE * hemCentre.x + r + k;
+    const under = kind === 'side' && reaches ? Math.max(at.y + r + 3.6 * k, hemCentre.y + r + 1.2 * k + 3.6 * k) : at.y + r + 3.6 * k;
+    const below = moved && under + 0.8 * k < shown.bottom;
     const above = moved && !below;
     // Under the disc it still says what it is: "↔ +10 cm" alone left a tester asking (EL walk, Nov 27).
     const words = below ? `↔ Width ${text}` : full;
@@ -324,7 +328,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
           className={[active && kind === 'hem' && !choices.lengthCm ? 'caught' : '', kind === 'hem' && !drawing ? 'typeable' : ''].filter(Boolean).join(' ') || undefined}
           // A clear gap from the disc (Cat, Nov 11 sweep: the disc sat on the last letter, "KNE").
           x={kind === 'hem' ? at.x - r - 3.2 * k : moved ? right - k : at.x + r + 3.2 * k}
-          y={below ? at.y + r + 3.6 * k : above ? at.y - r - 2.4 * k : at.y + 0.9 * k}
+          y={below ? under : above ? at.y - r - 2.4 * k : at.y + 0.9 * k}
           fontSize={2.6 * k}
           textAnchor={kind === 'hem' || moved ? 'end' : 'start'}
         >

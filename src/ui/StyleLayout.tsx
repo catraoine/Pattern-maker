@@ -8,6 +8,7 @@ import type { Flat } from '../engine/flat';
 import { DemoButton } from './DemoButton';
 import { ShownView } from './PreviewSwitch';
 import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
+import { placeHandedBack, placeTaken } from './stylePlace';
 import { Envelope } from './Envelope';
 import { GarmentFabric } from './FabricFill';
 import { ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
@@ -567,12 +568,16 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const [options, preview, summary] = Children.toArray(children);
   const [page, setPage] = usePageHistory<'edit' | 'review'>(() => 'edit', (s) => s === 'edit' || s === 'review');
   // Read here and cleared once mounted: React may run this twice, and the second run must see it too.
-  const [active, setActive] = useState<string | undefined>(() => nextTab ?? (leftOn?.name === name ? leftOn.tab : undefined));
+  // Back from the drawing tool, the place left is taken even when the drawing changed the garment's name.
+  const [back] = useState(placeHandedBack);
+  const mine = leftOn && (back || leftOn.name === name);
+  const [active, setActive] = useState<string | undefined>(() => nextTab ?? (mine ? leftOn!.tab : undefined));
   // Opened from Cut it's Choose fabric: the way on goes straight back to Sew, on its fabric (Cat, Nov 21).
   const [fromPrint] = useState(cameFromPrint);
   useEffect(() => {
     nextTab = undefined;
     forgetPrint();
+    placeTaken();
   }, []);
   // Only the Back to Sew buttons take that way back: a "Print my pattern" still goes to Print.
   const toPrint = onPrint && fromPrint ? () => {
@@ -631,7 +636,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The open question on each step. Every question starts folded (Cat, 2026-11-06: the first one stood open, so
   // See the choices didn't show the whole list); a tap on one opens it.
   // The question open on that step too (Cat's K, Nov 8: on a phone each question is its own screen).
-  const [folds, setFolds] = useState<Record<string, string>>(() => (!nextTab && leftOn?.name === name && leftOn.q ? { [leftOn.tab]: leftOn.q } : {}));
+  const [folds, setFolds] = useState<Record<string, string>>(() => (!nextTab && mine && leftOn!.q ? { [leftOn!.tab]: leftOn!.q } : {}));
   useEffect(() => {
     if (active) leftOn = { name, tab: active, q: folds[active] };
   }, [name, active, folds]);
