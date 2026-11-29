@@ -93,6 +93,12 @@ export interface DrawnNeck {
    * wide, in cm, so a narrow neckline still has a narrow strap, sitting over the middle of the shoulder. With it the
    * neckline may go lower, to 2 cm above the bust point (In testing, Cat 2026-11-11, SS27 Look 07). */
   strap?: number;
+  /** The front neck lifted this many cm from wherever its depth and the bust point leave it (never above the block's
+   * neck), so a slip's scoop rises on a fuller bust (see slipRise.ts). Older saves have none. */
+  rise?: number;
+  /** How many cm past the usual stop (2 cm above the bust point) a strap neckline may go: a slip's deeper scoop, drawn
+   *  for a small bust (2 reaches the bust point's level). A fuller bust's `rise` lifts it back. Older saves have none. */
+  pastStop?: number;
 }
 
 /** A front neckline drawn differently on the two sides (see uneven.ts), cut across a whole front: its
@@ -997,9 +1003,10 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     );
   }
   const uB = unit(sub(spB, hpsB));
-  // A deep back neck still leaves room for a zip; a scoop or V back is cut lower on purpose.
+  // A deep back neck still leaves room for a zip; a scoop or V back is cut lower on purpose. A dress cut in one on the
+  // bias has no zip, so its back goes as deep as its look asks (the Ivory Slip asked 18 cm and got 12).
   const backStyle = backNeckOf(s);
-  const bd = backStyle === 'scoop' || backStyle === 'v' ? backDepthFor(backStyle, NW) : Math.min(12, Math.max(0, nl.backDepth));
+  const bd = backStyle === 'scoop' || backStyle === 'v' ? backDepthFor(backStyle, NW) : Math.min(s.dressHem?.straightSide ? 20 : 12, Math.max(0, nl.backDepth));
   const key = backStyle === 'keyhole' ? KEYHOLE.length : 0;
 
   // (A slip's strap: the armhole runs in a hollow curve from the strap's end to the underarm, so the across back, and
@@ -1067,7 +1074,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   frontSlope = dropped(frontSlope, SL - widen + ext);
   // Deep necklines stop 5 cm above the bust point; a plunge runs on past it, nearly to the waist.
   const plunge = s.neckline === 'plunge' && !s.neck;
-  const cfNeck = p(0, Math.max(cfNeck0.y, Math.min(cfNeck0.y + nl.frontDepth, plunge ? wf - (s.plungeDepth === 'waist' ? PLUNGE.toWaist : PLUNGE.aboveWaist) : apex.y - (strap !== undefined ? 2 : 5))));
+  const cfNeck = p(0, Math.max(cfNeck0.y, Math.min(cfNeck0.y + nl.frontDepth, plunge ? wf - (s.plungeDepth === 'waist' ? PLUNGE.toWaist : PLUNGE.aboveWaist) : apex.y - (strap !== undefined ? 2 - (s.neck?.pastStop ?? 0) : 5)) - (s.neck?.rise ?? 0)));
 
   // A neck gape pinned out at the toile is closed the way a pattern cutter does it: slash from the
   // middle of the neckline to the bust point, and pivot the shoulder, armhole and upper side seam
