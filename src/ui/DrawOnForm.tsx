@@ -502,7 +502,8 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
     <div className={big ? 'form-draw big' : 'form-draw'}>
       <div className="screen-head">
         <div>
-          <p className="eyebrow">Drape on your form <TestingTag tool="draw_lines" /></p>
+          {/* Named as the button that opens it is (EO walk, Nov 29: "Drape on your form" under a "Draw on your form" button). */}
+          <p className="eyebrow">Draw on your form <TestingTag tool="draw_lines" /></p>
           <h1>Draw your lines</h1>
         </div>
         {big && enlarge}
