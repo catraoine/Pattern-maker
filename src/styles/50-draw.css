@@ -1,0 +1,76 @@
+/* Draw in the drawing's bottom-right corner, on its own (Cat, Nov 29: "Draw should be moved bottom right and just say
+   draw"). It keeps the corner's class, so it reads like the tool words at the top; only its place changes. */
+body .style-layout .style-pin > section .preview > .preview-corner.preview-low,
+.preview-corner.preview-low {
+  top: auto;
+  left: auto;
+  right: 16px;
+  bottom: 8px;
+  flex-direction: row;
+  align-items: center;
+  max-width: none;
+}
+/* Its list opens upward, into the drawing, and lines up with Draw's right edge. */
+.preview-corner.preview-low .drawmenu-list {
+  top: auto;
+  bottom: calc(100% + 6px);
+  left: auto;
+  right: 0;
+}
+
+/* Draw your lines in a chalk window, like the Style window it opens from: the black ground was a jump, worst from the
+   enlarged chalk window (Cat, Nov 29: "in enlarge, the background jumps to black"). The same colours as
+   34-chalk-windows.css, and All round on this page paints in palette.ts CHALK to match. */
+.form-draw section[aria-label='Your dress form'] > .preview {
+  --chalk: #dcd5c7;
+  --ink: #1d1a17;
+  --gild: #2a2622;
+  --gild-glow: #1d1a17;
+  --muted: #5e5547;
+  --line-strong: #2a2622;
+  --guide: #b9b2a4;
+  color: var(--ink);
+  background: var(--chalk);
+  padding-top: 44px;
+}
+.form-draw section[aria-label='Your dress form'] > .preview button {
+  color: var(--ink);
+}
+.form-draw section[aria-label='Your dress form'] > .preview .demo-play-words,
+.form-draw section[aria-label='Your dress form'] > .preview .demo-play-mark {
+  color: var(--muted);
+}
+/* Its In testing marks, moved off the heading into the window, sit together in the bottom-left corner as quiet words. */
+.form-draw section[aria-label='Your dress form'] > .preview > .window-tags {
+  position: absolute;
+  left: 12px;
+  bottom: 8px;
+  z-index: 3;
+  display: flex;
+  gap: 6px;
+}
+.form-draw section[aria-label='Your dress form'] > .preview > .window-tags > .testing-tag {
+  position: static;
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The turning view keeps Look closer and its other tools in this corner, so Draw steps out there, as it does on
+   Pattern. */
+.preview:has(.all-round) > .preview-corner.preview-low {
+  display: none;
+}
+/* Draw draws on the form, so it stands on Front only: Flat is a drawing to look at, as the skirt and top already had
+   it. */
+.preview:has(svg.techflat) > .preview-corner.preview-low {
+  display: none;
+}
+/* On a phone the drawing ends above Draw's row, as it starts under the top corner's (screen check, Nov 29: a long leg
+   or hem ran under Draw). */
+@media (max-width: 760px) {
+  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .preview-low:not(:empty)) > svg.preview-svg,
+  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .preview-low:not(:empty)) svg.preview-svg.sketch {
+    height: calc(100% - 68px);
+    max-height: calc(100% - 68px);
+  }
+}

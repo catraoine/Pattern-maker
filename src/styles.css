@@ -55,3 +55,5 @@
 @import './styles/49-fabric-chips.css'; /* The fabric types as small chips of cloth in the picked colour (Cat's A1.1, Nov 28). */
 @import './styles/49-describe-fit.css'; /* Describe your toile in your own words, on the fitting page (Cat, Nov 28). */
 @import './styles/50-full-form.css'; /* Begin's form as large as the waitlist's on a phone (Cat, Nov 29). */
+@import './styles/50-draw.css'; /* Draw alone in the drawing's bottom-right corner, and its page in a chalk window like Style's (Cat, Nov 29). */
+@import './styles/51-testing-star.css'; /* In testing as a small star on a choice, explained once per question (Cat picked A, Nov 29). */

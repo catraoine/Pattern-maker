@@ -21,7 +21,7 @@ inventing a new one. The shared rules live in `src/styles/47-clarity.css`.
 | Download pair | Download pattern (filled) and Download instructions (outlined) are the same height, 56 px. | `.print-go`, `.print-controls .stack` |
 | Play mark | Words then ▶ ("Demo ▶"), 13.5 px, one size everywhere. | `.demo-play` |
 | Picked choice | 2 px champagne outline, never a fill. Views (Front, Flat, All round, Pattern) too. | `.on` |
-| Tag | 11 px, 1 px outline, never filled ("In testing"). Fit words are plain muted text. | `.testing-tag`, `.fitword` |
+| In testing | On a style choice, a small * after its name, with the question's own "* In testing: ..." line as its key. Anywhere else, the quiet word "In testing" in 11 px muted text, no box (Cat, Nov 29). Fit words are plain muted text. | `.testing-tag`, `.testing-why`, `.fitword` |
 | Small label | 13.5 px spaced capitals, muted. | `.eyebrow` |
 | Headings | Page 40, part 28, section 22 (Archivo 600). A garment's description is 17 px sentence case. | `h1`, `.print-part h2`, `.sew-card > h2` |
 | Reading text | 16 px; help lines 14 px muted. Nothing under 11 px. | `body`, `.muted` |
@@ -38,14 +38,18 @@ keeps each control in the same corner:
 
 | Corner | What sits there |
 | --- | --- |
-| Top right | Enlarge, or the shrink icon when the window is big. The tool words (Draw on it, Move points) sit just left of it. With a tool open, its Done takes the shrink icon's spot. |
+| Top right | Enlarge, or the shrink icon when the window is big. Move points sits just left of it. With a tool open, its Done takes the shrink icon's spot. |
 | Top left | Demo ▶, plain words then ▶, never a circled play. |
 | Bottom left | Draft it ▶ on Pattern. With a tool open, the tool's how-to. |
-| Bottom right | Undo and Redo, with Start again while Move points is open. All round keeps Look closer here. |
+| Bottom right | Draw, the one word, which opens the draw list upward into the window (Cat, Nov 29). Undo and Redo sit under the window, with Start again while Move points is open. All round keeps Look closer here. |
 
-Above the window, two lines at most: the garment's name with "Example body · Measure me" level with it at the right,
-then The collection and Your tester look side by side. The header steps (Measure, Style, Print, Sew) each fit their
-word, with equal space between them.
+Above the window, two lines at most: the garment's name with "Example body, Measure me" level with it at the right,
+then Your tester look for a tester. The collection is a line in the name's drop-down, not a link of its own (Cat, Nov 29).
+The header steps (Measure, Style, Print, Sew) each fit their word, with equal space between them.
+
+Draw your lines opens in a chalk window like Style's, with one heading and its In testing marks in the window's
+bottom-left corner. Done goes back to the view and size it came from: enlarged stays enlarged, and Front stays Front
+(Cat, Nov 29). Draw stands on Front only: All round and Pattern keep their own tools in that corner, and Flat is a drawing to look at.
 
 ## The chapters after Style
 

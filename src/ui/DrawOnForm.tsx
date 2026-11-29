@@ -20,9 +20,9 @@ import { AllRound, RoundPick } from './AllRound';
 import type { RoundGarment } from '../engine/allRound';
 import type { RoundMeasurements } from './allRoundShape';
 import type { MyFabric } from '../engine/fabrics';
-import { tookEnlarged } from './EnlargeSketch';
+import { handBackEnlarged, tookEnlarged } from './EnlargeSketch';
 import { isLadderStep } from '../nav';
-import { DARK, SHADOW } from './palette';
+import { CHALK, SHADOW } from './palette';
 
 type Measures = { full_bust?: number; neck?: number; waist: number; full_hip?: number; waist_to_hip?: number; waist_to_knee?: number; waist_to_floor?: number; crotch_depth?: number };
 
@@ -240,6 +240,11 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   /** The form enlarged to fill the screen, for a roomier place to draw. */
   // Opened from the enlarged preview, it opens enlarged too.
   const [big, setBig] = useState(tookEnlarged);
+  // Opened from the enlarged preview and still enlarged, Done and back go back to it enlarged (Cat, Nov 29). Made
+  // smaller here, it goes back to the smaller window, as it looks now.
+  const fromBig = useRef(big);
+  const bigNow = useRef(big);
+  bigNow.current = big;
   useEffect(() => {
     if (!big) return;
     const key = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false);
@@ -274,6 +279,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
         setAsking(true);
       } else {
         leaving.current = true;
+        if (fromBig.current && bigNow.current) handBackEnlarged();
         cancel.current();
       }
     };
@@ -284,6 +290,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   const leave = (then: () => void) => {
     leaving.current = true;
     if ((window.history.state as { sub?: unknown } | null)?.sub === DRAWING) window.history.back();
+    if (fromBig.current && bigNow.current) handBackEnlarged();
     then();
   };
   const frontOnly = (k: FormLine) => FRONT_ONLY.includes(k) || (!!backKinds && !backKinds.includes(k));
@@ -501,9 +508,9 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   return (
     <div className={big ? 'form-draw big' : 'form-draw'}>
       <div className="screen-head">
+        {/* One heading, no eyebrow over it (Cat, Nov 29: "The part seems cluttered"); its In testing mark sits in the
+            window's corner, as All round's does. */}
         <div>
-          {/* Named as the button that opens it is (EO walk, Nov 29: "Drape on your form" under a "Draw on your form" button). */}
-          <p className="eyebrow">Draw on your form <TestingTag tool="draw_lines" /></p>
           <h1>Draw your lines</h1>
         </div>
         {big && enlarge}
@@ -515,7 +522,11 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
         <div className={roundOn ? 'preview round-draw' : 'preview'}>
           <DemoButton demo="draw" />
           {!big && enlarge}
-          {roundOn && <TestingTag tool="draw_round" />}
+          {/* Both marks together in the window's bottom-left corner: drawing, and drawing on the turning garment. */}
+          <span className="window-tags">
+            <TestingTag tool="draw_lines" />
+            {roundOn && <TestingTag tool="draw_round" />}
+          </span>
           {roundOn && allRound ? (
             <AllRound
               round={allRound.round}
@@ -525,7 +536,8 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
               striped={allRound.striped}
               label={`Your garment turning on your form. Draw on it with one finger; turn it with two. ${help}`}
               draw={{ onStroke: roundStroke }}
-              tone={DARK}
+              // Chalk, as in Style's window, so opening Draw doesn't turn the ground black (Cat, Nov 29).
+              tone={CHALK}
             />
           ) : (
           <svg

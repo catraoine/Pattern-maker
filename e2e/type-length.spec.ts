@@ -1,8 +1,8 @@
 import { expect, openAccount, openCollection, openFold, openLengthStep, startWithExample, stepButton, test } from './fixtures';
 
 // Testers tried to type their length and didn't see they had to drag the hem, and looked for the collection from
-// Style (testers, Nov 17; Cat applied both): the length label opens a box to type it, and The collection is one tap
-// under the garment's name.
+// Style (testers, Nov 17; Cat applied both): the length label opens a box to type it, and The collection is in the
+// garment's drop-down (its own link under the name went, Cat, Nov 29).
 const LOOKS = ['Blush Shift', 'Black Pleated Skirt', 'Ice Peplum Top', 'Chocolate Barrel Trouser'];
 const SHOTS = process.env.SHOTS;
 for (const unit of ['cm', 'in'] as const)
@@ -44,7 +44,7 @@ for (const unit of ['cm', 'in'] as const)
       await expect(slider).not.toHaveAttribute('aria-valuetext', was ?? '');
       console.log(look, unit, was, '->', await slider.getAttribute('aria-valuetext'), '(typed', want, ')');
       // Typed, the look keeps its name and is otherwise unchanged... and the collection is one tap away.
-      await main.getByRole('button', { name: 'The collection ›' }).click();
+      await openCollection(page);
       await expect(main.getByRole('heading', { name: 'The collection' })).toBeVisible();
     });
 

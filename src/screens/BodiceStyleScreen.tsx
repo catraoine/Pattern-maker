@@ -299,9 +299,9 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                     : readBodiceHemShape(stroke, draft, m, choices, side)
         }
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           onChoices(onForm);
@@ -531,22 +531,26 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             </InCorner>
           )}
           <InCorner>
-            {view === 'sketch' && draft &&
-              (drawing ? (
-                <>
-                  <button type="button" className="ghost on" aria-pressed="true" onClick={() => setDrawing(false)}>
-                    Done
+            {view === 'sketch' && draft && drawing && (
+              <>
+                <button type="button" className="ghost on" aria-pressed="true" onClick={() => setDrawing(false)}>
+                  Done
+                </button>
+                {/* Clear takes the drawn line away, back to the plain one (Cat, 2026-10-31). */}
+                {choices.neck && (
+                  <button type="button" className="ghost draw-clear" onClick={() => change({ ...choices, neck: undefined })}>
+                    Clear
                   </button>
-                  {/* Clear takes the drawn line away, back to the plain one (Cat, 2026-10-31). */}
-                  {choices.neck && (
-                    <button type="button" className="ghost draw-clear" onClick={() => change({ ...choices, neck: undefined })}>
-                      Clear
-                    </button>
-                  )}
-                </>
-              ) : top ? (
+                )}
+              </>
+            )}
+          </InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
+            {view === 'sketch' && draft && !drawing &&
+              (top ? (
                 <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-                  <span className="tool-word">Draw on it</span>
+                  <span className="tool-word">Draw</span>
                 </button>
               ) : (
                 <DrawMenu>
