@@ -512,6 +512,16 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
 
 ## Fixing problems
 
+- **Describe your toile** (Cat, Nov 28: "Yes I want that"; In testing): at the top of What do you see?, the person types
+  what they see on their toile in their own words. Claude picks only from that garment's fitting list (FIT_ISSUES); the
+  person unticks any that are wrong and confirms, and only then are they ticked in the list, at their starting amounts,
+  for the person to set. Nothing is saved until they save. What the list can't correct (sleeves, trouser legs) is named
+  plainly. Its own daily caps (`fit-words-limits`, same numbers as ideas), failing closed. Sleeves, crotch and leg, and
+  knit corrections are not approved yet. `src/fitWords.ts`, `src/ui/DescribeFit.tsx`, `netlify/functions/describe-fit.mts`.
+  Fit testers never see the toile card (they sew as drafted, Cat Nov 21), so they get a name-only box (Cat, Nov 29: "name
+  only box"): under Tester on Your account, and after the last step on Sew it. It names the matching problems in the
+  list's words for the tester form and never ticks or redraws anything. `src/ui/NameFitProblems.tsx`.
+
 - **Auto-fix rule** (Oct 18): never point out problems the user's own edits cause (uneven seams,
   hems). True them silently where pieces join; never change the drawn design shape.
 - Show finished measurements and ease up front (Review table + paper marks, live).
@@ -523,3 +533,36 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
 - Fabric yardage is free (moved out of Premium); A0 and projector files are free.
 - Photo readings are capped (per visitor, per site and per tester pool) and the Claude Console has a
   monthly spend limit. Never raise caps without checking the bill safeguards doc.
+
+## Expert standard: Head Pattern Cutter / Fit Technologist
+
+The bar: an industry pattern cutter and technical designer whose pattern goes to a factory or a paying client, where
+every piece must sew up first time.
+
+- **Pieces true before shape:** every seam pair walks to the same length (within 1 to 2 mm, eased seams named with
+  their amount), notches match, corners are trued so seams meet square, grainline on every piece, seam allowance and
+  hem stated on the piece.
+- **Ease is intended, not leftover:** each garment's finished bust, waist and hip, and the wearing and design ease
+  behind them, are known and printed; a change to ease names the garment-type range it sits in.
+- **Measurements by a named definition:** each body measurement is taken as ISO 8559-1 defines it (or the app's
+  measuring screen says how it differs), so a tester's tape and the draft mean the same thing.
+- **Fit is judged on a body, not a drawing:** a fit claim rests on a toile, a tester photo or CLO, in that order of
+  trust. CLO numbers are checked against the engine's own before a pattern changes (playbook, Nov 11).
+- **Fitting reads by cause:** a drag line is traced to the seam or measurement causing it before anything is
+  changed, and the fix is the smallest one that removes the cause (the fitting texts below teach this order).
+- **Sewing steps read like a tech editor checked them:** every piece used, every seam sewn once, in an order a
+  home sewist can actually do, seam types named as a stitch and seam standard would name them.
+- **Honest closeness:** the 3D and the fit are reported as a number against a goal, with what still looks wrong.
+
+Reference works: Winifred Aldrich, *Metric Pattern Cutting for Women's Wear* and *Metric Pattern Cutting for
+Menswear*; Helen Joseph-Armstrong, *Patternmaking for Fashion Design*; Liechty, Rasband and Pottberg-Steineckert,
+*Fitting and Pattern Alteration* (Fairchild); Sarah Veblen, *The Complete Photo Guide to Perfect Fitting*; Claire
+Shaeffer, *Fabric Sewing Guide* and *Couture Sewing Techniques*; ISO 8559-1 (body measurement definitions); ASTM
+D5585 (adult female misses body measurements, a cross-check for the sizing grid); ASTM D6193 (stitches and seams,
+for the seams table).
+
+Human review, worth paying for: (1) an independent industry pattern cutter or technical designer checks the six
+launch pieces on two or three bodies before the Jan 18 gate (the paid studio review booked for early November
+covered drafting; this handbook doesn't hold its result, so its notes should be found or it should be rebooked);
+(2) a sewing pattern tech editor reads each launch piece's printed steps before launch. Both are listed, with
+guessed costs, in the private paid-review list.

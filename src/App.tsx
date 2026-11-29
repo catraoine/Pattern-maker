@@ -38,6 +38,7 @@ updatePerson,
 recordMeasurements,
 withPeople,
 } from './account';
+import { isShirtDress } from './bodiceTitle';
 import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, PatternChoices, outerWord, unusedFor } from './garments';
 import type { Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
@@ -90,10 +91,21 @@ import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from '
 import { PhotoCheck } from './ui/PhotoCheck';
 import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
-import { testerHeaders } from './ui/TesterCode';
+import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
 
 
+/** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
+ * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
+const CHAPTER_KEY = 'maison-trace-chapter';
+const lastChapter = (pattern: string): View => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
+    return kept?.pattern === pattern && kept.step === 'sew' ? 'sew' : 'export';
+  } catch {
+    return 'export';
+  }
+};
 /** The screens a reload may open again. */
 const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
 
@@ -373,9 +385,14 @@ export default function App() {
   useEffect(() => {
     try {
       sessionStorage.setItem(PLACE_KEY, step);
+      // Which chapter a finished pattern was last on, kept past this tab: Carry on goes back to sewing, not to Print,
+      // once you've reached Sew (EM walk, Nov 28).
+      if (step === 'export' || step === 'sew') localStorage.setItem(CHAPTER_KEY, JSON.stringify({ pattern: `${person.id}:${garment}`, step }));
+      else if (step === 'style') localStorage.removeItem(CHAPTER_KEY);
     } catch {
       // Storage off (a private window): a reload starts at the welcome.
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- kept on each move between screens; the pattern is read as it stands then
   }, [step]);
   // After the place is saved, so a new release shown now opens on this screen.
   const firstScreen = useRef(true);
@@ -445,6 +462,8 @@ export default function App() {
   const lingerieChoices = lingerieChoicesOf(saved);
   const rangeChoices = garment === 'knit_dress' ? knitDressChoicesOf(saved) : garment === 'hoodie' ? hoodieChoicesOf(saved) : jumpsuitChoicesOf(saved);
   const isOuterGarment = isOuterwear(garment);
+  /** The top has a bust dart, so the toile's dart problems apply (a skirt, trousers or outerwear take them as listed). */
+  const bustDarted = isLowerBody(garment) || isOuterGarment || (garment === 'dress' ? dress.bodice : saved.bodice).darts !== 'none';
   const outerChoices = useMemo(() => outerChoicesOf(inputs.saved, garment === 'coat' ? 'coat' : 'jacket'), [inputs, garment]);
 
   const drafts = useMemo((): Drafts & { error?: string; crash?: unknown } => {
@@ -534,7 +553,7 @@ export default function App() {
   );
 
   const current = drafting.choices(inputs.saved);
-  const title = drafting.title(inputs.saved);
+  const title = drafting.title(inputs.saved, values);
   // The collection look these choices still are, for Style's title and the print's title card.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- current is made fresh from inputs.saved on every render
   const lookName = useMemo(() => lookNameOf(garment, current, values), [garment, inputs.saved, values]);
@@ -1113,7 +1132,7 @@ export default function App() {
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-                        if (isSaved) return setStep('export');
+                        if (isSaved) return setStep(lastChapter(`${person.id}:${garment}`));
                         if (lookName) openLookNext();
                         setStep('style');
                       },
@@ -1146,7 +1165,8 @@ export default function App() {
               opening={stepsStart.at !== stepsShown.current}
               unused={(g) => skipFor(g, saved)}
               asks={(g) => designNeeds(g)}
-              named={(g) => (vestOf(g, saved) ? 'vest' : GARMENT_NAME[g])}
+              // The Leopard Shirt Dress is asked for as a dress, as Style and the booklet name it (EP walk, Nov 29).
+              named={(g) => (vestOf(g, saved) ? 'vest' : g === 'bodice' && isShirtDress(saved.bodice, values) ? 'dress' : GARMENT_NAME[g])}
               testerCode={account.testerCode}
               start={stepsStart.start}
               onSomeoneElse={(name, f) => {
@@ -1232,6 +1252,7 @@ export default function App() {
           {step === 'plans' && <PlansScreen account={account} onBack={() => setStep(beforePlans)} />}
           {step === 'account' && (
             <AccountScreen
+              bustDart={(g) => isLowerBody(g) || isOuterwear(g) || (g === 'dress' ? dress.bodice : saved.bodice).darts !== 'none'}
               onPlans={plansShown() ? openPlans : undefined}
               cloud={cloud.usable ? cloud : undefined}
               founding={founding.state === 'member' ? founding.place : undefined}
@@ -1297,6 +1318,8 @@ export default function App() {
               notice={measureNote}
               name={vestOf(garment, saved) ? 'vest' : undefined}
               unused={skipFor(garment, saved)}
+              example={person.example}
+              onMeasureMe={measureMe}
               onMeasure={(ids) => openSteps({ kind: 'redo', garment, ids })}
               onChangeForm={() => openSteps({ kind: 'form' })}
               onNext={() => {
@@ -1586,7 +1609,7 @@ export default function App() {
           )}
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
-            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} tester={!!account.testerCode} cut={{
+            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
                 garment,
                 finish,
                 onFinish: setFinish,
@@ -1692,7 +1715,8 @@ export default function App() {
               own={ownFitting}
               carried={carried.from}
               draftWith={draftWith}
-              hasBustDart={isLowerBody(garment) || isOuterGarment || (garment === 'dress' ? dress.bodice : saved.bodice).darts !== 'none'}
+              testerCode={account.testerCode}
+              hasBustDart={bustDarted}
               onSave={(f, shown) => {
                 const next = saveVersion(ownFitting, f, new Date().toISOString().slice(0, 10), shown);
                 setAccount(updatePerson(account, person.id, { fittings: { ...person.fittings, [garment]: next } }));

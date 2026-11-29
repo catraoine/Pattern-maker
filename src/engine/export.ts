@@ -310,17 +310,34 @@ interface Lab {
   /** Furniture a label keeps off only when it can (a page's cut line, the grain arrow): a label moving off anything
    *  else may land on it, or a seam name near a page join found nowhere to go and stayed on its diamond. */
   soft?: boolean;
+  /** Never moved onto the places `settle` is given as `never` (a finished mark's words, kept off the grain arrow). */
+  offArrow?: boolean;
+  /** The edge a seam name names: moved to make room, it stays within `SEAM_NAME_REACH` of it. */
+  edge?: P[];
 }
 
+/** How far from its own edge a seam name may be moved, in cm. Further, it read as naming the wrong line: the Ice Peplum
+ *  side front's "PEPLUM SEAM" was pushed up above the waist bullseye, a few cm from the seam it names (EN walk, Nov 28). */
+const SEAM_NAME_REACH = 3.5;
+
 const LABEL_GAP = 0.3;
+
+/** How far a point is from the segment a to b. */
+function segmentDistance(q: P, a: P, b: P): number {
+  const ab = sub(b, a);
+  const l2 = dot(ab, ab);
+  const t = l2 ? Math.min(1, Math.max(0, dot(sub(q, a), ab) / l2)) : 0;
+  return Math.hypot(q.x - a.x - ab.x * t, q.y - a.y - ab.y * t);
+}
 
 function moveLab(l: Lab, d: P) {
   l.prim.at = add(l.prim.at, d);
   l.box = shifted(l.box, d);
 }
 
-/** Whether a label beside a line would still be beside it. */
+/** Whether a label beside a line would still be beside it, and a seam name still beside its edge. */
 function besides(l: Lab, box: Box): boolean {
+  if (l.edge && !l.edge.some((a, i) => i > 0 && segmentDistance(box.c, l.edge![i - 1], a) <= SEAM_NAME_REACH)) return false;
   if (!l.along) return true;
   const [a, b] = l.along;
   const u = unit(sub(b, a));
@@ -335,7 +352,9 @@ function besides(l: Lab, box: Box): boolean {
  * slide along its line. Nothing moves onto a higher-ranked label, onto a line drawn across the piece
  * (`marks`), or off the piece.
  */
-function settle(labs: Lab[], poly: P[], marks: P[][] = []) {
+/** `marks`: lines a label isn't moved onto, unless it already sat on one. `never`: places a label marked `offArrow` is never
+ *  moved onto. */
+function settle(labs: Lab[], poly: P[], marks: P[][] = [], never: Box[] = []) {
   for (const l of labs) {
     if (l.rank === 0 || within(l.box, poly)) continue;
     outer: for (let d = 0.5; d <= 4; d += 0.5)
@@ -360,7 +379,9 @@ function settle(labs: Lab[], poly: P[], marks: P[][] = []) {
         // Just clear of the other label along each axis, or farther when something else is there.
         const options = [mv.box.u, mv.box.n].flatMap((ax) => {
           const need = reach(stay.box, mv.box, ax) + LABEL_GAP;
-          return [0, 0.5, 1, 1.5, 2, 3].flatMap((more) => [mul(ax, need + more), mul(ax, -need - more)]);
+          // A seam name, held beside its edge, may slide further along it to find room.
+          const further = mv.edge && ax === mv.box.u ? [4, 6, 8, 10, 13, 16] : [];
+          return [0, 0.5, 1, 1.5, 2, 3, ...further].flatMap((more) => [mul(ax, need + more), mul(ax, -need - more)]);
         });
         const dist = (m: P) => Math.hypot(m.x, m.y);
         const inside = (m: P) => within(shifted(mv.box, m), poly) && besides(mv, shifted(mv.box, m));
@@ -368,7 +389,7 @@ function settle(labs: Lab[], poly: P[], marks: P[][] = []) {
         const onLine = marks.some((ln) => crossesLine(mv.box, ln));
         const clear = (m: P) => {
           const bx = shifted(mv.box, m);
-          return !overlaps(bx, stay.box) && !others.some((o) => o.rank <= mv.rank && !(o.minRank && mv.rank < o.minRank) && !(o.soft && !stay.soft) && overlaps(o.box, bx)) && (onLine || !marks.some((ln) => crossesLine(bx, ln)));
+          return !overlaps(bx, stay.box) && !others.some((o) => o.rank <= mv.rank && !(o.minRank && mv.rank < o.minRank) && !(o.soft && !stay.soft) && overlaps(o.box, bx)) && (onLine || !marks.some((ln) => crossesLine(bx, ln))) && !(mv.offArrow && never.some((o) => overlaps(bx, o)));
         };
         const valid = options.filter((m) => inside(m) && clear(m)).sort((x, y) => dist(x) - dist(y));
         // A grain or fold label slides along its line rather than away from it, when it can.
@@ -718,8 +739,8 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     const tl = (q: P, size: number, rotate = 0) => (turned ? add(t(q), mul(turn(p(0, 1), rotate), size * 0.64)) : t(q));
     const stitch = pc.outline.points().map(t);
     const labs: Lab[] = [];
-    const lab = (prim: TextPrim, rank: number, tracking = 0, along?: [P, P]) =>
-      labs.push({ prim, box: textBox(prim.at, prim.text, prim.size, prim.rotate, tracking), rank, ...(along ? { along } : {}) });
+    const lab = (prim: TextPrim, rank: number, tracking = 0, along?: [P, P], edge?: P[]) =>
+      labs.push({ prim, box: textBox(prim.at, prim.text, prim.size, prim.rotate, tracking), rank, ...(along ? { along } : {}), ...(edge ? { edge } : {}) });
     order = { piece, step: 'allowance' };
     poly(cutLine(pc).map(t), 'cut', true);
     order = { piece, step: 'outline' };
@@ -778,11 +799,23 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     (pc.finished ?? []).forEach((f, k) => {
       const c = t(f.at);
       const [ring, across, down] = bullseyes[k];
+      // The words, where they had room: by the bullseye, or moved up or down the piece to where room was found. That
+      // place is on the piece, so on a piece turned upside down on the sheet the words go there, on the sheet's other
+      // side of the mark, rather than over the arrow or seam the room was found clear of.
+      const turned = f.wordsDy !== undefined && sub(t(add(f.at, p(0, 1))), c).y < -0.5;
+      const above = turned ? !f.above : !!f.above;
+      const w = f.wordsDy ? t(add(f.at, p(0, f.wordsDy))) : c;
+      // Moved 2 cm or more, a fine line joins them to it, so they read as its words.
+      if (Math.abs(f.wordsDy ?? 0) >= 2) {
+        const s = above ? -1 : 1;
+        poly([add(c, p(0, s * 0.7)), add(w, p(0, above ? -0.55 : 0.7))], 'fine');
+      }
       poly(ring, 'mark', true);
       poly(across, 'mark');
       poly(down, 'mark');
-      lab(text(add(c, p(0, f.above ? -1.55 : 1.35)), f.title, MARK_TEXT, 0, 'middle', { face: 'label', tracking: 0.12, inch: f.inch?.title }), 2, 0.12);
-      lab(text(add(c, p(0, f.above ? -0.9 : 2.0)), f.note, 0.36, 0, 'middle', { face: 'label', tracking: 0.12, grey: 0.35, inch: f.inch?.note }), 2, 0.12);
+      lab(text(add(w, p(0, above ? -1.55 : 1.35)), f.title, MARK_TEXT, 0, 'middle', { face: 'label', tracking: 0.12, inch: f.inch?.title }), 2, 0.12);
+      lab(text(add(w, p(0, above ? -0.9 : 2.0)), f.note, 0.36, 0, 'middle', { face: 'label', tracking: 0.12, grey: 0.35, inch: f.inch?.note }), 2, 0.12);
+      labs.slice(-2).forEach((l) => (l.offArrow = true));
     });
     // The pages' joining diamonds are printed over the sheet, and one sat on "WAIST · 5/8 IN ALLOWANCE" (pretend tester
     // DJ walk, Nov 19): where home paper (A4 or Letter, the same sheet for both) puts one, the labels keep off it.
@@ -837,7 +870,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     order = { piece, step: 'labels' };
     allNotches(pc).forEach(([pt, d]) => poly(notchSlit(pc, pt, d).map(t), 'notch'));
     // Facings are too narrow for seam names; their notches and the garment's own labels say it.
-    if (pc.kind !== 'facing') edgeLabels(pc).forEach((l) => lab(text(tl(l.at, 0.45, l.rotate), l.text, 0.45, l.rotate, 'middle', { face: 'label', tracking: 0.12, grey: 0.3 }), 3, 0.12));
+    if (pc.kind !== 'facing') edgeLabels(pc).forEach((l) => lab(text(tl(l.at, 0.45, l.rotate), l.text, 0.45, l.rotate, 'middle', { face: 'label', tracking: 0.12, grey: 0.3 }), 3, 0.12, undefined, l.edge.map(t)));
     const name = pc.name.toUpperCase();
     const fabric = FABRIC_NOTES.reduce((s, [re, to]) => s.replace(re, to), pc.fabric ?? 'Self fabric').toUpperCase();
     // Cutting words a piece carries beyond its count ("Cut 1 on fold, stretch along it") go in the
@@ -1057,7 +1090,13 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       ...footers.map((box) => ({ prim: { kind: 'text' as const, at: box.c, text: '', size: 0, rotate: 0, anchor: 'middle' as const }, box, rank: 0, minRank: 1, soft: true })),
     ];
     labs.push(...furniture);
-    settle(labs, stitch, marks);
+    // Nor onto a bullseye: the Ice Peplum's bust note, pushed up out of the page's footer, printed through its own mark
+    // (EL walk, Nov 27).
+    // Nor onto the grain arrow, even from a spot already touching a bullseye's cross: the Ice Peplum's bust and waist
+    // words moved onto it and its line cut through their fractions (EM walk, Nov 28).
+    // (The arrow as wide as its heads, as the check for words on it reads it.)
+    const grainLine = gm && prims.includes(gm.line) ? [lineBox(gm.line.pts[0], gm.line.pts[1], 0.8)] : [];
+    settle(labs, stitch, blockMarks, grainLine);
     // A seam name left with no room is left off: the notches and the garment's own labels say it. One left across a
     // page's cut line stays (taped, it reads whole), and one on the grain arrow (better crossed than missing).
     for (const l of [...labs].reverse()) {

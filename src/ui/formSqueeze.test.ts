@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { skirtForm, torsoForm } from './DrawOnForm';
-import { SQUEEZE, drawnPoint, drawnPointBack, neckLift, squeezeX, unsqueezeX } from './FormSketch';
+import { SQUEEZE, drawnPoint, drawnPointBack, neckLift, squeezeX, unsqueezeX, wornCloth, wornFolds } from './FormSketch';
 
 // The form is drawn narrower than the pattern's flat girths, but a shoulder and a neck are straight widths across
 // (Nov 17: a long-sleeve dress read as a coat with padded shoulders and its crew neck as a deep U).
@@ -74,5 +74,48 @@ describe('the cloth under the neck drawn a touch foreshortened', () => {
   });
   it('leaves a form without a neck (a skirt) as it is', () => {
     expect(neckLift(skirtForm(m))).toBeUndefined();
+  });
+});
+
+// EM walk, Nov 28: on the Blush Shift the folds fell from the shoulders to the hem and read as panel seams.
+describe('the folds a loose piece falls in', () => {
+  // A piece `upper` wide each side at `top`, flaring to `hem` each side at `bottom`.
+  const piece = (top: number, bottom: number, upper: number, hem: number) => [
+    { x: -upper, y: top },
+    { x: upper, y: top },
+    { x: hem, y: bottom },
+    { x: -hem, y: bottom },
+  ];
+  const at = { waist: 0, hip: 20 };
+  it('start below the hip on a shift that hangs from the shoulders', () => {
+    const folds = wornFolds([piece(-40, 40, 20, 34)], [piece(-40, 40, 20, 24)], at);
+    expect(folds.length).toBeGreaterThan(0);
+    for (const run of folds) expect(Math.min(...run.map((q) => q.y))).toBeGreaterThanOrEqual(20);
+  });
+  // EN walk, Nov 28: a little fullness still drew one straight line a side from the hip, which read as a seam.
+  it('are left off a shift that is only a little fuller than it shows', () => {
+    expect(wornFolds([piece(-40, 40, 20, 31)], [piece(-40, 40, 20, 24)], at)).toEqual([]);
+  });
+  it('still fall from just under the waist on a skirt', () => {
+    const folds = wornFolds([piece(0, 60, 20, 40)], [piece(0, 60, 20, 26)], at);
+    expect(folds.length).toBeGreaterThan(0);
+    for (const run of folds) expect(run[0].y).toBeLessThan(3);
+  });
+});
+
+// EN walk, Nov 28: the Blush Shift's hem curves up 1.2 cm at the centre. Only its last 0.8 cm fell on the form, so the
+// middle stayed where it was and the rest dropped about 3 cm: a step in the hem either side of the length dot.
+describe('a shift whose hem curves up at the centre', () => {
+  // Shoulder to hem, as the shift's front lay flat (example body, 38 cm from the waist): 81 at the centre, 82.2 lowest.
+  const hem = Array.from({ length: 49 }, (_, i) => {
+    const x = 24 - i;
+    return { x, y: 81 + 1.2 * Math.sin((Math.PI * Math.min(19, Math.abs(x))) / 38) - (Math.abs(x) > 19 ? (Math.abs(x) - 19) * 0.24 : 0) };
+  });
+  const shift = [{ x: -6, y: -2 }, { x: 6, y: -2 }, { x: 18, y: 3 }, { x: 18, y: 18 }, { x: 24, y: 74 }, ...hem, { x: -24, y: 74 }, { x: -18, y: 18 }, { x: -18, y: 3 }];
+  it('falls as one smooth hem, with no step', () => {
+    const [worn] = wornCloth([shift], body, 18);
+    const low = worn.filter((q) => q.y > 75 && Math.abs(q.x) < 20).sort((a, b) => a.x - b.x);
+    expect(low.length).toBeGreaterThan(20);
+    for (let i = 1; i < low.length; i++) expect(Math.abs(low[i].y - low[i - 1].y), `between x ${low[i - 1].x.toFixed(1)} and ${low[i].x.toFixed(1)}`).toBeLessThan(1);
   });
 });
