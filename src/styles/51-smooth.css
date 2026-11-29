@@ -1,0 +1,21 @@
+/* Smooth the whole app (Cat, Nov 29: "every possible view and journey needs to be smooth"): nothing on a page jumps
+   when a choice is made. */
+
+/* Draw your lines: every hint the garment can show sits unseen in the same spot as the one showing (DrawOnForm.tsx),
+   so the box is always the height of the longest and the line kinds and sides under it hold still. */
+.form-draw .form-said-box {
+  display: grid;
+}
+.form-draw .form-said-box > .form-said {
+  grid-area: 1 / 1;
+}
+.form-draw .form-said-box > .form-said-room {
+  visibility: hidden;
+}
+/* The turning garment is kept ready under the flat form; shown, it takes the flat form's place in the window. */
+.form-draw .round-keep {
+  display: contents;
+}
+.form-draw .round-keep[hidden] {
+  display: none;
+}
