@@ -440,6 +440,23 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
     if (frontOnly(k)) setSide('front');
   };
   const help = helpFor?.[kind] ?? ((onBack && BACK_HELP[kind]) || HELP[kind]);
+  const roundHelp = (h: string) => `${h} One finger draws on it; two fingers turn it.`;
+  // Every hint this garment can show, laid unseen under the one showing, so the hint's box is always as tall as the
+  // longest: the line kinds and the sides below it hold still as the hint changes (Cat, Nov 29: "all the jumpiness
+  // when you select different options at the bottom").
+  const allHelp = useMemo(() => {
+    const all = new Set<string>();
+    for (const [k] of kinds) {
+      const front = helpFor?.[k] ?? HELP[k];
+      const back = helpFor?.[k] ?? BACK_HELP[k] ?? HELP[k];
+      for (const h of backs ? [front, back] : [front]) {
+        all.add(h);
+        if (allRound) all.add(roundHelp(h));
+      }
+    }
+    return [...all];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- allRound is only asked whether it is there
+  }, [kinds, helpFor, backs, !!allRound]);
 
   // A line drawn on the turning garment, read as if drawn on the flat form: each point at its height, and across by
   // where it sits round the body (on a sleeve, round the arm; on a leg, round the leg), on the front or the back by
@@ -527,7 +544,10 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
             <TestingTag tool="draw_lines" />
             {roundOn && <TestingTag tool="draw_round" />}
           </span>
-          {roundOn && allRound ? (
+          {allRound && (
+            // Made as the page opens and kept, hidden under the flat form, so All round shows the garment straight
+            // away rather than a black window while it loads and sews (Cat, Nov 29: the jumpiness on Draw).
+            <div className="round-keep" hidden={!roundOn}>
             <AllRound
               round={allRound.round}
               drape={allRound.drape}
@@ -539,7 +559,9 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
               // Chalk, as in Style's window, so opening Draw doesn't turn the ground black (Cat, Nov 29).
               tone={CHALK}
             />
-          ) : (
+            </div>
+          )}
+          {!roundOn && (
           <svg
             ref={svg}
             viewBox={`${f(view.left)} ${f(view.top)} ${f(view.width)} ${f(view.bottom - view.top)}`}
@@ -630,9 +652,16 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
           </svg>
           )}
         </div>
-        <p className="muted small form-said" role="status">
-          {live ?? said ?? (roundOn ? `${help} One finger draws on it; two fingers turn it.` : help)}
-        </p>
+        <div className="form-said-box">
+          <p className="muted small form-said" role="status">
+            {live ?? said ?? (roundOn ? roundHelp(help) : help)}
+          </p>
+          {allHelp.map((h) => (
+            <p key={h} className="muted small form-said form-said-room" aria-hidden="true">
+              {h}
+            </p>
+          ))}
+        </div>
         <div className="chips form-kinds" role="group" aria-label="What you are drawing">
           {kinds.map(([id, label]) => (
             <button key={id} type="button" className={kind === id ? 'chip on' : 'chip'} aria-pressed={kind === id} onClick={() => pick(id)}>
