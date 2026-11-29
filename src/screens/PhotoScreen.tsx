@@ -191,7 +191,8 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   const [choices, setChoices] = useState<Choices>();
   // The garment to draft (G1): the one the photo shows, or another picked from the list, or a piece tapped on an outfit photo (G3).
   const [piece, setPiece] = useState<PieceKind>('skirt');
-  const [choosing, setChoosing] = useState(false);
+  const [more, setMore] = useState<'none' | 'add' | 'fix'>('none');
+  const choosing = more === 'fix';
   const [editing, setEditing] = useState(false);
   const [stage, setStage] = useState(0);
   const [tape, setTape] = useState('');
@@ -233,7 +234,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     pending.current?.abort();
     setReading(undefined);
     setEditing(false);
-    setChoosing(false);
+    setMore('none');
     setTape('');
     let img;
     try {
@@ -419,7 +420,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   /** Switch garment: the skirt part is read again for a dress (no waistband) or a skirt. */
   const choose = (g: PieceKind) => {
     setPiece(g);
-    setChoosing(false);
+    setMore('none');
     setEditing(false);
     setChoices(skirtChoices(reading, g === 'dress' ? 'dress' : 'skirt'));
     setPhase('result');
@@ -679,29 +680,36 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
           {measured ? `Draft my ${word}` : 'Next: add my measurements'}
         </button>
       )}
+      {/* Two quiet ways on (Cat, Nov 29: the four links read as chaos). Each opens its own short row. */}
       <div className="photolinks">
-        {backState === 'none' && (
-          <label className="filelink small" title="Optional. For vents, slits, zips and low backs.">
-            Add back photo
-            <input type="file" accept="image/*" onChange={(e) => pickBack(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
-          </label>
-        )}
-        {closeups.length < MAX_CLOSEUPS && closeState !== 'reading' && (
-          <label className="filelink small" title="Optional. A close photo of the collar, buttons, pockets or a seam.">
-            {closeups.length ? 'Add another close-up' : 'Add a close-up'}
-            <input type="file" accept="image/*" onChange={(e) => pickCloseUp(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
-          </label>
-        )}
-        {others && (
-          <button type="button" className="link small" onClick={() => setPhase('pick')}>
-            Another piece
+        {(backState === 'none' || closeups.length < MAX_CLOSEUPS) && (
+          <button type="button" className="link small" aria-expanded={more === 'add'} onClick={() => setMore(more === 'add' ? 'none' : 'add')}>
+            Add a photo
           </button>
         )}
-        <button type="button" className="link small" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>
-          Wrong garment?
+        <button type="button" className="link small" aria-expanded={choosing} onClick={() => setMore(choosing ? 'none' : 'fix')}>
+          Not right?
         </button>
-        {chooser('New photo', 'link')}
       </div>
+      {more === 'add' && (
+        <div className="photoadd">
+          <p className="muted small">Optional. A back photo helps with vents, slits and zips. A close-up helps with collars, buttons and pockets.</p>
+          <div className="chips">
+            {backState === 'none' && (
+              <label className="chip filechip">
+                Back photo
+                <input type="file" accept="image/*" onChange={(e) => pickBack(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+              </label>
+            )}
+            {closeups.length < MAX_CLOSEUPS && closeState !== 'reading' && (
+              <label className="chip filechip">
+                {closeups.length ? 'Another close-up' : 'Close-up'}
+                <input type="file" accept="image/*" onChange={(e) => pickCloseUp(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
+              </label>
+            )}
+          </div>
+        </div>
+      )}
       {choosing && (
         <fieldset className="group">
           <legend className="muted small">What is it?</legend>
@@ -711,6 +719,14 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
                 {pieceName(g)}
               </button>
             ))}
+          </div>
+          <div className="photolinks">
+            {others && (
+              <button type="button" className="link small" onClick={() => setPhase('pick')}>
+                Another piece
+              </button>
+            )}
+            {chooser('New photo', 'link')}
           </div>
         </fieldset>
       )}

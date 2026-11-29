@@ -41,14 +41,20 @@ test('a close-up is read with the front photo, up to two', async ({ page }, info
   const dir = process.env.STILLS;
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-1-read.png`, fullPage: true });
 
-  await main.getByText('Add a close-up').locator('input[type=file]').setInputFiles({ name: 'collar.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await main.getByRole('button', { name: 'Add a photo' }).click();
+  if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-1b-add.png`, fullPage: true });
+  await main.locator('.photoadd label', { hasText: 'Close-up' }).locator('input[type=file]').setInputFiles({ name: 'collar.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await expect(main.getByText('Read again with your close-up.')).toBeVisible();
   expect(sent[sent.length - 1]?.closeups).toHaveLength(1);
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-2-closeup.png`, fullPage: true });
 
-  await main.getByText('Add another close-up').locator('input[type=file]').setInputFiles({ name: 'buttons.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await main.locator('.photoadd label', { hasText: 'Another close-up' }).locator('input[type=file]').setInputFiles({ name: 'buttons.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await expect(main.getByText('Read again with your close-ups.')).toBeVisible();
   expect(sent[sent.length - 1]?.closeups).toHaveLength(2);
-  await expect(main.getByText('Add another close-up')).toHaveCount(0);
+  await expect(main.getByText('Another close-up')).toHaveCount(0);
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-3-two.png`, fullPage: true });
+  if (dir) {
+    await main.getByRole('button', { name: 'Not right?' }).click();
+    await page.screenshot({ path: `${dir}/${info.project.name}-4-not-right.png`, fullPage: true });
+  }
 });
