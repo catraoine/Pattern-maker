@@ -130,9 +130,24 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const g0 = { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
+    // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
+    // opening starts cropped the same way and the crop eases off as the push comes in. Without it the form's hidden foot
+    // flashed in over the words on the first frame.
+    const hero = from.parentElement;
+    const heroBox = hero?.getBoundingClientRect();
+    const crop = hero && heroBox && getComputedStyle(hero).overflow === 'hidden' && page.bottom > heroBox.bottom + 1 ? { bottom: heroBox.bottom, fade: heroBox.height * 0.18 } : undefined;
     const lay = (el: HTMLElement, t: number) => {
       const w = 1 - openingAt(t).p;
-      el.style.transform = w > 0 ? `translate(${(px - g0.x) * w}px, ${(py - g0.y) * w}px) scale(${1 + (k - 1) * w})` : '';
+      const [tx, ty, sc] = [(px - g0.x) * w, (py - g0.y) * w, 1 + (k - 1) * w];
+      el.style.transform = w > 0 ? `translate(${tx}px, ${ty}px) scale(${sc})` : '';
+      if (crop) {
+        // The crop's foot on screen, sliding down past the frame as the push comes in, then into the element's own
+        // (untransformed) lengths, as the mask is drawn before the transform.
+        const foot = crop.bottom + (1 - w) * box.height;
+        const at = (y: number) => g0.y - box.top + (y - g0.y - ty) / sc;
+        el.style.maskImage = w > 0 ? `linear-gradient(to bottom, #000 ${at(foot - crop.fade)}px, transparent ${at(foot)}px)` : '';
+        el.style.webkitMaskImage = el.style.maskImage;
+      }
       return w > 0;
     };
     v.style.transformOrigin = origin;
@@ -178,6 +193,8 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     return () => {
       cancelAnimationFrame(raf);
       v.style.transform = '';
+      v.style.maskImage = '';
+      v.style.webkitMaskImage = '';
       from.style.visibility = formWas;
     };
   }, [from, shape]);
