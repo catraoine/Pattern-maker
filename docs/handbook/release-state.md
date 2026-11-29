@@ -4,11 +4,12 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EN** (Nov 28, Cat's 8:02 pm "Ship"): Print's tools in one More for this pattern fold with the EM walk
-fixes (muslin once, Sew it starts at sewing, Back to Print, single-layer note, 100% rule, 150 °C, copy shop note); one
-drawing key at the top of the step list, real chalk dots; Ice Peplum finished waist mark on the waist; the Blush Shift
-on the form without a waist band; shirt dress felled seams and the tech pack's seams and machine set-up; describe your
-toile in your own words (In testing); on top of EM. Rollback = release EM. Releases CW to EN went out Nov 17 to 28;
+Live: **release EO** (Nov 29, Cat's 7:52 am "Ship"): the EN walk fixes (the copy shop no longer leaves the paper on
+A0, and home goes back to the paper picked; seam names on the printed pattern stay beside their seam; the Blush Shift on
+the form without stray lines or a stepped hem; FOLD on the Sew it piece pictures so the keys agree; the test square and
+Help give the right numbers; the toile card mentions describing it in your own words); a flared skirt's hem on the form
+carries on level; the example body's Measure tab says the numbers are the example's; each department's expert standard
+in the handbook; on top of EN. Rollback = release EN. Releases CW to EO went out Nov 17 to 29;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
@@ -215,3 +216,30 @@ no Tests run on GitHub, so merge main in first.
 - Sign-in switch-on: fix week, Dec 7 to 11, 2026.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.
+
+## Expert standard: Release Manager
+
+The bar: a site reliability engineer at a small, careful software company, where every release can be undone in a
+minute and nothing reaches customers untested.
+
+- **Every release is reversible:** the previous deploy is named as the rollback before shipping, and a rollback is
+  practised (not only planned) once before sign-in switches on and once before payments take money.
+- **Four numbers, tracked weekly** (the DORA measures, scaled down): how often we ship, how long a fix takes from
+  ready to live, how many releases need a follow-up fix (goal under 1 in 7), and how long a broken live app takes to
+  restore (goal under 1 hour).
+- **Blameless write-up for every follow-up fix or rollback:** what happened, why the checks didn't catch it, the one
+  check added. It goes in the playbook the same day.
+- **Security:** before sign-in and before billing, the app is walked against the OWASP Top 10 (access control,
+  injection, secrets, server limits that fail closed) and the security and privacy check is repeated; dependency
+  warnings with a fix are taken within a week.
+- **Live checks after every ship:** the stranger path and the tester path on phone and laptop, the crash log for
+  the hour after, and Core Web Vitals not worse than before.
+- **Backups prove themselves:** a backup is restored somewhere at least once a month, not only saved.
+
+Reference works: Google, *Site Reliability Engineering* (free at sre.google, chapters on postmortem culture and
+release engineering); Forsgren, Humble and Kim, *Accelerate* (the four delivery measures); OWASP Top 10 and the OWASP
+Application Security Verification Standard (level 1 for a small app); web.dev Core Web Vitals; Netlify's own docs on
+deploy rollbacks.
+
+Human review, worth paying for: the paid developer code review already planned (job posted about Nov 23, report by
+Dec 11 in release-state.md), focused on sign-in, server functions and billing, before payments take money.

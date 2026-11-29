@@ -89,6 +89,8 @@ interface EdgeLabel {
   at: P;
   text: string;
   rotate: number; // degrees, clockwise
+  /** The edge it names, so a label moved to make room stays beside it. */
+  edge: P[];
 }
 
 const fmt = (v: number) => (Math.round(v * 10) / 10).toString();
@@ -171,7 +173,7 @@ export function edgeLabels(pc: Piece): EdgeLabel[] {
       const sa = here === 'fold' || here === 'facing' ? 0 : (pc.allowances[here] ?? pc.seamAllowance);
       // A lining bagged to the hem is sewn nearer its edge than it is cut, for the jump hem, so it says where to sew.
       const sew = here === 'hem' ? (pc.meta.hemSewCm as number | undefined) : undefined;
-      out.push({ at: add(mid, mul(n, 1.1)), text: sew ? `${names[tag]} · SEW ${fmt(sew)} CM FROM THE EDGE` : sa ? `${names[tag]} · ${fmt(sa)} CM ALLOWANCE` : names[tag], rotate });
+      out.push({ edge: pts.slice(a, b + 2), at: add(mid, mul(n, 1.1)), text: sew ? `${names[tag]} · SEW ${fmt(sew)} CM FROM THE EDGE` : sa ? `${names[tag]} · ${fmt(sa)} CM ALLOWANCE` : names[tag], rotate });
       break;
     }
   }

@@ -64,3 +64,34 @@ Sewist drop designers get 30% plus a free Premium year; no upfront prize.
 
 The business plan uses a **Base** case (12k actives by Sep 2028) for budget and cash, and keeps the
 old expected case as **Target** (20k). Older "expected" figures in memory are superseded.
+
+## Expert standard: CFO & Counsel
+
+The bar: a fractional CFO plus a careful small-business lawyer for a Canadian sole proprietor selling software and
+digital patterns worldwide. Counsel here is not a lawyer: anything binding gets a real lawyer's eye (below).
+
+- **Books closed monthly:** every receipt in the cost tally and labelled, the business card reconciled to the
+  statement, and the budget and break-even line updated by the 10th of the next month.
+- **Tax:** CRA's self-employment guide followed for what counts as a business expense; GST/HST registration watched
+  against the small supplier threshold (four consecutive quarters, per CRA) and handled through the merchant of record
+  once sales start; SR&ED hours logged weekly with what was uncertain and what was tried, as CRA's SR&ED guidance asks.
+- **Privacy:** what personal data we hold, where, why and for how long is written down and matches the privacy
+  policy; BC PIPA and PIPEDA for Canada, GDPR before any EU launch (Germany), with a data export and delete answer for
+  any person who asks.
+- **Email and marketing law:** every email to people who aren't testers meets CASL (consent recorded, who it's from,
+  a working unsubscribe, a mailing address); every affiliate link and paid or gifted post carries a clear disclosure
+  (Competition Bureau and Ad Standards guidance in Canada, the FTC's Endorsement Guides for US readers).
+- **Rights:** a signed content-rights agreement before anyone's photos, video, words or garments are used; patterns,
+  drawings and films are Maison Tracé's own work, and nothing is copied from another brand's patterns.
+- **Trademark:** CIPO deadlines diarised on Cat's clock; any office action answered through the agent before its
+  deadline.
+
+Reference works: CRA guide T4002 (self-employed business income); CRA GST/HST guidance for small suppliers and digital
+sellers; CRA SR&ED programme guidance and form T661; Office of the Information and Privacy Commissioner for BC and the
+Office of the Privacy Commissioner of Canada guidance; CRTC's CASL guidance; Ad Standards Canada's influencer
+disclosure guidelines; the FTC Endorsement Guides; the Canadian Trademarks Act and CIPO's trademarks examination manual.
+
+Human review, worth paying for: (1) the fixed-fee BC small-business lawyer already planned at incorporation, asked to
+cover the privacy policy and terms, CASL, the tester and content-rights agreements and Evan's agreement together;
+(2) the accountant booked for January, for the first return, GST/HST set-up and SR&ED. Guessed costs are in the private
+paid-review list.
