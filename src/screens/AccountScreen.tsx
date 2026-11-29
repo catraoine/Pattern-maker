@@ -1,6 +1,7 @@
 import { SendToDevice } from '../ui/SendToDevice';
 import { fmtMeasure } from '../units';
 import { TesterCode } from '../ui/TesterCode';
+import type { FitTarget } from '../engine/fitting';
 import { CloudAccount } from '../ui/CloudAccount';
 import type { Cloud } from '../cloud/useCloud';
 import { foundingLines, type FoundingPlace } from '../founding';
@@ -59,6 +60,8 @@ interface Props {
   sendLink: () => Promise<string>;
   /** Keep or clear a fit tester's code. */
   onTesterCode: (code: string | undefined) => void;
+  /** Whether the person's own top or dress has a bust dart, for the tester's name-only toile box. */
+  bustDart: (g: FitTarget) => boolean;
   onRestore: (file: File) => Promise<boolean>;
   /** Simple or all tools; all when not given. */
   mode?: Mode;
@@ -93,7 +96,7 @@ function Fold({ id, title, summary, open, children }: { id: string; title: strin
   );
 }
 
-export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurements, onSwitchPerson, onAddPerson, onRemovePerson, onClientBook, onCheckFile, onBodyDouble, onOpen, onRename, onRemove, onFit, openFit, onReset, onLegal, onBackup, sendLink, onTesterCode, onRestore, mode = 'all', onMode, onPlans, cloud, founding }: Props) {
+export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurements, onSwitchPerson, onAddPerson, onRemovePerson, onClientBook, onCheckFile, onBodyDouble, onOpen, onRename, onRemove, onFit, openFit, onReset, onLegal, onBackup, sendLink, onTesterCode, bustDart, onRestore, mode = 'all', onMode, onPlans, cloud, founding }: Props) {
   const limit = savedLimit(account);
   const [confirmReset, setConfirmReset] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState('');
@@ -323,7 +326,7 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
 
         {/* "Tester" for the testers' own things, "In testing" only for options not yet sewn: the two read as one (cold read EE, Nov 24). */}
         <Fold id="testtitle" title="Tester" summary={account.testerCode ? 'Tester code on' : 'For testers'}>
-          <TesterCode code={account.testerCode} unit={unit} onCode={onTesterCode} />
+          <TesterCode code={account.testerCode} unit={unit} onCode={onTesterCode} bustDart={bustDart} />
         </Fold>
 
         <Fold id="intesttitle" title="In testing" summary={`${left.length} options still in testing`}>

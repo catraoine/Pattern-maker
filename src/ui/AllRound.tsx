@@ -335,7 +335,12 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
-    const ro = new ResizeObserver(size);
+    // Drawn again straight after a resize: setting a canvas's size wipes it, and a view shown again after being hidden
+    // (Draw your lines keeps it ready under the flat form) otherwise showed one empty frame first.
+    const ro = new ResizeObserver(() => {
+      size();
+      draw(performance.now());
+    });
     ro.observe(cv);
 
     const trousers = round.kind === 'trousers';

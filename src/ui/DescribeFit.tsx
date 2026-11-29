@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FitIssue, FitTarget, Fitting } from '../engine/fitting';
 import { MAX_FIT_WORDS, tickMatches, type FitMatch, type FitReading, type FitWordsResponse } from '../fitWords';
 import type { PhotoError } from '../photo/types';
-import { testerHeaders } from './TesterCode';
+import { testerHeaders } from './testerHeaders';
 import { TestingTag } from './TestingTag';
 
 const FIT_WORDS_ERROR: Partial<Record<PhotoError, string>> = {
@@ -25,25 +25,21 @@ interface Props {
   testerCode?: string;
 }
 
-/**
- * At the top of the fitting page: the person says what they see on their toile in their own words, and the reader
- * finds the matching problems on the list. They untick any that aren't right and confirm, and only then are the
- * problems ticked in the list, at their usual starting amounts, for the person to set (Cat, Nov 28). Nothing changes
- * the pattern until they save.
- */
-export function DescribeFit({ garment, hasBustDart, issues, f, onChange, testerCode }: Props) {
+/** Their words, and asking the reader which problems on the list they describe. Shared by the fitting page's box and the
+ *  fit tester's name-only box. */
+export function useFitWords(garment: FitTarget, hasBustDart: boolean, testerCode?: string) {
   const [text, setText] = useState('');
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<PhotoError>();
   const [reading, setReading] = useState<FitReading>();
-  const [keep, setKeep] = useState<string[]>([]);
-  const [ticked, setTicked] = useState(0);
-
-  const ask = async () => {
+  // Each ask is numbered, so a reply that comes back after the words or the piece changed is dropped, never shown (or
+  // ticked) for words no longer there.
+  const asked = useRef(0);
+  const ask = async (): Promise<FitReading | undefined> => {
+    const n = ++asked.current;
     setAsking(true);
     setError(undefined);
     setReading(undefined);
-    setTicked(0);
     try {
       const res = await fetch('/.netlify/functions/describe-fit', {
         method: 'POST',
@@ -51,18 +47,54 @@ export function DescribeFit({ garment, hasBustDart, issues, f, onChange, testerC
         body: JSON.stringify({ text: text.trim(), garment, bustDart: hasBustDart }),
       });
       const data = (await res.json()) as FitWordsResponse;
+      if (n !== asked.current) return undefined;
       if (data.ok) {
         setReading(data.reading);
-        setKeep(data.reading.matches.map((m) => m.id));
-      } else setError(data.error);
+        return data.reading;
+      }
+      setError(data.error);
     } catch {
-      setError('failed');
+      if (n === asked.current) setError('failed');
     } finally {
-      setAsking(false);
+      if (n === asked.current) setAsking(false);
     }
+    return undefined;
   };
+  /** Start afresh: what was found or went wrong for the old words (or the old piece) goes, and any reply still on its way
+   *  is dropped. */
+  const reset = () => {
+    asked.current++;
+    setAsking(false);
+    setError(undefined);
+    setReading(undefined);
+  };
+  const type = (t: string) => {
+    setText(t);
+    reset();
+  };
+  return { text, type, asking, error, reading, setReading, ask, reset };
+}
 
-  const found = (reading?.matches ?? []).map((m) => ({ m, issue: issues.find((i) => i.id === m.id) })).filter((x): x is { m: FitMatch; issue: FitIssue } => !!x.issue);
+/** The matches as the page shows them, with the list's own words, in the order the reader found them. */
+export const foundIn = (reading: FitReading | undefined, issues: FitIssue[]) =>
+  (reading?.matches ?? []).map((m) => ({ m, issue: issues.find((i) => i.id === m.id) })).filter((x): x is { m: FitMatch; issue: FitIssue } => !!x.issue);
+
+/**
+ * At the top of the fitting page: the person says what they see on their toile in their own words, and the reader
+ * finds the matching problems on the list. They untick any that aren't right and confirm, and only then are the
+ * problems ticked in the list, at their usual starting amounts, for the person to set (Cat, Nov 28). Nothing changes
+ * the pattern until they save.
+ */
+export function DescribeFit({ garment, hasBustDart, issues, f, onChange, testerCode }: Props) {
+  const { text, type, asking, error, reading, setReading, ask: askWords } = useFitWords(garment, hasBustDart, testerCode);
+  const [keep, setKeep] = useState<string[]>([]);
+  const [ticked, setTicked] = useState(0);
+  const ask = async () => {
+    setTicked(0);
+    // Everything found starts ticked, for the person to untick what isn't right.
+    setKeep((await askWords())?.matches.map((m) => m.id) ?? []);
+  };
+  const found = foundIn(reading, issues);
   const confirm = () => {
     const picked = found.filter((x) => keep.includes(x.m.id)).map((x) => x.m);
     onChange(tickMatches(f, picked));
@@ -82,10 +114,8 @@ export function DescribeFit({ garment, hasBustDart, issues, f, onChange, testerC
           maxLength={MAX_FIT_WORDS}
           value={text}
           onChange={(e) => {
-            // New words: what was found for the old ones goes, so nothing is ticked from words no longer there.
-            setText(e.target.value);
+            type(e.target.value);
             setTicked(0);
-            setReading(undefined);
           }}
         />
       </div>

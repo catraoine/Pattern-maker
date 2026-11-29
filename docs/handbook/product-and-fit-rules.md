@@ -518,6 +518,9 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
   for the person to set. Nothing is saved until they save. What the list can't correct (sleeves, trouser legs) is named
   plainly. Its own daily caps (`fit-words-limits`, same numbers as ideas), failing closed. Sleeves, crotch and leg, and
   knit corrections are not approved yet. `src/fitWords.ts`, `src/ui/DescribeFit.tsx`, `netlify/functions/describe-fit.mts`.
+  Fit testers never see the toile card (they sew as drafted, Cat Nov 21), so they get a name-only box (Cat, Nov 29: "name
+  only box"): under Tester on Your account, and after the last step on Sew it. It names the matching problems in the
+  list's words for the tester form and never ticks or redraws anything. `src/ui/NameFitProblems.tsx`.
 
 - **Auto-fix rule** (Oct 18): never point out problems the user's own edits cause (uneven seams,
   hems). True them silently where pieces join; never change the drawn design shape.

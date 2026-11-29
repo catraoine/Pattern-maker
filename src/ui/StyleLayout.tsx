@@ -1,5 +1,5 @@
 import { Children, createContext, CSSProperties, ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
 import type { Mode } from '../mode';
 import { TESTING_WHY } from '../launch';
 import type { Garment } from '../measurements';
@@ -10,7 +10,7 @@ import { ShownView } from './PreviewSwitch';
 import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { Envelope } from './Envelope';
 import { GarmentFabric } from './FabricFill';
-import { CollectionLink, ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
+import { ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
 import { LengthAsk, LengthBox, TypeLength, UnitNow } from './LengthEntry';
 import { ModeLink } from './ModeLink';
 import { PhotoEntry } from './PhotoEntry';
@@ -188,10 +188,37 @@ export function OnFirstStep({ children }: { children: ReactNode }) {
   return useContext(FirstStep) ? <>{children}</> : null;
 }
 
+// Opening a question folds the one above it, which pulled the tapped line up the page by as much as the closed answer
+// was tall (100 to 550 px on a computer: jumpiness sweep, Nov 29). The page scrolls by the same amount where it can,
+// so the line the eye is on stays where it was. Near the top of the page there is no room to scroll, so what is left
+// glides up into the closed answer's place instead of snapping there.
+const keepPlace = (el: Element | null | undefined, change: () => void) => {
+  const row = el?.closest('fieldset.group');
+  const all = row?.parentElement ? [...row.parentElement.children] : [];
+  const tops = all.map((c) => c.getBoundingClientRect().top);
+  const before = el?.getBoundingClientRect().top;
+  flushSync(change);
+  if (!el || before === undefined) return;
+  const dy = el.getBoundingClientRect().top - before;
+  if (Math.abs(dy) < 1) return;
+  let box = el.parentElement;
+  while (box && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+  if (box) box.scrollTop += dy;
+  else window.scrollBy(0, dy);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  all.forEach((c, i) => {
+    const moved = c.getBoundingClientRect().top - tops[i];
+    if (Math.abs(moved) >= 1 && c instanceof HTMLElement && !c.hidden) c.animate([{ transform: `translateY(${-moved}px)` }, { transform: 'none' }], { duration: 250, easing: 'ease-out' });
+  });
+};
+
 const Fold = createContext<{ open: Record<string, string>; set: (tab: string, label: string) => void; steady: boolean; one?: boolean } | undefined>(undefined);
 
 /** Set by the click-throughs, so a pick doesn't fold its question away while a test is still checking it. */
 const STEADY = 'maison-trace-steady';
+/** How long a newly opened step may still change size (its pictures and type arriving) before the phone's window
+ *  stops following it. */
+const SETTLE_MS = 600;
 const steadyNow = () => {
   try {
     return localStorage.getItem(STEADY) === '1';
@@ -248,7 +275,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     const keys = e.detail === 0;
     if (next)
       timer.current = window.setTimeout(() => {
-        fold.set(t, next.dataset.label!);
+        keepPlace(next.querySelector('.fold-head'), () => fold.set(t, next.dataset.label!));
         if (keys) requestAnimationFrame(() => next.querySelector<HTMLElement>('.fold-head')?.focus());
       }, 700);
   };
@@ -267,7 +294,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     >
       <legend>
         {folds ? (
-          <button type="button" className="fold-head" aria-expanded={open} onClick={() => fold.set(t, label)}>
+          <button type="button" className="fold-head" aria-expanded={open} onClick={(e) => keepPlace(e.currentTarget, () => fold.set(t, label))}>
             <span className="fold-name">{label}</span>
             {/* Shown, not read out: the picked choice says so itself, and the line's name stays the question's. */}
             {pick && (
@@ -286,7 +313,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
             general line read as a warning about the tester's own piece (pretend tester EF walk, Nov 24). */}
         {/* Only when the look's own choice is tagged: under a tag on Oversized alone, "the Ice Peplum Top is what our
             fit testers are sewing now" read as if the whole top were in testing (cold read EJ, Nov 27). */}
-        {testing && <p className="testing-why">{look && testing === 'picked' ? `In testing: the ${look} is what our fit testers are sewing now.` : TESTING_WHY}</p>}
+        {testing && <p className="testing-why">{look && testing === 'picked' ? `* In testing: the ${look} is what our fit testers are sewing now.` : TESTING_WHY}</p>}
       </div>
     </fieldset>
   );
@@ -294,6 +321,8 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
 
 /** The drawing's top-left corner, where its tools stand stacked in square frames: Enlarge, then Draw (Cat, 2026-10-29). */
 const Corner = createContext<HTMLElement | null>(null);
+/** The drawing's bottom-right corner, where Draw stands on its own (Cat, Nov 29: "Draw should be moved bottom right"). */
+const LowCorner = createContext<HTMLElement | null>(null);
 
 /** Puts the garment's style back to how it started, measurements untouched: given by the app around the style screens. */
 /** Puts the garment's choices back to how they started, and hands back a way to undo that. */
@@ -352,9 +381,12 @@ function StartOverLink() {
   );
 }
 
-/** A tool for the drawing, such as Draw on your form: stood in the drawing's corner, or in place where there is none. */
-export function InCorner({ children }: { children: ReactNode }) {
-  const corner = useContext(Corner);
+/** A tool for the drawing, such as Draw on your form: stood in the drawing's corner, or in place where there is none.
+ *  `low` stands it in the bottom-right corner instead, as Draw is. */
+export function InCorner({ children, low }: { children: ReactNode; low?: boolean }) {
+  const top = useContext(Corner);
+  const bottom = useContext(LowCorner);
+  const corner = low ? bottom : top;
   return corner ? createPortal(children, corner) : <>{children}</>;
 }
 
@@ -571,7 +603,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const swipe = useRef<{ x: number; y: number; sideways: boolean }>();
   const wide = useWide();
   const exampleTag = useContext(ExampleTag);
-  const openCollection = useContext(CollectionLink);
   const testerLook = useContext(TesterLook);
   const unit = useContext(UnitNow);
   // A length typed instead of dragged: the drawing's length label opens the box under it (testers, Nov 17).
@@ -807,6 +838,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const at = steps.indexOf(active ?? '');
   // The drawing's corner for its tools, made inside the drawing's area.
   const [corner, setCorner] = useState<HTMLElement | null>(null);
+  const [lowCorner, setLowCorner] = useState<HTMLElement | null>(null);
   // The Demo plays the clip for the view the drawing shows (Cat, Nov 21: "specific to the tools on the style window
   // the user is on"): Front, the styling clip; All round, its own; Pattern, drawing a line on the pattern. Flat is
   // only a drawing to look at, so it has none.
@@ -907,13 +939,31 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // A short step (Fit's three words and one line) left a band of nothing between its words and Next on a phone (Cat's
   // phone, Nov 23), while a step of picture tiles needs the shorter window C8 gave it. So the window grows into
   // whatever room the open step leaves, up to the tall height it had before C8, and a long step keeps it short.
-  useEffect(() => {
+  // The window is sized as the step opens, before it is drawn, and then holds still while choices are made on it: a
+  // note or an extra row appearing under a pick used to resize the window and slide every choice under the finger
+  // (Cat, Nov 29: "all the jumpiness when you select different options"). Only the first moments of a step (its
+  // pictures and fonts settling) and a turned or resized screen size it again; after that it gives up room only when
+  // the step would otherwise run under the bar (a question opened from its folded line), and never grows back mid-step.
+  useLayoutEffect(() => {
     const el = root.current;
     const box = panel.current;
     if (wide || page !== 'edit' || !el || !box) return;
-    const fit = () => {
-      // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.)
-      const end = box.lastElementChild?.getBoundingClientRect().bottom;
+    const opened = performance.now();
+    const fit = (onlyShrink = false) => {
+      // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.) Measured with each
+      // of the step's questions open in turn, the longest kept: a phone opens a step with its questions folded, and
+      // the window had to shrink as one was opened, pulling it up under the finger (jumpiness sweep, Nov 29). Opened
+      // and shut again here, before the screen is drawn, so nothing shows.
+      const endOf = () => box.lastElementChild?.getBoundingClientRect().bottom;
+      const bodies = [...box.querySelectorAll<HTMLElement>('fieldset.group.fold:not([hidden]) > .fold-body')];
+      const was = bodies.map((b) => b.hidden);
+      let end = endOf();
+      if (end !== undefined)
+        for (const open of bodies) {
+          bodies.forEach((b) => (b.hidden = b !== open));
+          end = Math.max(end, endOf() ?? end);
+        }
+      bodies.forEach((b, i) => (b.hidden = was[i]));
       const last = end === undefined ? undefined : end + window.scrollY;
       const bar = document.querySelector('.style-bar')?.getBoundingClientRect().top ?? window.innerHeight;
       if (last === undefined) return;
@@ -922,20 +972,53 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
       const view = pin.current?.querySelector<HTMLElement>(':scope > section:not(.live-big) > .preview');
       if (!view) return;
       const target = Math.round(view.getBoundingClientRect().height + bar - 24 - last);
-      if (el.style.getPropertyValue('--view-target') !== `${target}px`) el.style.setProperty('--view-target', `${target}px`);
+      const now = parseFloat(el.style.getPropertyValue('--view-target'));
+      if (now === target || (onlyShrink && !(target < now))) return;
+      // Sized at once, not eased, as a step opens: its choices appear where they then stay. (The ease is kept for the
+      // page scrolling into the choices, where the window shrinks as the finger moves.) Room given up later, for a note
+      // a pick brings on under the choices, eases too: snapped, the choices leapt up 60 px (jumpiness sweep, Nov 29).
+      if (onlyShrink) return el.style.setProperty('--view-target', `${target}px`);
+      view.style.transition = 'none';
+      el.style.setProperty('--view-target', `${target}px`);
+      void view.offsetHeight;
+      view.style.removeProperty('transition');
     };
     fit();
-    const watch = new ResizeObserver(fit);
-    watch.observe(box);
+    // The step's own size: followed while it settles, then only when it would run under the bar.
+    const settling = new ResizeObserver(() => fit(performance.now() - opened > SETTLE_MS));
+    settling.observe(box);
     // An open tool (Move points' nudges) makes the pinned part taller, and that takes the room back.
-    if (pin.current) watch.observe(pin.current);
-    window.addEventListener('resize', fit);
+    const watch = new ResizeObserver(() => fit());
+    // (The pinned part itself draws no box of its own, so its sections are watched.)
+    pin.current?.querySelectorAll(':scope > section').forEach((sec) => watch.observe(sec));
+    const resized = () => fit();
+    window.addEventListener('resize', resized);
     return () => {
+      settling.disconnect();
       watch.disconnect();
-      window.removeEventListener('resize', fit);
+      window.removeEventListener('resize', resized);
       el.style.removeProperty('--view-target');
     };
   }, [wide, page, active]);
+
+  // A note that comes and goes under the window (a measurement warning on the first step, as Fitted can bring on the
+  // T-shirt) is given room out of the window's own height, so the choices under it don't move (51-smooth.css). Checked
+  // on every drawing of the screen, before it shows, since the note arrives with the pick that brings it.
+  useLayoutEffect(() => {
+    const el = root.current;
+    const sec = pin.current?.querySelector<HTMLElement>(':scope > section:not(.live-big)');
+    const view = sec?.querySelector<HTMLElement>(':scope > .preview');
+    if (!el || !sec || !view || wide) return;
+    const h = [...sec.querySelectorAll<HTMLElement>(':scope > .msg')].reduce((sum, m) => {
+      const st = getComputedStyle(m);
+      return sum + m.offsetHeight + parseFloat(st.marginTop) + parseFloat(st.marginBottom);
+    }, 0);
+    if (el.style.getPropertyValue('--pin-notes') === `${Math.round(h)}px`) return;
+    view.style.transition = 'none';
+    el.style.setProperty('--pin-notes', `${Math.round(h)}px`);
+    void view.offsetHeight;
+    view.style.removeProperty('transition');
+  });
 
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   // The summary folded under one line, with its own Print and Edit measurements hidden (they're drawn here instead).
@@ -1074,30 +1157,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <GarmentDrop label={look ?? label} onChoose={onChooseGarment} onPhoto={onPhoto} />
       </div>
       {/* Two lines at most above the window (Cat, Nov 28: "Lots of text here looks very busy"): the name with the
-          example note on the first, the two ways to another piece on the second. */}
+          example note on the first, Your tester look on the second. The collection is in the name's drop-down just
+          above, so it has no link of its own here (Cat, Nov 29: "it already is in the drop down above it"). */}
       {exampleTag}
-      {(openCollection || testerLook) && (
+      {testerLook && (
         <div className="style-links">
-          {/* The collection one tap away: from Style it was only in the name's drop-down, and a tester looking for it
-              didn't find it there (testers, Nov 17; Cat applied). */}
-          {openCollection && (
-            <button type="button" className="collection-go" onClick={openCollection}>
-              The collection ›
-            </button>
-          )}
           {/* A tester on the plain garment their look is made from is one tap from the look itself: picked from the
               garment list, the plain top had no peplum to choose (testers, Nov 18). "Tester" so it never reads as the
               In testing label (cold read EE, Nov 24); the look's name is read out rather than shown, to keep one line.
               Made on the same garment, Style stays open rather than opening afresh, so the look's Review is opened
               here; sent to measure first, Style opens afresh afterwards and does it itself. */}
-          {testerLook && (
-            <span className="tester-look">
-              <button type="button" aria-label={`Your tester look, the ${testerLook.name}`} onClick={() => testerLook.open() && lookNext && lookReview()}>
-                Your tester look ›
-              </button>
-              {testerLook.lengthStays && <span className="tester-look-note">It has its own length, so the length you set here won't come across. You can change it there.</span>}
-            </span>
-          )}
+          <span className="tester-look">
+            <button type="button" aria-label={`Your tester look, the ${testerLook.name}`} onClick={() => testerLook.open() && lookNext && lookReview()}>
+              Your tester look ›
+            </button>
+            {testerLook.lengthStays && <span className="tester-look-note">It has its own length, so the length you set here won't come across. You can change it there.</span>}
+          </span>
         </div>
       )}
       <div className="style-edit">
@@ -1106,11 +1181,13 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           <ActiveTab.Provider value={active}>
             <Sections.Provider value={sections}>
               <Corner.Provider value={corner}>
-                <ShownView.Provider value={setShown}>
-                  <FirstStep.Provider value={wide || qAt < 0 ? at <= 0 : qAt === 0}>
-                    <TypeLength.Provider value={setAsking}>{preview}</TypeLength.Provider>
-                  </FirstStep.Provider>
-                </ShownView.Provider>
+                <LowCorner.Provider value={lowCorner}>
+                  <ShownView.Provider value={setShown}>
+                    <FirstStep.Provider value={wide || qAt < 0 ? at <= 0 : qAt === 0}>
+                      <TypeLength.Provider value={setAsking}>{preview}</TypeLength.Provider>
+                    </FirstStep.Provider>
+                  </ShownView.Provider>
+                </LowCorner.Provider>
               </Corner.Provider>
             </Sections.Provider>
           </ActiveTab.Provider>
@@ -1118,6 +1195,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             createPortal(
               <>
                 <div className="preview-corner" ref={setCorner} />
+                {/* After the top corner, so code that looks for the corner still finds the top one first. It shares
+                    the corner's class, so Draw keeps the look of the corner's tool words. */}
+                <div className="preview-corner preview-low" ref={setLowCorner} />
                 {/* No fabric card beside the form (Cat, Nov 8): the fabric tapped is on the form itself. */}
               </>,
               host,

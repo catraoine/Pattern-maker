@@ -85,7 +85,7 @@ test('Draw your lines fits a 360 px phone, with Enlarge and Demo on the screen',
   await openFresh(page);
   await main(page).getByRole('button', { name: 'Begin' }).click();
   await main(page).getByRole('button', { name: 'Try it with an example body' }).click();
-  await main(page).getByText('Draw on it', { exact: true }).first().click();
+  await main(page).locator('.preview-low').getByText('Draw', { exact: true }).first().click();
   const tool = main(page).getByRole('button', { name: 'Draw on your form', exact: true });
   if (await tool.isVisible().catch(() => false)) await tool.click();
   await expect(main(page).locator('.form-draw')).toBeVisible();
@@ -101,7 +101,7 @@ test('in the enlarged drawing on a tablet or laptop, Demo is readable and stands
     await main(page).getByRole('button', { name: 'Begin' }).click();
     await main(page).getByRole('button', { name: 'Try it with an example body' }).click();
     await main(page).getByRole('button', { name: /^Enlarge/ }).first().click();
-    const corner = main(page).locator('section.live-big .preview-corner');
+    const corner = main(page).locator('section.live-big .preview-corner:not(.preview-low)');
     await expect(corner).toBeVisible();
     const demo = corner.locator('.demo-play');
     // Where the screen is wide enough for the step beside the drawing, Demo lives with the step, not in this corner.
@@ -109,7 +109,8 @@ test('in the enlarged drawing on a tablet or laptop, Demo is readable and stands
     checked++;
     expect(parseFloat(await demo.evaluate((el) => getComputedStyle(el).fontSize)), `Demo's letters at ${w} px`).toBeGreaterThanOrEqual(12);
     const d = (await demo.boundingBox())!;
-    const drawTool = corner.locator('.drawmenu, [aria-label="Draw on your form"]').first();
+    // Draw is in the bottom-right corner now (Cat, Nov 29), its own corner box.
+    const drawTool = main(page).locator('section.live-big .preview-low').locator('.drawmenu, [aria-label="Draw on your form"]').first();
     await expect(drawTool).toBeVisible();
     const draw = (await drawTool.boundingBox())!;
     const apart = d.x >= draw.x + draw.width || d.y >= draw.y + draw.height || draw.x >= d.x + d.width || draw.y >= d.y + d.height;

@@ -11,7 +11,8 @@ export const IN_TESTING = 'In testing';
 // Said as "not passed its fit test yet", not "not yet sewn": testers are sewing some garments in testing now (the
 // Chocolate Barrel Trouser is a pair of trousers), and the old words told them their own piece wasn't being sewn
 // (the Nov 22 walk).
-export const TESTING_WHY = 'In testing: you can use it now, but it hasn\'t passed our fit test yet.';
+// Starts with the star the choices carry now in place of a boxed tag (Cat picked A, Nov 29), so the line reads as its key.
+export const TESTING_WHY = '* In testing: you can use it now, but it hasn\'t passed our fit test yet.';
 
 /** True for a garment that hasn't passed its fit test yet. */
 export const inTesting = (g: Garment | undefined) => !!g && !LAUNCH_GARMENTS.includes(g);
@@ -154,7 +155,7 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   menswear: { name: 'Menswear form', where: 'the form choice on the first measuring page and Your form', proof: 'a menswear fit round is run and two testers sew a menswear toile that fits' },
   pattern_tools: { name: 'Draw a line on the pattern', where: 'Style, Pattern, Move points: a line drawn across a piece to spread it, add fullness or make a new piece', proof: 'two testers spread or cut a piece with a drawn line and sew it as edited, and it hangs as the edited pattern shows' },
   // Cat, 2026-11-28: "Yes I want that", a box at the top of the fitting page that reads what someone sees on their toile.
-  describe_fit: { name: 'Describe your toile', where: 'Cut it, I’ve tried on my toile, the box at the top of What do you see?', proof: 'five testers describe their toile in their own words and the problems it ticks are the ones a pattern cutter would pick' },
+  describe_fit: { name: 'Describe your toile', where: 'Cut it, I’ve tried on my toile, the box at the top of What do you see?; for fit testers, a name-only box under Tester on Your account', proof: 'five testers describe their toile in their own words and the problems it ticks are the ones a pattern cutter would pick' },
   belt_loops: { name: 'Belt loops on trousers', where: 'the Belt loops chips on trousers', proof: 'two testers sew the five loops and a belt sits level in them, the loops clear of the pockets and the fly' },
   // And for the flared lilac blazer from Cat's plaid-blazer picture (2026-10-31).
   flared_jacket: { name: 'Flared jacket and coat hem', where: 'the Flared chip below the waist on a jacket or coat', proof: 'two testers sew a flared jacket and it stays close at the waist, kicking out evenly over the hips with a level hem' },

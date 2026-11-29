@@ -34,3 +34,17 @@
     justify-self: stretch;
   }
 }
+/* The fit tester's name-only box on Your account: the five pieces wrap onto a second row on a narrow phone rather than
+   pushing the page wider than the screen. */
+.name-fit {
+  min-width: 0;
+}
+.name-fit .seg {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  max-width: 100%;
+}
+.name-fit .seg button {
+  padding: 0 12px;
+}

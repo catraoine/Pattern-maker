@@ -919,6 +919,13 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
     const map = wornMapper(cloth, body, underarmY ?? arms?.under.y, sewn);
     return { ...lines, seam: [...(lines.seam ?? []), ...flatLines.map((run) => run.map(map))] };
   }, [cloth, flatLines, lines, body, underarmY, arms, sewn]);
+  // The garment's own lines (a trouser's pockets, pleats and creases) go where the cloth goes on the form: drawn as
+  // flat, the slant pockets poked out past the hip of trousers drawn in to the body (EO walk, Nov 29).
+  const onFormOutline = useMemo(() => {
+    if (!cloth || !outline.length) return outline;
+    const map = wornMapper(cloth, body, underarmY ?? arms?.under.y, sewn);
+    return outline.map((run) => run.map(map));
+  }, [cloth, outline, body, underarmY, arms, sewn]);
   const folds = useMemo(() => (cloth && worn ? wornFolds(cloth, worn, { waist: body.waistY, hip: body.waistY + (m.waist_to_hip ?? HIP_BELOW_WAIST) }) : undefined), [cloth, worn, body.waistY, m.waist_to_hip]);
   const frame = useMemo(() => formFrame(m, body, bottom, arms, worn), [m, body, bottom, arms, worn]);
   const cx = frame.half;
@@ -973,7 +980,7 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   return (
     // With a hem dot it is a group, not an image: an image hides the dot inside it from screen readers.
     <svg ref={svg} viewBox={`${f(-side)} ${f(view.top)} ${f(2 * cx + 2 * side)} ${f(view.bottom - view.top)}`} role={hem ? 'group' : 'img'} aria-label={label} className="preview-svg sketch shape form-still">
-      <FormLayers body={body} m={m} legs={legs} cx={cx} top={big ? frame.top : top} bottom={big ? frame.bottom : cropped} arms={arms} lines={onCloth} outline={outline} worn={worn} folds={folds} sleeve={sleeve} sleevesOver={sleevesOver} />
+      <FormLayers body={body} m={m} legs={legs} cx={cx} top={big ? frame.top : top} bottom={big ? frame.bottom : cropped} arms={arms} lines={onCloth} outline={onFormOutline} worn={worn} folds={folds} sleeve={sleeve} sleevesOver={sleevesOver} />
       {hem && <HemMarks {...hem} svg={svg} cx={cx} k={k} hemAt={hemAt} bare={!ladder} clearLeft={clearLeft} />}
     </svg>
   );

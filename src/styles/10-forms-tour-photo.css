@@ -580,8 +580,27 @@ body:has(.welcome.pulling) .topbar {
 .photolinks {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 16px;
+  justify-content: center;
+  gap: 0 28px;
+}
+/* Add a photo: the two kinds as chips that open the picker. */
+.photoadd {
+  display: grid;
+  gap: 8px;
+}
+.photoadd p {
+  margin: 0;
+}
+.filechip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.filechip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
 }
 .photolinks .filelink,
 .photolinks button.link {
