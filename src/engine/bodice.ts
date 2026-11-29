@@ -9,6 +9,7 @@
 import { wrapFront, wrapStyle, wrapTies } from './wrap';
 import { P, Path, add, len, lerp, mul, p, sub, taggedLength, unit } from './geometry';
 import { finishDart } from './darts';
+import { shiftWaistDart } from './shiftWaist';
 import { hipToHem, levelSideHem, squareHem } from './dressHem';
 import { aLineFlare, aLineShare, straighter } from './aLineSide';
 import { Piece, withAlternate } from './piece';
@@ -149,6 +150,9 @@ export interface BodiceStyle {
   /** A shift's back with one small fish-eye dart each side, so it follows the hollow of the back instead of hanging
    * from the shoulder blades like a tube (see SHIFT_BACK). Set by a look; shifts without it hang straight. */
   shiftBack?: 'shaped';
+  /** A shift taken in a little at the waist by four fish-eye darts, front and back (see shiftWaist.ts). Older saves
+   * have none and hang straight. */
+  shiftWaist?: 'shaped';
   /** A house look's own armhole, cut this many cm lower than the measurements draft it: a slip's, dropping down the
    *  side (the Ivory Bias Slip, Cat 2026-11-11). Set on a look only, not on the style page; a toile's own armhole
    *  correction adds to it. */
@@ -1041,8 +1045,9 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   // the waist is let out a little more on the back and less on the front, by `aLineBack`, so each lies on its own line.)
   const aLineBack = (aLine * (frontW - backW - 1) * underarmToWaist) / (2 * (underarmToWaist + drop));
   const sideSupp = shiftDress ? (-aLine * aLineOut * underarmToWaist) / (underarmToWaist + drop) : waistDarts ? Math.max(easySide, suppF - FRONT_DART_MAX, suppB - BACK_DART_MAX) : easySide;
-  const dartB = waistDarts ? Math.max(0, suppB - sideSupp) : shiftDress && s.shiftBack === 'shaped' ? Math.max(0, Math.min(SHIFT_BACK.dart, backW + frontW - (W + SHIFT_BACK.room) / 2)) : 0;
-  const dartF = waistDarts ? Math.max(0, suppF - sideSupp) : 0;
+  const shapedWaist = shiftDress && s.shiftWaist === 'shaped' ? shiftWaistDart(2 * (backW + frontW - 2 * sideSupp), W) : 0;
+  const dartB = waistDarts ? Math.max(0, suppB - sideSupp) : shapedWaist > 0.3 ? shapedWaist : shiftDress && s.shiftBack === 'shaped' ? Math.max(0, Math.min(SHIFT_BACK.dart, backW + frontW - (W + SHIFT_BACK.room) / 2)) : 0;
+  const dartF = waistDarts ? Math.max(0, suppF - sideSupp) : shapedWaist > 0.3 ? shapedWaist : 0;
   const swB0 = p(backW - sideSupp + aLineBack, wb);
   // A hem below the waist is never cut narrower than the bodice at the waist, so it doesn't pull in.
   if (below) hemFull = Math.max(hemFull, 2 * (backW + frontW - 2 * sideSupp - dartB - dartF));
