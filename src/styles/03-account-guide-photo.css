@@ -236,3 +236,20 @@ b {
   text-transform: none;
   text-decoration: underline;
 }
+
+/* Close-ups added under a photo reading: small thumbnails in a row, then a line on how they were used. */
+.closeups {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.closeup-thumbs {
+  display: flex;
+  gap: 8px;
+}
+.closeup-thumbs img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border: 1px solid var(--line, currentColor);
+}

@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { wishKey } from './wish';
-import { BackReading, BackResponse, CheckResponse, IMAGE_TYPES, MAX_IMAGE_BYTES, PhotoError, PhotoReading, PhotoResponse, READ_COLOURS } from './types';
+import { BackReading, BackResponse, CheckResponse, IMAGE_TYPES, MAX_CLOSEUPS, MAX_IMAGE_BYTES, PhotoError, PhotoReading, PhotoResponse, READ_COLOURS } from './types';
 
 const confidence = z.enum(['low', 'medium', 'high']);
 
@@ -255,7 +255,11 @@ export interface AnalyzeInput {
   view?: 'front' | 'back' | 'check';
   /** With a back photo: the garment the front was read as. */
   garment?: string;
+  /** With a front photo: up to two close-ups of details of the same garment, read with it in the same reading. */
+  closeups?: { image: string; mediaType: string }[];
 }
+
+const MAX_ALL_IMAGES = 5_200_000;
 
 /** A self-check: the photo again, the app's drawing of what it drafted (a PNG, base64), and the reading it drafted from. */
 export interface CheckInput extends AnalyzeInput {
@@ -443,6 +447,11 @@ export function missingKeys(r: { garment: string; missing?: string[] }): string[
 export function checkPhoto(input: AnalyzeInput): PhotoError | null {
   if (typeof input?.image !== 'string' || !(IMAGE_TYPES as readonly string[]).includes(input.mediaType)) return 'bad_image';
   if (input.image.length > MAX_IMAGE_BYTES) return 'too_large';
+  if (input.closeups === undefined) return null;
+  const close = input.closeups;
+  if (!Array.isArray(close) || close.length > MAX_CLOSEUPS) return 'bad_image';
+  for (const c of close) if (typeof c?.image !== 'string' || !(IMAGE_TYPES as readonly string[]).includes(c.mediaType)) return 'bad_image';
+  if (close.reduce((n, c) => n + c.image.length, input.image.length) > MAX_ALL_IMAGES) return 'too_large';
   return null;
 }
 
@@ -501,7 +510,16 @@ export async function analyzePhoto(input: AnalyzeInput, client: Anthropic | null
       system: SYSTEM,
       content: [
         { type: 'image', source: { type: 'base64', media_type: input.mediaType as (typeof IMAGE_TYPES)[number], data: input.image } },
-        { type: 'text', text: 'Read the garment style in this photo.' },
+        ...(input.closeups ?? []).flatMap((c, i): UserContent => [
+          { type: 'text', text: `Close-up ${i + 1} of a detail of the same garment:` },
+          { type: 'image', source: { type: 'base64', media_type: c.mediaType as (typeof IMAGE_TYPES)[number], data: c.image } },
+        ]),
+        {
+          type: 'text',
+          text: input.closeups?.length
+            ? 'Read the garment style in the first photo. The close-ups show details of the same garment: use them for the collar, lapels, buttons and buttonholes, pockets, seams, edging and cuffs, and take everything else (proportions, lengths, fit and sizes) from the first photo only.'
+            : 'Read the garment style in this photo.',
+        },
       ],
     });
     if (reading === 'refused') return { ok: false, error: 'declined' };
