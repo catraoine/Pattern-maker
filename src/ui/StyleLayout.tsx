@@ -216,9 +216,6 @@ const Fold = createContext<{ open: Record<string, string>; kept: Record<string, 
 
 /** Set by the click-throughs, so a pick doesn't fold its question away while a test is still checking it. */
 const STEADY = 'maison-trace-steady';
-/** How long a newly opened step may still change size (its pictures and type arriving) before the phone's window
- *  stops following it. */
-const SETTLE_MS = 600;
 const steadyNow = () => {
   try {
     return localStorage.getItem(STEADY) === '1';
@@ -954,70 +951,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     return () => window.removeEventListener('scroll', check);
   }, [wide, page]);
 
-  // A short step (Fit's three words and one line) left a band of nothing between its words and Next on a phone (Cat's
-  // phone, Nov 23), while a step of picture tiles needs the shorter window C8 gave it. So the window grows into
-  // whatever room the open step leaves, up to the tall height it had before C8, and a long step keeps it short.
-  // The window is sized as the step opens, before it is drawn, and then holds still while choices are made on it: a
-  // note or an extra row appearing under a pick used to resize the window and slide every choice under the finger
-  // (Cat, Nov 29: "all the jumpiness when you select different options"). Only the first moments of a step (its
-  // pictures and fonts settling) and a turned or resized screen size it again; after that it gives up room only when
-  // the step would otherwise run under the bar (a question opened from its folded line), and never grows back mid-step.
-  useLayoutEffect(() => {
-    const el = root.current;
-    const box = panel.current;
-    if (wide || page !== 'edit' || !el || !box) return;
-    const opened = performance.now();
-    const fit = (onlyShrink = false) => {
-      // (Where the step's words end on the page, unscrolled, so a scrolled page measures the same.) Measured with each
-      // of the step's questions open in turn, the longest kept: a phone opens a step with its questions folded, and
-      // the window had to shrink as one was opened, pulling it up under the finger (jumpiness sweep, Nov 29). Opened
-      // and shut again here, before the screen is drawn, so nothing shows.
-      const endOf = () => box.lastElementChild?.getBoundingClientRect().bottom;
-      const bodies = [...box.querySelectorAll<HTMLElement>('fieldset.group.fold:not([hidden]) > .fold-body')];
-      const was = bodies.map((b) => b.hidden);
-      let end = endOf();
-      if (end !== undefined)
-        for (const open of bodies) {
-          bodies.forEach((b) => (b.hidden = b !== open));
-          end = Math.max(end, endOf() ?? end);
-        }
-      bodies.forEach((b, i) => (b.hidden = was[i]));
-      const last = end === undefined ? undefined : end + window.scrollY;
-      const bar = document.querySelector('.style-bar')?.getBoundingClientRect().top ?? window.innerHeight;
-      if (last === undefined) return;
-      // The height the window should be: as tall as it is now plus the room left under the step. Measured from the
-      // window itself, not from the last value set, so a capped, switched-off or half-grown window never adds up.
-      const view = pin.current?.querySelector<HTMLElement>(':scope > section:not(.live-big) > .preview');
-      if (!view) return;
-      const target = Math.round(view.getBoundingClientRect().height + bar - 24 - last);
-      const now = parseFloat(el.style.getPropertyValue('--view-target'));
-      if (now === target || (onlyShrink && !(target < now))) return;
-      // Sized at once, not eased, as a step opens: its choices appear where they then stay. (The ease is kept for the
-      // page scrolling into the choices, where the window shrinks as the finger moves.) Room given up later, for a note
-      // a pick brings on under the choices, eases too: snapped, the choices leapt up 60 px (jumpiness sweep, Nov 29).
-      if (onlyShrink) return el.style.setProperty('--view-target', `${target}px`);
-      view.style.transition = 'none';
-      el.style.setProperty('--view-target', `${target}px`);
-      void view.offsetHeight;
-      view.style.removeProperty('transition');
-    };
-    fit();
-    // The step's own size: followed while it settles, then only when it would run under the bar.
-    const settling = new ResizeObserver(() => fit(performance.now() - opened > SETTLE_MS));
-    settling.observe(box);
-    // An open tool (Move points' nudges) makes the pinned part taller, and that takes the room back.
-    const watch = new ResizeObserver(() => fit());
-    // (The pinned part itself draws no box of its own, so its sections are watched.)
-    pin.current?.querySelectorAll(':scope > section').forEach((sec) => watch.observe(sec));
-    const resized = () => fit();
-    window.addEventListener('resize', resized);
-    return () => {
-      settling.disconnect();
-      watch.disconnect();
-      window.removeEventListener('resize', resized);
-      el.style.removeProperty('--view-target');
-    };
-  }, [wide, page, active]);
 
   // A note that comes and goes under the window (a measurement warning on the first step, as Fitted can bring on the
   // T-shirt) is given room out of the window's own height, so the choices under it don't move (51-smooth.css). Checked
