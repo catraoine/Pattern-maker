@@ -140,7 +140,7 @@ describe('the inch booklets add up', () => {
 describe('the tester booklets keep things together', () => {
   afterEach(() => vi.restoreAllMocks());
   for (const id of IDS)
-    it(`${id}: the seam check on one page, and no heading alone at a page foot`, async () => {
+    it(`${id}: the seam check on one page, no heading alone at a page foot, and the last step never alone`, async () => {
       const { look, print } = made(id, EXAMPLE_BODY);
       const checks = checkPattern(print.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'));
       const summary = { rows: print.spec.filter((r) => typeof r.finished === 'number'), checks, flat: print.flat, fabric: print.guide.fabric, lays: print.lays, madeFor: 'Tester' };
@@ -161,6 +161,10 @@ describe('the tester booklets keep things together', () => {
           const lowest = t.filter((l) => l.size >= 9).sort((a, b) => a.y - b.y)[0];
           expect(lowest && /^\d+\. /.test(lowest.text) && lowest.size === 11 ? lowest.text : '', paper).toBe('');
         }
+        // The last steps page holds more than the last step: the Blush Shift's A4 booklet ended on a page with only step
+        // 14's two lines (pretend tester ER walk, Nov 29).
+        const heads = [...pages.values()].map((t) => t.filter((l) => l.size === 11 && /^\d+\. /.test(l.text)).length).filter((n) => n > 0);
+        expect(heads[heads.length - 1], paper).toBeGreaterThan(1);
       }
     });
 });
