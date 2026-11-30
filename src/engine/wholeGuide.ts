@@ -35,7 +35,7 @@ export function wholeGuide(draft: SkirtDraft, fabricM: number, finish: SkirtFini
   const steps: SewStep[] = [
     {
       title: 'Print and check the size',
-      text: PRINT_FIRST + ' Cut each page along the solid line marked CUT on its left and top edges, lay it over the page before it so the half diamonds make whole ones, and tape, matching the row letters and column numbers.',
+      text: PRINT_FIRST + ' Cut each page along the solid line marked CUT on its left and top edges, lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones, and tape, matching the row letters and column numbers.',
     },
     {
       title: 'Cut out',
