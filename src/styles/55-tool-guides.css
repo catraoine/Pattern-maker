@@ -1,56 +1,61 @@
-/* The style tools' guides and a calmer All round window (Cat, Nov 29: Teach the style tools). Each hard tool's help line
-   ends in a link to a full page about it (Cat's A). Feel is one row of plain words, the picked one underlined (F4),
-   under its link "How the cloth hangs" on a light chalk band (P1). While Fit map or Feel is open, the other tool, Drag
-   to turn, Demo and Enlarge step aside (W3: "that window seems so busy now"). */
+/* The tools' info pages and a calmer All round window (Cat, Nov 29 to 30: Teach the style tools). The i in each
+   window's corner opens the page for what is in front of you. Feel is one row of plain words, the picked one underlined
+   (F4). While Fit map or Feel is open, the other tool, Drag to turn and Enlarge step aside (W3: "that window seems so
+   busy now"). */
 
-/* The link: the help line's own words, underlined, with its › (the Fit map key's line, Feel's line). */
-.tg-line {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3em;
-  min-height: 32px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: 14px/1.3 var(--sans);
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--muted);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-.tg-line > span[aria-hidden] {
+/* The i (Cat, Nov 30: one button per tool opens its info page; "lowercase i and not italic", in a square). It keeps
+   Demo's class so it stands where Demo stood in every window; only its look changes here. The !important beats the many
+   corner rules that sized Demo's words (19-style-balance.css to 47-clarity.css) without repeating each selector. */
+button.demo-play.info-i {
+  display: inline-grid;
+  place-items: center;
+  justify-content: center !important;
+  align-items: center !important;
+  box-sizing: border-box;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: var(--bw, 1.3px) solid var(--line-strong) !important;
+  border-radius: 0 !important;
+  background: transparent;
+  color: var(--ink) !important;
+  font: 500 20px/34px var(--sans) !important;
+  text-align: center !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
   text-decoration: none;
-}
-/* The link at the end of a longer help line (Move points, Draw): small caps in the line's own colour. */
-.tg-link {
-  display: inline;
-  margin-left: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font-family: var(--mono);
-  font-size: var(--caps-size, 12px);
-  letter-spacing: var(--caps-track, 0.08em);
-  text-transform: uppercase;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  white-space: nowrap;
   cursor: pointer;
 }
-.form-draw .tg-link {
-  color: var(--gild);
+
+/* Enlarge: its mark alone in the same thin square, no word (Cat, Nov 30: "I like with square"). Screen readers still
+   hear its name, from its label. The enlarged view's shrink square keeps its own look (31-full-bars.css). */
+button.enlarge:not([aria-pressed='true']) {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  border: var(--bw, 1.3px) solid var(--line-strong) !important;
+  border-radius: 0 !important;
+  color: var(--ink) !important;
+}
+button.enlarge:not([aria-pressed='true']) .tool-word {
+  display: none !important;
+}
+button.enlarge:not([aria-pressed='true']) svg {
+  display: block;
+  width: 16px !important;
+  height: 16px !important;
+  margin: 0 !important;
 }
 
-/* Fit map's key: its line is the link, centred under the words. */
-.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-key .all-round-key-line {
-  align-self: center;
-  font-size: 14px;
-}
-
-/* Feel: the link, then one row: Softer Stiffer | Lighter Heavier, and Reset once something changed. */
+/* Feel: one row: Softer Stiffer | Lighter Heavier, and Reset once something changed. */
 .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel.open {
   position: static;
   display: flex;
@@ -63,10 +68,6 @@
   padding: 2px 8px 0;
   background: color-mix(in srgb, var(--chalk) 94%, transparent);
   z-index: 5;
-}
-.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-why {
-  margin: 0;
-  text-align: center;
 }
 .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-row {
   display: flex;
@@ -138,9 +139,8 @@
   }
 }
 
-/* W3: while a tool is open, Demo and Enlarge step aside (Smaller stays, the way out of the enlarged view). They keep
-   their room, so nothing else moves. */
-.style-pin > section:has(.all-round.tool-open) .preview-corner .demo-play,
+/* W3: while a tool is open, Enlarge steps aside (Smaller stays, the way out of the enlarged view). It keeps its room,
+   so nothing else moves. The i stays: it opens the open tool's page. */
 .style-pin > section:has(.all-round.tool-open) .preview-corner .enlarge:not([aria-pressed='true']) {
   visibility: hidden;
 }
@@ -279,4 +279,48 @@ dialog.tool-guide::backdrop {
   margin: 2px 0 0;
   font-size: 16px;
   line-height: 1.45;
+}
+
+/* A clip of the real screen at the top of a tool's page, with its steps under it; the step playing is dark and marked
+   with a line, the others quiet (InfoClip.tsx). */
+.tool-guide .tg-clip {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+.tool-guide .tg-clip video {
+  display: block;
+  width: 100%;
+  max-height: 62dvh;
+  object-fit: contain;
+  cursor: pointer;
+}
+.tool-guide .tg-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: tg-step;
+}
+.tool-guide .tg-steps li {
+  counter-increment: tg-step;
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  padding: 2px 0 2px 10px;
+  border-left: 2px solid transparent;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--muted);
+  transition: color 0.2s, border-color 0.2s;
+}
+.tool-guide .tg-steps li::before {
+  content: counter(tg-step);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 21px;
+}
+.tool-guide .tg-steps li[aria-current='step'] {
+  border-left-color: var(--ink);
+  color: var(--ink);
 }

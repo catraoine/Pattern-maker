@@ -22,7 +22,7 @@ import { makeSpace } from '../engine/drape/space';
 import { placeOnForm } from './allRoundShape';
 import { cachedDrape, drapeKey, requestDrape, sewnAnyway } from './drapeClient';
 import { FEEL_STEPS, clothCard, type Feel } from '../engine/drape/clothCard';
-import { ToolGuide } from './ToolGuide';
+import { setOpenTool } from './InfoPage';
 import { CHALK, DARK, SHADOW, type Tone } from './palette';
 import { filmDark } from './filmTape';
 import { inTestingNote } from './allRoundWhy';
@@ -1498,6 +1498,12 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   // Feel is for a skirt's or a dress's skirt only: the cloth's own stiffness and fall show where it hangs free.
   const feels = drape?.kind === 'skirt' || drape?.kind === 'dress';
   const toolOpen = (canFit && fitOn) || (feels && feelOpen && !standIn);
+  // The window's i opens the page of the tool that is open. `me` marks this window, so another All round can't close it.
+  const [me] = useState(() => ({}));
+  useEffect(() => {
+    setOpenTool(canFit && fitOn ? 'fit' : feels && feelOpen && !standIn ? 'feel' : undefined, me);
+  }, [canFit, fitOn, feels, feelOpen, standIn, me]);
+  useEffect(() => () => setOpenTool(undefined, me), [me]);
   // One tool open at a time: opening one closes the other, so neither can be left open with its button stepped aside.
   const openTool = (t: 'fit' | 'feel') => {
     if (t === 'fit') {
@@ -1566,10 +1572,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
                 <span>Easy</span>
                 <span>Loose</span>
               </span>
-              {/* The key's line opens the Fit map's guide (Cat picked A, Nov 29). */}
-              <ToolGuide tool="fit" className="all-round-key-line tg-line">
-                The room your pattern leaves around you
-              </ToolGuide>
+              <span className="all-round-key-line">The room your pattern leaves around you.</span>
             </div>
           )}
           {/* With the fit map on, its key takes the checked line's place, so the window keeps the garment at full size
@@ -1599,9 +1602,9 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
 const feelWord = (v: number | undefined, up: string, down: string) => (!v ? undefined : `${Math.abs(v) > 1 ? 'much ' : 'a little '}${v > 0 ? up : down}`);
 
 /** The Feel row over All round's foot (Cat's C): two pairs of steps from the fabric's own card, and a way back. The
- *  steps stop at FEEL_STEPS each way, the range the cloth holds steady in (clothCard.ts). Since Cat's F4 and P1 (Nov 29:
- *  the stacked panel "looks chaotic") it is one row of plain words, the picked one underlined, under one link to the
- *  Feel guide, which says In testing on its first line. */
+ *  steps stop at FEEL_STEPS each way, the range the cloth holds steady in (clothCard.ts). Since Cat's F4 (Nov 29: the
+ *  stacked panel "looks chaotic") it is one row of plain words, the picked one underlined. The window's i opens the Feel
+ *  page, which says In testing on its first line (Cat, Nov 30). */
 function FeelControl({ feel, onFeel, open }: { feel: Feel; onFeel: (f: Feel) => void; open: boolean }) {
   const step = (k: keyof Feel, d: number) => onFeel({ ...feel, [k]: Math.max(-FEEL_STEPS, Math.min(FEEL_STEPS, (feel[k] ?? 0) + d)) });
   const words = [feelWord(feel.stiff, 'stiffer', 'softer'), feelWord(feel.weight, 'heavier', 'lighter')].filter(Boolean);
@@ -1617,11 +1620,8 @@ function FeelControl({ feel, onFeel, open }: { feel: Feel; onFeel: (f: Feel) => 
   };
   return (
     <div className={`all-round-feel${open ? ' open' : ''}`} role="group" aria-label="How the cloth feels">
-      <p className="all-round-feel-why">
-        <ToolGuide tool="feel" className="tg-line">
-          How the cloth hangs<span className="visually-hidden">, in testing</span>
-        </ToolGuide>
-      </p>
+      {/* Said for a screen reader; on screen it is on the Feel page the corner i opens. */}
+      <span className="visually-hidden">Feel is in testing.</span>
       {/* Two pairs, each one choice: Softer or Stiffer, and Lighter or Heavier, a rule between them. Read as one run of
           four, one lit in each pair looked like two buttons stuck on (Cat, Nov 22: "how come both buttons stay lit"). */}
       <div className="all-round-feel-row">

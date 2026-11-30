@@ -84,10 +84,10 @@ test('the fit map shows the room the garment leaves, and a second tap puts the c
   const main = page.getByRole('main');
   await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
   await expect(main.locator('canvas.all-round-canvas')).toHaveAttribute('data-sewn', 'ready', { timeout: 90_000 });
-  await main.getByRole('button', { name: 'Fit map' }).click();
+  await main.getByRole('button', { name: 'Fit map', exact: true }).click();
   await expect(main.getByRole('note').filter({ hasText: 'The room your pattern leaves around you' })).toBeVisible();
-  await expect(main.getByRole('button', { name: 'Fit map' })).toHaveAttribute('aria-pressed', 'true');
-  await main.getByRole('button', { name: 'Fit map' }).click();
-  await expect(main.getByRole('button', { name: 'Fit map' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(main.getByRole('button', { name: 'Fit map', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await main.getByRole('button', { name: 'Fit map', exact: true }).click();
+  await expect(main.getByRole('button', { name: 'Fit map', exact: true })).toHaveAttribute('aria-pressed', 'false');
   await expect(main.locator('.all-round-key')).toHaveCount(0);
 });

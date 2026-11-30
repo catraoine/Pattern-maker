@@ -9,8 +9,7 @@
 // (engine/pieceEdit.ts). A spread or fullness opens by dragging the handle at its far end, or with the slider.
 import { PointerEvent, ReactNode, createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { TestingTag } from './TestingTag';
-import { ToolGuide } from './ToolGuide';
-import { DemoButton } from './DemoButton';
+import { InfoButton } from './InfoPage';
 import { InCorner } from './StyleLayout';
 import { useEnlarged } from './EnlargeSketch';
 import { UndoToast, useUndo, type Undo } from './useUndo';
@@ -134,12 +133,12 @@ export function PatternPane({ children, onPlay }: { children: ReactNode; onPlay?
       {on && (
         <div className="demo-inline">
           <p className="muted small pe-howto">
-            Drag a point, draw a line across a piece to cut it, or tap a cut to change it. <ToolGuide tool="move" /> <TestingTag tool="pattern_tools" />
+            Drag a point, draw a line across a piece to cut it, or tap a cut to change it. <TestingTag tool="pattern_tools" />
             {/* Said, so a piece missing here isn't taken for a piece missing from the pattern (pretend tester EC walk,
                 Nov 22: the Ice Peplum showed 6 of its 9 pieces with no word why). */}
             {!!ctx.fixed?.length && <span className="pe-fixed">Move points doesn&rsquo;t move: {listed(ctx.fixed)}. They print as drafted.</span>}
           </p>
-          <DemoButton demo="patterns" />
+          <InfoButton page="move" />
         </div>
       )}
       {watch}

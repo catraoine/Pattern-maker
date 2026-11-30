@@ -15,13 +15,12 @@ import { bodyHalf } from '../engine/body';
 import { FormLine, FormSide, Reading, landmarks } from './formLines';
 import { BELOW_HEM, CLOTH_EDGES, FormHead, FormLayers, FormSatin, HEAD_CM, HIP_BELOW_WAIST, SQUEEZE, SewnLevel, WornSleeve, drawnPointBack, formHalf, formHead, neckLift, squeezeX, toDrawing, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { TestingTag } from './TestingTag';
-import { DemoButton } from './DemoButton';
 import { AllRound, RoundPick } from './AllRound';
 import type { RoundGarment } from '../engine/allRound';
 import type { RoundMeasurements } from './allRoundShape';
 import type { MyFabric } from '../engine/fabrics';
 import { handBackEnlarged, tookEnlarged } from './EnlargeSketch';
-import { ToolGuide } from './ToolGuide';
+import { InfoButton } from './InfoPage';
 import { handBackPlace } from './stylePlace';
 import { isLadderStep } from '../nav';
 import { CHALK, SHADOW } from './palette';
@@ -444,7 +443,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
     if (frontOnly(k)) setSide('front');
   };
   const help = helpFor?.[kind] ?? ((onBack && BACK_HELP[kind]) || HELP[kind]);
-  /** The garment's lines and their help, front first, for the Draw guide. */
+  /** The garment's lines and their help on the front, for the Draw page the window's i opens. */
   const guideLines = useMemo(() => kinds.map(([k, label]): [string, string] => [label, helpFor?.[k] ?? HELP[k]]), [kinds, helpFor]);
   const roundHelp = (h: string) => `${h} One finger draws on it; two fingers turn it.`;
   // Every hint this garment can show, laid unseen under the one showing, so the hint's box is always as tall as the
@@ -506,9 +505,9 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
       <svg viewBox="0 0 16 16" aria-hidden="true">
         <path d={big ? 'M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5 14 2M6.5 9.5 2 14' : 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9'} />
       </svg>
-      {/* Shrinking is the icon alone, as on the enlarged Style drawing (Cat, Nov 28: "smaller vs icon to make smaller
-          (icon is better)"); the word stays for screen readers. */}
-      {big ? <span className="visually-hidden">Smaller</span> : 'Enlarge'}
+      {/* Both ways it is the icon alone in a square, as on the Style drawing (Cat, Nov 28: "icon is better"; Nov 30:
+          Enlarge too, "with square"); the word stays for screen readers. */}
+      <span className="visually-hidden">{big ? 'Smaller' : 'Enlarge'}</span>
     </button>
   );
   // While a hem is drawn, a level line shows where it will sit, with its length on it, so the wobble of a finger
@@ -543,7 +542,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
       </div>
       <section className="card" aria-label="Your dress form">
         <div className={roundOn ? 'preview round-draw' : 'preview'}>
-          <DemoButton demo="draw" />
+          <InfoButton page="draw" lines={guideLines} />
           {!big && enlarge}
           {/* One mark in the window's bottom-left corner, for the drawing tool showing: two side by side read "IN
               TESTING IN TESTING" over the turning garment (release EQ's walk, Nov 29). */}
@@ -657,16 +656,12 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
           )}
         </div>
         <div className="form-said-box">
-          {/* The help line ends in the Draw guide, which lists this garment's own lines with these same words (Cat's A,
-              Nov 29). The rooms keep the link's width too, so the line's height still holds as the hint changes. */}
-          <p className="muted small form-said">
-            <span role="status">{live ?? said ?? (roundOn ? roundHelp(help) : help)}</span>
-            <ToolGuide tool="draw" lines={guideLines} />
+          <p className="muted small form-said" role="status">
+            {live ?? said ?? (roundOn ? roundHelp(help) : help)}
           </p>
           {allHelp.map((h) => (
             <p key={h} className="muted small form-said form-said-room" aria-hidden="true">
               {h}
-              <span className="tg-link">How it works ›</span>
             </p>
           ))}
         </div>
