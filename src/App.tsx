@@ -1320,6 +1320,7 @@ export default function App() {
               unused={skipFor(garment, saved)}
               example={person.example}
               onMeasureMe={measureMe}
+              onExample={() => tryWithExample()}
               onMeasure={(ids) => openSteps({ kind: 'redo', garment, ids })}
               onChangeForm={() => openSteps({ kind: 'form' })}
               onNext={() => {

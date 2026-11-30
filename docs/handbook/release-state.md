@@ -4,11 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release ER** (Nov 29, Cat's 4:20 pm "Ship"): Style and Measure round two (dotted Pattern paper, All round
-Enlarge top right, deeper champagne, Measure header like Style, EQ walk fixes); smooth the app part 2 (one drawing height
-on a phone, Fit map and Feel without a freeze); projector cutting helps (In testing); testers told they can work on a
-computer; smoothed How it works films; capri text; the example Download ask under its button; kids groundwork in the
-handbook and engine only; on top of EQ. Rollback = release EQ. Releases CW to ER went out Nov 17 to 29;
+Live: **release ET** (Nov 29, Cat's 7:14 pm "Ship"): the quiet house look (quieter type, only your pick framed, soft
+light in the Style windows); a bigger, steadier Style window on a phone; the How it works films without their jumps;
+clearer page joins for taping; the example-body measure list no longer a dead end; projector mode walk fixes; on top of ES.
+Rollback = release ES. Releases CW to ET went out Nov 17 to 29;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

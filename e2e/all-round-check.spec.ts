@@ -199,7 +199,17 @@ for (const look of LOOKS) {
     // A garment sewn from its pattern shows its real openings: from behind, the form through a sleeveless armhole is
     // the armhole as cut, so only the old drawing is held to the seen-through check.
     const sewn = (await cv.getAttribute('data-sewn')) === 'ready';
-    const found: Found[] = (await page.evaluate(check, { views: VIEWS, nudge: NUDGE, mirror: look.mirror, patch: { mirror: MIRROR_PATCH, jump: JUMP_PATCH, hole: HOLE_PATCH, behind: BEHIND_PATCH } })).filter((f) => !(sewn && f.kind === 'seen through'));
+    // The limits were set on a phone when its Style window was 31% of the screen. At 44% (Cat, Nov 29: "Style window
+    // has gotten too small now") the figure is drawn bigger and the same small change covers more pixels, so on a
+    // phone they grow with the window (Cat's pick, Nov 29: "Scale it, same strictness"). They grow with its height,
+    // not its area, so the check is if anything a touch stricter than before. A computer's window didn't change.
+    const grow = await page.evaluate(() => {
+      const view = document.querySelector('.style-pin > section:not(.live-big) > .preview');
+      if (innerWidth > 760 || !view) return 1;
+      return Math.max(1, view.getBoundingClientRect().height / Math.max(216, 0.31 * innerHeight + 6));
+    });
+    const patch = { mirror: Math.round(MIRROR_PATCH * grow), jump: Math.round(JUMP_PATCH * grow), hole: Math.round(HOLE_PATCH * grow), behind: Math.round(BEHIND_PATCH * grow) };
+    const found: Found[] = (await page.evaluate(check, { views: VIEWS, nudge: NUDGE, mirror: look.mirror, patch })).filter((f) => !(sewn && f.kind === 'seen through'));
     // Each failing view twice: as a maker sees it, and in the check's own colours.
     for (const f of found.slice(0, 6)) {
       for (const probe of [false, true]) {

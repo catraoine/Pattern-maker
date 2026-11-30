@@ -23,11 +23,8 @@
 /* Style on a phone: a note that comes and goes under the garment window (a measurement warning) takes its room out of
    the window (StyleLayout sets --pin-notes), so the choices below it hold still. */
 @media (max-width: 760px) {
-  .style-layout:not(.compact) .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
+  .style-layout .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
     height: max(160px, calc(max(216px, calc(var(--view-h) + 6px)) - var(--pin-notes, 0px)));
-  }
-  .style-layout.compact .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
-    height: max(160px, calc(var(--view-h) + 6px - var(--pin-notes, 0px)));
   }
 }
 
@@ -49,4 +46,23 @@
 /* The buttons at the very foot, where the finger is, with the key and Feel opening above them. */
 .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-tools {
   order: 9;
+}
+
+/* Style on a computer: Next and the step back beside it are one width on every step, Next the width of the longest
+   ("Next: Neck & sleeves"), so neither grows, shrinks or slides sideways from step to step (tester walk ER, Nov 29).
+   Next still gives way in a narrow panel and wraps there, as before. */
+.step-next {
+  gap: 10px;
+}
+.step-next .step-back-arrow.named {
+  /* As tall as Next beside it (Cat, Nov 29: "Buttons should be same height"), as the phone's bar already has it. */
+  align-self: stretch;
+  height: auto;
+  width: 86px;
+  padding: 0 6px;
+  justify-content: center;
+}
+.step-next .step-go {
+  flex: 0 1 256px;
+  width: 256px;
 }

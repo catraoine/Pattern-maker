@@ -35,7 +35,7 @@ export function wholeGuide(draft: SkirtDraft, fabricM: number, finish: SkirtFini
   const steps: SewStep[] = [
     {
       title: 'Print and check the size',
-      text: PRINT_FIRST + ' Cut each page along the solid line marked CUT on its left and top edges, lay it over the page before it so the half diamonds make whole ones, and tape, matching the row letters and column numbers.',
+      text: PRINT_FIRST + ' Cut each page along the solid line marked CUT on its left and top edges, lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones, and tape, matching the row letters and column numbers.',
     },
     {
       title: 'Cut out',
@@ -100,7 +100,7 @@ export function wholeGuide(draft: SkirtDraft, fabricM: number, finish: SkirtFini
           // A slit up the left side: the zip goes in the right side seam, the left one stays open below the slit's top.
           {
             title: 'Put in the side zip',
-            text: `${bias ? 'Fuse a 1.5 cm strip of interfacing along the right side edges of the front and back, down past the ZIP ENDS notches, so the bias does not stretch as the zip goes in. ' : ''}Sew the ${draft.zipCm} cm invisible zip into the right side seam edges (as you wear it), with the top of the teeth ${waist} below the waist edge, stopping at the ZIP ENDS notches.${INVISIBLE_ZIP_LAY}`,
+            text: `${bias ? 'Fuse a 1.5 cm strip of interfacing along the right side edges of the front and back, down past the ZIP ENDS notches, so the bias does not stretch as the zip goes in. ' : ''}The ${draft.zipCm} cm invisible zip goes into the right side seam edges (as you wear it), the top of its teeth ${waist} below the waist edge, down to the ZIP ENDS notches.${INVISIBLE_ZIP_LAY}`,
           },
           {
             title: 'Sew the right side seam',
@@ -124,7 +124,7 @@ export function wholeGuide(draft: SkirtDraft, fabricM: number, finish: SkirtFini
             },
         {
           title: 'Put in the side zip',
-          text: `${bias ? 'Fuse a 1.5 cm strip of interfacing along the left side edges of the front and back, down past the ZIP ENDS notches, so the bias does not stretch as the zip goes in. ' : ''}Sew the ${draft.zipCm} cm invisible zip into the left side seam edges (as you wear it), with the top of the teeth ${waist} below the waist edge, stopping at the ZIP ENDS notches.${INVISIBLE_ZIP_LAY}`,
+          text: `${bias ? 'Fuse a 1.5 cm strip of interfacing along the left side edges of the front and back, down past the ZIP ENDS notches, so the bias does not stretch as the zip goes in. ' : ''}The ${draft.zipCm} cm invisible zip goes into the left side seam edges (as you wear it), the top of its teeth ${waist} below the waist edge, down to the ZIP ENDS notches.${INVISIBLE_ZIP_LAY}`,
         },
         {
           title: 'Sew the left side seam',

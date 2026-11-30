@@ -1,3 +1,4 @@
+import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
@@ -192,10 +193,11 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     const own = fieldsFor(garment).some((f) => f.id === 'high_bust') ? values ?? {} : { ...values, high_bust: undefined };
     return patternCode(made.pieces, own, __APP_VERSION__);
   }, [made, values, garment]);
+  const madeFor = madeForOf(profile, example);
   const sheet = useMemo(
     () =>
-      made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor: profile, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
-    [made, toPrint, title, lookName, profile, date, finish.atelier, edition, credit, code, paper],
+      made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
+    [made, toPrint, title, lookName, madeFor, date, finish.atelier, edition, credit, code, paper],
   );
   // The seam check walks the garment's own pieces and its pockets; its lining and facings follow them.
   const checks = useMemo(() => {
@@ -222,9 +224,9 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const summary = useMemo(
     () =>
       made
-        ? { rows: made.spec.filter((r) => typeof r.finished === 'number'), checks, madeFor: profile, date, edition, credit, code, drafting: finish.atelier ? drafting : undefined, byHand, lays, flat: made.flat, fabric: made.guide.fabric }
+        ? { rows: made.spec.filter((r) => typeof r.finished === 'number'), checks, madeFor, date, edition, credit, code, drafting: finish.atelier ? drafting : undefined, byHand, lays, flat: made.flat, fabric: made.guide.fabric }
         : undefined,
-    [made, checks, profile, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
+    [made, checks, madeFor, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
   );
 
   // Build the PDF ahead of time, so share and print run straight from the tap (phones require that).
@@ -505,9 +507,15 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               )}
               {/* The one rule that spoils a print, said where you download, not further down under How to print (EM walk,
                   Nov 28). */}
-              <p className="print-rule">
-                <b>Print at 100%</b> (actual size), never “fit to page”.
-              </p>
+              {/* A projector file is never printed, so the projector's own line takes the print rule's place, straight under
+                  Download (ES walk, Nov 29: on a phone it came after every paper way). */}
+              {projector ? (
+                <p className="print-rule">One page at true size, for a projector app such as Pattern Projector. Line your projector up with the 10 cm test square.</p>
+              ) : (
+                <p className="print-rule">
+                  <b>Print at 100%</b> (actual size), never “fit to page”.
+                </p>
+              )}
               {/* Said here too, not only in the small page preview: nothing on Print said there was a code, or that the
                   tester form asks for it (pretend tester, Nov 18). */}
               {tester && !imported && code && (
@@ -529,7 +537,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                   phone that can share, the share menu prints too, so opening the PDF to print is for everything else;
                   on a computer the share menu did what Email me does, so it's only offered where Email me isn't. */}
               <div className="other-ways" role="group" aria-labelledby="other-ways">
-                {(!phone || !canShareFiles) && (
+                {(!phone || !canShareFiles) && !projector && (
                   <button type="button" className="way" onClick={checked(openToPrint)} disabled={!ready}>
                     Print it now
                   </button>
@@ -540,7 +548,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                     Share the files
                   </button>
                 )}
-                <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />
+                {/* Paper ways only: a projector file is never printed. */}
+                {!projector && <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />}
                 {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
                 {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
               </div>
@@ -571,13 +580,9 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 </button>
               </div>
             )}
-            {projector || paper === 'a0' ? (
-              <p>
-                {projector
-                  ? 'One page at true size, for a projector app such as Pattern Projector. Line your projector up with the 10 cm test square.'
-                  : // What to ask the copy shop for is in Print at a copy shop, open above whenever the paper is A0.
-                    'Measure the 10 cm test square before you cut.'}
-              </p>
+            {projector ? null : paper === 'a0' ? (
+              // What to ask the copy shop for is in Print at a copy shop, open above whenever the paper is A0.
+              <p>Measure the 10 cm test square before you cut.</p>
             ) : (
               // Each step opens in bold, like How styling works (copy review, Nov 14), so the one that matters is found at a glance.
               <div className="stack print-steps">
@@ -600,14 +605,18 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                   Projector mode <TestingTag tool="projector" />
                 </h3>
                 <p className="muted small">
-                  Plug your projector into this computer or tablet. Line it up with your cutting mat once, then show one piece at a time at true
-                  size, in thick lines on black. Move and turn each piece on the cloth.
+                  Connect your projector to this phone, tablet or computer. Line it up once on a sheet of paper or your cutting mat, then show one
+                  piece at a time at true size, in thick lines on black. Move and turn each piece on the cloth, open out a piece cut on the fold,
+                  and tick each one off as you cut.
                 </p>
                 <button type="button" className="secondary" onClick={() => setProjecting(true)}>
                   Open projector mode
                 </button>
                 {/* Its own clip (Cat, 2026-10-29): the line-up is the part that needs showing. */}
-                <DemoButton demo="projector" />
+                {/* In a row of its own: loose in the card it landed on the instructions button at the foot of a phone (ES walk, Nov 29). */}
+                <div className="demo-inline">
+                  <DemoButton demo="projector" />
+                </div>
                 <details className="small fold-link projector-kit">
                   <summary>What you'll need</summary>
                   <ul>

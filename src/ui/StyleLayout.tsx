@@ -780,9 +780,12 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const scrollBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   // Next and back open the new step as the page first opens (Cat's N3, 2026-11-06): the page back at the top, the
   // drawing full size, the step's name, and "See the choices" in the bar.
+  // On a computer too: left where the last step's end was, the new step opened part way down its first question,
+  // with its name off the top (tester walk ER, Nov 29). There the page turns at once, in the same frame as the step,
+  // since the whole column changes anyway and a long glide up over it read as a jump.
   const goStep = (t: string) => {
     choose(t);
-    if (!wide && window.scrollY > 0) window.scrollTo({ top: 0, behavior: scrollBehavior() });
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: wide ? 'instant' : scrollBehavior() });
   };
   // On a phone the step's name ends the screen, not the top of its first question peeking in under it (Cat,
   // 2026-11-06): a space under the name reaches down to the bar at the bottom, so the first question starts just out
@@ -797,7 +800,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     const b = more.current;
     if (!b) return;
     const bar = () => document.querySelector<HTMLElement>('.style-bar');
-    // Measured with the page at the top, as it opens: scrolled, the drawing eases smaller and the sums change.
+    // Measured with the page at the top, as it opens.
     const fit = () => {
       // The bar's height, for the list of steps, which opens just above it.
       document.documentElement.style.setProperty('--style-bar-h', `${bar()?.offsetHeight ?? 0}px`);
@@ -821,8 +824,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
       window.removeEventListener('scroll', look);
     };
   }, [active, wide, jump]);
-  // Pulls the page up to the end of the step's choices. The drawing eases smaller once the page scrolls, which
-  // shortens the page as it goes, so the browser is kept from holding its place on the page while it does, and
+  // Pulls the page up to the end of the step's choices. A drawing still settling can change the page's length as it
+  // goes, so the browser is kept from holding its place on the page while it does, and
   // where it lands is checked again once the page has stopped, and taken on to the end if it fell short.
   // A touch, wheel or key of the person's own stops the chase, so a quick scroll back up isn't pulled down again.
   const chase = useRef(0);
@@ -950,20 +953,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     };
   };
 
-  // On a phone the drawing stands tall at the top, then eases back once the page scrolls into the choices, so they
-  // keep their room under it.
-  const [compact, setCompact] = useState(false);
-  useEffect(() => {
-    if (wide || page !== 'edit') return;
-    const check = () => {
-      const edit = root.current?.querySelector<HTMLElement>('.style-edit');
-      const top = parseFloat(root.current?.style.getPropertyValue('--pin-top') || '0');
-      setCompact(!!edit && edit.getBoundingClientRect().top < top - 8);
-    };
-    check();
-    window.addEventListener('scroll', check, { passive: true });
-    return () => window.removeEventListener('scroll', check);
-  }, [wide, page]);
 
 
   // A note that comes and goes under the window (a measurement warning on the first step, as Fitted can bring on the
@@ -1113,7 +1102,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   );
 
   return (
-    <div className={compact ? 'style-layout compact' : 'style-layout'} data-long-name={(look ?? label).length > LONG_NAME || undefined} ref={root}>
+    <div className="style-layout" data-long-name={(look ?? label).length > LONG_NAME || undefined} ref={root}>
       {/* The garment's name is the page's one big heading (Cat's K3, 2026-10-28): the word Style is only read out
           (the top bar says it), the ways to start or find a piece are in the name's drop-down, and the example note is one
           soft line. */}

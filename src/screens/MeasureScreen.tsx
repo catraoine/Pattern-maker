@@ -30,6 +30,8 @@ interface Props {
   example?: MeasurementId[];
   /** Drops the example's numbers and opens measuring from the start. */
   onMeasureMe?: () => void;
+  /** Fills what is still to measure from the example body and opens Style. */
+  onExample?: () => void;
   /** Measurements this piece's style doesn't use (a vest has no sleeves, so no arms), left off the list. */
   unused?: MeasurementId[];
 }
@@ -42,7 +44,7 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 /** "a", "a and b", "a, b and c". */
 const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe }: Props) {
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample }: Props) {
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -135,9 +137,19 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           </div>
         )}
         {missing.length ? (
-          <button type="button" className="primary" onClick={() => onMeasure(missing.map((f) => f.id))}>
-            Continue measuring
-          </button>
+          <>
+            <button type="button" className="primary" onClick={() => onMeasure(missing.map((f) => f.id))}>
+              Continue measuring
+            </button>
+            {/* The way back to styling on the example body. After Measure me dropped the example's numbers, Style and
+                Print sent her back here and nothing on the page led anywhere but measuring (Cat, Nov 29). The same
+                words as the first measuring page's. */}
+            {onExample && !fromExample.length && (
+              <button type="button" className="later skip-link" onClick={onExample}>
+                Try it with an example body
+              </button>
+            )}
+          </>
         ) : problem ? (
           // A number out of range was kept so it can be mended, but the list went on past it: the button takes you
           // straight to it, rather than sitting greyed out (pretend-tester walk, Nov 24).
