@@ -110,7 +110,9 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, bare, 
   // A bare name ends a clear gap left of the disc, or of the cloth there if it reaches further out.
   const edge = bare ? clearLeft?.(y) : undefined;
   // (The drawing shows past its own frame either side, where the name then sits.)
-  const nameEnd = Math.min(dot.x - r - 3.2 * k, edge === undefined ? Infinity : edge - 1.5 * k);
+  // The number on its second line ends level with the disc, and its light halo nearly met the disc's ring at small
+  // sizes, so the dot read as covering "CM" (ER walk, Nov 29): a wider gap.
+  const nameEnd = Math.min(dot.x - r - 4.6 * k, edge === undefined ? Infinity : edge - 1.5 * k);
   // A named length says how long it is on a second line, so the number is there before any drag (see `spoken`).
   const label = at ? at.label : cmNow;
   const under = held?.end ?? (at && free && !held ? cmNow : undefined);

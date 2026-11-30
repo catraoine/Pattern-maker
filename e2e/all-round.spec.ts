@@ -91,3 +91,22 @@ test('the fit map shows the room the garment leaves, and a second tap puts the c
   await expect(main.getByRole('button', { name: 'Fit map' })).toHaveAttribute('aria-pressed', 'false');
   await expect(main.locator('.all-round-key')).toHaveCount(0);
 });
+
+// A finger's double tap looks closer, with the fit map on too: the first tap re-rendered the window, which forgot it,
+// so the second tap a fifth of a second later did nothing on a phone (ER walk, Nov 29).
+test('a finger double tap on the turning garment looks closer', async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, 'a touch screen only');
+  await startWithExample(page);
+  const main = page.getByRole('main');
+  await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
+  await page.locator('canvas.all-round-canvas[data-sewn="ready"]').waitFor({ state: 'attached', timeout: 120_000 });
+  await main.getByRole('button', { name: 'Fit map', exact: true }).click();
+  await page.waitForTimeout(1500);
+  const b = (await main.locator('canvas.all-round-canvas').boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height * 0.4;
+  await page.touchscreen.tap(x, y);
+  await page.waitForTimeout(80);
+  await page.touchscreen.tap(x, y);
+  await expect(main.getByRole('button', { name: 'Whole garment', exact: true })).toBeVisible();
+});
