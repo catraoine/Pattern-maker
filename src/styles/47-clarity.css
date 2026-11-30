@@ -504,9 +504,6 @@ section[aria-label='Preview']:has(.techflat) > .big-undo {
     font-size: 11px;
     line-height: 1.3;
   }
-  .all-round-feel-why .feel-why-more {
-    display: none;
-  }
 }
 
 /* The Pro step is a dash like the others, its name in its tooltip and read out: the word "PRO" after the dashes read

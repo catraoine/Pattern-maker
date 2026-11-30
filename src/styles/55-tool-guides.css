@@ -1,0 +1,282 @@
+/* The style tools' guides and a calmer All round window (Cat, Nov 29: Teach the style tools). Each hard tool's help line
+   ends in a link to a full page about it (Cat's A). Feel is one row of plain words, the picked one underlined (F4),
+   under its link "How the cloth hangs" on a light chalk band (P1). While Fit map or Feel is open, the other tool, Drag
+   to turn, Demo and Enlarge step aside (W3: "that window seems so busy now"). */
+
+/* The link: the help line's own words, underlined, with its › (the Fit map key's line, Feel's line). */
+.tg-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 14px/1.3 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.tg-line > span[aria-hidden] {
+  text-decoration: none;
+}
+/* The link at the end of a longer help line (Move points, Draw): small caps in the line's own colour. */
+.tg-link {
+  display: inline;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--mono);
+  font-size: var(--caps-size, 12px);
+  letter-spacing: var(--caps-track, 0.08em);
+  text-transform: uppercase;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.form-draw .tg-link {
+  color: var(--gild);
+}
+
+/* Fit map's key: its line is the link, centred under the words. */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-key .all-round-key-line {
+  align-self: center;
+  font-size: 14px;
+}
+
+/* Feel: the link, then one row: Softer Stiffer | Lighter Heavier, and Reset once something changed. */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel.open {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 2px 8px 0;
+  background: color-mix(in srgb, var(--chalk) 94%, transparent);
+  z-index: 5;
+}
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-why {
+  margin: 0;
+  text-align: center;
+}
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-pair {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0;
+}
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-pair + .all-round-feel-pair {
+  padding-left: 10px;
+  border-left: 1px solid var(--guide, #9a8e78);
+}
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step,
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-reset {
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+}
+/* The picked step: underlined, as a picked word (Cat's F4). */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step[aria-pressed='true'] {
+  background: none;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+/* At two taps the picked step can't go further, but it stays dark: it is the choice made. */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step[aria-pressed='true']:disabled {
+  opacity: 1;
+}
+/* Two taps: a double underline, so the row stays one line on a phone. */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step[data-taps='2'] {
+  text-decoration-style: double;
+  text-decoration-thickness: 1.5px;
+}
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-reset {
+  margin-left: 2px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 400px) {
+  .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-row {
+    gap: 6px;
+  }
+  .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-pair + .all-round-feel-pair {
+    padding-left: 6px;
+  }
+  .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step,
+  .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-reset {
+    padding: 0 5px;
+    letter-spacing: 0.04em;
+  }
+}
+
+/* W3: while a tool is open, Demo and Enlarge step aside (Smaller stays, the way out of the enlarged view). They keep
+   their room, so nothing else moves. */
+.style-pin > section:has(.all-round.tool-open) .preview-corner .demo-play,
+.style-pin > section:has(.all-round.tool-open) .preview-corner .enlarge:not([aria-pressed='true']) {
+  visibility: hidden;
+}
+
+/* The guide: the whole screen on a phone, a column on a computer, with a square close in its top corner. */
+dialog.tool-guide {
+  width: min(680px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0 auto;
+  padding: 0;
+  border: 0;
+  border-left: var(--bw, 1px) solid var(--line-strong);
+  border-right: var(--bw, 1px) solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+}
+@media (max-width: 680px) {
+  dialog.tool-guide {
+    border: 0;
+  }
+}
+dialog.tool-guide::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+}
+.tool-guide .guide-body {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+  gap: 14px;
+}
+.tool-guide .tg-top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  margin: -8px 0 0;
+  padding: 8px 0;
+  background: var(--paper);
+}
+.tool-guide .tg-close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--bw, 1px) solid var(--line-strong);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.tool-guide .tg-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.tool-guide h2 {
+  font-family: var(--display);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+.tool-guide p,
+.tool-guide li {
+  font-size: 16px;
+  line-height: 1.5;
+}
+.tool-guide .eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.tool-guide .eyebrow .testing-tag {
+  display: inline-block;
+  margin: 0;
+  padding: 1px 6px;
+  min-height: 0;
+  line-height: 1.4;
+}
+.tool-guide .tips {
+  gap: 10px;
+  font-size: 16px;
+}
+.tool-guide b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.tool-guide .tg-pic {
+  margin: 0;
+  padding: 8px;
+  background: #dcd5c7;
+}
+.tool-guide .tg-pic img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: contain;
+}
+.tool-guide .tg-pic figcaption {
+  padding: 6px 2px 0;
+  font-size: 14px;
+  color: #1d1a17;
+}
+.tool-guide .tg-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tool-guide .tg-scale,
+.tool-guide .tg-scale dl {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.tool-guide .tg-bar {
+  display: block;
+  height: 10px;
+  /* The fit map's colours in order (allRoundMesh.ts FIT_STOPS: red below 0, yellow at 1.5, green at 4, light blue at 12,
+     deep blue at 30), spaced to read as Tight, Snug, Easy and Loose rather than to scale. */
+  background: linear-gradient(90deg, #c81e32 0%, #e0452c 10%, #f2c23a 30%, #49a85a 55%, #5aa9d6 80%, #2f5bbf 100%);
+}
+.tool-guide .tg-scale dt {
+  font-family: var(--mono);
+  font-size: var(--caps-size, 12px);
+  letter-spacing: var(--caps-track, 0.08em);
+  text-transform: uppercase;
+  color: var(--gild);
+}
+.tool-guide .tg-scale dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.45;
+}

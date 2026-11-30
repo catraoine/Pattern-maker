@@ -22,7 +22,7 @@ import { makeSpace } from '../engine/drape/space';
 import { placeOnForm } from './allRoundShape';
 import { cachedDrape, drapeKey, requestDrape, sewnAnyway } from './drapeClient';
 import { FEEL_STEPS, clothCard, type Feel } from '../engine/drape/clothCard';
-import { TestingTag } from './TestingTag';
+import { ToolGuide } from './ToolGuide';
 import { CHALK, DARK, SHADOW, type Tone } from './palette';
 import { filmDark } from './filmTape';
 import { inTestingNote } from './allRoundWhy';
@@ -1495,8 +1495,21 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
     v3ref.current?.setFit(fitOn);
   }, [fitOn]);
 
+  // Feel is for a skirt's or a dress's skirt only: the cloth's own stiffness and fall show where it hangs free.
+  const feels = drape?.kind === 'skirt' || drape?.kind === 'dress';
+  const toolOpen = (canFit && fitOn) || (feels && feelOpen && !standIn);
+  // One tool open at a time: opening one closes the other, so neither can be left open with its button stepped aside.
+  const openTool = (t: 'fit' | 'feel') => {
+    if (t === 'fit') {
+      setFitOn(!fitOn);
+      setFeelOpen(false);
+    } else {
+      setFeelOpen(!feelOpen);
+      setFitOn(false);
+    }
+  };
   return (
-    <div className={`all-round${standIn ? ' all-round-stand-in' : ''}`}>
+    <div className={`all-round${standIn ? ' all-round-stand-in' : ''}${toolOpen ? ' tool-open' : ''}`}>
       {standIn && fallback}
       {canFit && fitOn && (
         <div ref={sideRef} className="all-round-side-tags" aria-hidden="true">
@@ -1516,20 +1529,22 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
               {/* While the pieces are sewn and the cloth settles, a thin line fills along the window's foot, with no words
                   (Cat, Nov 14: "why 'sewing your pattern'"); then Drag to turn, until the garment is first turned. */}
               {!film && (drapedNow === 'pending' || (resewing && !inTesting)) && <span className="all-round-settling" aria-hidden="true" />}
-              {!film && drapedNow !== 'pending' && !(resewing && !inTesting) && !turned && (
+              {/* While Fit map or Feel is open, the other tool and this hint step aside, so the window holds only the open
+                  tool (Cat's W3, Nov 29: "that window seems so busy now"). Demo and Enlarge step aside too (55-tool-guides.css). */}
+              {!film && drapedNow !== 'pending' && !(resewing && !inTesting) && !turned && !toolOpen && (
                 <span className="all-round-hint" aria-hidden="true">
                   Drag to turn
                 </span>
               )}
-              {canFit && (
-                <button type="button" className="all-round-closer" aria-pressed={fitOn} onClick={() => setFitOn(!fitOn)}>
+              {canFit && !(feels && feelOpen) && (
+                <button type="button" className="all-round-closer" aria-pressed={fitOn} onClick={() => openTool('fit')}>
                   {/* Its own name while on, with the picked outline: it read "Fabric", taken for the mode now showing
                       (cold read EE, Nov 24; Cat applied). */}
                   Fit map
                 </button>
               )}
-              {(drape?.kind === 'skirt' || drape?.kind === 'dress') && (
-                <button type="button" className="all-round-closer all-round-feel-toggle" aria-pressed={feelOpen} onClick={() => setFeelOpen(!feelOpen)}>
+              {feels && !(canFit && fitOn) && (
+                <button type="button" className="all-round-closer all-round-feel-toggle" aria-pressed={feelOpen} onClick={() => openTool('feel')}>
                   Feel
                 </button>
               )}
@@ -1551,7 +1566,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
                 <span>Easy</span>
                 <span>Loose</span>
               </span>
-              <span className="all-round-key-line">The room your pattern leaves around you.</span>
+              {/* The key's line opens the Fit map's guide (Cat picked A, Nov 29). */}
+              <ToolGuide tool="fit" className="all-round-key-line tg-line">
+                The room your pattern leaves around you
+              </ToolGuide>
             </div>
           )}
           {/* With the fit map on, its key takes the checked line's place, so the window keeps the garment at full size
@@ -1559,7 +1577,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
           {/* No "Seams, hem and sleeves checked" line any more (Cat, Nov 11: "can't the user just assume that these things
               are checked because it's a quality app?"). The checks still run; a failed one still brings the note below. */}
           {/* (A skirt's or a dress's skirt only: the cloth's own stiffness and fall show where it hangs free, clothCard.ts.) */}
-          {!standIn && (drape?.kind === 'skirt' || drape?.kind === 'dress') && <FeelControl feel={feel} onFeel={setFeel} open={feelOpen} />}
+          {!standIn && feels && <FeelControl feel={feel} onFeel={setFeel} open={feelOpen} />}
           {/* The note that All round can't show a design stands out on a champagne band with a small "i" (Cat's D, Nov 11). */}
           {!(canFit && fitOn && !inTesting) && (inTesting ? (
             <p className="all-round-note all-round-note-testing">
@@ -1580,35 +1598,32 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
 /** Each Feel step in words: one step "a little", two "much". */
 const feelWord = (v: number | undefined, up: string, down: string) => (!v ? undefined : `${Math.abs(v) > 1 ? 'much ' : 'a little '}${v > 0 ? up : down}`);
 
-/** The Feel row under All round (Cat's C): two pairs of steps from the fabric's own card, what they come to in words,
- *  and a way back. The steps stop at FEEL_STEPS each way, the range the cloth holds steady in (clothCard.ts). */
+/** The Feel row over All round's foot (Cat's C): two pairs of steps from the fabric's own card, and a way back. The
+ *  steps stop at FEEL_STEPS each way, the range the cloth holds steady in (clothCard.ts). Since Cat's F4 and P1 (Nov 29:
+ *  the stacked panel "looks chaotic") it is one row of plain words, the picked one underlined, under one link to the
+ *  Feel guide, which says In testing on its first line. */
 function FeelControl({ feel, onFeel, open }: { feel: Feel; onFeel: (f: Feel) => void; open: boolean }) {
   const step = (k: keyof Feel, d: number) => onFeel({ ...feel, [k]: Math.max(-FEEL_STEPS, Math.min(FEEL_STEPS, (feel[k] ?? 0) + d)) });
   const words = [feelWord(feel.stiff, 'stiffer', 'softer'), feelWord(feel.weight, 'heavier', 'lighter')].filter(Boolean);
-  // The button pressed shows it, lit, with one mark a tap, so no words are needed to say what changed (Cat, Nov 14:
-  // "why do you need 'adjusted a little stiffer' copy?"). The words are still read out.
+  // The step picked is underlined, once for one tap and twice for two, so no words are needed to say what changed (Cat,
+  // Nov 14: "why do you need 'adjusted a little stiffer' copy?"). The words are still read out.
   const btn = (k: keyof Feel, d: number, label: string) => {
     const taps = Math.sign(feel[k] ?? 0) === d ? Math.abs(feel[k] ?? 0) : 0;
     return (
-      <button type="button" className="all-round-feel-step" aria-pressed={taps > 0} onClick={() => step(k, d)} disabled={(feel[k] ?? 0) === d * FEEL_STEPS}>
+      <button type="button" className="all-round-feel-step" aria-pressed={taps > 0} data-taps={taps || undefined} onClick={() => step(k, d)} disabled={(feel[k] ?? 0) === d * FEEL_STEPS}>
         {label}
-        {taps > 0 && <span className="feel-marks" aria-hidden="true">{'•'.repeat(taps)}</span>}
       </button>
     );
   };
   return (
     <div className={`all-round-feel${open ? ' open' : ''}`} role="group" aria-label="How the cloth feels">
-      <p className="all-round-feel-head">
-        {/* (Opened from the Feel button on a short phone, the button already says it: see 30-steady-view.css.) */}
-        <span className="all-round-feel-word">Feel</span> <TestingTag tool="fabric_feel" />
-      </p>
-      {/* "Feel" alone said nothing (cold read EE, Nov 24; Cat applied). Skirts and dresses only: they hang free. */}
-      {/* On a phone only the first words: the column beside the garment is narrow, and the buttons say the rest. */}
       <p className="all-round-feel-why">
-        How the cloth hangs<span className="feel-why-more">: try it softer or stiffer, lighter or heavier</span>.
+        <ToolGuide tool="feel" className="tg-line">
+          How the cloth hangs<span className="visually-hidden">, in testing</span>
+        </ToolGuide>
       </p>
-      {/* Two pairs, each one choice: Softer or Stiffer, and Lighter or Heavier. Laid as four in a run they read as one
-          choice, so one lit in each pair looked like two buttons stuck on (Cat, Nov 22: "how come both buttons stay lit"). */}
+      {/* Two pairs, each one choice: Softer or Stiffer, and Lighter or Heavier, a rule between them. Read as one run of
+          four, one lit in each pair looked like two buttons stuck on (Cat, Nov 22: "how come both buttons stay lit"). */}
       <div className="all-round-feel-row">
         <span className="all-round-feel-pair" role="group" aria-label="Stiffness">
           {btn('stiff', -1, 'Softer')}
@@ -1618,15 +1633,15 @@ function FeelControl({ feel, onFeel, open }: { feel: Feel; onFeel: (f: Feel) => 
           {btn('weight', -1, 'Lighter')}
           {btn('weight', 1, 'Heavier')}
         </span>
+        {words.length > 0 && (
+          <button type="button" className="all-round-feel-reset" aria-label="Reset, back to your fabric as it is" onClick={() => onFeel({})}>
+            Reset
+          </button>
+        )}
       </div>
       <p className="visually-hidden" aria-live="polite">
         {words.length > 0 ? `Adjusted: ${words.join(', ')}.` : ''}
       </p>
-      {words.length > 0 && (
-        <button type="button" className="all-round-feel-reset" aria-label="Reset, back to your fabric as it is" onClick={() => onFeel({})}>
-          Reset
-        </button>
-      )}
     </div>
   );
 }

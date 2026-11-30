@@ -80,15 +80,12 @@
   pointer-events: none;
 }
 
-/* Feel: the pressed step lit, with one mark a tap, and Reset beside the row (no "Adjusted" line). */
+/* Feel: the pressed step lit, and Reset beside the row (no "Adjusted" line). (On Style the picked step is underlined
+   instead, 55-tool-guides.css.) */
 section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);
   color: var(--chalk);
-}
-.all-round-feel-step .feel-marks {
-  margin-left: 4px;
-  letter-spacing: 0.1em;
 }
 
 /* All round settling: a thin line that fills along the foot of the window while the pieces are sewn, in place of words. */

@@ -25,8 +25,3 @@
 .style-pin > section.live-big > .preview > .all-round > .all-round-quiet > .all-round-feel:not(.open) {
   display: none;
 }
-.style-pin > section.live-big > .preview > .all-round > .all-round-quiet > .all-round-feel.open {
-  z-index: 5;
-  background: var(--chalk, #dcd5c7);
-  padding: 6px;
-}
