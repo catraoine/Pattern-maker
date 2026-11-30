@@ -1,6 +1,6 @@
 # Design system: one style per role
 
-Cat applied this on Nov 22, 2026, from the first clarity checks (playbook: one style per role). Every control with
+Cat applied this on Nov 22, 2026, from the first clarity checks (playbook: one style per role). On Nov 29 she picked the quiet house (D4): small spaced capitals are kept for the wordmark, the four header steps, headings, the main button and the chapter buttons only; everything else reads in Instrument Sans, sentence case (`src/styles/55-quiet-house.css`). Every control with
 the same job is drawn the same way on every screen, at every size. It sits inside the brand rules in
 [brand-and-voice.md](brand-and-voice.md): Chakra Petch for buttons and small labels, Archivo for headings, Instrument
 Sans for reading; square corners; one fill per screen.
@@ -11,18 +11,18 @@ inventing a new one. The shared rules live in `src/styles/47-clarity.css`.
 | Role | The one style | In code |
 | --- | --- | --- |
 | Main button | Champagne fill, 16 px Chakra Petch 500, spaced 0.1em, 56 px tall (52 px on phones under 480 px tall). One per screen, in view. | `button.primary` |
-| Second button | 1 px champagne outline, 13.5 px capitals, 44 px tall. | `button.secondary` |
-| Action link | 13.5 px champagne capitals; › only when it leaves the screen. | `.later`, `.link` |
+| Second button | 1 px champagne outline, 15 px Instrument Sans 500 in sentence case, 44 px tall (the quiet house, Nov 29). | `button.secondary` |
+| Action link | 15 px champagne Instrument Sans 500, sentence case; › only when it leaves the screen. Folds (`summary`) read the same. | `.later`, `.link` |
 | Link in a sentence | The sentence's own type, underlined. | `a`, `.link.quiet` |
 | Back | Inside Style's steps a named "‹ Shape", on Sew it a named "‹ Cut it"; elsewhere the header ←. | `.step-back-arrow.named`, `.steady-back`, `.sew-back` |
 | Next chapter | The last thing on the page, 56 px, full width on phones, at most 420 px at the right on a computer. Print ends in "Next: Cut and sew ›" (outlined, as Download is Print's fill); Cut it ends in "Next: Sew it ›" (filled). | `.chapter-next` |
 | Close | Square, in the window's top corner. The enlarged view's shrink mark is square too, an icon with no word. | `.enlarge` |
 | Done (a tool open) | One thin outlined word, top right, standing in the shrink icon's spot. Never a fill, never a different place per tool. | `button.done`, `.pe-open-tool.on` |
 | Download pair | Download pattern (filled) and Download instructions (outlined) are the same height, 56 px. | `.print-go`, `.print-controls .stack` |
-| Play mark | Words then ▶ ("Demo ▶"), 13.5 px, one size everywhere. | `.demo-play` |
-| Picked choice | 2 px champagne outline, never a fill. Views (Front, Flat, All round, Pattern) too. | `.on` |
+| Play mark | Words then ▶ ("Demo ▶"), 15 px Instrument Sans, sentence case, one size everywhere. The window's other words (Enlarge, Draw, Move points) match it. | `.demo-play` |
+| Picked choice | 2 px champagne outline, never a fill. Views (Front, Flat, All round, Pattern) too. Only the pick is framed: unpicked choices, view tabs and garment tiles have no outline (Nov 29). Choices are 16 px and views 15 px Instrument Sans, sentence case. | `.on` |
 | In testing | On a style choice, a small * after its name, with the question's own "* In testing: ..." line as its key. Anywhere else, the quiet word "In testing" in 11 px muted text, no box (Cat, Nov 29). Fit words are plain muted text. | `.testing-tag`, `.testing-why`, `.fitword` |
-| Small label | 13.5 px spaced capitals, muted. | `.eyebrow` |
+| Small label | 14 px Instrument Sans 500, sentence case, muted (spaced capitals until the quiet house, Nov 29). | `.eyebrow` |
 | Headings | Page 40, part 28, section 22 (Archivo 600). A garment's description is 17 px sentence case. | `h1`, `.print-part h2`, `.sew-card > h2` |
 | Reading text | 16 px; help lines 14 px muted. Nothing under 11 px. | `body`, `.muted` |
 | Opens in place | A ruled row with + / −. | `.fold-pick`, `details > summary` |
