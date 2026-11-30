@@ -824,7 +824,7 @@ button.later.edit-measure {
     padding: 6px 5px;
   }
   /* A button scrolling under the fixed end fades out into it, so it reads as more to scroll, not a squeezed button. */
-  .pj-end::before {
+  .pj-end.pj-fade::before {
     content: '';
     position: absolute;
     top: 0;
@@ -833,15 +833,6 @@ button.later.edit-measure {
     width: 36px;
     background: linear-gradient(to right, transparent, #000 60%);
     pointer-events: none;
-  }
-  /* The line-up panel scrolls on a short screen: its last row (Next, Close) stays at the panel's foot, so the way on is
-     always in view. */
-  .projector-panel > .row:last-child {
-    position: sticky;
-    bottom: -12px;
-    margin-bottom: -12px;
-    padding: 8px 0 12px;
-    background: #000;
   }
   /* The fixed end reaches the screen edge itself, so nothing scrolling peeks out beside Close. */
   .projector-tools {
@@ -859,4 +850,99 @@ button.later.edit-measure {
   padding: 2px 6px;
   margin: -2px -6px;
   z-index: 1;
+}
+/* The arrow to the tools off the edge of a sideways phone's row: in gold, so it reads as a way on (ES walk, Nov 29). */
+.projector-tools .pj-more {
+  border-color: var(--gild);
+  color: var(--gild);
+  min-width: 32px;
+}
+/* The Lines panel: Done in its heading row; on a short screen its two halves sit side by side, so it all fits. */
+.pj-pop-head {
+  align-items: center;
+}
+.pj-pop-head .eyebrow {
+  margin: 0;
+}
+@media (max-height: 500px) {
+  .pj-pop {
+    width: min(560px, calc(100vw - 36px));
+    top: 8px;
+  }
+  .pj-pop-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+  }
+  .pj-pop-cols .pj-switch {
+    padding: 2px 0;
+  }
+}
+/* The line-up panel on a phone turned sideways (ES walk, Nov 29): the words on the left, the choices, nudges and Next
+   on the right, so the whole panel fits the short screen and nothing needs scrolling. */
+@media (max-height: 500px) {
+  .projector-panel.pj-lineup {
+    display: flex;
+    gap: 16px;
+    width: min(640px, 58vw);
+  }
+  .pj-lineup-text,
+  .pj-lineup-controls {
+    flex: 1;
+    min-width: 0;
+  }
+  .pj-lineup .pj-nudge {
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 500px) {
+  /* Slimmer line-up choices and buttons, so Next and Close share one row at the panel's foot. */
+  .pj-lineup .pj-ref button,
+  .pj-lineup .row.wrap:last-child button {
+    padding: 6px 9px;
+    font-size: var(--caps-size);
+  }
+  .pj-lineup .pj-mat {
+    flex-wrap: nowrap;
+  }
+  .pj-lineup .pj-mat input {
+    width: 48px;
+  }
+  .pj-lineup .pj-nudge button {
+    min-width: 34px;
+    min-height: 34px;
+  }
+  /* The Lines panel starts below the title line, never on it. */
+  .pj-pop {
+    top: 34px;
+    padding: 10px 14px;
+  }
+  .pj-pop .eyebrow {
+    margin: 8px 0 4px;
+  }
+  /* The piece count gives way to the arrow, so every tool up to Loupe still shows on an 844px-wide phone. */
+  .projector-tools .pj-name .muted {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .pj-pop .small {
+    line-height: 1.3;
+    margin-top: 4px;
+  }
+}
+/* A small phone turned sideways: the help line sits under the title, not on it. */
+@media (max-height: 500px) and (max-width: 700px) {
+  .pj-hint {
+    top: 32px;
+  }
+}
+/* The Lines panel's second half starts with its own heading, spaced like the others when the halves stack. */
+.pj-pop .pj-pop-cols .eyebrow:first-child {
+  margin-top: 12px;
+}
+@media (max-height: 500px) {
+  .pj-pop .pj-pop-cols .eyebrow:first-child {
+    margin-top: 0;
+  }
 }

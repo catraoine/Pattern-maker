@@ -134,7 +134,8 @@ export function ProjectorMode({ pieces, unit, onClose }: Props) {
     } catch {
       // Not every browser allows it; the black layer still covers the page.
     }
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    // A panel inside projector mode takes Escape first (it marks the key as used); otherwise Escape closes the mode.
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && onClose();
     window.addEventListener('keydown', key);
     return () => {
       window.removeEventListener('keydown', key);
@@ -255,48 +256,53 @@ function Corners({ lineUp, unit, view, fresh, onChange, onSeat, onNext, onClose 
         <polygon points={pts(corners)} className="pj-quad" />
       </svg>
       <div ref={panel} className="projector-panel pj-lineup">
-        <p className="eyebrow">
-          Projector mode, line up 1 of 2 <TestingTag tool="projector" />
-        </p>
-        <h2>{paper ? 'Drag each corner onto a corner of the paper' : 'Drag each corner onto a corner of your cutting mat'}</h2>
-        <p className="muted small">
-          {paper
-            ? 'Lay one sheet of printer paper flat in the middle of where you will cut. Tap a corner, then nudge it with the arrows below (or your arrow keys) for the last millimetre.'
-            : 'Use the grid lines printed on the mat, not its edge. Tap a corner, then nudge it with the arrows below (or your arrow keys) for the last millimetre.'}{' '}
-          It is kept for next time on this screen.
-        </p>
-        <div className="row wrap pj-ref" role="group" aria-label="Line up on">
-          {REFS.map(([r, name]) => (
-            <button key={r} type="button" aria-pressed={ref === r} className={ref === r ? 'on' : ''} onClick={() => pickRef(r)}>
-              {name}
-            </button>
-          ))}
+        {/* Words and controls side by side on a phone turned sideways, so the whole panel fits without scrolling (ES walk, Nov 29). */}
+        <div className="pj-lineup-text">
+          <p className="eyebrow">
+            Projector mode, line up 1 of 2 <TestingTag tool="projector" />
+          </p>
+          <h2>{paper ? 'Drag each corner onto a corner of the paper' : 'Drag each corner onto a corner of your cutting mat'}</h2>
+          <p className="muted small">
+            {paper
+              ? 'Lay one sheet of printer paper flat in the middle of where you will cut. Tap a corner, then nudge it with the arrows below (or your arrow keys) for the last millimetre.'
+              : 'Use the grid lines printed on the mat, not its edge. Tap a corner, then nudge it with the arrows below (or your arrow keys) for the last millimetre.'}{' '}
+            It is kept for next time on this screen.
+          </p>
         </div>
-        {!paper && (
-          <div className="row wrap pj-mat">
-            <span>Mat grid</span>
-            <input type="number" inputMode="decimal" aria-label="Mat grid width" value={size(mat.w)} onChange={(e) => setSize('w', e.target.value)} />
-            <span>×</span>
-            <input type="number" inputMode="decimal" aria-label="Mat grid height" value={size(mat.h)} onChange={(e) => setSize('h', e.target.value)} />
-            <span>{unit}</span>
+        <div className="pj-lineup-controls">
+          <div className="row wrap pj-ref" role="group" aria-label="Line up on">
+            {REFS.map(([r, name]) => (
+              <button key={r} type="button" aria-pressed={ref === r} className={ref === r ? 'on' : ''} onClick={() => pickRef(r)}>
+                {name}
+              </button>
+            ))}
           </div>
-        )}
-        <div className="row pj-nudge" role="group" aria-label={`Nudge corner ${picked + 1}`}>
-          <span className="small muted">Corner {picked + 1}</span>
-          {NUDGES.map(([label, d]) => (
-            <button key={label} type="button" aria-label={`Nudge ${label}`} onClick={() => move(picked, { x: corners[picked].x + d[0], y: corners[picked].y + d[1] })}>
-              {ARROWS[label]}
+          {!paper && (
+            <div className="row wrap pj-mat">
+              <span>Mat grid</span>
+              <input type="number" inputMode="decimal" aria-label="Mat grid width" value={size(mat.w)} onChange={(e) => setSize('w', e.target.value)} />
+              <span>×</span>
+              <input type="number" inputMode="decimal" aria-label="Mat grid height" value={size(mat.h)} onChange={(e) => setSize('h', e.target.value)} />
+              <span>{unit}</span>
+            </div>
+          )}
+          <div className="row pj-nudge" role="group" aria-label={`Nudge corner ${picked + 1}`}>
+            <span className="small muted">Corner {picked + 1}</span>
+            {NUDGES.map(([label, d]) => (
+              <button key={label} type="button" aria-label={`Nudge ${label}`} onClick={() => move(picked, { x: corners[picked].x + d[0], y: corners[picked].y + d[1] })}>
+                {ARROWS[label]}
+              </button>
+            ))}
+          </div>
+          {!ok && <p className="small pj-warn">Two corners have crossed over: drag them back so the shape goes round 1, 2, 3, 4.</p>}
+          <div className="row wrap">
+            <button type="button" className="primary" disabled={!ok} onClick={onNext}>
+              Next: check the grid
             </button>
-          ))}
-        </div>
-        {!ok && <p className="small pj-warn">Two corners have crossed over: drag them back so the shape goes round 1, 2, 3, 4.</p>}
-        <div className="row wrap">
-          <button type="button" className="primary" disabled={!ok} onClick={onNext}>
-            Next: check the grid
-          </button>
-          <button type="button" className="secondary" onClick={onClose}>
-            Close
-          </button>
+            <button type="button" className="secondary" onClick={onClose}>
+              Close
+            </button>
+          </div>
         </div>
       </div>
       {/* The corners sit above the panel, so on a short screen (a phone turned sideways) none is ever hidden under it. */}
@@ -454,6 +460,20 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
   const [places, setPlaces] = useState<Record<number, Placement>>({});
   // The pattern hidden in one tap to see the cloth (Cat, Nov 29).
   const [hidden, setHidden] = useState(false);
+  // The drag instruction shows until a piece is first moved or turned, then leaves the cloth clear for the rest of the
+  // session: once learned, it needn't come back on each piece (ES walk, Nov 29).
+  const [moved, setMoved] = useState(false);
+  // Escape closes the Lines panel or brings a hidden pattern back before it closes projector mode.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' || (!lines && !hidden)) return;
+      e.preventDefault();
+      setLines(false);
+      setHidden(false);
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [lines, hidden]);
   const drag = useRef<{ mode: 'move' | 'turn' | 'loupe'; from: P; start: Placement; spot?: P } | undefined>(undefined);
   // The tools wrap to several rows on an upright phone: the Lines panel and the loupe keep clear of however tall they are.
   const bar = useRef<HTMLDivElement>(null);
@@ -467,6 +487,21 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
     watch?.observe(el);
     return () => watch?.disconnect();
   }, [tools]);
+  // On a phone turned sideways the tool row is wider than the screen and scrolls: an arrow at the fixed end says there
+  // is more and takes you there, then back (ES walk, Nov 29). Elsewhere the row wraps and the arrow never shows.
+  const [more, setMore] = useState<'on' | 'back'>();
+  useLayoutEffect(() => {
+    const el = bar.current;
+    if (!tools || !el) return setMore(undefined);
+    const on = () => setMore(el.scrollWidth <= el.clientWidth + 2 ? undefined : el.scrollWidth - el.clientWidth - el.scrollLeft > 4 ? 'on' : 'back');
+    on();
+    el.addEventListener('scroll', on);
+    window.addEventListener('resize', on);
+    return () => {
+      el.removeEventListener('scroll', on);
+      window.removeEventListener('resize', on);
+    };
+  }, [tools, which, view.w, view.h]);
   const setLook = (l: Look) => {
     setLookState(l);
     saveLook(l);
@@ -542,6 +577,7 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
       return;
     }
     const q = toMatCm(e);
+    setMoved(true);
     if (d.mode === 'move') set({ ...d.start, at: { x: d.start.at.x + q.x - d.from.x, y: d.start.at.y + q.y - d.from.y } });
     else {
       let turn = d.start.turn + angle(q) - angle(d.from);
@@ -553,7 +589,9 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
     }
   };
   const pick = (i: number) => setWhich((i + pieces.length) % pieces.length);
+  const hintText = (turnText: string) => (loupe ? 'Drag the small ring over a notch' : isDone ? 'Ticked off as cut' : !moved ? 'Drag to move, or drag the dot to turn' : turnText);
   const turnText = [place.turn ? `Turned ${Math.round(place.turn)}°` : '', place.flip ? 'flipped' : '', opened ? 'opened out' : ''].filter(Boolean).join(', ').replace(/^./, (c) => c.toUpperCase());
+  const hint = hintText(turnText);
   // Lines keep their width inside the loupe, so a notch reads sharp at three times the size.
   const keep = 'non-scaling-stroke';
 
@@ -623,10 +661,18 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
           <p className="eyebrow pj-top">
             Projector mode, true size <TestingTag tool="projector" />
           </p>
-          <p className="muted small pj-hint">
-            {loupe ? 'Drag the small ring over a notch' : isDone ? 'Ticked off as cut' : 'Drag to move, or drag the dot to turn'}
-            {turnText && <span className="pj-turned">, {turnText}</span>}
-          </p>
+          {hint && !lines && (
+            <p className="muted small pj-hint">
+              {hint === turnText ? (
+                <span className="pj-turned">{turnText}</span>
+              ) : (
+                <>
+                  {hint}
+                  {turnText && <span className="pj-turned">, {turnText}</span>}
+                </>
+              )}
+            </p>
+          )}
           {lines && (
             <div
               className="pj-pop"
@@ -635,53 +681,62 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
               style={{ bottom: barH + 10, maxHeight: `calc(100% - ${barH + 20}px)` }}
               onPointerDown={(e) => e.stopPropagation()}
             >
-              <p className="eyebrow">Show on the cloth</p>
-              {LAYERS.map((l) => (
-                <label key={l} className="pj-switch">
-                  <input type="checkbox" checked={show[l]} onChange={(e) => setLook({ ...look, show: { ...show, [l]: e.target.checked } })} />
-                  <span>{LAYER_NAMES[l]}</span>
-                </label>
-              ))}
-              <p className="eyebrow">Line thickness</p>
-              <label className="row pj-thick">
-                <input
-                  type="range"
-                  min={LINE_MM.min}
-                  max={LINE_MM.max}
-                  step={0.5}
-                  value={look.mm}
-                  aria-label="Line thickness in millimetres"
-                  onChange={(e) => setLook({ ...look, mm: Number(e.target.value) })}
-                />
-                <span className="pj-turned">{unit === 'in' ? `${(look.mm / 25.4).toFixed(2)} in` : `${look.mm} mm`}</span>
-              </label>
-              <p className="eyebrow">Line colour</p>
-              <div className="row pj-inks">
-                {INKS.map((i) => (
-                  <button
-                    key={i.hex}
-                    type="button"
-                    aria-label={i.name}
-                    aria-pressed={look.ink === i.hex}
-                    className={look.ink === i.hex ? 'on' : ''}
-                    style={{ background: i.hex }}
-                    onClick={() => setLook({ ...look, ink: i.hex })}
-                  />
-                ))}
-              </div>
-              <p className="muted small">Pick the colour that shows best on your cloth. Yellow and green read clearest on prints.</p>
-              <p className="eyebrow">Background</p>
-              <div className="row">
-                <button type="button" aria-pressed={!look.dim} className={look.dim ? '' : 'on'} onClick={() => setLook({ ...look, dim: false })}>
-                  Black
-                </button>
-                <button type="button" aria-pressed={look.dim} className={look.dim ? 'on' : ''} onClick={() => setLook({ ...look, dim: true })}>
-                  Dim grey
-                </button>
+              {/* Done sits at the top, so it is in reach however short the screen (ES walk, Nov 29). */}
+              <div className="row pj-pop-head">
+                <p className="eyebrow">Show on the cloth</p>
                 <span className="pj-gap grow" />
                 <button type="button" className="on" onClick={() => setLines(false)}>
                   Done
                 </button>
+              </div>
+              <div className="pj-pop-cols">
+                <div>
+                  {LAYERS.map((l) => (
+                    <label key={l} className="pj-switch">
+                      <input type="checkbox" checked={show[l]} onChange={(e) => setLook({ ...look, show: { ...show, [l]: e.target.checked } })} />
+                      <span>{LAYER_NAMES[l]}</span>
+                    </label>
+                  ))}
+                </div>
+                <div>
+                  <p className="eyebrow">Line thickness</p>
+                  <label className="row pj-thick">
+                    <input
+                      type="range"
+                      min={LINE_MM.min}
+                      max={LINE_MM.max}
+                      step={0.5}
+                      value={look.mm}
+                      aria-label="Line thickness in millimetres"
+                      onChange={(e) => setLook({ ...look, mm: Number(e.target.value) })}
+                    />
+                    <span className="pj-turned">{unit === 'in' ? `${(look.mm / 25.4).toFixed(2)} in` : `${look.mm} mm`}</span>
+                  </label>
+                  <p className="eyebrow">Line colour</p>
+                  <div className="row pj-inks">
+                    {INKS.map((i) => (
+                      <button
+                        key={i.hex}
+                        type="button"
+                        aria-label={i.name}
+                        aria-pressed={look.ink === i.hex}
+                        className={look.ink === i.hex ? 'on' : ''}
+                        style={{ background: i.hex }}
+                        onClick={() => setLook({ ...look, ink: i.hex })}
+                      />
+                    ))}
+                  </div>
+                  <p className="muted small">Pick the colour that shows best on your cloth. Yellow and green read clearest on prints.</p>
+                  <p className="eyebrow">Background</p>
+                  <div className="row">
+                    <button type="button" aria-pressed={!look.dim} className={look.dim ? '' : 'on'} onClick={() => setLook({ ...look, dim: false })}>
+                      Black
+                    </button>
+                    <button type="button" aria-pressed={look.dim} className={look.dim ? 'on' : ''} onClick={() => setLook({ ...look, dim: true })}>
+                      Dim grey
+                    </button>
+                  </div>
+                </div>
               </div>
             </div>
           )}
@@ -725,7 +780,18 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
               Hide tools
             </button>
             {/* Kept together, so on a phone turned sideways they stay on the screen while the rest of the row scrolls. */}
-            <span className="pj-end">
+            <span className={more === 'on' ? 'pj-end pj-fade' : 'pj-end'}>
+              {more && (
+                <button
+                  type="button"
+                  className="pj-more"
+                  aria-label={more === 'on' ? 'More tools' : 'Back to the first tools'}
+                  onClick={() => bar.current?.scrollBy({ left: more === 'on' ? bar.current.scrollWidth : -bar.current.scrollWidth, behavior: 'smooth' })}
+                >
+                  {/* A double arrow, so it never reads as the next-piece arrow. */}
+                  {more === 'on' ? '»' : '«'}
+                </button>
+              )}
               <button type="button" onClick={() => setHidden(true)}>
                 Hide pattern
               </button>
