@@ -1,3 +1,4 @@
+import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
@@ -192,10 +193,11 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     const own = fieldsFor(garment).some((f) => f.id === 'high_bust') ? values ?? {} : { ...values, high_bust: undefined };
     return patternCode(made.pieces, own, __APP_VERSION__);
   }, [made, values, garment]);
+  const madeFor = madeForOf(profile, example);
   const sheet = useMemo(
     () =>
-      made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor: profile, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
-    [made, toPrint, title, lookName, profile, date, finish.atelier, edition, credit, code, paper],
+      made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
+    [made, toPrint, title, lookName, madeFor, date, finish.atelier, edition, credit, code, paper],
   );
   // The seam check walks the garment's own pieces and its pockets; its lining and facings follow them.
   const checks = useMemo(() => {
@@ -222,9 +224,9 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const summary = useMemo(
     () =>
       made
-        ? { rows: made.spec.filter((r) => typeof r.finished === 'number'), checks, madeFor: profile, date, edition, credit, code, drafting: finish.atelier ? drafting : undefined, byHand, lays, flat: made.flat, fabric: made.guide.fabric }
+        ? { rows: made.spec.filter((r) => typeof r.finished === 'number'), checks, madeFor, date, edition, credit, code, drafting: finish.atelier ? drafting : undefined, byHand, lays, flat: made.flat, fabric: made.guide.fabric }
         : undefined,
-    [made, checks, profile, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
+    [made, checks, madeFor, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
   );
 
   // Build the PDF ahead of time, so share and print run straight from the tap (phones require that).
