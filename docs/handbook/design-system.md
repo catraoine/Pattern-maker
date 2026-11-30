@@ -43,6 +43,8 @@ keeps each control in the same corner:
 | Bottom left | Draft it ▶ on Pattern. With a tool open, the tool's how-to. |
 | Bottom right | Draw, the one word, which opens the draw list upward into the window (Cat, Nov 29). Undo and Redo sit under the window, with Start again while Move points is open. All round has Fit map and Feel here, each led by a small picture (Cat picked B, Nov 29); it enlarges from the top right like every view, and a double tap looks closer (Cat, Nov 29). |
 
+How a tool is taught (Cat, Nov 30): one button per tool opens its info page, with short clips at the top and the sewing explanation under them, so there is one way to learn each tool, not a Demo and a guide. Every clip shows the real in-app view, the chalk window with its paper and controls exactly as the app has them, never a tool cut out on black. A clip that no longer matches the app is re-recorded before the release that changes it. (While this lands, Demo ▶ above still stands on screens without an info page.)
+
 Above the window, two lines at most: the garment's name with "Example body, Measure me" level with it at the right,
 then Your tester look for a tester. The collection is a line in the name's drop-down, not a link of its own (Cat, Nov 29).
 The header steps (Measure, Style, Print, Sew) each fit their word, with equal space between them.
