@@ -529,15 +529,24 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       const x1 = (PAGE_MARGIN + tw) * CM;
       const y1 = (ph - PAGE_MARGIN) * CM;
       const edge = { thickness: 0.3, color: rgb(0.75, 0.75, 0.75) };
-      page.drawLine({ start: { x: x1, y: y0 }, end: { x: x1, y: y1 }, ...edge });
-      page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y0 }, ...edge });
-      if (!cutLeft) page.drawLine({ start: { x: x0, y: y0 }, end: { x: x0, y: y1 }, ...edge });
-      if (!cutTop) page.drawLine({ start: { x: x0, y: y1 }, end: { x: x1, y: y1 }, ...edge });
       const left = (PAGE_MARGIN + trim) * CM;
       const top = (ph - PAGE_MARGIN - trim) * CM;
       const right = (PAGE_MARGIN + tw - trim) * CM;
       const bottom = (PAGE_MARGIN + trim) * CM;
       const cutLine = { thickness: 1.5, color: rgb(0.45, 0.45, 0.45) };
+      // On a right or bottom edge that the next page is laid over, one line where that page's cut edge goes, through
+      // the diamonds. The print area's faint edge sat half the overlap outside the diamonds, on no line, so a tester saw
+      // two lines on the right of each page and neither went through the diamond (Ice Peplum tester, Nov 29): sewists
+      // join pattern pages line to line. The next page's cut line lands on this one. Thinner than a cut line, as it is
+      // not cut.
+      const meetLine = { thickness: 0.8, color: rgb(0.45, 0.45, 0.45) };
+      if (has(r, c + 1)) page.drawLine({ start: { x: right, y: y0 }, end: { x: right, y: y1 }, ...meetLine });
+      else page.drawLine({ start: { x: x1, y: y0 }, end: { x: x1, y: y1 }, ...edge });
+      // Along the foot, above the footer: the footer's band sits under the overlap, below this line.
+      if (has(r + 1, c)) page.drawLine({ start: { x: cutLeft ? left : x0, y: bottom }, end: { x: has(r, c + 1) ? right : x1, y: bottom }, ...meetLine });
+      else page.drawLine({ start: { x: x0, y: y0 }, end: { x: x1, y: y0 }, ...edge });
+      if (!cutLeft) page.drawLine({ start: { x: x0, y: y0 }, end: { x: x0, y: y1 }, ...edge });
+      if (!cutTop) page.drawLine({ start: { x: x0, y: y1 }, end: { x: x1, y: y1 }, ...edge });
       const clear = (b: { x: number; y: number; w: number; h: number }) => !inkInBox(sheet, view, b);
       if (cutLeft) {
         page.drawLine({ start: { x: left, y: y0 }, end: { x: left, y: y1 }, ...cutLine });
@@ -790,7 +799,7 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
   const { st, write, label, left, width } = flow(doc, paper, fonts);
   label('PAGE LAYOUT');
   write(
-    `Print page A2 first, at 100% (actual size), and measure its 10 cm test square; then print the other ${total - 1} pattern ${total === 2 ? 'page' : 'pages'} (page A1 has your pattern code). Cut each page along the solid line marked CUT on its left and top edges, then lay it over the page before it so the half diamonds make whole ones (each diamond says whether its page goes OVER or UNDER the page named), and tape.${used.flat().some((u) => !u) ? " Pages with nothing on them aren't printed, so there are gaps in the numbers: leave a gap where a page is missing, as on the map below." : ''}`,
+    `Print page A2 first, at 100% (actual size), and measure its 10 cm test square; then print the other ${total - 1} pattern ${total === 2 ? 'page' : 'pages'} (page A1 has your pattern code). Cut each page along the solid line marked CUT on its left and top edges, then lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones (each diamond says whether its page goes OVER or UNDER the page named), and tape.${used.flat().some((u) => !u) ? " Pages with nothing on them aren't printed, so there are gaps in the numbers: leave a gap where a page is missing, as on the map below." : ''}`,
     9.5,
     fonts.body,
     0,

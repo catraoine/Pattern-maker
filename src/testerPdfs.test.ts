@@ -220,7 +220,7 @@ describe('the tester pattern pages keep their footer clear', () => {
 describe('the tester pages say where to cut and which page goes on top', () => {
   afterEach(() => vi.restoreAllMocks());
   for (const id of IDS)
-    it(`${id}: one solid CUT line, and OVER or UNDER at every diamond`, async () => {
+    it(`${id}: one solid CUT line, OVER or UNDER at every diamond, and every diamond on a line`, async () => {
       const { look, print } = made(id, EXAMPLE_BODY);
       const sheet = layout(print.pieces, `Maison Tracé: ${look.name}`, print.notes, { pattern: look.name, madeFor: 'Tester' });
       for (const unit of ['cm', 'in'] as const)
@@ -237,8 +237,17 @@ describe('the tester pages say where to cut and which page goes on top', () => {
             if (text.startsWith('PAGE ') && o?.x !== undefined) footAt.set(this, o.x);
             return realText.call(this, text, o);
           });
+          // Every join diamond, and every line, by page: each diamond sits on a line (Ice Peplum tester, Nov 29).
+          const diamonds: { page: PDFPage; x: number; y: number }[] = [];
+          const straight = new Map<PDFPage, { x0: number; y0: number; x1: number; y1: number }[]>();
+          const realPath = PDFPage.prototype.drawSvgPath;
+          vi.spyOn(PDFPage.prototype, 'drawSvgPath').mockImplementation(function (this: PDFPage, d: string, o?: Parameters<PDFPage['drawSvgPath']>[1]) {
+            if (/^M0 -[\d.]+ L[\d.]+ 0 L0 [\d.]+ L-[\d.]+ 0 Z$/.test(d)) diamonds.push({ page: this, x: o?.x ?? 0, y: o?.y ?? 0 });
+            return realPath.call(this, d, o);
+          });
           const realLine = PDFPage.prototype.drawLine;
           vi.spyOn(PDFPage.prototype, 'drawLine').mockImplementation(function (this: PDFPage, o: Parameters<PDFPage['drawLine']>[0]) {
+            straight.set(this, [...(straight.get(this) ?? []), { x0: Math.min(o.start.x, o.end.x), y0: Math.min(o.start.y, o.end.y), x1: Math.max(o.start.x, o.end.x), y1: Math.max(o.start.y, o.end.y) }]);
             if (o.dashArray?.length) dashed.push('line');
             if (o.start.x === o.end.x && (o.thickness ?? 1) >= 1) cutAt.set(this, o.start.x);
             return realLine.call(this, o);
@@ -251,6 +260,9 @@ describe('the tester pages say where to cut and which page goes on top', () => {
           await toTiledPdf(sheet, paper, { title: look.name, unit, part: 'pattern' });
           vi.restoreAllMocks();
           expect(dashed, where).toEqual([]);
+          expect(diamonds.length, where).toBeGreaterThan(0);
+          const off = diamonds.filter((dm) => !(straight.get(dm.page) ?? []).some((l) => (l.x1 - l.x0 < 0.5 && Math.abs(l.x0 - dm.x) < 0.5 && dm.y > l.y0 && dm.y < l.y1) || (l.y1 - l.y0 < 0.5 && Math.abs(l.y0 - dm.y) < 0.5 && dm.x > l.x0 && dm.x < l.x1)));
+          expect(off.length, `${where}: diamonds on no line`).toBe(0);
           for (const [pg, x] of cutAt) expect(footAt.get(pg)!, where).toBeGreaterThan(x + 2);
           for (const t of texts.values()) {
             // A bare page name only once on a page: its own, large and faint. A diamond's says OVER or UNDER.
