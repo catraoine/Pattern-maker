@@ -13,7 +13,7 @@
 /* 1. Quiet type ------------------------------------------------------------------------------------------------ */
 
 /* Labels over a field or a group: the old .eyebrow role, now a quiet sentence-case line. */
-main :is(.eyebrow, legend, label:not(.check):not(.visually-hidden), .email-label, .drop-label, .tag, th, .sew-list-head),
+main :is(.eyebrow:not(.make-first), legend, label:not(.check):not(.visually-hidden), .email-label, .drop-label, .tag, th, .sew-list-head),
 main .who-line span {
   font-family: var(--sans) !important;
   text-transform: none !important;
