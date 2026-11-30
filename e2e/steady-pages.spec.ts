@@ -142,3 +142,18 @@ test('Style on a computer: Next opens the new step at its top', async ({ page },
   await go.evaluate((el) => (el as HTMLElement).click());
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('Style on a computer: Next keeps its size and place from step to step', async ({ page }, info) => {
+  test.skip(!!info.project.use.isMobile, 'the phone has its own Next in the bar');
+  await startWithExample(page);
+  await switchGarment(page, 'Jacket');
+  const go = page.locator('.step-go').first();
+  const box = () => go.evaluate((el) => { const r = el.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; });
+  const at = await box();
+  // Tester walk ER, Nov 29: it was as wide as its words, so it grew, shrank and slid sideways at every step.
+  while ((await go.getAttribute('aria-label'))?.startsWith('Next')) {
+    await go.evaluate((el) => (el as HTMLElement).click());
+    await page.waitForTimeout(300);
+    expect(await box(), await go.innerText()).toEqual(at);
+  }
+});
