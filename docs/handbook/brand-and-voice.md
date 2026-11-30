@@ -48,7 +48,8 @@
   button, few words.
 - Champagne changed to #CFB98E on Nov 29 (Cat). The app and its icons use it now; the films, the Facebook covers and older mock-ups keep #D9C49B and switch to #CFB98E when each is next remade.
 - Style screen picture windows (Nov 11, Cat's B): chalk #dcd5c7 (C1, a warm stone) inside the window with dark ink lines (#2a2622, #1d1a17)
-  and ink-on-white flats, so garments read clearly; everything around the windows stays black.
+  and ink-on-white flats, so garments read clearly; everything around the windows stays black. Since Nov 29 (the quiet house) the Front, Flat and Draw windows and Print's page preview carry a soft pool of light and the Pattern view's faint dotted paper; All round and Pattern keep their own ground.
+- Quiet type (Nov 29, Cat's D4): small spaced Chakra Petch capitals only for the wordmark, the four steps, the main and chapter buttons, and the heading's label line; choices, links, labels and second buttons are Instrument Sans in sentence case. Only the picked choice is framed.
 - Collection drawings (Nov 14, H8 Atelier Sheet): the same chalk with dark ink in three line weights, softer side light, and a pinked cloth swatch under each piece; a dark cloth keeps pale seams inside an ink outline.
 - Fonts (three, checked in the code Oct 30): **Chakra Petch** for the wordmark, buttons and small
   spaced labels; **Archivo**, capitals at its normal width, for h1/h2 headings; **Instrument Sans** for body text (was Space Grotesk until Nov 11; the How it works film still shows it until it is recorded again at the end).
