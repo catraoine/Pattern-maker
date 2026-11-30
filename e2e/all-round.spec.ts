@@ -105,8 +105,34 @@ test('a finger double tap on the turning garment looks closer', async ({ page })
   const b = (await main.locator('canvas.all-round-canvas').boundingBox())!;
   const x = b.x + b.width / 2;
   const y = b.y + b.height * 0.4;
-  await page.touchscreen.tap(x, y);
-  await page.waitForTimeout(80);
-  await page.touchscreen.tap(x, y);
+  // Both taps are sent from inside the page, 80 ms apart, so the gap is the finger's and not the test runner's: two
+  // separate taps from the runner could land over 350 ms apart on a slow CI machine, past what counts as a double tap.
+  // They still go through the canvas's own pointer handlers, with the window re-rendering between them.
+  await page.evaluate(
+    ([cx, cy]) =>
+      new Promise<void>((done) => {
+        const cv = document.querySelector<HTMLCanvasElement>('canvas.all-round-canvas')!;
+        // A pointer made in the page has no real finger behind it, so capturing it throws; the canvas takes it as it is.
+        for (const name of ['setPointerCapture', 'releasePointerCapture'] as const) {
+          const real = cv[name].bind(cv);
+          cv[name] = (id: number) => {
+            try {
+              real(id);
+            } catch {
+              /* no real pointer to capture */
+            }
+          };
+        }
+        const tap = () => {
+          for (const type of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true }));
+        };
+        tap();
+        setTimeout(() => {
+          tap();
+          done();
+        }, 80);
+      }),
+    [x, y],
+  );
   await expect(main.getByRole('button', { name: 'Whole garment', exact: true })).toBeVisible();
 });

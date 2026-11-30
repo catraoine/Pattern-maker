@@ -4,7 +4,8 @@
 // dress, T-shirt and trousers: the dot's own name says it, with less clutter (Cat, 2026-11-06).
 import { PointerEvent, RefObject, useRef, useState } from 'react';
 import type { P } from '../engine/geometry';
-import { LengthTap, useSaid } from './LengthEntry';
+import { useSaid } from './LengthEntry';
+import { CornerReadout } from './CornerReadout';
 
 export interface HemChoice {
   /** What the dot sets, read out, such as "Dress length". */
@@ -33,11 +34,6 @@ interface Props extends HemChoice {
   k: number;
   /** Where the hem is drawn at the centre, when the cloth has one there (not between trouser legs). */
   hemAt?: number;
-  /** Framed close to the garment (off the length step, or enlarged): the dot's name goes under it, not beside it. */
-  bare?: boolean;
-  /** Where the cloth's left edge is at a height, so a bare name starts clear of it: between trouser legs, the name
-   *  printed over the left leg (pretend tester, Nov 18). */
-  clearLeft?: (y: number) => number | undefined;
 }
 
 /** Room beside the skirt's drawing for its handles' names, in handle sizes, on each side so it stays centred. */
@@ -56,7 +52,7 @@ export function fingerTravel(d: number, touch: boolean, svg: SVGSVGElement | nul
 /** The mark nearest a height on the drawing. */
 const nearest = (marks: HemChoice['marks'], y: number) => marks.reduce((a, b) => (Math.abs(b.y - y) < Math.abs(a.y - y) ? b : a));
 
-export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, bare, free, clearLeft }: Props) {
+export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }: Props) {
   const said = useSaid();
   // While dragging, the dot glides (or, without `free`, rides the marks), and catches on each named length it passes,
   // its name popping up on the handle; the garment is redrafted once, where it is let go.
@@ -107,49 +103,17 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, bare, 
   const tip = r + 1.2 * k;
   const arrows = `M${cx - c} ${y - tip + c} L${cx} ${y - tip} L${cx + c} ${y - tip + c} M${cx - c} ${y + tip - c} L${cx} ${y + tip} L${cx + c} ${y + tip - c}`;
   const dot: P = { x: cx, y };
-  // A bare name ends a clear gap left of the disc, or of the cloth there if it reaches further out.
-  const edge = bare ? clearLeft?.(y) : undefined;
-  // (The drawing shows past its own frame either side, where the name then sits.)
-  // The number on its second line ends level with the disc, and its light halo nearly met the disc's ring at small
-  // sizes, so the dot read as covering "CM" (ER walk, Nov 29): a wider gap.
-  const nameEnd = Math.min(dot.x - r - 4.6 * k, edge === undefined ? Infinity : edge - 1.5 * k);
-  // A named length says how long it is on a second line, so the number is there before any drag (see `spoken`).
+  // A named length says how long it is too, so the number is there before any drag (see `spoken`). It is written in the
+  // window's corner, off the garment (Cat, Nov 30: "I don't like the writing over the dress").
   const label = at ? at.label : cmNow;
   const under = held?.end ?? (at && free && !held ? cmNow : undefined);
-  const wordsW = Math.max(label.length, under ? under.length * 0.8 : 0) * 2.6 * k * 0.85;
-  // Two lines are lifted so the number ends level with the dot: at full length the dot sits at the window's foot, and
-  // "108 CM" under it was cut in half (pretend tester EE walk, Nov 24). Lifted whenever a second line can show, so the
-  // name doesn't jump under the finger as the drag starts and the number goes.
-  const lift = free ? 3 * k : 0;
+  const words = `↕ ${at ? '' : 'Length '}${label}${under ? `, ${under}` : ''}`;
   return (
     <g className="hem-marks">
       <g className={held ? 'handle on' : 'handle'}>
         <circle cx={dot.x} cy={dot.y} r={r} strokeWidth={0.22} />
         <circle cx={dot.x} cy={dot.y} r={0.45 * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
-        {/* Bare, the drawing is framed close to the garment: the name goes to the left of the dot, on the hem, not under
-            it across the legs (Cat, Nov 11: "move words"). */}
-        {/* Caught on a named length, its name pops (a new key starts the pop again for each one). A clear gap from the
-            disc so it never sits on a letter (Cat, Nov 11 sweep: "NEE", "FULL LENG"). */}
-        <text key={held?.on ?? ''} className={[held?.on ? 'caught' : '', free ? 'typeable' : ''].filter(Boolean).join(' ') || undefined} x={bare ? nameEnd : dot.x + r + 3.2 * k} y={dot.y + 0.9 * k - lift} fontSize={2.6 * k} textAnchor={bare ? 'end' : undefined}>
-          {label.toUpperCase()}
-          {under && (
-            <tspan x={bare ? nameEnd : dot.x + r + 3.2 * k} dy={3 * k} fontSize={2.1 * k}>
-              {under.toUpperCase()}
-            </tspan>
-          )}
-        </text>
-        {/* Tapped, the length's name opens a box to type it (testers, Nov 17). Under the disc's own hit area, so a drag
-            still starts wherever it did. */}
-        {free && (
-          <LengthTap
-            x={bare ? nameEnd - wordsW : dot.x + r + 3.2 * k}
-            y={dot.y - 3 * k - lift}
-            width={wordsW}
-            height={under ? 8 * k : 5 * k}
-            ask={{ name, from: free.from ?? 'from the waist', cm: typedAt, min: free.min, max: free.max, onCm: free.onCm }}
-          />
-        )}
         <circle
           cx={dot.x}
           cy={dot.y}
@@ -183,6 +147,7 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, bare, 
           }}
         />
       </g>
+      <CornerReadout svg={svg} lines={[{ words, caught: held?.on, ask: free && { name, from: free.from ?? 'from the waist', cm: typedAt, min: free.min, max: free.max, onCm: free.onCm } }]} />
     </g>
   );
 }
