@@ -78,7 +78,7 @@ test('back on the enlarged drawing makes it smaller and stays on Style', async (
   // Smaller takes the enlarged step off too: back then leaves Style for the measurements.
   await main(page).getByRole('button', { name: /^Enlarge the drawing/ }).click();
   await expect(preview).toHaveClass(/live-big/);
-  await main(page).getByRole('button', { name: /^Make the drawing .* smaller$/ }).click();
+  await main(page).getByRole('button', { name: /^Close the enlarged drawing$/ }).click();
   await expect(preview).not.toHaveClass(/live-big/);
   await page.goBack();
   await measurements(page, true);

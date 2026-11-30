@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FilmBar, useFilm } from './FilmControls';
@@ -194,9 +195,8 @@ function DemoPlayer({ demo, onClose: done }: { demo: Demo; onClose: () => void }
       {/* Only Close over the clip: the clip's name and part over it were clutter (Cat, Nov 21); the dialog keeps the name. */}
       <div className="tour-top demo-top">
         <span className="tour-acts">
-          <button ref={close} type="button" className="tour-skip" onClick={onClose}>
-            Close ✕
-          </button>
+          {/* The app's one close, the × (Cat, Nov 30). */}
+          <CloseX ref={close} className="on-paper" onClick={onClose} />
         </span>
       </div>
       <video

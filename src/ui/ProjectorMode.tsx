@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { P } from '../engine/geometry';
@@ -729,9 +730,7 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
               <button type="button" onClick={() => setHidden(true)}>
                 Hide pattern
               </button>
-              <button type="button" onClick={onClose}>
-                Close
-              </button>
+              <CloseX onClick={onClose} />
             </span>
           </div>
         </>

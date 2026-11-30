@@ -1,0 +1,156 @@
+/* Corners, padding and the way out (Cat, Nov 30). */
+
+/* Move points stands in the window's bottom-right corner on Pattern, where Draw stands on Front (Cat, Nov 30: at the top
+   it crowded Enlarge). Enlarged, that corner's foot holds Undo and Redo, so Move points stands just above them. */
+body .style-layout .style-pin > section.live-big > .preview:has(> .pattern-pane) > .preview-corner.preview-low {
+  bottom: 52px;
+}
+
+/* Move points keeps the dotted pattern paper. The paper was laid on the Pattern window only while the pieces showed
+   (its rule looked for the paper sheet, which Move points swaps for its own drawing), so opening it turned the window
+   plain chalk (Cat, Nov 30: "Why does selecting move points make the view change to flat background?"). */
+section[aria-label='Preview'] > .preview:has(> .pattern-pane) {
+  background-color: #ece3cf;
+  background-image: radial-gradient(rgba(60, 50, 30, 0.1) 1px, transparent 1.2px), linear-gradient(#ece3cf, #e4d9c1);
+  background-size: 7px 7px, 100% 100%;
+}
+
+/* Enlarged, the way out (the shrink icon, or Done while Move points is open) stands in the top-right corner with clear
+   space under it before the window starts (Cat, Nov 30: "Done button needs a bit of space"). The row above the window
+   is kept as tall as the button, plus a gap, so the window never starts under it. */
+.style-pin > section.live-big > .row.between.wrap {
+  min-height: 52px;
+}
+
+/* One inner padding for a window: words and controls inside it keep 16px from its sides, as Demo and Enlarge do in its
+   corners (Cat, Nov 30: "Inconsistent padding"; Start again and Move points' how-to line sat on the window's left
+   edge). */
+.style-pin > section > .preview {
+  --window-pad: 16px;
+}
+body .pattern-pane > .point-editor > .pe-undo-row,
+body .pattern-pane > .demo-inline {
+  padding-left: var(--window-pad, 16px);
+  padding-right: var(--window-pad, 16px);
+  box-sizing: border-box;
+}
+body .pattern-pane > .demo-inline {
+  padding-bottom: 12px;
+}
+/* In the small window, Done (Move points open) is boxed, so it sits inside the corner, clear of the window's top edge,
+   not on it. */
+.style-layout .style-pin > section:not(.live-big) > .preview > .preview-corner > .pe-open-tool.on {
+  margin-top: 6px;
+}
+
+/* Drawing surfaces take a finger as a drag, never as a text selection. Holding a point in Move points on an iPhone
+   brought up the blue selection handles and Copy / Translate over the piece (Cat, Nov 30); the same can happen on
+   Draw, All round and the projector, so all of them are covered. */
+.style-pin > section > .preview,
+.style-pin > section.live-big,
+.form-draw section[aria-label] > .preview,
+.all-round,
+.projector {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+/* (Typing still works in the boxes inside them.) */
+.style-pin > section > .preview :is(input, textarea),
+.projector :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* One close: a drawn ×, 18px, in a square tap area of 44px, in the top-right corner (Cat, Nov 30). */
+button.close-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: var(--gild);
+  cursor: pointer;
+}
+.close-mark {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: square;
+}
+/* (The enlarged drawing's × keeps the ×'s own size inside the corner's square.) */
+body .style-layout .enlarge svg.close-mark,
+body section.live-big .enlarge svg.close-mark {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+/* Where each close stands: the top-right corner of its screen or box. */
+.big-drawing > .close-x.big-drawing-close {
+  position: fixed;
+  top: max(16px, env(safe-area-inset-top, 0px));
+  right: 16px;
+  z-index: 2;
+}
+.tour-top .close-x.on-paper {
+  color: var(--ink);
+  background: var(--paper);
+  border-color: var(--ink);
+}
+.sewmode-top > .close-x {
+  margin-left: auto;
+  color: var(--ink);
+}
+.pin-box .help-top > .close-x.pin-x {
+  margin: -6px -6px -6px 0;
+  font-size: inherit;
+}
+.help-top > .close-x {
+  margin: -6px 0;
+}
+.pj-end > .close-x {
+  color: inherit;
+}
+
+/* Held, the lines being drawn wait where they are (Draft it's Pause, Cat, Nov 30). */
+.preview-svg.paused * {
+  animation-play-state: paused;
+}
+/* Enlarged, the drafting caption stands where Move points does: while the pattern drafts itself, Move points steps out
+   (the pieces can't be moved mid-film anyway) and comes back when it ends. */
+body .style-layout .style-pin > section.live-big > .preview:has(.draft-caption) > .preview-corner.preview-low {
+  visibility: hidden;
+}
+
+/* On a computer the column beside the Style window keeps the Style panel's 24px on both sides, so Print my pattern and
+   the summary line up under the panel above them; they were 32px in on the left and touching the edge on the right
+   (Cat, Nov 30: "Inconsistent padding"). */
+@media (min-width: 1100px) {
+  .style-edit > .style-side {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+
+/* Sections with no ground or edge of their own (the card ground is the page's black and its line is clear) don't step
+   their words in from the page. Measure, Style and Print already sat on the page's side margin; on Cut it and Sew it
+   every section stepped in again, so its words started 18 to 23px right of the page title above them, and the extras
+   inside Extras stepped in twice (Cat, Nov 30: "Inconsistent padding"). */
+main .card:is(.yourfabric, .need-card, .extras, .sew-card, .sew-index, .sew, [aria-labelledby='laytitle'], [aria-labelledby='toiletitle'], [aria-labelledby='sewhead']),
+main .card.extras .card {
+  padding-left: 0;
+  padding-right: 0;
+}

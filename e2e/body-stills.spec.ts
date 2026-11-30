@@ -93,7 +93,7 @@ test('body stills', async ({ page, consoleErrors }, info) => {
       await cv.screenshot({ path: `${OUT}/${info.project.name}/${key}/${k}.png` });
     }
     if (process.env.ENLARGE) {
-      const small = main.getByRole('button', { name: /^Make the drawing .* smaller$/ });
+      const small = main.getByRole('button', { name: /^Close the enlarged drawing$/ });
       if (await small.count()) await small.click();
       await page.waitForTimeout(600);
     }

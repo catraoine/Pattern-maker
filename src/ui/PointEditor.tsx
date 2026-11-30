@@ -12,7 +12,8 @@ import { TestingTag } from './TestingTag';
 import { DemoButton } from './DemoButton';
 import { InCorner } from './StyleLayout';
 import { useEnlarged } from './EnlargeSketch';
-import { UndoToast, useUndo, type Undo } from './useUndo';
+import { UndoToast, useUndo, type KeptUndo, type Undo } from './useUndo';
+import { draftPlay, useDraftPlay } from './Preview';
 import { P, add, len, mul, sub } from '../engine/geometry';
 import type { Piece } from '../engine/piece';
 import { CutEdit, CutKind, DartEdit, PatternEdit, START_BY, applyPatternEdits, cutEnds, cutMark, dartMark, dartMoveTo, isCut, isDartMove, openHandle, pointsOn } from '../engine/pieceEdit';
@@ -48,13 +49,20 @@ const MAX_OPEN = 40;
  * of the pinned drawing on a phone, over the undo arrows and Next (Cat, 2026-10-31).
  */
 function WatchDraft({ onPlay }: { onPlay: () => void }) {
+  // While it drafts, the button holds it (Pause), and held, plays on from there (Play), as a player's own button does
+  // (Cat, Nov 30: "This should switch to a pause option while playing").
+  const { on, paused } = useDraftPlay();
+  const [words, mark, act] = !on ? ['Draft it', '\u25B6\uFE0E', onPlay] : paused ? ['Play', '\u25B6\uFE0E', () => draftPlay.set({ paused: false })] : ['Pause', '\u275A\u275A', () => draftPlay.set({ paused: true })];
   return (
     <div className="watch-draft">
       {/* The same look as every Demo button, since both play a film (Cat, Nov 22: "We can't have too many different
           styles"): its words and mark take the Demo's classes, the button its own so Demo counts stay Demo's. */}
-      <button type="button" className="watch-play" onClick={onPlay}>
+      <button type="button" className="watch-play" onClick={act as () => void} aria-label={on ? `${words} the pattern drafting` : undefined}>
         <span className="demo-play-words">
-          Draft it<span className="demo-play-mark" aria-hidden="true">{'▶︎'}</span>
+          {words}
+          <span className="demo-play-mark" aria-hidden="true">
+            {mark}
+          </span>
         </span>
       </button>
     </div>
@@ -88,12 +96,16 @@ function useCornerRoom(shown: boolean) {
 /** "A", "A and B", "A, B and C". */
 const listed = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
+/** Move points' Undo and Redo, kept while the pane is away (see useUndo). */
+const keptEdits: { current: KeptUndo<PatternEdit[]> | undefined } = { current: undefined };
+
 export function PatternPane({ children, onPlay }: { children: ReactNode; onPlay?: () => void }) {
   const ctx = useContext(PointEditContext);
   const [on, setOn] = useState(false);
   // Every point moved, line cut or dart moved can be taken back, one at a time (Cat, Nov 12: "we need an undo button
   // here"); Start again too. Kept while the pattern shows, so closing and opening Move points keeps it.
-  const history = useUndo<PatternEdit[]>(ctx?.edits ?? [], (e) => ctx?.setEdits(e));
+  // Kept past the pane too: picking Front and coming back to Pattern draws a new pane.
+  const history = useUndo<PatternEdit[]>(ctx?.edits ?? [], (e) => ctx?.setEdits(e), keptEdits, ctx?.base.map((p) => p.name).join('|'));
   const watch = onPlay && !on && <WatchDraft onPlay={onPlay} />;
   // The pane is drawn only once there are pieces, so it is measured again when they arrive.
   const pane = useCornerRoom(!!ctx?.base.length);
@@ -117,7 +129,9 @@ export function PatternPane({ children, onPlay }: { children: ReactNode; onPlay?
         </InCorner>
       ) : (
         <>
-          <InCorner>
+          {/* In the window's bottom-right corner, where Draw stands on the other views (Cat, Nov 30: at the top it crowded
+              Enlarge). Done stays at the top while it is open, as Draw's does. */}
+          <InCorner low>
             <button type="button" className="link small pe-open-tool" aria-pressed="false" onClick={() => setOn(true)}>
               <span className="tool-word">Move points</span>
             </button>

@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Piece } from '../engine/piece';
@@ -122,9 +123,7 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
         <span className="eyebrow visually-hidden">
           Step {at + 1} of {steps.length}
         </span>
-        <button type="button" className="later sewmode-close" onClick={onClose}>
-          Close <span aria-hidden="true">×</span>
-        </button>
+        <CloseX className="sewmode-close" onClick={onClose} />
       </div>
       <div className="sewmode-bar" aria-hidden="true">
         {steps.map((s, i) => (
