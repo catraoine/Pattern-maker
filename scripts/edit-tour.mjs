@@ -642,20 +642,25 @@ const CUTS = {
         const CM = join(SHOTS, 'choose-marks.json');
         if (existsSync(CM)) {
           const C = JSON.parse(readFileSync(CM, 'utf8'));
-          const grid = span(0.3, C.type, 1);
+          // The grid ends just before the app turns the page, and the page comes in once its heading is drawn (about 0.6 s
+          // after the tap, the page shows without it for a few frames: ER walk, Nov 29), the two eased across.
+          const grid = span(0.3, C.tap + 0.52, 1); // keeps the tap on Something else lighting up
           // The typing ends just after See what we can make is pressed and eases into the answer, so the app's
           // "Reading your idea…" wait never flashes past (Cat, Nov 29: choppy).
-          const typing = span(C.type, C.ask + 0.35, 1.7);
+          const typing = span(C.tap + 0.85, C.ask + 0.35, 1.7);
           const answer = { from: C.answer + 0.1, dur: 5.4, speed: 1 };
           // The answer's foot (how many more measurements it needs, and the Next button that counts them) is left
           // out: the film never states a count of measurements (Cat, Nov 17).
           const answerLook = { ...look, frame: WIDE ? [0.18, 0.76, -1, 2, 0.02, 0.03] : [0.17, 0.8, -1, 2, 0.02, 0.03] };
           return [
-            await piece({ shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }),
             await dissolve(
-              await piece({ shot: 'choose', ...typing, ...look, notes: [[said, -1, typing.dur + 1]] }),
-              await piece({ shot: 'choose', ...answer, ...answerLook, fadeOut: f, notes: [[said, -1, answer.dur - 0.3]] }),
-              0.5,
+              await piece({ shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }),
+              await dissolve(
+                await piece({ shot: 'choose', ...typing, ...look, notes: [[said, -1, typing.dur + 1]] }),
+                await piece({ shot: 'choose', ...answer, ...answerLook, fadeOut: f, notes: [[said, -1, answer.dur - 0.3]] }),
+                0.5,
+              ),
+              0.3,
             ),
           ];
         }
@@ -743,7 +748,9 @@ const piecesMoment = async () => {
   const speed = 1.4;
   const run = { from: 0.4, dur: Math.max(5, Math.round(((M.end - 1.5 - 0.4) / speed) * 10) / 10), speed };
   // No shade under this line: the pieces sit below it on black, and a shade dulled the top of the paper.
-  return piece({ shot: 'pattern', ...run, fadeIn: 0.5, fadeOut: f0, notes: [[await note(WIDE ? 'or design straight from your pattern.' : 'or design straight<br>from your pattern.', 'low', false), 0.3, run.dur - 0.3]] });
+  // The app redraws the pieces in one frame as the dart closes and as the yoke comes off; blended over a few frames,
+  // they settle instead of jumping (ER walk, Nov 29).
+  return piece({ shot: 'pattern', soft: 7, ...run, fadeIn: 0.5, fadeOut: f0, notes: [[await note(WIDE ? 'or design straight from your pattern.' : 'or design straight<br>from your pattern.', 'low', false), 0.3, run.dur - 0.3]] });
 };
 const f0 = 0.5;
 const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), 0.3, (more.dur ?? PATTERN.dur) - 0.2]] });
