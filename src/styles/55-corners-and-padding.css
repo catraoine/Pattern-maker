@@ -301,3 +301,23 @@ main .card.extras .card {
   margin: 0;
   accent-color: var(--gild);
 }
+/* On a phone shorter than 800px the first page must still fit without scrolling (fold.spec): there, as before, who it
+   is for stands in for the step count (it is plainly the start), and the two quiet lines under Next sit closer. */
+@media (max-width: 760px) and (max-height: 800px) {
+  .measure-step .step-words:has(> .who-line) > .step-bar {
+    display: none;
+  }
+  .measure-step .step-words > .who-line {
+    margin-top: 0;
+  }
+  .measure-step .step-words > .who-line + button.later.skip-link {
+    margin-top: -6px;
+    min-height: 32px;
+  }
+}
+/* The shortest phones (under 600px tall) give the picture a little less, as they did when who it is for sat on top. */
+@media (max-width: 760px) and (max-height: 600px) {
+  .measure-step.has-hero:has(.who-line) .welcome-hero {
+    min-height: 48px;
+  }
+}
