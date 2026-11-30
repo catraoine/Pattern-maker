@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release ES** (Nov 29, Cat's 6:00 pm "Ship"): zip steps say where the zip goes before sewing it and the Black
-Pleated Skirt hem clip is 2.5 cm up (Cat applied); projector mode fits a sideways phone better; example-body prints say
-made for an example body and the Blush Shift A4 booklet no longer ends on step 14 alone (Cat applied); on top of ER.
-Rollback = release ER. Releases CW to ES went out Nov 17 to 29;
+Live: **release ET** (Nov 29, Cat's 7:14 pm "Ship"): the quiet house look (quieter type, only your pick framed, soft
+light in the Style windows); a bigger, steadier Style window on a phone; the How it works films without their jumps;
+clearer page joins for taping; the example-body measure list no longer a dead end; projector mode walk fixes; on top of ES.
+Rollback = release ES. Releases CW to ET went out Nov 17 to 29;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
