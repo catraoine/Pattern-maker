@@ -5,7 +5,8 @@
    step under it never move when you switch. The tools in the corner (Enlarge, Draw) get their own room, so their words
    never sit on a drawing or on the pattern's how-to line. */
 
-/* A phone: the box is the Front drawing's height (44% of the screen, 32% once the page scrolls into the choices). */
+/* A phone: the box is the Front drawing's height. It no longer eases smaller as the page scrolls into the choices: it
+   wobbled on questions just long enough to scroll, and half hid their heading (tester walk ER, Nov 29). */
 @media (max-width: 760px) {
   .style-layout .style-pin > section:not(.live-big) > .preview {
     --view-h: 44dvh;
@@ -14,9 +15,6 @@
     box-sizing: border-box;
     align-items: center;
     transition: height 0.25s ease;
-  }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    --view-h: 32dvh;
   }
   /* Flat: the two drawings sit under the corner's tools, not behind them, and shrink to fit what's left. */
   .style-layout .style-pin > section:not(.live-big) > .preview:has(> .techflat) {
@@ -31,9 +29,6 @@
 @media (max-width: 760px) and (max-height: 700px) {
   .style-layout .style-pin > section:not(.live-big) > .preview {
     --view-h: 31dvh;
-  }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    --view-h: 26dvh;
   }
 }
 

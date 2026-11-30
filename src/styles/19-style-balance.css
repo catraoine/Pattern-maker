@@ -133,25 +133,17 @@
     justify-content: flex-end;
   }
 
-  /* The drawing stands tall at the top, then eases back to its old height once the page scrolls into the choices. */
+  /* The drawing's height on a phone, the same scrolled or not (30-steady-view.css). */
   .style-pin .preview-svg,
   .style-pin .techflat {
     max-height: 44vh;
     max-height: 44dvh;
     transition: max-height 0.25s ease;
   }
-  .style-layout.compact .style-pin .preview-svg,
-  .style-layout.compact .style-pin .techflat {
-    max-height: 32vh;
-    max-height: 32dvh;
-  }
 
   .style-pin > section:not(.live-big) > .preview:has(.form-still:not(.drawing)) {
     padding-right: 128px;
     box-sizing: border-box;
-  }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    padding-right: 0;
   }
   .style-pin > section:not(.live-big) > .preview:has(.form-still:not(.drawing)) > .spec-tag {
     position: absolute;
@@ -164,9 +156,6 @@
     margin: 0;
     padding: 4px 0 4px 14px;
     border-left: 1px solid color-mix(in srgb, var(--gild) 35%, transparent);
-  }
-  .style-layout.compact .spec-tag {
-    display: none !important;
   }
   /* Still the starting choice: soft. Yours (tapped, or its step passed): ivory under a champagne name. */
   .spec-tag dt {
@@ -194,11 +183,6 @@
   .style-pin .techflat {
     max-height: 36vh;
     max-height: 36dvh;
-  }
-  .style-layout.compact .style-pin .preview-svg,
-  .style-layout.compact .style-pin .techflat {
-    max-height: 26vh;
-    max-height: 26dvh;
   }
 }
 

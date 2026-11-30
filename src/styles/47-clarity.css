@@ -303,16 +303,10 @@ body .shopfab-text,
   .style-layout .style-pin > section:not(.live-big) > .preview {
     --view-h: 31dvh;
   }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    --view-h: 23dvh;
-  }
 }
 @media (max-width: 760px) and (max-height: 700px) {
   .style-layout .style-pin > section:not(.live-big) > .preview {
     --view-h: 25dvh;
-  }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    --view-h: 20dvh;
   }
 }
 
@@ -418,7 +412,7 @@ body .watch-draft > .watch-play .demo-play-words {
    and so grew and shrank between questions and moved everything under it: tester walk EQ, Nov 29). The same height in
    every view (Cat, Nov 7). Not while Move points is open: its tools sit under the window and need the room. */
 @media (max-width: 760px) {
-  .style-layout:not(.compact) .style-pin:not(:has(.point-svg)) > section:not(.live-big) > .preview {
+  .style-layout .style-pin:not(:has(.point-svg)) > section:not(.live-big) > .preview {
     /* Never under 216 px (Cat, Nov 24: "Floor of about 210 px"): on a short phone 25% of the screen was 166 px, and
        the pattern pieces were a grey strip, Look closer a sliver. */
     height: max(216px, calc(var(--view-h) + 6px));

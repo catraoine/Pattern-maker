@@ -111,3 +111,34 @@ test('All round: Fit map and Feel leave the view its size and the buttons where 
     expect(await canvas.evaluate((el) => Math.round(el.getBoundingClientRect().height)), `after ${name}`).toBe(tall);
   }
 });
+
+test('Style on a phone: the window stays its height as a question is scrolled', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the pinned window is a phone layout');
+  await startWithExample(page);
+  await switchGarment(page, 'Dress');
+  const view = page.locator('.style-pin > section:not(.live-big) > .preview');
+  const at = await view.evaluate((el) => Math.round(el.getBoundingClientRect().height));
+  // Tester walk ER, Nov 29: scrolled about 100 px it eased smaller, and on a question just long enough it wobbled.
+  for (const y of [60, 100, 120, 140, 300]) {
+    await page.evaluate((y) => window.scrollTo(0, y), y);
+    await page.waitForTimeout(350);
+    expect(await view.evaluate((el) => Math.round(el.getBoundingClientRect().height)), `scrolled ${y}`).toBe(at);
+  }
+});
+
+test('Style on a computer: Next opens the new step at its top', async ({ page }, info) => {
+  test.skip(!!info.project.use.isMobile, 'the phone has its own Next in the bar');
+  await startWithExample(page);
+  await switchGarment(page, 'Dress');
+  const main = page.getByRole('main');
+  const heads = main.locator('button.fold-head:visible');
+  for (let i = 0; i < (await heads.count()); i++) {
+    await heads.nth(i).evaluate((el) => (el as HTMLElement).click());
+    await expect(heads.nth(i)).toHaveAttribute('aria-expanded', 'true');
+  }
+  const go = main.locator('.step-go');
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await go.evaluate((el) => (el as HTMLElement).click());
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
