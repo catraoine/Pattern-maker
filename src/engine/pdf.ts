@@ -1090,12 +1090,23 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
   room(30 + keyLines(drawings).length * 10 + 10 + 11 * 1.35 + 24 * 5.3 + 14);
   label('STEPS');
   drawKey(drawings);
+  // The room a step's heading, words and first drawings take.
+  const stepNeed = (s: SewingGuide['steps'][number]) => {
+    const frames = stepFrames(s.title, stepLines(s.text));
+    const words = 11 * 1.35 + 2 + wrap(s.text, 10, fonts.body).length * 10 * 1.35;
+    // Down to the foot of its words or its small drawing, when it has no close-ups.
+    return { frames, first: words + (frames.length ? 24 * 5.3 + 14 : 0), whole: frames.length ? undefined : words + (s.diagram ? 8 + DIAGRAMS[s.diagram].h * 3.2 + 10 : 0) };
+  };
   guide.steps.forEach((s, i) => {
     // A step's heading was left alone at the foot of a page (pretend-tester walk, Nov 17): its words, which never split,
     // had gone over to the next. The heading goes over with them.
     // A step with close-ups keeps its words and their first row of drawings on one page.
-    const frames = stepFrames(s.title, stepLines(s.text));
-    room(11 * 1.35 + 2 + wrap(s.text, 10, fonts.body).length * 10 * 1.35 + (frames.length ? 24 * 5.3 + 14 : 0));
+    const { frames, first, whole } = stepNeed(s);
+    // The last step never goes over to a page on its own: the Blush Shift's A4 booklet ended on a page holding only step
+    // 14's two lines (pretend tester ER walk, Nov 29). When this step, the one before the last, fits but the two together
+    // don't, this one goes over with it. A step with close-ups is left alone, as its rows already find their own pages.
+    const last = guide.steps[i + 1] && i + 2 === guide.steps.length ? stepNeed(guide.steps[i + 1]) : undefined;
+    room(whole !== undefined && last && st.y - whole >= 2 * CM ? whole + 12 + last.first : first);
     write(`${i + 1}. ${s.title}`, 11, fonts.bodyMedium, 0, 2);
     write(s.text, 10, fonts.body, 18, 8);
     // The close-ups take the place of the step's one small drawing.
