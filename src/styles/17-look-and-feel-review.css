@@ -823,6 +823,26 @@ button.later.edit-measure {
   .projector-tools button {
     padding: 6px 5px;
   }
+  /* A button scrolling under the fixed end fades out into it, so it reads as more to scroll, not a squeezed button. */
+  .pj-end::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -36px;
+    width: 36px;
+    background: linear-gradient(to right, transparent, #000 60%);
+    pointer-events: none;
+  }
+  /* The line-up panel scrolls on a short screen: its last row (Next, Close) stays at the panel's foot, so the way on is
+     always in view. */
+  .projector-panel > .row:last-child {
+    position: sticky;
+    bottom: -12px;
+    margin-bottom: -12px;
+    padding: 8px 0 12px;
+    background: #000;
+  }
   /* The fixed end reaches the screen edge itself, so nothing scrolling peeks out beside Close. */
   .projector-tools {
     padding-right: 0;
@@ -830,4 +850,13 @@ button.later.edit-measure {
   .pj-end {
     padding-right: 10px;
   }
+}
+/* The help lines over the cloth sit on a black backing, so a piece drawn under them never runs through the words
+   (ER walk, Nov 29). */
+.pj-top,
+.pj-hint {
+  background: #000;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  z-index: 1;
 }

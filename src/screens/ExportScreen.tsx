@@ -600,8 +600,9 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                   Projector mode <TestingTag tool="projector" />
                 </h3>
                 <p className="muted small">
-                  Plug your projector into this computer or tablet. Line it up with your cutting mat once, then show one piece at a time at true
-                  size, in thick lines on black. Move and turn each piece on the cloth.
+                  Connect your projector to this phone, tablet or computer. Line it up once on a sheet of paper or your cutting mat, then show one
+                  piece at a time at true size, in thick lines on black. Move and turn each piece on the cloth, open out a piece cut on the fold,
+                  and tick each one off as you cut.
                 </p>
                 <button type="button" className="secondary" onClick={() => setProjecting(true)}>
                   Open projector mode

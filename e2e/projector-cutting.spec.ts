@@ -78,6 +78,11 @@ test('projector: on a phone turned sideways, the cutting tools and Close are all
   await page.setViewportSize({ width: 844, height: 390 });
   await main.getByRole('button', { name: 'Open projector mode' }).click();
   const pj = page.getByRole('dialog', { name: 'Projector mode' });
+  // The way on stays in view at the foot of the line-up panel, however much text sits above it (ER walk, Nov 29).
+  const next = (await pj.getByRole('button', { name: /^Next: check the grid$/ }).boundingBox())!;
+  const panel = (await pj.locator('.pj-lineup').boundingBox())!;
+  expect(next.y + next.height).toBeLessThanOrEqual(panel.y + panel.height);
+  await page.screenshot({ path: info.outputPath('sideways-line-up.png') });
   await pj.getByRole('button', { name: /^Next: check the grid$/ }).click();
   await pj.getByRole('button', { name: 'Yes: start projecting' }).click();
   const tools = pj.getByRole('toolbar', { name: 'Projector tools' });
