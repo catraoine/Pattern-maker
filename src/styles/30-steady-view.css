@@ -20,8 +20,12 @@
   .style-layout .style-pin > section:not(.live-big) > .preview:has(> .techflat) {
     padding-top: 76px;
   }
+  /* Fitted by its own drawing box, not by max-height: Safari let the flat stand taller than the window, so it was
+     cut at the top, its FRONT and BACK cut at the foot, and Enlarge sat on it (Cat's phone, Nov 29). */
   .style-layout .style-pin > section:not(.live-big) > .preview > .techflat {
-    max-height: 100%;
+    width: 100%;
+    height: 100%;
+    max-height: none;
   }
 }
 /* A smaller phone: a little shorter still, so the first row of choices shows whole, names and all, above the bar

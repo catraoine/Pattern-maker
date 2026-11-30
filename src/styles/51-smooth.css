@@ -55,6 +55,9 @@
   gap: 10px;
 }
 .step-next .step-back-arrow.named {
+  /* As tall as Next beside it (Cat, Nov 29: "Buttons should be same height"), as the phone's bar already has it. */
+  align-self: stretch;
+  height: auto;
   width: 86px;
   padding: 0 6px;
   justify-content: center;

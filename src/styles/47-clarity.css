@@ -298,10 +298,12 @@ body .shopfab-text,
 }
 
 /* C8 (Cat's call, applied Nov 22): on a phone the Style window is about 30% shorter, and the drawing is cropped to the
-   garment so it still fills it. That leaves room for the choices under it without scrolling. */
+   garment so it still fills it. That leaves room for the choices under it without scrolling. Back to 44% (Cat, Nov 29:
+   "Style window has gotten too small now"): once it stopped growing into the room a short question left, 31% left a
+   wide empty gap under the choices. */
 @media (max-width: 760px) {
   .style-layout .style-pin > section:not(.live-big) > .preview {
-    --view-h: 31dvh;
+    --view-h: 44dvh;
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {
