@@ -935,7 +935,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
             : // The look's own name where it has one: the whole description ("Ruffled crew neck princess top with long
               // bishop sleeves…") made the block too big for its piece, and it ran into the cut strip (DS walk, Nov 21).
               // The cover and the booklet keep the description.
-              [(info.name ?? info.pattern).toUpperCase(), [info.madeFor && `MADE FOR ${info.madeFor}`, info.date, info.edition].filter(Boolean).join(' · ').toUpperCase()]),
+              [(info.name ?? info.pattern).toUpperCase(), [info.madeFor && madeForWords(info.madeFor), info.date, info.edition].filter(Boolean).join(' · ').toUpperCase()]),
         ].filter(Boolean);
         const trace = pc.meta.threadTrace ? 'THREAD-TRACE THE STITCHING LINE' : '';
         // The name block keeps off the diamonds themselves only: kept off their words as well, the skirt's side front
@@ -1119,7 +1119,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
   const nameLines = wrapped.length > 2 ? [wrapped[0], `${wrapped[1].replace(/[ ,]+\S*$/, '')}…`] : wrapped;
   nameLines.forEach((ln, i) => text(add(cc, p(1, 2.9 + i * nameSize * 1.15)), ln, nameSize, 0, 'start', { face: 'bodyMedium' }));
   // Who and when, made smaller to stay on the card (and on page 1); a name too long even then keeps only itself.
-  const whoParts = info ? [info.madeFor && `MADE FOR ${info.madeFor}`, info.date].filter(Boolean).map((w) => String(w).toUpperCase()) : [];
+  const whoParts = info ? [info.madeFor && madeForWords(info.madeFor), info.date].filter(Boolean).map((w) => String(w).toUpperCase()) : [];
   const whoFits = (t: string) => [0.4, 0.33, 0.28].find((sz) => textWidth(t, sz, 0.2) <= CODE_W - 2);
   const who = whoParts.join('   ·   ');
   const whoShown = whoFits(who) ? who : whoParts[0] ?? '';
@@ -1304,6 +1304,10 @@ function cutLines(near: P[]): Box[] {
   }
   return out;
 }
+
+/** "MADE FOR YOU" on a pattern made for the account's own person ("Me"), as the screens and the booklet's cover say
+ *  "Drafted to you": the print said "MADE FOR ME" (ES walk, Nov 29). Anyone else by name. */
+export const madeForWords = (madeFor: string) => `MADE FOR ${madeFor === 'Me' ? 'you' : madeFor}`;
 
 export const OVERLAP = 1; // cm shared by neighbouring pages for taping
 

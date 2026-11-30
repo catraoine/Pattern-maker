@@ -25,7 +25,7 @@ import { DIAGRAMS, type Diagram, DiagramId, keyFor } from './diagrams';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
-import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, joinMarks, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
+import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
 
 // The page footer sits inside the 1 cm margin: closer to the edge most home printers cannot print, and some
 // drivers then offer to shrink the page, which breaks the scale.
@@ -692,15 +692,19 @@ function addSummaryPage(
   name?: string,
 ) {
   const { st, write, wrap, label, room, left, width, ph } = flow(doc, paper, fonts);
-  drawText(st.page, ['MAISON TRACÉ', s.madeFor && `MADE FOR ${s.madeFor}`, s.date, s.edition, s.code && `CODE ${s.code}`].filter(Boolean).join('   ·   ').toUpperCase(), {
-    x: left,
-    y: st.y,
-    size: 7.5,
-    font: fonts.label,
-    tracking: 0.3,
-    grey: 0.4,
-  });
-  st.y -= 26;
+  // The line goes onto a second where it is too long for the page, a part never split: "MADE FOR AN EXAMPLE BODY" ran
+  // the line off the page's right edge and cut the pattern code's last letter, the code the fit form asks for (ES walk,
+  // Nov 29). A long name for whom it was made would do the same.
+  const headParts = ['MAISON TRACÉ', s.madeFor && madeForWords(s.madeFor), s.date, s.edition, s.code && `CODE ${s.code}`].filter((t): t is string => !!t).map((t) => t.toUpperCase());
+  const headWidth = (t: string) => fonts.label.widthOfTextAtSize(printable(worded(t)), 7.5) + 0.3 * 7.5 * Math.max(0, t.length - 1);
+  const headLines: string[] = [];
+  for (const part of headParts) {
+    const last = headLines.length - 1;
+    if (last >= 0 && headWidth(`${headLines[last]}   ·   ${part}`) <= width) headLines[last] += `   ·   ${part}`;
+    else headLines.push(part);
+  }
+  headLines.forEach((t, i) => drawText(st.page, t, { x: left, y: st.y - i * 12, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 }));
+  st.y -= 26 + (headLines.length - 1) * 12;
   write(name ?? title[0].toUpperCase() + title.slice(1), 20, fonts.bodyMedium, 0, name || s.credit ? 6 : 18);
   if (name) write(title[0].toUpperCase() + title.slice(1), 9.5, fonts.body, 0, s.credit ? 6 : 18, 0.35);
   if (s.credit) write(s.credit, 9.5, fonts.body, 0, 18, 0.35);
