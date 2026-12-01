@@ -41,9 +41,9 @@ export function TechFlatView({ flat, title, labelCm, style, part }: { flat: Flat
     measure();
     return () => watch.disconnect();
   }, [flat, big, tall]);
-  // At most twice its drawn size: the words' row makes the drawing taller, so where the height holds it back a bigger
+  // At most four times its drawn size: the words' row makes the drawing taller, so where the height holds it back a bigger
   // label draws it smaller, and would ask for a bigger label again.
-  const label = Math.min(size * 2, Math.max(size, 11 * cmPerPx));
+  const label = Math.min(size * 4, Math.max(size, 11 * cmPerPx));
   const spans = flat.views.map((v) => {
     const xs = v.shapes.flat().map((q) => q.x);
     return [Math.min(...xs), Math.max(...xs)];
