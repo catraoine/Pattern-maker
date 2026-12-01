@@ -861,9 +861,10 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       const inset = p(side * reach, 0);
       const long = b.y - a.y > 9;
       poly([a, add(a, inset), add(b, inset), b], 'mark');
-      if (long) {
-        arrowHeads(add(add(a, mul(inset, 0.5)), p(0, 1)), sub(add(b, mul(inset, 0.5)), p(0, 1)), 0.9).forEach((h) => poly(h, 'mark'));
-      }
+      // The arrows are on the bracket's two legs, pointing at the fold. They were on its long side, pointing up and down
+      // along the fold, and a tester couldn't tell which edge went on it (fly shield, fit testers, Dec 1).
+      const head = Math.min(0.9, reach);
+      [a, b].forEach((end) => poly(arrowHeads(add(end, inset), end, head)[0], 'mark'));
       fixtures.push({ c: lerp(add(a, mul(inset, 0.5)), add(b, mul(inset, 0.5)), 0.5), u: p(0, 1), n: p(1, 0), hw: (b.y - a.y) / 2, hh: reach / 2 });
       lab(text(p(a.x + side * (reach + 0.6), (a.y + b.y) / 2), long ? 'PLACE ON FOLD' : 'FOLD', 0.7, side * 90, 'middle', { face: 'label', tracking: 0.2 }), 1, 0.2, [a, b]);
     }
