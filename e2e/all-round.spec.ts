@@ -20,20 +20,20 @@ test('all round shows the skirt on the form, quietly checked, with only Drag to 
   await expect(main.getByText(/problem|fix/i)).toHaveCount(0);
 });
 
-// Not only skirts: every garment turns on the form, from the neck (or the waist) to the hem.
-test('all round works for every garment', async ({ page }) => {
-  test.setTimeout(120_000);
-  await startWithExample(page);
-  const main = page.getByRole('main');
-  const reads: GarmentName[] = ['Bodice', 'Dress', 'Tee', 'Jacket', 'Coat', 'Trousers'];
-  for (const g of reads) {
+// Not only skirts: every garment turns on the form, from the neck (or the waist) to the hem. One test for each garment:
+// all six in one ran past its 2 minutes on GitHub's slower machines (Cat picked splitting it, Dec 1), and the same checks
+// still run on every one.
+const READS: GarmentName[] = ['Bodice', 'Dress', 'Tee', 'Jacket', 'Coat', 'Trousers'];
+for (const g of READS)
+  test(`all round works for the ${g.toLowerCase()}`, async ({ page }) => {
+    await startWithExample(page);
+    const main = page.getByRole('main');
     await switchGarment(page, g);
     await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
     await expect(main.getByRole('img', { name: /on your form, turning/ })).toBeVisible();
     await expect(main.getByText(/checked$/)).toHaveCount(0);
     await expect(main.getByText(/problem|fix/i)).toHaveCount(0);
-  }
-});
+  });
 
 // In the maker's fabric (Cat, 2026-10-26): with a print picked, the garment turns in it, the jade python of the
 // one-way swatch wrapped round it; with none, it turns in plain calico (Cat's Q2, 2026-10-31).
