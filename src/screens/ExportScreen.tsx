@@ -2,7 +2,7 @@ import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
@@ -269,6 +269,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // Download seemed to do nothing when the ask opened out of view (EO walk, Nov 29): it opens under Download and is
   // brought into view, as little as it takes, and its first button takes the focus.
   const askRef = useRef<HTMLDivElement>(null);
+  // Whether the sewist has just opened Print only some pieces (see showAboveBar).
+  const openedNow = useRef(false);
   useEffect(() => {
     if (!asking) return;
     askRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -365,6 +367,20 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     download(booklet.bytes, 'application/pdf', bookletName);
   };
   const paperChoice = projector ? 'projector' : paper;
+  // On a phone Download rides in a bar at the foot of the screen, and Print only some pieces opened its list under it:
+  // on a 360 by 640 phone every piece was hidden behind the bar (walk before release ET). Opened, the list is scrolled
+  // up clear of the bar.
+  // (Only when the sewist opens it: a list drawn open, with pieces left out, also fires a toggle as the page loads.)
+  const showAboveBar = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    const list = e.currentTarget;
+    if (!list.open || !openedNow.current) return;
+    openedNow.current = false;
+    const bar = list.closest('.print-controls')?.querySelector('.print-go');
+    if (!bar || getComputedStyle(bar).position !== 'sticky') return;
+    const covered = list.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8;
+    const room = list.getBoundingClientRect().top - 8;
+    if (covered > 0 && room > 0) window.scrollBy({ top: Math.min(covered, room) });
+  };
 
   // Files for a dressmaker, under the Dressmaker's pack row of More for this pattern.
   const makerPack = (
@@ -434,8 +450,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 </label>
               )}
               {made.pieces.length > 1 && (
-                <details className="small fold-link print-some" open={leftOut.length > 0 || undefined}>
-                  <summary>{leftOut.length ? `Printing ${made.pieces.length - leftOut.length} of ${made.pieces.length} pieces` : 'Print only some pieces'}</summary>
+                <details className="small fold-link print-some" open={leftOut.length > 0 || undefined} onToggle={showAboveBar}>
+                  <summary onClick={() => (openedNow.current = true)}>{leftOut.length ? `Printing ${made.pieces.length - leftOut.length} of ${made.pieces.length} pieces` : 'Print only some pieces'}</summary>
                   {made.pieces.map((pc, i) => (
                     <label className="check" key={i}>
                       <input
