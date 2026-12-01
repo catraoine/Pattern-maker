@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { START_LOOK, apply, convex, homography, invert, lensAt, loadLook, loadTicks, localMatrix, matToScreen, onScreenArea, paperSize, placePoint, pxPerCm, saveTicks, startCorners } from './projector';
+import { Path } from './geometry';
+import type { Piece } from './piece';
+import { START_LOOK, apply, convex, homography, invert, lensAt, loadLook, loadTicks, localMatrix, matToScreen, onScreenArea, paperSize, placePoint, pxPerCm, saveTicks, startCorners, tickNames } from './projector';
 
 const mat = { w: 60, h: 45 };
 // A projector leaning to one side: the mat lands as a lopsided shape on the screen.
@@ -140,5 +142,13 @@ describe('pieces ticked off as cut', () => {
     expect(loadTicks(['Top front', 'Top back'], at + 60_000).size).toBe(0);
     expect(loadTicks(names, at + 25 * 60 * 60 * 1000).size).toBe(0);
     vi.unstubAllGlobals();
+  });
+  it('tells apart two patterns whose pieces share their names', () => {
+    const rect = (name: string, w: number, h: number) =>
+      ({ name, outline: new Path({ x: 0, y: 0 }).line({ x: w, y: 0 }).line({ x: w, y: h }).line({ x: 0, y: h }).line({ x: 0, y: 0 }), lines: [], notches: [], labels: [], cut: 'Cut 1', seamAllowance: 0, allowances: {} }) as unknown as Piece;
+    const aLine = tickNames([rect('Front', 30, 60), rect('Back', 30, 60)]);
+    const pencil = tickNames([rect('Front', 24, 60), rect('Back', 24, 60)]);
+    expect(aLine).not.toEqual(pencil);
+    expect(tickNames([rect('Front', 30, 60), rect('Back', 30, 60)])).toEqual(aLine);
   });
 });

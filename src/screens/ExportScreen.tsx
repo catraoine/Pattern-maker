@@ -2,7 +2,7 @@ import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
 import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
@@ -169,7 +169,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const paper: Output = picked;
   // The pattern to print and, apart from it, the instructions booklet (Cat, Nov 15: what they download is what they
   // print, so the cover, layouts and steps are a file of their own). A projector's booklet is on A4 or Letter paper.
-  const [pdf, setPdf] = useState<{ paper: Output; bytes: Uint8Array; booklet: { bytes: Uint8Array; pages: number } | null } | null>(null);
+  // Kept with what it was made from, so a pattern changed since is never offered from the one before (code review).
+  const [pdfMade, setPdfMade] = useState<{ key?: string; made: MadePdf } | null>(null);
   // A PDF that couldn't be made says so, instead of "Making your PDF…" for ever (Anna, Nov 10).
   const [pdfFailed, setPdfFailed] = useState(false);
   const [shareNote, setShareNote] = useState('');
@@ -229,12 +230,19 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     [made, checks, madeFor, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
   );
 
+  // What this pattern's PDF is made from, and the one already made from the same, shown from the first frame.
+  const key = useMemo(() => (sheet && guide ? pdfKey([sheet, paper, title, lookName, guide, summary, unit, home]) : undefined), [sheet, paper, title, lookName, guide, summary, unit, home]);
+  const pdf = pdfMade && (pdfMade.key === key || !key) ? pdfMade.made : key && lastPdf?.key === key ? lastPdf.made : null;
   // Build the PDF ahead of time, so share and print run straight from the tap (phones require that).
   useEffect(() => {
     if (!sheet || !guide) return;
     let live = true;
-    setPdf(null);
     setPdfFailed(false);
+    if (key && lastPdf?.key === key) {
+      setPdfMade(lastPdf);
+      return;
+    }
+    setPdfMade(null);
     import('../engine/pdf')
       .then(async ({ toTiledPdf, toProjectorPdf, pdfPageCount }) => {
         const [bytes, book] = await Promise.all([
@@ -247,12 +255,15 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
         // A booklet with nothing in it isn't offered.
         return { paper, bytes, booklet: pages ? { bytes: book, pages } : null };
       })
-      .then((made) => live && setPdf(made))
+      .then((made) => {
+        if (key) lastPdf = { key, made };
+        if (live) setPdfMade({ key, made });
+      })
       .catch(() => live && !reloadPending() && setPdfFailed(true));
     return () => {
       live = false;
     };
-  }, [sheet, paper, title, lookName, guide, summary, unit, home]);
+  }, [sheet, paper, title, lookName, guide, summary, unit, home, key]);
 
   // These hooks sit above the early return below so every render calls them in the same order.
   // Once the pattern has left the app (downloaded, shared or opened to print), the fit question comes up.
@@ -269,6 +280,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // Download seemed to do nothing when the ask opened out of view (EO walk, Nov 29): it opens under Download and is
   // brought into view, as little as it takes, and its first button takes the focus.
   const askRef = useRef<HTMLDivElement>(null);
+  // Whether the sewist has just opened Print only some pieces (see showAboveBar).
+  const openedNow = useRef(false);
   useEffect(() => {
     if (!asking) return;
     askRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -365,6 +378,20 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     download(booklet.bytes, 'application/pdf', bookletName);
   };
   const paperChoice = projector ? 'projector' : paper;
+  // On a phone Download rides in a bar at the foot of the screen, and Print only some pieces opened its list under it:
+  // on a 360 by 640 phone every piece was hidden behind the bar (walk before release ET). Opened, the list is scrolled
+  // up clear of the bar.
+  // (Only when the sewist opens it: a list drawn open, with pieces left out, also fires a toggle as the page loads.)
+  const showAboveBar = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    const list = e.currentTarget;
+    if (!list.open || !openedNow.current) return;
+    openedNow.current = false;
+    const bar = list.closest('.print-controls')?.querySelector('.print-go');
+    if (!bar || getComputedStyle(bar).position !== 'sticky') return;
+    const covered = list.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8;
+    const room = list.getBoundingClientRect().top - 8;
+    if (covered > 0 && room > 0) window.scrollBy({ top: Math.min(covered, room) });
+  };
 
   // Files for a dressmaker, under the Dressmaker's pack row of More for this pattern.
   const makerPack = (
@@ -434,8 +461,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 </label>
               )}
               {made.pieces.length > 1 && (
-                <details className="small fold-link print-some" open={leftOut.length > 0 || undefined}>
-                  <summary>{leftOut.length ? `Printing ${made.pieces.length - leftOut.length} of ${made.pieces.length} pieces` : 'Print only some pieces'}</summary>
+                <details className="small fold-link print-some" open={leftOut.length > 0 || undefined} onToggle={showAboveBar}>
+                  <summary onClick={() => (openedNow.current = true)}>{leftOut.length ? `Printing ${made.pieces.length - leftOut.length} of ${made.pieces.length} pieces` : 'Print only some pieces'}</summary>
                   {made.pieces.map((pc, i) => (
                     <label className="check" key={i}>
                       <input
@@ -730,6 +757,21 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+type MadePdf = { paper: Output; bytes: Uint8Array; booklet: { bytes: Uint8Array; pages: number } | null };
+/** The last PDFs made, by what went into them. Coming back to Print from Style without a change made them all over
+ *  again, "Making your PDF..." each time (Cat's recording, Nov 29): the same pattern now comes back at once. One is
+ *  kept, so a phone holds no more than the pattern on screen. What goes in (sheet, guide, summary) is plain data, so
+ *  the string tells one pattern from another. */
+let lastPdf: { key: string; made: MadePdf } | undefined;
+/** What a PDF is made from, as one string; undefined where it can't be written out, and then it is made afresh. */
+const pdfKey = (parts: unknown[]) => {
+  try {
+    return JSON.stringify(parts);
+  } catch {
+    return undefined;
+  }
+};
 
 /** The note that goes with the files when they are sent to a dressmaker. */
 export function makerNote(title: string, profile: string, imported = false): string {

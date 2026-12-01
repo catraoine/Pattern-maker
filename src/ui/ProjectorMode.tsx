@@ -22,6 +22,7 @@ import {
   loadLineUp,
   loadLook,
   loadTicks,
+  tickNames,
   localMatrix,
   matToScreen,
   onScreenArea,
@@ -114,7 +115,7 @@ export function ProjectorMode({ pieces, unit, onClose }: Props) {
   const [fresh, setFresh] = useState(() => !loadLineUp(screen));
   // Pieces ticked off as cut (Cat, Nov 29, from the Notch review): kept here, so lining up again mid-cut keeps them,
   // and on this device for a day, so closing projector mode mid-cut keeps them too.
-  const names = useMemo(() => pieces.map((p) => p.name), [pieces]);
+  const names = useMemo(() => tickNames(pieces), [pieces]);
   const [done, setDone] = useState<ReadonlySet<number>>(() => loadTicks(names));
   // Pieces opened out across their fold, kept with the ticks for the same reason.
   const [open, setOpen] = useState<Record<number, boolean>>({});

@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release ET** (Nov 29, Cat's 7:14 pm "Ship"): the quiet house look (quieter type, only your pick framed, soft
-light in the Style windows); a bigger, steadier Style window on a phone; the How it works films without their jumps;
-clearer page joins for taping; the example-body measure list no longer a dead end; projector mode walk fixes; on top of ES.
-Rollback = release ES. Releases CW to ET went out Nov 17 to 29;
+Live: **release EU** (Dec 1, Cat's 6:32 am "ship"): booklet page 2 keeps the pattern code whole and says MADE FOR YOU;
+Print keeps its PDF when you come back; Sewing mode and projector ticks keep their place per pattern; shop card text 11px;
+Print only some pieces opens clear of the Download bar; weekly fabric refresh. The clarity sweep was pulled (length
+readout missing on Style in the production build). On top of ET. Rollback = release ET. Releases CW to EU went out Nov 17 to Dec 1;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
