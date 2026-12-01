@@ -54,9 +54,9 @@ function FitGuide() {
         label="Fit map on an A-line skirt in the All round window, turned to the back and closed again."
         steps={[
           [0, 'Tap Fit map.'],
-          [4.4, 'Yellow at the waistband: snug. Green over the hip: easy. Blue where it flares: loose.'],
-          [8.6, 'Drag to turn it, and check the back.'],
-          [18.1, 'Tap Fit map again to see the cloth.'],
+          [4.9, 'Yellow at the waistband: snug. Green over the hip: easy. Blue where it flares: loose.'],
+          [9.1, 'Drag to turn it, and check the back.'],
+          [21.7, 'Tap Fit map again to see the cloth.'],
         ]}
       />
       <p>
@@ -120,9 +120,9 @@ function FeelGuide() {
         label="Feel on a full circle skirt in the All round window: two taps stiffer, then two taps softer, then Reset."
         steps={[
           [0, 'Tap Feel.'],
-          [3.1, 'Stiffer: the cloth stands away from you, like denim.'],
-          [9.6, 'Softer: it falls into folds, like viscose.'],
-          [17, 'Reset takes you back to your fabric.'],
+          [3.8, 'Stiffer: the cloth stands away from you, like denim.'],
+          [11.5, 'Softer: it falls into folds, like viscose.'],
+          [19.9, 'Reset takes you back to your fabric.'],
         ]}
       />
       <p>
@@ -164,9 +164,9 @@ function MoveGuide() {
         label="Move points on a skirt's pattern: the front hem corner dragged out, the side seam following it."
         steps={[
           [0, 'Tap Move points.'],
-          [2.6, 'Drag a point. Here, the front hem corner, out for more flare.'],
-          [5.8, 'The side seam moves with it. The dashed line is the pattern as drafted.'],
-          [8.8, 'Done keeps it.'],
+          [2.5, 'Drag a point. Here, the front hem corner, out for more flare.'],
+          [6, 'The side seam moves with it. The dashed line is the pattern as drafted.'],
+          [9, 'Done keeps it.'],
         ]}
       />
       <p>This is how pattern cutters work at the table: changing the flat pieces until they make the shape they want. Move points lets you do it on your own pattern.</p>
@@ -215,9 +215,9 @@ function DrawGuide({ lines }: { lines: [string, string][] }) {
         label="Draw on a skirt: a hem line drawn across the front, then a lower one on the back for a high-low hem."
         steps={[
           [0, 'On a skirt, Hem is picked. Draw across where you want the hem.'],
-          [6.5, 'The skirt follows your line.'],
-          [8.1, 'Tap Back, and draw it lower for a high-low hem.'],
-          [14.4, 'Done keeps your lines.'],
+          [6.9, 'The skirt follows your line.'],
+          [8.5, 'Tap Back, and draw it lower for a high-low hem.'],
+          [15, 'Done keeps your lines.'],
         ]}
       />
       <p>
