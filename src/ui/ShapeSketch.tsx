@@ -16,6 +16,7 @@ import { skirtForm } from './DrawOnForm';
 import { FormLayers, SQUEEZE, formFrame, hemCorner, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { CATCH, CATCH_SHARE, MARGIN, fingerTravel } from './HemMarks';
 import { useLengthStep, useNarrow } from './StyleLayout';
+import { HANDLE_DOT, HANDLE_R } from './handleSize';
 
 export type Side = 'front' | 'back';
 
@@ -292,7 +293,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     </g>
   );
   const handle = (at: P, kind: Drag['kind'], text: string) => {
-    const r = 2.4 * k;
+    const r = HANDLE_R * k;
     const c = 1.1 * k;
     const arrows =
       kind === 'hem'
@@ -302,12 +303,12 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     return (
       <g className={active ? 'handle on' : 'handle'}>
         <circle cx={at.x} cy={at.y} r={r} strokeWidth={0.22} />
-        <circle cx={at.x} cy={at.y} r={0.45 * k} className="dot" />
+        <circle cx={at.x} cy={at.y} r={HANDLE_DOT * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
         <circle
           cx={at.x}
           cy={at.y}
-          r={Math.max(2.4 * k, Math.min(6.5 * k, apart / 2))}
+          r={Math.max(HANDLE_R * k, Math.min(6.5 * k, apart / 2))}
           className="hit"
           role="slider"
           aria-label={kind === 'hem' ? 'Skirt length' : 'Flare at the hem'}
