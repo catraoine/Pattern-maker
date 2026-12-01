@@ -5,6 +5,7 @@ import { TechFlatView } from './TechFlatView';
 import { guideDrawings, stepFrames } from '../engine/stepFrames';
 import { stepLines } from '../engine/stepLines';
 import { inCm } from '../units';
+import { stepsMark } from '../sewKeep';
 import { DiagramKey, StepDiagram } from './StepDiagram';
 
 // Sewing mode loads only when it is opened.
@@ -36,7 +37,9 @@ export function WrittenSteps({ guide, sew }: { guide: SewingGuide; sew?: { made:
           lays={sew.made.lays}
           flat={sew.made.flat ? <TechFlatView flat={sew.made.flat} title={sew.title} /> : null}
           title={sew.title}
-          keep={sew.title}
+          // The place is kept by title and steps, as on Sew (weekly review, Nov 30): by title alone, two different files
+          // with the same name shared one place and one set of ticks.
+          keep={`${sew.title}#${stepsMark(guide.steps)}`}
           inCm={inCm}
           onClose={() => setSewing(false)}
         />

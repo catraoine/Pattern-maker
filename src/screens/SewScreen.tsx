@@ -12,17 +12,11 @@ import { WrittenSteps } from '../ui/WrittenSteps';
 import { CutPart, type CutProps } from './CutPart';
 import { cutReturning, dropCutReturn, dropFabricReturn, fabricReturning } from '../ui/printReturn';
 import { usePageHistory } from '../nav';
+import { stepsMark } from '../sewKeep';
 
 // Sew, the fourth step after Print (Cat, Nov 21), in two pages since Nov 28: Cut it first (the fabric, the cutting
 // layout, what you'll need and the toile), then Sew it, with Sewing mode's start, where you left off, and every step as a
 // picture to jump straight to, then the written list.
-
-/** A short mark of the step titles, so a changed list of steps keeps its own place. */
-const stepsMark = (steps: { title: string }[]) => {
-  let h = 0;
-  for (const ch of steps.map((st) => st.title).join('|')) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  return `${steps.length}.${(h >>> 0).toString(36)}`;
-};
 
 const SewingMode = lazy(() => import('../ui/SewingMode').then((m) => ({ default: m.SewingMode })));
 
