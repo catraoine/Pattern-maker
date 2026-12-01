@@ -7,7 +7,8 @@ import { clothFor } from './engine/fabrics';
 import { printableFor } from './printable';
 import { withEstimates } from './estimate';
 import { EXAMPLE_BODY, type MeasurementValues } from './measurements';
-import { layout, textCorners } from './engine/export';
+import { layout, pack, textCorners } from './engine/export';
+import { bounds, cutLine } from './engine/piece';
 import { insidePolygon } from './engine/marks';
 
 // Every word printed on a tester piece stays on the piece once it is cut out. Testers cut words in half: "CENTRE FRONT"
@@ -28,7 +29,8 @@ function sheetFor(id: string, scale: number) {
   const inputs: DraftInputs = { saved, form: 'womenswear', fabric };
   const result = GARMENT_DRAFTING[garment].draft(values, inputs, undefined);
   const print = printableFor({ result, values, finish, fabric, garment, ownFitting: undefined, carriedNotes: [], saved: { choices: saved.choices, bodice: saved.bodice }, dress: dressOf(saved), skirtStyle: skirtStyleOf(inputs, undefined), trousersChoices: trousersChoicesOf(saved) })!;
-  return { pieces: print.pieces, sheet: layout(print.pieces, look.name, print.notes, { pattern: look.name, madeFor: 'Tester' }, { paper: 'letter' }) };
+  const info = { pattern: look.name, madeFor: 'Tester' };
+  return { pieces: print.pieces, sheet: layout(print.pieces, look.name, print.notes, info, { paper: 'letter' }), upright: layout(print.pieces, look.name, print.notes, info, { upright: true }) };
 }
 
 describe('words on the tester pieces stay on the piece', () => {
@@ -45,5 +47,31 @@ describe('words on the tester pieces stay on the piece', () => {
         });
       }
       expect([...new Set(off)]).toEqual([]);
+    });
+});
+
+// A piece the sheet lays end to end keeps its words the way up the piece is: Cindy cut out the Chocolate Barrel's back,
+// held it waist up, and every word on it read upside down (fit testers, Dec 1; Cat picked "words turn with the piece").
+describe('a turned piece keeps its words the right way up on the piece', () => {
+  for (const id of IDS)
+    it(id, () => {
+      const wrong: string[] = [];
+      let turnedSeen = 0;
+      for (const scale of SCALES) {
+        const { pieces, sheet, upright } = sheetFor(id, scale);
+        const turned = pack(pieces.map((pc) => cutLine(pc)), pieces.map((pc) => bounds(pc)), 'letter').turned;
+        const nameOf = (sh: typeof sheet, i: number) => sh.prims.find((pr) => pr.kind === 'text' && pr.piece === i && pr.text === pieces[i].name.toUpperCase());
+        pieces.forEach((pc, i) => {
+          const a = nameOf(sheet, i);
+          const b = nameOf(upright, i);
+          if (a?.kind !== 'text' || b?.kind !== 'text') return;
+          if (turned[i]) turnedSeen++;
+          const diff = (((a.rotate - b.rotate) % 360) + 360) % 360;
+          if (Math.abs(diff - (turned[i] ? 180 : 0)) > 1) wrong.push(`${scale} ${pc.name}: turned ${turned[i]}, name at ${a.rotate} against ${b.rotate}`);
+        });
+      }
+      expect(wrong).toEqual([]);
+      // (The sizes are picked so the check meets turned pieces: the Barrel's back turns at the smallest.)
+      if (id === 'chocolate-barrel') expect(turnedSeen).toBeGreaterThan(0);
     });
 });
