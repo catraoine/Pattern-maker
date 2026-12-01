@@ -26,10 +26,11 @@ import { COWL_DEPTH, PEPLUM_SEAM_MAX, peplumLengthOk } from '../engine/drape';
 import { hemOffsetAt } from '../engine/bodiceHem';
 import { unevenEdge } from '../engine/uneven';
 import type { Side } from './ShapeSketch';
-import { LengthTap, useSaid } from './LengthEntry';
+import { useSaid } from './LengthEntry';
+import { CornerReadout } from './CornerReadout';
 import { fingerTravel } from './HemMarks';
 import { FormArm, formWidth } from './DrawOnForm';
-import { FormLayers, SQUEEZE, clothReach, drawnPointBack, formFrame, neckLift, squeezeX, wornCloth, wornFolds, wornMapper } from './FormSketch';
+import { FormLayers, SQUEEZE, drawnPointBack, formFrame, neckLift, squeezeX, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { landmarks } from './formLines';
 import { useNarrow } from './StyleLayout';
 
@@ -277,16 +278,6 @@ interface Props {
 
 type Drag = { kind: 'hem' | 'side'; start: P; before: BodiceChoices; drop: number; ease: number; touch: boolean };
 
-/** Words set out on as few lines as fit, each line as long as `fits` allows; undefined when a single word doesn't fit. */
-function wrapWords(text: string, fits: (t: string) => boolean): string[] | undefined {
-  const lines: string[] = [];
-  for (const w of text.split(' ')) {
-    if (lines.length && fits(`${lines[lines.length - 1]} ${w}`)) lines[lines.length - 1] += ` ${w}`;
-    else lines.push(w);
-  }
-  return lines.every(fits) ? lines : undefined;
-}
-
 export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, arms, onLive, onDone }: Props) {
   const said = useSaid();
   const svg = useRef<SVGSVGElement>(null);
@@ -337,12 +328,9 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
   const hemCentre = piece.length ? piece.reduce((a, b) => (b.y > a.y ? b : a)) : { x: 0, y: waistY };
   const underarmY = land.underarm.y;
   const widest = piece.filter((q) => q.x > 0 && q.y >= underarmY - 1 && q.y <= waistY).reduce((a, b) => (b.x > a.x ? b : a), { x: body.width(underarmY), y: underarmY });
-  // The ease word's room beside the disc, on its longest line of two: an oversized top's disc sits out near the frame's
-  // edge, and with no room there its word was laid across the cloth (the Leopard Shirt Dress, Nov 12). The frame widens
-  // just enough to keep it on the ground.
+  // Room beside the widest point for the ease dot and its arrows; its words are in the window's corner (Cat, Nov 30).
   const easeWords = choices.bustEase !== undefined ? `${choices.bustEase} cm ease` : fitName(choices.fit);
-  const longest = Math.max(...easeWords.split(' ').length > 1 ? [easeWords.slice(0, easeWords.lastIndexOf(' ')).length, easeWords.slice(easeWords.lastIndexOf(' ') + 1).length] : [easeWords.length]);
-  const cx = Math.max(frame.half, squeezeX(body, widest.x, widest.y) + 2.4 * k + 3.2 * k + longest * 2.6 * k * 0.85 + 1.5 * k);
+  const cx = Math.max(frame.half, squeezeX(body, widest.x, widest.y) + 5 * k);
 
   const toSvg = (e: PointerEvent): P => {
     const ctm = svg.current!.getScreenCTM()!.inverse();
@@ -399,29 +387,6 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
     const r = 2.4 * k;
     const c = 1.1 * k;
     const o = r + 1.2 * k;
-    // About how wide the word is: Chakra Petch caps with 0.2em tracking run close to 0.85 of the type size each.
-    const fits = (t: string) => at.x + r + 3.2 * k + t.length * 2.6 * k * 0.85 < 2 * cx - k;
-    // (Too wide for one line, on two beside the disc ("36 CM" over "EASE"), still on the ground: dropped below the disc,
-    // an oversized shirt's ease word lay across its cloth, the Leopard Shirt Dress, Nov 12.)
-    const cut = text.lastIndexOf(' ');
-    const halves = cut > 0 ? [text.slice(0, cut), text.slice(cut + 1)] : undefined;
-    // The hem's word starts past the garment at its height, out on the ground: on a peplum and its sleeves each word sat
-    // on its own chalk patch (the Ice Peplum, Nov 13). On one line if it fits there, else on two; with no room past the
-    // garment at all, it stays beside the disc.
-    const past = kind === 'hem' ? cx + Math.max(...[-1.8, 0, 1.8].map((d) => squeezeX(body, clothReach(at.y + d * k, body, cloth, arms, sleeve), at.y + d * k))) + 1.6 * k : 0;
-    const fitsPast = (t: string) => past + t.length * 2.6 * k * 0.85 < 2 * cx - k;
-    // Past the garment the words wrap to as many lines as they need, up to three ("6 CM" / "BELOW" / "WAIST"): on two,
-    // "6 cm below waist" didn't fit, and fell back on to the cloth beside the disc.
-    const pastLines = kind === 'hem' ? wrapWords(text, fitsPast) : undefined;
-    const out = kind === 'hem' && past > at.x + r + 3.2 * k && !!pastLines && pastLines.length <= 3;
-    const x = out ? past : at.x + r + 3.2 * k;
-    // With no room past the garment the length's words wrap beside the disc the same way, rather than run off the edge.
-    const besideLines = kind === 'hem' && !out ? wrapWords(text, fits) : undefined;
-    const lines = out ? pastLines : besideLines && besideLines.length <= 3 ? besideLines : undefined;
-    const two = kind === 'hem' ? (lines && lines.length > 1 ? lines : undefined) : !fits(text) && halves && halves.every(fits) ? halves : undefined;
-    // How far the first line sits above the disc's middle, and the box round them all, so the lines centre on the disc.
-    const rise = two ? (two.length - 1) * 1.55 - 0.15 : 0;
-    const roomRight = fits(text) || !!two;
     const arrows =
       kind === 'hem'
         ? `M${at.x - c} ${at.y - o + c} L${at.x} ${at.y - o} L${at.x + c} ${at.y - o + c} M${at.x - c} ${at.y + o - c} L${at.x} ${at.y + o} L${at.x + c} ${at.y + o - c}`
@@ -431,36 +396,6 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
         <circle cx={at.x} cy={at.y} r={r} strokeWidth={0.22} />
         <circle cx={at.x} cy={at.y} r={0.45 * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
-        {/* Beside the disc with a clear gap, out on the ground where no seam or dart line runs through it (Cat, Nov 11
-            sweep: the disc sat on the W of WAIST and the bodice's lines crossed REGULAR). Too wide for the room to the
-            right, the ease word drops below the disc as before. */}
-        <text
-          x={kind === 'hem' || roomRight ? x : at.x + r}
-          y={kind === 'hem' || roomRight ? at.y + 0.9 * k : at.y + r + 4.6 * k}
-          fontSize={2.6 * k}
-          textAnchor={kind === 'hem' || roomRight ? 'start' : 'end'}
-          className={kind === 'hem' && !drawing ? 'typeable' : undefined}
-        >
-          {two ? two.map((line, i) => (
-                <tspan key={i} x={x} dy={i ? 3.1 * k : -rise * k}>
-                  {line.toUpperCase()}
-                </tspan>
-              ))
-            : text.toUpperCase()}
-        </text>
-        {/* Tapped, the length's words open a box to type it (testers, Nov 17). Under the disc's own hit area, so a drag
-            still starts wherever it did. */}
-        {kind === 'hem' && !drawing && (
-          <LengthTap
-            x={x}
-            y={at.y - (3 + rise) * k}
-            width={Math.max(...(two ?? [text]).map((t) => t.length)) * 2.6 * k * 0.85}
-            height={(5 + (two ? two.length - 1 : 0) * 3) * k}
-            // On a peplum top the dot is the peplum's seam, not its hem: a tester typed her real length, 20 cm, and was told
-            // "This one goes 6 cm to 12 cm" (pretend tester, Nov 18). So it's asked as the seam, with the peplum's own depth.
-            ask={{ name: draft.peplum ? 'Peplum seam' : 'Top length', from: 'below the waist', cm: draft.drop, ...dropLimits(m, choices), onCm: (cm) => onDone(choices, dragDrop(m, choices, cm, true)), ...(draft.peplum ? { below: { what: 'The peplum', cm: draft.peplum.depthCm } } : {}) }}
-          />
-        )}
         <circle
           cx={at.x}
           cy={at.y}
@@ -506,6 +441,21 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
       {hip && guide(waistY + m.waist_to_hip!, 'HIP')}
       {!drawing && hip && handle({ x: cx + squeezeX(body, hemCentre.x, hemCentre.y), y: hemCentre.y }, 'hem', lengthLabel)}
       {!drawing && handle({ x: cx + squeezeX(body, widest.x, widest.y), y: widest.y }, 'side', easeLabel)}
+      {/* What each dot is set to, in the window's corner, off the garment (Cat, Nov 30: "I don't like the writing over the
+          dress"). On a peplum top the dot is the peplum's seam, not its hem: a tester typed her real length, 20 cm, and
+          was told "This one goes 6 cm to 12 cm" (pretend tester, Nov 18). So it's asked as the seam, with the peplum's own
+          depth. */}
+      {!drawing && (
+        <CornerReadout
+          svg={svg}
+          lines={[
+            ...(hip
+              ? [{ words: `↕ ${lengthLabel}`, ask: { name: draft.peplum ? 'Peplum seam' : 'Top length', from: 'below the waist', cm: draft.drop, ...dropLimits(m, choices), onCm: (cm: number) => onDone(choices, dragDrop(m, choices, cm, true)), ...(draft.peplum ? { below: { what: 'The peplum', cm: draft.peplum.depthCm } } : {}) } }]
+              : []),
+            { words: `↔ ${easeLabel}` },
+          ]}
+        />
+      )}
       {drawing && !stroke && (
         <text x={cx} y={frame.bottom - 3 * k} fontSize={2.1 * k} textAnchor="middle" className="hint">
           {side === 'front' ? 'DRAW THE NECKLINE YOU WANT' : 'DRAW THE BACK NECKLINE'}

@@ -8,7 +8,8 @@ import type { Choices } from '../savedWork';
 import { skirtFlat, wornLines, wornShapes } from '../engine/flat';
 import type { P } from '../engine/geometry';
 import { HEM_SAMPLES, HemShape, flatHem, isShaped, matchSides, offsetAt } from '../engine/hem';
-import { LengthTap, useSaid } from './LengthEntry';
+import { useSaid } from './LengthEntry';
+import { CornerReadout } from './CornerReadout';
 import { LENGTHS, Length, Silhouette, SkirtDraft, SkirtMeasurements, flareRange, isCircle, draftedMeasures, lengthRange, presetFlare } from '../engine/skirt';
 import { GROUPS } from '../skirtChoices';
 import { skirtForm } from './DrawOnForm';
@@ -298,63 +299,11 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
         ? `M${at.x - c} ${at.y - r - 1.2 * k + c} L${at.x} ${at.y - r - 1.2 * k} L${at.x + c} ${at.y - r - 1.2 * k + c} M${at.x - c} ${at.y + r + 1.2 * k - c} L${at.x} ${at.y + r + 1.2 * k} L${at.x + c} ${at.y + r + 1.2 * k - c}`
         : `M${at.x + r + 1.2 * k - c} ${at.y - c} L${at.x + r + 1.2 * k} ${at.y} L${at.x + r + 1.2 * k - c} ${at.y + c} M${at.x - r - 1.2 * k + c} ${at.y - c} L${at.x - r - 1.2 * k} ${at.y} L${at.x - r - 1.2 * k + c} ${at.y + c}`;
     const active = drag?.kind === kind;
-    // A named length is its own word for what the dot sets ("↕ Knee · 56.6 cm"), and short enough on a phone.
-    // Cropped close on a phone, "Width · A-line" ran off the drawing's right edge ("A-LIN", Nov 23): when it won't fit
-    // beside the disc it moves, ending at the edge. Just above the disc it lay across the skirt, light letters half on
-    // black cloth and half on the beige (cold read EI, Nov 26), so it goes under the disc, on the beige right of the
-    // legs, with the arrow alone saying width ("↔ +10 cm") so it stays clear of the length's dot; above only when the
-    // hem leaves no room under it.
-    const right = shown.width ? shown.left! + shown.width : 2 * cx + MARGIN * k;
-    const full = kind === 'hem' ? (text.includes(', ') ? `↕ ${text}` : `↕ Length ${text}`) : `↔ Width ${text}`;
-    const moved = kind === 'side' && at.x + r + 3.2 * k + full.length * 2.6 * k * 0.85 > right;
-    // Under the side's disc, it also clears the hem's disc and its arrow when they sit level (release EQ's walk, Nov 29:
-    // "WIDTH A-LINE" ran across the length's dot on the example skirt).
-    const level = !drawing && Math.abs(at.y - hemCentre.y) < 2 * r + 4.8 * k;
-    const reaches = level && right - k - `↔ Width ${text}`.length * 2.6 * k * 0.85 < cx + SQUEEZE * hemCentre.x + r + k;
-    const under = kind === 'side' && reaches ? Math.max(at.y + r + 3.6 * k, hemCentre.y + r + 1.2 * k + 3.6 * k) : at.y + r + 3.6 * k;
-    const below = moved && under + 0.8 * k < shown.bottom;
-    const above = moved && !below;
-    // Under the disc it still says what it is: "↔ +10 cm" alone left a tester asking (EL walk, Nov 27).
-    const words = below ? `↔ Width ${text}` : full;
     return (
       <g className={active ? 'handle on' : 'handle'}>
         <circle cx={at.x} cy={at.y} r={r} strokeWidth={0.22} />
         <circle cx={at.x} cy={at.y} r={0.45 * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
-        {/* Each handle says what it does (Cat's H, 2026-11-02): Length to the left of the hem's (beside it, not under it
-            across the legs: Cat, Nov 11), Width to the right of the side's, so the two never run into each other. */}
-        {/* Caught on a named length while dragging (dragLength holds it there), its name pops, as on every garment. */}
-        <text
-          key={active && kind === 'hem' && !choices.lengthCm ? choices.length : ''}
-          className={[active && kind === 'hem' && !choices.lengthCm ? 'caught' : '', kind === 'hem' && !drawing ? 'typeable' : ''].filter(Boolean).join(' ') || undefined}
-          // A clear gap from the disc (Cat, Nov 11 sweep: the disc sat on the last letter, "KNE").
-          x={kind === 'hem' ? at.x - r - 3.2 * k : moved ? right - k : at.x + r + 3.2 * k}
-          y={below ? under : above ? at.y - r - 2.4 * k : at.y + 0.9 * k}
-          fontSize={2.6 * k}
-          textAnchor={kind === 'hem' || moved ? 'end' : 'start'}
-        >
-          {words.toUpperCase()}
-        </text>
-        {/* Tapped, the length's words open a box to type it (testers, Nov 17). Under the disc's own hit area, so a drag
-            still starts wherever it did. */}
-        {kind === 'hem' && !drawing && (
-          <LengthTap
-            x={at.x - r - 3.2 * k - words.length * 2.6 * k * 0.85}
-            y={at.y - 3 * k}
-            width={words.length * 2.6 * k * 0.85}
-            height={5 * k}
-            ask={{
-              name: 'Skirt length',
-              // Where the top sits, too: a tester typed her waist-to-knee and got a skirt about 5 cm long (pretend tester DM
-              // walk, Nov 19).
-              from: choices.rise === 'low' && draft.lowRise ? `from the top of the skirt, ${Math.round(draft.lowRise * 10) / 10} cm below your waist` : choices.rise === 'low' ? 'from the top of the skirt' : 'from the waist',
-              cm: draft.lengthCm,
-              min: lengthRange(dm).min,
-              max: lengthRange(dm).max,
-              onCm: (cm) => onDone(choices, dragLength(dm, unpin(choices, draft), cm, 0, true)),
-            }}
-          />
-        )}
         <circle
           cx={at.x}
           cy={at.y}
@@ -402,6 +351,29 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
       {guide(m.waist_to_floor, !drawing && Math.abs(m.waist_to_floor - hemCentre.y) < 6 * k ? '' : 'FLOOR')}
       {!drawing && handle({ x: cx + SQUEEZE * hemCentre.x, y: hemCentre.y }, 'hem', lengthLabel)}
       {!drawing && !circle && choices.silhouette !== 'gathered' && handle({ x: cx + SQUEEZE * hemSide.x, y: hemSide.y }, 'side', flareLabel)}
+      {/* What each dot is set to, in the window's corner, off the skirt (Cat, Nov 30). */}
+      {!drawing && (
+        <CornerReadout
+          svg={svg}
+          lines={[
+            {
+              words: lengthLabel.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
+              caught: drag?.kind === 'hem' && !choices.lengthCm ? choices.length : undefined,
+              ask: {
+                name: 'Skirt length',
+                // Where the top sits, too: a tester typed her waist-to-knee and got a skirt about 5 cm long (pretend tester DM
+                // walk, Nov 19).
+                from: choices.rise === 'low' && draft.lowRise ? `from the top of the skirt, ${Math.round(draft.lowRise * 10) / 10} cm below your waist` : choices.rise === 'low' ? 'from the top of the skirt' : 'from the waist',
+                cm: draft.lengthCm,
+                min: lengthRange(dm).min,
+                max: lengthRange(dm).max,
+                onCm: (cm) => onDone(choices, dragLength(dm, unpin(choices, draft), cm, 0, true)),
+              },
+            },
+            ...(!circle && choices.silhouette !== 'gathered' ? [{ words: `↔ Width ${flareLabel}` }] : []),
+          ]}
+        />
+      )}
       {drawing && !stroke && (
         <text x={cx} y={Math.min(frame.bottom - 4, hemCentre.y + 8 * k)} fontSize={2.1 * k} textAnchor="middle" className="hint">
           DRAW A NEW HEM ACROSS THE SKIRT

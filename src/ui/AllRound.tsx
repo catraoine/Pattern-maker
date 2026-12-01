@@ -332,6 +332,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   const fitRef = useRef(fitOn);
   const pulse = useRef(-1e9);
   const zoomRef = useRef<((on: boolean) => void) | undefined>(undefined);
+  /** The last quick tap, kept across the view's set-up: the first tap re-renders the window (Drag to turn goes), and
+   *  a finger's second tap a fifth of a second later found it forgotten, so a double tap on a phone did nothing (ER
+   *  walk, Nov 29). */
+  const tapRef = useRef({ t: -1e9, x: 0, y: 0 });
   const sideRef = useRef<HTMLDivElement>(null);
   const quietRef = useRef<HTMLDivElement>(null);
   // "Drag to turn" shows until the garment is first turned (Cat, Nov 11: the window says no more than it must).
@@ -1341,7 +1345,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
     let y0 = 0;
     let ay0 = 0;
     /** The last press that let go where it began, quickly: the first of a double tap. */
-    let lastTap = { t: -1e9, x: 0, y: 0 };
+    const lastTap = tapRef.current;
     let press = { t: 0, x: 0, y: 0, still: true };
     // Where the finger is on the canvas, from where the canvas was when the line began: the page can shift under
     // it as the hint changes while the line is drawn.
@@ -1431,7 +1435,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
         startPinch();
         return;
       }
-      if (!pinch && press.still && !fingers.size && e.type === 'pointerup' && e.timeStamp - press.t < 300) lastTap = { t: e.timeStamp, x: press.x, y: press.y };
+      if (!pinch && press.still && !fingers.size && e.type === 'pointerup' && e.timeStamp - press.t < 300) Object.assign(lastTap, { t: e.timeStamp, x: press.x, y: press.y });
       if (pinch && spots.size < 2) {
         pinch = undefined;
         // Pinched nearly shut: back to the whole garment.

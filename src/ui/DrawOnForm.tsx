@@ -4,6 +4,7 @@
 // line is read). What a line will become shows while it is drawn; each line can be undone and redone.
 // One way out each way (Cat's pick D1 Steady Top, 2026-10-18): Done keeps the lines, and the header's ←
 // (or the phone's back) leaves without them, asking first once any line is drawn.
+import { CloseMark } from './CloseX';
 import type { ComponentProps } from 'react';
 import { PointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { P } from '../engine/geometry';
@@ -499,13 +500,16 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   // Enlarged, Smaller sits up top across from Done, and every other tool waits in the tray under the form (Cat's B Tray
   // Below, 2026-10-27).
   const enlarge = (
-    <button type="button" className="enlarge" aria-pressed={big} onClick={() => setBig(!big)}>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d={big ? 'M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5 14 2M6.5 9.5 2 14' : 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9'} />
-      </svg>
-      {/* Shrinking is the icon alone, as on the enlarged Style drawing (Cat, Nov 28: "smaller vs icon to make smaller
-          (icon is better)"); the word stays for screen readers. */}
-      {big ? <span className="visually-hidden">Smaller</span> : 'Enlarge'}
+    <button type="button" className="enlarge" aria-pressed={big} onClick={() => setBig(!big)} aria-label={big ? 'Close the enlarged drawing' : undefined}>
+      {/* Shrinking is the icon alone (Cat, Nov 28: "icon is better"), now the app's one close, the × (Cat, Nov 30). */}
+      {big ? (
+        <CloseMark />
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+        </svg>
+      )}
+      {big ? null : 'Enlarge'}
     </button>
   );
   // While a hem is drawn, a level line shows where it will sit, with its length on it, so the wobble of a finger

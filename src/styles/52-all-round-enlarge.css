@@ -12,9 +12,21 @@
   flex: 1 1 0;
   min-height: 0;
   max-height: none;
-  width: auto;
+  width: 100%;
   max-width: 100%;
-  align-self: center;
+  align-self: stretch;
+}
+/* The enlarged window takes the screen's whole width. Sized by its canvas, it could catch the canvas's small-window size
+   and stay a tall narrow strip, its Feel buttons running off the edge (ER walk, Nov 29, on a phone): the canvas draws
+   to whatever box it is given, so the box is the window's. */
+.style-pin > section.live-big > .preview:has(> .all-round) {
+  align-self: stretch;
+}
+.style-pin > section.live-big > .preview > .all-round {
+  width: 100%;
+}
+.style-pin > section.live-big > .preview > .all-round > .all-round-quiet .all-round-feel-row {
+  flex-wrap: wrap;
 }
 .style-pin > section.live-big > .preview > .all-round > .all-round-quiet {
   flex: none;

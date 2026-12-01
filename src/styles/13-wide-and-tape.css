@@ -804,6 +804,12 @@ button.later.name-edit {
     width: 0;
     min-width: 100%;
   }
+  /* The lines under Begin start at the column's left edge, under the heading and the button, like the fine print: centred,
+     "You can measure and print on this computer" sat off to one side of a left-aligned column (ER walk, Nov 29). */
+  .welcome-card:not(.measure-step) > .stack > .resume-more {
+    justify-content: flex-start;
+    text-align: left;
+  }
 }
 
 /* Boxes that hold a Watch demo in their bottom-right corner */

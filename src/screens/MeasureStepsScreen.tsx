@@ -776,6 +776,7 @@ export function Shell({
   skip,
   later,
   top,
+  dots,
   aside,
   labels,
   children,
@@ -819,10 +820,13 @@ export function Shell({
           </div>
         )}
         <div className="step-words">
-          {top}
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {/* Which step of how many, as a thin bar over the title; the words stay for screen readers. Who it is for goes
+              under Next, so the title, its words and How to do it are all that sit together (Cat, Nov 30: "This is
+              chaotic", her pick A). */}
+          {eyebrow && (dots ? <StepBar text={eyebrow} at={dots[1]} of={dots[0]} /> : <p className="eyebrow">{eyebrow}</p>)}
           <ShellTitle text={title} />
           {children}
+          {top}
           {skip ? (
             // Drawn as Finish later is, which takes its place once a number is typed: a different gap under Next made
             // the form and the whole page nudge down as the first number went in (jumpiness sweep, Nov 29).
@@ -839,6 +843,18 @@ export function Shell({
         </div>
       </section>
     </div>
+  );
+}
+
+/** The step count as a thin bar: one part a step, filled up to this one; past a dozen steps, one line filled part way. */
+function StepBar({ text, at, of }: { text: string; at: number; of: number }) {
+  return (
+    <p className="step-bar">
+      <span className="visually-hidden">{text}</span>
+      <span className="step-bar-line" aria-hidden="true">
+        {of <= 12 ? Array.from({ length: of }, (_, i) => <i key={i} className={i <= at ? 'on' : undefined} />) : <i className="on" style={{ flex: 'none', width: `${((at + 1) / of) * 100}%` }} />}
+      </span>
+    </p>
   );
 }
 
@@ -1102,11 +1118,6 @@ export function MeasurePage({
         <button type="button" className="later go how-link" aria-expanded={how} onClick={() => setHow(true)}>
           How to do it <span aria-hidden="true">›</span>
         </button>
-        {onFriend && (
-          <button type="button" className="later how-link friend-link" aria-pressed={!!friend} aria-label={friend ? 'I am measuring myself' : 'A friend is measuring me'} onClick={() => onFriend(!friend)}>
-            {friend ? 'I measure myself' : 'A friend measures'}
-          </button>
-        )}
       </p>
       <form
         className="measure-entry"
@@ -1281,6 +1292,15 @@ export function MeasurePage({
         <div className="how-sheet" role="dialog" aria-modal="true" aria-labelledby="how-title" onClick={() => setHow(false)}>
           <div className="how-panel" onClick={(e) => e.stopPropagation()}>
             {form !== 'menswear' && <HowClip id={id} />}
+            {/* Whether a friend holds the tape lives here, not beside How to do it: it is set once and holds for every
+                step, and the steps below are worded for whoever measures (Cat, Nov 30: "Can't it be within how to do
+                it?"). */}
+            {onFriend && (
+              <label className="how-friend">
+                <input type="checkbox" role="switch" checked={!!friend} onChange={() => onFriend(!friend)} />
+                <span>A friend is measuring me</span>
+              </label>
+            )}
             <p id="how-title" className="eyebrow">
               How to measure {helper ? 'their' : 'your'} {(titleOf(id, false, form).replace(/^Your /, '') || fieldLabel).toLowerCase()}
             </p>

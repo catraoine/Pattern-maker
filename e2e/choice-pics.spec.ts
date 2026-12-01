@@ -17,7 +17,7 @@ test('option pictures', async ({ page, consoleErrors }) => {
   mkdirSync(OUT!, { recursive: true });
   const shots: Record<string, { garment: string; box: number[]; svg: number[]; cloth: number[]; form: number[] }> = {};
   await startWithExample(page);
-  await page.addStyleTag({ content: '.preview-svg .guide, .preview-svg .handle, .preview-svg .form-stand { display: none !important; }' });
+  await page.addStyleTag({ content: '.preview-svg .guide, .preview-svg .handle, .preview-svg .form-stand, .corner-readout { display: none !important; }' });
   for (const g of GARMENTS) {
     if (g !== 'Skirt') await switchGarment(page, g);
     await page.waitForTimeout(800);

@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sendNote } from '../help/note';
 import { CONTROL, HoldWatch, holdsItsOwn, pinFor, spotAt, type Pin } from '../help/pin';
@@ -214,9 +215,7 @@ function PinBox({ at, onClose }: { at: Placed; onClose: () => void }) {
           <p className="eyebrow" id="pintitle">
             Help &amp; feedback
           </p>
-          <button type="button" className="link pin-x" aria-label="Close" onClick={onClose}>
-            ✕
-          </button>
+          <CloseX className="pin-x" onClick={onClose} />
         </div>
         {state === 'sent' ? (
           <p role="status">{email.trim() ? 'Thank you. We’ll reply by email.' : 'Thank you. We read every note.'}</p>

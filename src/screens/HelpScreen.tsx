@@ -1,3 +1,4 @@
+import { CloseX } from '../ui/CloseX';
 import { useEffect, useState } from 'react';
 import { sendNote, shrinkShot } from '../help/note';
 import { REPLY_EMAIL, REPLY_EMAIL_MAX } from '../help/replyEmail';
@@ -84,9 +85,7 @@ function NotePage({ from, tester, onClose, onDone }: { from: string; tester: boo
     <article className="card legal help" aria-labelledby="notetitle">
       <div className="help-top">
         <p className="eyebrow">Feedback</p>
-        <button type="button" className="link" onClick={onClose}>
-          Close
-        </button>
+        <CloseX onClick={onClose} />
       </div>
       <h1 id="notetitle">Send us a note</h1>
       <p className="muted">Something confusing or broken? Every note is read. We add which screen you came from and what phone or computer you use, so you don’t have to.</p>
