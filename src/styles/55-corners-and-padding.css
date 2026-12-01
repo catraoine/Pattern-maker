@@ -295,11 +295,37 @@ main .card.extras .card {
   font-family: inherit;
   cursor: pointer;
 }
+/* A switch, drawn like Show fit's: a gilt-edged track whose square knob slides across and fills gilt when on (EU walk,
+   Dec 1: a bare 20px tick box read as a form, not the switch it was meant to be). */
 .how-panel > .how-friend > input {
-  width: 20px;
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: none;
+  width: 36px;
   height: 20px;
   margin: 0;
-  accent-color: var(--gild);
+  border: var(--bw) solid var(--gild);
+  background: transparent;
+  cursor: pointer;
+}
+.how-panel > .how-friend > input::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  background: var(--muted);
+  transition: left 0.15s ease;
+}
+.how-panel > .how-friend > input:checked::after {
+  left: 19px;
+  background: var(--gild);
+}
+.how-panel > .how-friend > input:focus-visible {
+  outline: 2px solid var(--gild);
+  outline-offset: 2px;
 }
 /* On a phone shorter than 800px the first page must still fit without scrolling (fold.spec): there, as before, who it
    is for stands in for the step count (it is plainly the start), and the two quiet lines under Next sit closer. */
@@ -319,5 +345,15 @@ main .card.extras .card {
 @media (max-width: 760px) and (max-height: 600px) {
   .measure-step.has-hero:has(.who-line) .welcome-hero {
     min-height: 48px;
+  }
+}
+
+/* Move points on a short phone: the drawing with its Undo, Redo and Start again can be taller than the room between
+   the header and the NEXT bar, and pinned under the header its foot sat behind the bar, so a tap on Undo landed on
+   NEXT (EU walk on a 390 by 664 iPhone, Dec 1). Taller than that room, it pins with its foot just above the bar
+   instead, and scrolling up brings its top back. */
+@media (max-width: 760px) {
+  .style-pin > section:has(.pe-open-tool.on) > .preview {
+    top: min(var(--pin-top, 0px), calc(100dvh - var(--style-bar-h, 0px) - var(--pv-h, 0px) - 8px));
   }
 }

@@ -123,12 +123,20 @@ test('a finger double tap on the turning garment looks closer', async ({ page })
             }
           };
         }
-        const tap = () => {
-          for (const type of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true }));
+        // A real finger's events carry the time the glass was touched. A made one carries the time it was sent, which on a
+        // busy test machine drawing the fit map can be long after the 80 ms wait was due (release EU CI, Dec 1), so each
+        // carries the finger's own time: the second tap 80 ms after the first, however late it is sent.
+        const t0 = performance.now();
+        const tap = (at: number) => {
+          for (const [type, dt] of [['pointerdown', 0], ['pointerup', 40]] as const) {
+            const ev = new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true });
+            Object.defineProperty(ev, 'timeStamp', { value: at + dt });
+            cv.dispatchEvent(ev);
+          }
         };
-        tap();
+        tap(t0);
         setTimeout(() => {
-          tap();
+          tap(t0 + 80);
           done();
         }, 80);
       }),

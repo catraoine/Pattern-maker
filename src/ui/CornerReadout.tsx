@@ -23,7 +23,11 @@ export function CornerReadout({ svg, lines }: { svg: RefObject<SVGSVGElement | n
   // have run, so a layout effect here found no svg yet. Development runs effects twice, which hid it; the live app showed
   // no corner words at all (EU walk, Dec 1). A plain effect runs once every ref is in place; checking after every render
   // also follows the drawing if it moves to another window.
-  useEffect(() => setHost(svg.current?.closest<HTMLElement>('.preview') ?? null));
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the page after every render; the check stops a loop
+  useEffect(() => {
+    const el = svg.current?.closest<HTMLElement>('.preview') ?? null;
+    if (el !== host) setHost(el);
+  });
   if (!host || !lines.length) return null;
   return createPortal(
     <div className="corner-readout">

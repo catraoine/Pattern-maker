@@ -1297,7 +1297,7 @@ export function MeasurePage({
                 it?"). */}
             {onFriend && (
               <label className="how-friend">
-                <input type="checkbox" checked={!!friend} onChange={() => onFriend(!friend)} />
+                <input type="checkbox" role="switch" checked={!!friend} onChange={() => onFriend(!friend)} />
                 <span>A friend is measuring me</span>
               </label>
             )}
