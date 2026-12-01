@@ -100,7 +100,7 @@ function friendly(w: string) {
   return `One of your measurements looks unusual (${w}). Please double-check it.`;
 }
 
-const NECK_NAMES: Record<BodiceChoices['neckline'], string> = {
+export const NECK_NAMES: Record<BodiceChoices['neckline'], string> = {
   crew: 'crew neck',
   scoop: 'scoop neck',
   v: 'V-neck',
@@ -124,6 +124,9 @@ export const REPLACES: Record<string, (keyof BodiceChoices)[]> = {
   princess: ['lineAt'],
   bustDart: ['lineAt'],
 };
+/** A neckline drawn on the form, even or uneven: its question shows no named neckline picked (ER walk, Nov 29: an uneven
+ *  neckline drawn on the Blush Shift left Crew picked). */
+export const drawnNeck = (c: BodiceChoices) => c.neck !== undefined || c.unevenNeck !== undefined;
 const handShaped = (c: BodiceChoices, id: string) => (REPLACES[id] ?? []).some((k) => c[k] !== undefined);
 
 type View = 'sketch' | 'round' | 'flat' | 'pattern';
@@ -368,7 +371,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     >
       <section className="card numbered" aria-labelledby="opts">
         {BODICE_GROUPS.filter((g) => shown(g.id)).map((g) => (
-          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
+          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : g.id === 'neckline' && drawnNeck(choices) ? 'Drawn by hand' : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
             {/* Above the pictures, not under them: greyed sleeves read as locked until the reason is seen (cold read, Nov 14). */}
             {g.id === 'sleeve' && !arms && (
               <p className="muted small sleeve-why">
@@ -414,7 +417,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             ) : (
               <Explain set="bodice" group={g.id} options={g.options} pick={handShaped(choices, g.id) ? undefined : valueOf(g.id)} />
             )}
-            {g.id === 'neckline' && choices.neck && (
+            {g.id === 'neckline' && drawnNeck(choices) && (
               <p className="muted small">
                 Drawn by hand.{' '}
                 <button type="button" className="link inline-link" onClick={() => choose({ ...choices }, 'neckline')}>

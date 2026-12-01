@@ -94,6 +94,18 @@ describe('an uneven neckline drawn on the form', () => {
     expect(checkPattern(drafted.pieces.filter((pc) => !pc.kind), { finishedWaist: drafted.finishedWaist }).filter((k) => !k.ok)).toEqual([]);
   });
 
+  // A moved bust dart is not taken off: it goes back to the side seam, and the note says so (ER walk, Nov 29: "the moved
+  // bust dart goes" read as a Blush Shift losing its darts).
+  it('keeps the bust shaping as a side dart when the front was a French dart', () => {
+    const v = line({ x: -N.x, y: N.y + 0.5 }, { x: 3, y: top + 12 }, { x: N.x, y: N.y + 0.5 });
+    const french = { ...DEFAULT_BODICE, bustDart: 'french' as const };
+    const read = readUnevenNeckline(v, d, french);
+    expect(read.said).toMatch(/bust shaping stays, as a bust dart from the side seam/);
+    expect(read.said).not.toMatch(/dart goes/);
+    const drafted = draftBodice(m, read.choices!);
+    expect(drafted.pieces.some((pc) => /Bust dart:/.test(JSON.stringify(pc)))).toBe(true);
+  });
+
   it('reads a neckline scooped lower on one side', () => {
     const scoop = (k: number, depth: number) =>
       Array.from({ length: 30 }, (_, i) => {

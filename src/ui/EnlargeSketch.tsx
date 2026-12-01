@@ -1,3 +1,4 @@
+import { CloseMark } from './CloseX';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isLadderStep, onOverlay, pushOverlay } from '../nav';
 import { createPortal } from 'react-dom';
@@ -141,11 +142,16 @@ export function EnlargeSketch({ host, corner, name }: { host: HTMLElement | null
       className={spot === host ? 'enlarge' : 'enlarge in-row'}
       aria-pressed={big}
       onClick={big ? shrink : open}
-      aria-label={big ? `Make the drawing of the ${name.toLowerCase()} smaller` : `Enlarge the drawing of the ${name.toLowerCase()}`}
+      aria-label={big ? 'Close the enlarged drawing' : `Enlarge the drawing of the ${name.toLowerCase()}`}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d={big ? 'M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5 14 2M6.5 9.5 2 14' : 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9'} />
-      </svg>
+      {/* Enlarged, the way back is the app's one close, the ×, where the shrink arrows stood (Cat, Nov 30). */}
+      {big ? (
+        <CloseMark />
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+        </svg>
+      )}
       <span className="tool-word">{big ? 'Smaller' : 'Enlarge'}</span>
     </button>,
     spot === host && corner ? corner : spot,

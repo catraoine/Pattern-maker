@@ -120,35 +120,31 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
 
   return (
     <div className="account">
+      {/* The name is the page's title, and tapping it lets you type a new one there, with a line under it to show it can
+          be typed in (Cat, Nov 30: the big initial, Your account, the name and Change name stacked "seems excessive";
+          then "taping name just turns on an edit indicator"). The initial is in the top bar. */}
       <div className="account-who">
-        <span className="avatar big" aria-hidden="true">
-          {display[0].toUpperCase()}
-        </span>
-        <div className="grow">
-          <p className="eyebrow">Your account</p>
-          <h1 id="ptitle">{display}</h1>
-          {naming ? (
-            <form
-              className="row account-name"
-              onSubmit={(e) => {
-                e.preventDefault();
-                setNaming(false);
-              }}
-            >
-              <label htmlFor="aname" className="small">
-                Name
-              </label>
-              <input id="aname" className="inline" autoComplete="given-name" value={account.name} autoFocus onChange={(e) => onName(e.target.value)} />
-              <button type="submit" className="secondary sm">
-                Done
-              </button>
-            </form>
-          ) : (
-            <button type="button" className="later name-edit" onClick={() => setNaming(true)}>
-              {account.name.trim() ? 'Change name' : 'Add your name'}
+        {naming ? (
+          <form
+            className="account-name"
+            onSubmit={(e) => {
+              e.preventDefault();
+              setNaming(false);
+            }}
+          >
+            <h1 id="ptitle" className="visually-hidden">
+              Your account
+            </h1>
+            <input id="aname" className="account-name-input" aria-label="Name" autoComplete="given-name" value={account.name} autoFocus onChange={(e) => onName(e.target.value)} onBlur={() => setNaming(false)} />
+          </form>
+        ) : (
+          <h1 id="ptitle">
+            <button type="button" className="account-name-show" onClick={() => setNaming(true)} aria-label={account.name.trim() ? `${display}, change your name` : 'Add your name'}>
+              {display}
             </button>
-          )}
-        </div>
+            <span className="visually-hidden">, your account</span>
+          </h1>
+        )}
       </div>
 
       <div className="folds">

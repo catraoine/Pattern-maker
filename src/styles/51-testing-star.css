@@ -19,9 +19,16 @@ body fieldset.group :is(button, label) .testing-tag.testing-tag.testing-tag {
 }
 body fieldset.group :is(button, label) .testing-tag.testing-tag.testing-tag::after {
   content: '*';
-  font: 400 15px/1 var(--sans);
+  font: 500 19px/1 var(--sans);
   letter-spacing: 0;
-  color: var(--muted);
+  color: var(--gild);
+}
+/* The star in the question's line, the key to the choices' stars, drawn the same (ER walk, Nov 29: a tiny grey asterisk
+   was easy to miss). */
+.testing-why > .testing-star {
+  font: 500 19px/0 var(--sans);
+  color: var(--gild);
+  vertical-align: -0.15em;
 }
 /* The picked choice's star in its own ink, like its name. */
 body fieldset.group button[aria-pressed='true'] .testing-tag.testing-tag.testing-tag::after,

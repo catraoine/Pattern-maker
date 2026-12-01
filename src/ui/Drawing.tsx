@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { SKILL_WORDS, type Skill } from '../explain';
@@ -51,9 +52,8 @@ export function BigDrawing({ pic, name, line, onClose, className = '' }: { pic: 
           {line[1] && <span className={`skill-tag ${line[1]}`}>{SKILL_WORDS[line[1]]}</span>}
         </p>
       )}
-      <button type="button" className="ghost" ref={close} onClick={onClose}>
-        Close
-      </button>
+      {/* The app's one close, the ×, in the top-right corner (Cat, Nov 30). */}
+      <CloseX ref={close} className="big-drawing-close" onClick={onClose} />
     </div>,
     document.body,
   );

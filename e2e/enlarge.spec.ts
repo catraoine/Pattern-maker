@@ -14,7 +14,7 @@ test('enlarge the garment drawing', async ({ page }) => {
   await expect.poll(async () => (await preview.boundingBox())!.height).toBeGreaterThan(view.height - 2);
   expect((await preview.locator('.preview-svg').first().boundingBox())!.height).toBeGreaterThan(view.height / 2);
   await page.screenshot({ path: test.info().outputPath('enlarged.png') });
-  await main.getByRole('button', { name: /^Make the drawing .* smaller$/ }).click();
+  await main.getByRole('button', { name: /^Close the enlarged drawing$/ }).click();
   await expect(preview).not.toHaveClass(/live-big/);
 
   // The view you enlarge stays (no view bar there, Cat Nov 8): the dress's flat enlarged, and Escape closes it.
@@ -32,16 +32,16 @@ test('enlarge the garment drawing', async ({ page }) => {
   await main.getByRole('button', { name: /^Enlarge the drawing/ }).click();
   await expect(preview).toHaveClass(/live-big/);
   await main.getByRole('button', { name: 'Draw on your form' }).first().evaluate((el) => (el as HTMLElement).click());
-  await expect(main.getByRole('button', { name: 'Smaller', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('button', { name: 'Close the enlarged drawing', exact: true })).toHaveAttribute('aria-pressed', 'true');
   // Done goes back to the enlarged window it came from (Cat, Nov 29: the draw journey "is not smooth").
   await main.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(preview).toHaveClass(/live-big/);
-  await main.getByRole('button', { name: /^Make the drawing .* smaller$/ }).click();
+  await main.getByRole('button', { name: /^Close the enlarged drawing$/ }).click();
   await expect(preview).not.toHaveClass(/live-big/);
   // Made smaller inside the drawing tool, Done goes back to the smaller window.
   await main.getByRole('button', { name: /^Enlarge the drawing/ }).click();
   await main.getByRole('button', { name: 'Draw on your form' }).first().evaluate((el) => (el as HTMLElement).click());
-  await main.getByRole('button', { name: 'Smaller', exact: true }).click();
+  await main.getByRole('button', { name: 'Close the enlarged drawing', exact: true }).click();
   await main.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(preview).not.toHaveClass(/live-big/);
 

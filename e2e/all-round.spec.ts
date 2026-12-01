@@ -91,3 +91,56 @@ test('the fit map shows the room the garment leaves, and a second tap puts the c
   await expect(main.getByRole('button', { name: 'Fit map' })).toHaveAttribute('aria-pressed', 'false');
   await expect(main.locator('.all-round-key')).toHaveCount(0);
 });
+
+// A finger's double tap looks closer, with the fit map on too: the first tap re-rendered the window, which forgot it,
+// so the second tap a fifth of a second later did nothing on a phone (ER walk, Nov 29).
+test('a finger double tap on the turning garment looks closer', async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, 'a touch screen only');
+  await startWithExample(page);
+  const main = page.getByRole('main');
+  await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
+  await page.locator('canvas.all-round-canvas[data-sewn="ready"]').waitFor({ state: 'attached', timeout: 120_000 });
+  await main.getByRole('button', { name: 'Fit map', exact: true }).click();
+  await page.waitForTimeout(1500);
+  const b = (await main.locator('canvas.all-round-canvas').boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height * 0.4;
+  // Both taps are sent from inside the page, 80 ms apart, so the gap is the finger's and not the test runner's: two
+  // separate taps from the runner could land over 350 ms apart on a slow CI machine, past what counts as a double tap.
+  // They still go through the canvas's own pointer handlers, with the window re-rendering between them.
+  await page.evaluate(
+    ([cx, cy]) =>
+      new Promise<void>((done) => {
+        const cv = document.querySelector<HTMLCanvasElement>('canvas.all-round-canvas')!;
+        // A pointer made in the page has no real finger behind it, so capturing it throws; the canvas takes it as it is.
+        for (const name of ['setPointerCapture', 'releasePointerCapture'] as const) {
+          const real = cv[name].bind(cv);
+          cv[name] = (id: number) => {
+            try {
+              real(id);
+            } catch {
+              /* no real pointer to capture */
+            }
+          };
+        }
+        // A real finger's events carry the time the glass was touched. A made one carries the time it was sent, which on a
+        // busy test machine drawing the fit map can be long after the 80 ms wait was due (release EU CI, Dec 1), so each
+        // carries the finger's own time: the second tap 80 ms after the first, however late it is sent.
+        const t0 = performance.now();
+        const tap = (at: number) => {
+          for (const [type, dt] of [['pointerdown', 0], ['pointerup', 40]] as const) {
+            const ev = new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true });
+            Object.defineProperty(ev, 'timeStamp', { value: at + dt });
+            cv.dispatchEvent(ev);
+          }
+        };
+        tap(t0);
+        setTimeout(() => {
+          tap(t0 + 80);
+          done();
+        }, 80);
+      }),
+    [x, y],
+  );
+  await expect(main.getByRole('button', { name: 'Whole garment', exact: true })).toBeVisible();
+});
