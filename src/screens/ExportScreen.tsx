@@ -619,6 +619,24 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 <p>
                   <b>Check the size.</b> The test square on page A2 (its footer says PAGE A2) must measure exactly 10 cm before you cut.
                 </p>
+                {/* A tester gave up when her square came out a little under 10 cm and her printer had no size setting
+                    (Dec 1). The setting is in the app that prints, not the printer, and a phone's own print has none. */}
+                <details className="small fold-link square-small">
+                  <summary>Square not 10 cm?</summary>
+                  <p>The page was shrunk to fit. Even a few millimetres short means it was. The size setting is in the app you print from, not on the printer.</p>
+                  <ul>
+                    <li>
+                      <b>Mac.</b> Open the PDF in Preview, choose File, then Print, and set Scale to 100%.
+                    </li>
+                    <li>
+                      <b>Windows.</b> Open the PDF in Adobe Acrobat Reader (free), choose Print, and pick Actual size.
+                    </li>
+                    <li>
+                      <b>iPhone, iPad or Android.</b> A phone&rsquo;s print has no size setting. Send the PDF to a computer and print it from there, or take it to a copy shop and ask for 100%.
+                    </li>
+                  </ul>
+                  <p>Then measure the square again.</p>
+                </details>
                 {pages < grid.rows * grid.cols && (
                   <p>
                     <b>Blank pages are left out.</b> Leave a gap where a page number is missing when you tape.

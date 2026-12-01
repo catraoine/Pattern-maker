@@ -15,7 +15,7 @@ interface Props {
 
 /** Short answers to what testers trip on first (the handbook's testers page lists them). */
 const ANSWERS: [string, string][] = [
-  ['My printed pattern is the wrong size', 'Measure the 10 cm test square on page A2 (near the top left on a copy-shop sheet). If it isn’t exactly 10 cm, print again at 100% or “Actual size”, never “Fit to page”.'],
+  ['My printed pattern is the wrong size', 'Measure the 10 cm test square on page A2 (near the top left on a copy-shop sheet). If it isn’t exactly 10 cm, print again at 100% or “Actual size”, never “Fit to page”. That setting is in the app you print from (Preview on a Mac, Adobe Acrobat Reader on Windows), not on the printer. A phone’s print has none, so print from a computer or at a copy shop.'],
   ['Letter or A4?', 'Pick the paper on Print: Letter in North America, A4 almost everywhere else. A large pattern prints best as one A0 sheet at a copy shop.'],
   [
     'Getting my pattern to a computer',
