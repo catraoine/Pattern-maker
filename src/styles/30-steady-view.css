@@ -184,9 +184,10 @@
     align-items: stretch;
     gap: 0;
   }
-  /* One stacked list: each step shares its edge with the next, so the column stays clear of the corner's Watch demo. */
+  /* One stacked list: each step shares its edge with the next, so the column stays clear of the corner's Watch demo.
+     36 px tall, so a finger can hold one: at 22 px they were hard to hit (EW walk, Dec 1). */
   .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step {
-    min-height: 22px;
+    min-height: 36px;
     padding: 2px 8px;
     text-align: left;
   }
