@@ -254,7 +254,7 @@ const FLY: Frame[] = [
 // An invisible zip: one drawing for its one sentence.
 const ZIP: Frame[] = [
   {
-    match: /\binvisible zip into the centre back edges\b/i,
+    match: /\binvisible zip goes into the centre back edges\b/i,
     dg: dg(
       'The open invisible zip face down on the right side of each back, its teeth on the seam line, stitched close to the teeth from the top down to the ZIP ENDS notch.',
       [

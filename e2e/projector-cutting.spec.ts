@@ -78,6 +78,11 @@ test('projector: on a phone turned sideways, the cutting tools and Close are all
   await page.setViewportSize({ width: 844, height: 390 });
   await main.getByRole('button', { name: 'Open projector mode' }).click();
   const pj = page.getByRole('dialog', { name: 'Projector mode' });
+  // The way on stays in view at the foot of the line-up panel, however much text sits above it (ER walk, Nov 29).
+  const next = (await pj.getByRole('button', { name: /^Next: check the grid$/ }).boundingBox())!;
+  const panel = (await pj.locator('.pj-lineup').boundingBox())!;
+  expect(next.y + next.height).toBeLessThanOrEqual(panel.y + panel.height);
+  await page.screenshot({ path: info.outputPath('sideways-line-up.png') });
   await pj.getByRole('button', { name: /^Next: check the grid$/ }).click();
   await pj.getByRole('button', { name: 'Yes: start projecting' }).click();
   const tools = pj.getByRole('toolbar', { name: 'Projector tools' });
@@ -88,4 +93,70 @@ test('projector: on a phone turned sideways, the cutting tools and Close are all
     expect(b.x + b.width, name).toBeLessThanOrEqual(end.x + 2);
   }
   await page.screenshot({ path: info.outputPath('sideways.png') });
+});
+
+// ES walk (Nov 29): with Paper set to Projector the card leads with the projector line, not paper advice, and offers no
+// paper-only ways; the projector demo sits in the projector box, clear of the instructions button.
+test('projector: the Print card talks about the projector, not paper', async ({ page }) => {
+  await startWithExample(page);
+  await goPrint(page);
+  const main = page.getByRole('main');
+  await chooseDrop(page, 'Paper', 'Projector');
+  await expect(main.getByRole('button', { name: /^Download pattern \(1 page\)$/ })).toBeEnabled({ timeout: 45_000 });
+  await expect(main.locator('.print-rule')).toContainText('One page at true size, for a projector app');
+  await expect(main.getByText('Print at 100%')).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'Print it now' })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /copy shop/i })).toHaveCount(0);
+  const demo = (await main.locator('.projector-offer .demo-play').boundingBox())!;
+  const offer = (await main.locator('.projector-offer').boundingBox())!;
+  expect(demo.y).toBeGreaterThanOrEqual(offer.y);
+  expect(demo.y + demo.height).toBeLessThanOrEqual(offer.y + offer.height + 1);
+});
+
+// ES walk (Nov 29): the Lines panel keeps Done in reach and the help line off it; Escape closes the panel first; and the
+// drag help leaves the cloth once a piece has been moved.
+test('projector: Lines panel, Escape and the drag help on a sideways phone', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'a short phone screen');
+  await startWithExample(page);
+  await goPrint(page);
+  const main = page.getByRole('main');
+  await chooseDrop(page, 'Paper', 'Projector');
+  await expect(main.getByRole('button', { name: /^Download pattern \(1 page\)$/ })).toBeEnabled({ timeout: 45_000 });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await main.getByRole('button', { name: 'Open projector mode' }).click();
+  const pj = page.getByRole('dialog', { name: 'Projector mode' });
+  // The line-up panel fits without scrolling, so nothing sits under Next and Close.
+  const lineUp = pj.locator('.pj-lineup');
+  expect(await lineUp.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  await pj.getByRole('button', { name: /^Next: check the grid$/ }).click();
+  await pj.getByRole('button', { name: 'Yes: start projecting' }).click();
+  const tools = pj.getByRole('toolbar', { name: 'Projector tools' });
+  // The gold arrow takes the row to the tools off the edge, and back.
+  await tools.getByRole('button', { name: 'More tools' }).click();
+  await expect(tools.getByRole('button', { name: 'Back to the first tools' })).toBeVisible();
+  const lineUpAgain = (await tools.getByRole('button', { name: 'Line up again' }).boundingBox())!;
+  const end = (await tools.locator('.pj-end').boundingBox())!;
+  expect(lineUpAgain.x + lineUpAgain.width).toBeLessThanOrEqual(end.x + 2);
+  await tools.getByRole('button', { name: 'Back to the first tools' }).click();
+  await expect(tools.getByRole('button', { name: 'More tools' })).toBeVisible();
+
+  await tools.getByRole('button', { name: 'Lines' }).click();
+  const lines = pj.getByRole('group', { name: 'Lines on the cloth' });
+  await expect(pj.locator('.pj-hint')).toHaveCount(0);
+  expect(await lines.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  const done = (await lines.getByRole('button', { name: 'Done' }).boundingBox())!;
+  expect(done.y + done.height).toBeLessThanOrEqual(390);
+  await page.keyboard.press('Escape');
+  await expect(lines).toHaveCount(0);
+  await expect(pj).toHaveCount(1);
+
+  await expect(pj.locator('.pj-hint')).toContainText('Drag to move');
+  await page.mouse.move(300, 200);
+  await page.mouse.down();
+  await page.mouse.move(340, 220, { steps: 4 });
+  await page.mouse.up();
+  await expect(pj.locator('.pj-hint')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath('sideways-moved.png') });
+  await page.keyboard.press('Escape');
+  await expect(pj).toHaveCount(0);
 });

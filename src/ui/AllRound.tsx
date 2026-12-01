@@ -1536,7 +1536,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
                   (Cat, Nov 14: "why 'sewing your pattern'"); then Drag to turn, until the garment is first turned. */}
               {!film && (drapedNow === 'pending' || (resewing && !inTesting)) && <span className="all-round-settling" aria-hidden="true" />}
               {/* While Fit map or Feel is open, the other tool and this hint step aside, so the window holds only the open
-                  tool (Cat's W3, Nov 29: "that window seems so busy now"). Demo and Enlarge step aside too (55-tool-guides.css). */}
+                  tool (Cat's W3, Nov 29: "that window seems so busy now"). Demo and Enlarge step aside too (56-tool-guides.css). */}
               {!film && drapedNow !== 'pending' && !(resewing && !inTesting) && !turned && !toolOpen && (
                 <span className="all-round-hint" aria-hidden="true">
                   Drag to turn

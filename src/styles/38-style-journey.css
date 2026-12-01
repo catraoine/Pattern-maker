@@ -81,7 +81,7 @@
 }
 
 /* Feel: the pressed step lit, and Reset beside the row (no "Adjusted" line). (On Style the picked step is underlined
-   instead, 55-tool-guides.css.) */
+   instead, 56-tool-guides.css.) */
 section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true'] {
   background: var(--ink);
   border-color: var(--ink);

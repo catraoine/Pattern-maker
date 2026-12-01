@@ -87,8 +87,7 @@
   .style-pin > section:not(.live-big) > .preview:has(.form-still:not(.drawing)) {
     padding-right: 0;
   }
-  .style-pin > section:not(.live-big) > .preview:has(.form-still:not(.drawing)) > .palette-col,
-  .style-layout.compact .palette-col {
+  .style-pin > section:not(.live-big) > .preview:has(.form-still:not(.drawing)) > .palette-col {
     top: 4px;
     transform: none;
     width: 76px !important;
