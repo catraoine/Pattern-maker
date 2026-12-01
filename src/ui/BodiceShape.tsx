@@ -330,7 +330,12 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
   const widest = piece.filter((q) => q.x > 0 && q.y >= underarmY - 1 && q.y <= waistY).reduce((a, b) => (b.x > a.x ? b : a), { x: body.width(underarmY), y: underarmY });
   // Room beside the widest point for the ease dot and its arrows; its words are in the window's corner (Cat, Nov 30).
   const easeWords = choices.bustEase !== undefined ? `${choices.bustEase} cm ease` : fitName(choices.fit);
-  const cx = Math.max(frame.half, squeezeX(body, widest.x, widest.y) + 5 * k);
+  // Room at the left for the faint WAIST and HIP words, so the top doesn't cover them ("WA..." at the EV walk, Dec 1, once the
+  // dot's words moved to the corner and the window drew in), and for the side dot at the right.
+  const wordsFrom = waistY - 4 * k;
+  const wordsTo = (hip ? waistY + m.waist_to_hip! : waistY) + 1;
+  const reach = Math.max(squeezeX(body, widest.x, widest.y), ...cloth.flat().filter((q) => q.y >= wordsFrom && q.y <= wordsTo).map((q) => squeezeX(body, Math.abs(q.x), q.y)));
+  const cx = Math.max(frame.half, reach + 1 + 8.5 * k);
 
   const toSvg = (e: PointerEvent): P => {
     const ctm = svg.current!.getScreenCTM()!.inverse();

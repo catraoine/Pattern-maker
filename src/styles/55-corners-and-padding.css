@@ -210,7 +210,10 @@ main .card.extras .card {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  max-width: calc(50% - var(--window-pad, 16px));
+  /* One line each, as far as Draw in the other bottom corner: half the window wrapped "12 CM BELOW WAIST" onto two
+     lines on a 360 phone (EV walk, Dec 1). */
+  max-width: calc(100% - 2 * var(--window-pad, 16px) - 72px);
+  white-space: nowrap;
   pointer-events: none;
   font-family: var(--mono);
   font-size: 11px;
