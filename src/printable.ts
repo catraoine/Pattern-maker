@@ -3,6 +3,7 @@ import { finishesNeck } from './engine/collar';
 import { withHouseShirtSeams } from './engine/houseShirtSeams';
 import { withLinedShiftHem } from './engine/linedShift';
 import { sheerDressSuits, withSheerDress } from './engine/sheerDress';
+import { withSheerSlip } from './engine/sheerSlip';
 import { loopsFor, withBackLoops, withSheerTop } from './engine/sheerTop';
 import { beltNote, beltPieces, dressBelt, skirtBelt, withBelt } from './engine/belt';
 import { SkirtDraft, SkirtMeasurements, draftSkirt } from './engine/skirt';
@@ -341,6 +342,10 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
       fabric?.special === 'sheer' && finish.route !== 'couture' && !couture && edges !== 'lined' && sheerDressSuits(d, sleeve)
         ? withSheerDress(g, fmtCm(seams.seam), { plainSides: !!d.skirt.pocket || d.skirt.slit?.at === 'side', narrowHem: dressHem === 1 })
         : g;
+    // Cut in one on the bias in a cloth that shows its seams (a sheer, or a satin you can just see through): French
+    // seams and edges bound in the cloth itself (sheerSlip.ts).
+    const sheerSlip = (g: SewingGuide) =>
+      (fabric?.special === 'sheer' || fabric?.seeThrough === 'faint') && d.noSeam === 'bias' && finish.route !== 'couture' && !couture && edges === 'binding' ? withSheerSlip(g, fmtCm(seams.seam), fmtCm(seams.curve)) : g;
     return {
       pieces,
       notes: [
@@ -368,14 +373,14 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
         ...fittingNotes,
       ],
       guide: route(
-        sheerDress(linedShift(withBelt(dressGuide(d, dress.skirt, metres('self'), bindingMetres(d.bodice, { neck: edges === 'binding' && !finishesNeck(d.bodice.collar), armholes: sleeve ? edges === 'lined' : edges === 'binding' }), {
+        sheerSlip(sheerDress(linedShift(withBelt(dressGuide(d, dress.skirt, metres('self'), bindingMetres(d.bodice, { neck: edges === 'binding' && !finishesNeck(d.bodice.collar), armholes: sleeve ? edges === 'lined' : edges === 'binding' }), {
           seams,
           edges,
           width: clothWidth,
           liningM: metres('lining'),
           coutilM: d.bodice.top?.boned ? metres('interlining') : undefined,
           sleeve: sleeve && asSewn(sleeve, pieces),
-        }), belt, { band: false, sideZip: !!d.zipSide }))),
+        }), belt, { band: false, sideZip: !!d.zipSide })))),
         { garment: 'dress', lined: edges === 'lined', zipCm: d.zipCm },
       ),
       spec: dressSpec(values as DressMeasurements, d, sleeve),
