@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EV** (Dec 1, Cat's 1:38 pm "Ship"): the clarity sweep (Account name as the title, a calmer Measure step
-header with a friend switch, Move points in the corner, the drawing's length and width in the window corner instead of over
-the garment, one close button); tester piece words stay inside the cut line and fold arrows point at the fold (Cat applied);
-the All round check runs one test per garment. On top of EU. Rollback = release EU. Releases CW to EV went out Nov 17 to Dec 1;
+Live: **release EW** (Dec 1, Cat's 3:43 pm "Ship"): All round shows a loading ring until the garment is fully drawn, then
+fades it in; Print explains a test square that isn't 10 cm (shrink to fit, where the size setting is); Style corner words stay
+on one line at 360 and WAIST/HIP sit clear of the sleeves. On top of EV. Rollback = release EV. Releases CW to EW went out Nov 17 to Dec 1;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
