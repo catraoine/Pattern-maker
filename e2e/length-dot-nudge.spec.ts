@@ -43,7 +43,7 @@ test('the trouser dot says it is the longest when dragged past full length', asy
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 40, { steps: 5 });
   await expect(dot).toHaveAttribute('aria-valuetext', /Longest$/);
-  await expect(page.getByRole('main').locator('.hem-marks text')).toContainText('LONGEST');
+  await expect(page.getByRole('main').locator('.corner-readout')).toContainText('LONGEST');
   await page.mouse.up();
   await expect(dot).toHaveAttribute('aria-valuetext', /^Full length/);
 });

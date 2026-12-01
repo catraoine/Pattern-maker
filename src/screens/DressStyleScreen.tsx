@@ -50,7 +50,7 @@ import { FormSketch } from '../ui/FormSketch';
 import { armFor } from '../ui/DrawOnForm';
 import { orSeam, readSeamLine } from '../ui/formSeams';
 import { orNeckline, readUnevenNeckline, unevenNecklineLines } from '../ui/formBodice';
-import { REPLACES } from './BodiceStyleScreen';
+import { NECK_NAMES, REPLACES, drawnNeck } from './BodiceStyleScreen';
 import { FormLine, bodiceLines, landmarks, readDrape, readDressSide, readFit, readNeckline, readSeam, readSkirtHem, readWaistSeam, seamCm, seamWords, skirtLines, standingBand } from '../ui/formLines';
 import { BANDS, isBandCollar } from '../engine/collar';
 import { ChoicePic, chipsClass } from '../ui/ChoicePic';
@@ -269,6 +269,9 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   ? choices.bodice.princess ?? 'none'
                   : id === 'collar'
                     ? choices.bodice.collar ?? 'none'
+                  : id === 'neckline' && drawnNeck(choices.bodice)
+                    ? // Drawn on the form: no named neckline is picked, as on the top.
+                      ''
                   : id === 'back'
                     ? valid.back ?? 'plain'
                   : id === 'closure'
@@ -591,7 +594,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     >
       <section className="card numbered" aria-labelledby="opts">
         {groups.map((g) => (
-          <Group key={g.id} label={g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined}>
+          <Group key={g.id} label={g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'neckline' && drawnNeck(choices.bodice) ? 'Drawn by hand' : undefined}>
             {/* Above the pictures, not under them: greyed sleeves read as locked until the reason is seen (cold read, Nov 14). */}
             {g.id === 'sleeve' && !arms && (
               <p className="muted small sleeve-why">
@@ -654,6 +657,14 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
               ) : choices.skirt.asymHem === 'high_low' ? (
                 <p className="muted small">A high-low hem takes godets. Pleats, flounces and tiers need a level hem.</p>
               ) : null)}
+            {g.id === 'neckline' && drawnNeck(choices.bodice) && (
+              <p className="muted small">
+                Drawn by hand.{' '}
+                <button type="button" className="link inline-link" onClick={() => choose('neckline', choices.bodice.neckline)}>
+                  Use the {NECK_NAMES[choices.bodice.neckline]} instead
+                </button>
+              </p>
+            )}
             {g.id === 'neckline' && draped && (
               <p className="muted small">
                 {choices.bodice.neckline === 'cowl'

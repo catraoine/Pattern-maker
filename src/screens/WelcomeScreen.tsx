@@ -316,11 +316,13 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
         {waitlist && joined ? (
           <Title id="wtitle" big="You're on the list" label="We'll write when it opens" />
         ) : (
-          <Title
-            id="wtitle"
-            big="Drafted to you"
-            label={resume ? 'Welcome back' : 'Sewing patterns for the piece you have in mind'}
-          />
+          // Coming back, the heading is just Welcome back: they know what the app does by now (Cat, Nov 30: "This can just
+          // say welcome back don't need drafted to you anymore"). First visits keep the headline and its line.
+          resume ? (
+            <Title id="wtitle" big="Welcome back" />
+          ) : (
+            <Title id="wtitle" big="Drafted to you" label="Sewing patterns for the piece you have in mind" />
+          )
         )}
         {waitlist ? (
           joined ? (

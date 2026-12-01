@@ -97,10 +97,11 @@ button.enlarge:not([aria-pressed='true']) svg {
   border-radius: 0;
   background: none;
   color: var(--ink);
-  font-family: var(--mono);
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  /* Plain words in sentence case, like every choice in the quiet house (Cat's D4, Nov 29). */
+  font-family: var(--sans);
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
   text-align: center;
 }
 /* The picked step: underlined, as a picked word (Cat's F4). */
@@ -135,7 +136,7 @@ button.enlarge:not([aria-pressed='true']) svg {
   .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step,
   .style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-reset {
     padding: 0 5px;
-    letter-spacing: 0.04em;
+    font-size: 14px;
   }
 }
 
@@ -182,24 +183,6 @@ dialog.tool-guide::backdrop {
   margin: -8px 0 0;
   padding: 8px 0;
   background: var(--paper);
-}
-.tool-guide .tg-close {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: var(--bw, 1px) solid var(--line-strong);
-  background: none;
-  color: var(--ink);
-  cursor: pointer;
-}
-.tool-guide .tg-close svg {
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
 }
 .tool-guide h2 {
   font-family: var(--display);

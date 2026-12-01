@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { CloseX } from './CloseX';
 import { InfoClip } from './InfoClip';
 import { TestingTag } from './TestingTag';
 
@@ -438,11 +439,8 @@ export function InfoButton({ page, lines = [], className = '' }: { page: InfoPag
           <TitleId.Provider value={title}>
             <div className="guide-body">
               <div className="tg-top">
-                <button type="button" className="tg-close" aria-label="Close" onClick={close}>
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M3.5 3.5 12.5 12.5M12.5 3.5 3.5 12.5" />
-                  </svg>
-                </button>
+                {/* The app's one close, the × (Cat, Nov 30). */}
+                <CloseX onClick={close} />
               </div>
               {isOpen && (Page ? <Page /> : <DrawGuide lines={lines} />)}
             </div>

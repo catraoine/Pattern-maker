@@ -39,39 +39,6 @@ const half = (v: number) => Math.round(v * 2) / 2;
 const shown = (cm: number, unit: Unit) => (unit === 'in' ? toInches(cm).replace(/ in$/, '') : String(Math.round(cm * 10) / 10));
 const word = (unit: Unit) => (unit === 'in' ? 'in' : 'cm');
 
-/** The length label's tap area, laid over the label's words on the drawing. Width and height are the words' own. */
-export function LengthTap({ x, y, width, height, ask }: { x: number; y: number; width: number; height: number; ask: LengthAsk }) {
-  return (
-    <TypeLength.Consumer>
-      {(open) =>
-        open && (
-          <rect
-            // A little bigger than the words, for a finger: the target was about 74 by 9 px on a phone (pretend
-            // tester, Nov 18). The dot's own hit area is drawn over it, so a drag still starts on the dot.
-            x={x - height * 0.4}
-            y={y - height * 0.4}
-            width={width + height * 0.8}
-            height={height * 1.8}
-            className="len-type"
-            fill="transparent"
-            role="button"
-            aria-label={`Type the ${ask.name.toLowerCase()}`}
-            tabIndex={0}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => open(ask)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                open(ask);
-              }
-            }}
-          />
-        )
-      }
-    </TypeLength.Consumer>
-  );
-}
-
 /** The box itself, under the drawing. The words are written in the sewist's unit here, so the page's inch rewriting
  *  leaves them alone (data-keep-cm). */
 export function LengthBox({ ask, unit, onClose }: { ask: LengthAsk; unit: Unit; onClose: () => void }) {

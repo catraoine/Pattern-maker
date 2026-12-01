@@ -1,9 +1,30 @@
-import { CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { P } from '../engine/geometry';
 import { DraftStep, Sheet, textWidth } from '../engine/export';
 
 const STEPS: DraftStep[] = ['outline', 'darts', 'grain', 'allowance', 'labels'];
 const STEP_MS = 1100;
+
+/** Whether the pattern is drafting itself now, and whether it is held: Draft it turns into Pause while it plays, and
+ *  into Play while held (Cat, Nov 30: "This should switch to a pause option while playing"). One at a time, so one
+ *  store for the page. */
+type DraftPlay = { on: boolean; paused: boolean };
+let playState: DraftPlay = { on: false, paused: false };
+const listeners = new Set<() => void>();
+export const draftPlay = {
+  get: () => playState,
+  set(p: Partial<DraftPlay>) {
+    playState = { ...playState, ...p };
+    listeners.forEach((f) => f());
+  },
+  subscribe(f: () => void) {
+    listeners.add(f);
+    return () => {
+      listeners.delete(f);
+    };
+  },
+};
+export const useDraftPlay = () => useSyncExternalStore(draftPlay.subscribe, draftPlay.get);
 
 function caption(step: DraftStep, name: string, sheet: Sheet, piece: number): string {
   const has = (text: string) => sheet.prims.some((pr) => pr.piece === piece && pr.kind === 'text' && pr.text === text);
@@ -156,34 +177,50 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
   const [tip, setTip] = useState<{ at: P; piece: number }>();
   const frame = useRef<number>();
 
+  const { paused } = useDraftPlay();
+  const held = useRef(paused);
+  held.current = paused;
   useEffect(() => {
     if (!play || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     setNow(0);
-    const timers = steps.map((_, i) => setTimeout(() => setNow(i), i * STEP_MS));
-    timers.push(setTimeout(() => setNow(steps.length), steps.length * STEP_MS));
-    timers.push(setTimeout(() => setNow(undefined), steps.length * STEP_MS + 1600));
-    const start = performance.now();
+    draftPlay.set({ on: true, paused: false });
+    // One clock that stops while it is held, so the steps, the captions and the pencil all wait together (the lines'
+    // own drawing waits too: their animations are paused by the same flag, below).
+    let elapsed = 0;
+    let before = performance.now();
     let last: { at: P; piece: number } | undefined;
+    let shown = 0;
+    const end = steps.length * STEP_MS;
     const tick = (t: number) => {
-      const elapsed = t - start;
-      const k = Math.floor(elapsed / STEP_MS);
-      if (k >= steps.length) {
+      if (!held.current) elapsed += t - before;
+      before = t;
+      if (elapsed >= end + 1600) {
+        setNow(undefined);
         setTip(undefined);
+        draftPlay.set({ on: false, paused: false });
         return;
       }
-      const route = routes[k];
-      if (route) {
-        const f = Math.min(1, Math.max(0, (elapsed - k * STEP_MS) / 1000));
-        last = { at: along(route, f * f * (3 - 2 * f)), piece: steps[k].piece };
+      const k = Math.min(steps.length, Math.floor(elapsed / STEP_MS));
+      if (k !== shown) {
+        shown = k;
+        setNow(k);
       }
-      setTip(last);
+      if (k >= steps.length) setTip(undefined);
+      else {
+        const route = routes[k];
+        if (route) {
+          const f = Math.min(1, Math.max(0, (elapsed - k * STEP_MS) / 1000));
+          last = { at: along(route, f * f * (3 - 2 * f)), piece: steps[k].piece };
+        }
+        setTip(last);
+      }
       frame.current = requestAnimationFrame(tick);
     };
     frame.current = requestAnimationFrame(tick);
     return () => {
-      timers.forEach(clearTimeout);
       if (frame.current) cancelAnimationFrame(frame.current);
       setTip(undefined);
+      draftPlay.set({ on: false, paused: false });
     };
   }, [play, steps, routes]);
 
@@ -221,7 +258,7 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
   const tipMove = moveOf(tip?.piece);
 
   const drawing = (
-      <svg key={playing ? `play-${play}` : 'still'} viewBox={viewBox} role="img" aria-label={label} className="preview-svg">
+      <svg key={playing ? `play-${play}` : 'still'} viewBox={viewBox} role="img" aria-label={label} className={playing && paused ? 'preview-svg paused' : 'preview-svg'}>
         {sheet.prims.map((pr, i) => {
           // On paper only the pieces are drawn: the sheet's title card and test square sat beside them, inside the
           // pieces' box, sliced off at its edge (pretend tester EC walk, Nov 22). The PDF still prints them.

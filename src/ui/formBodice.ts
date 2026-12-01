@@ -166,7 +166,6 @@ export function readUnevenNeckline(stroke: P[], draft: BodiceDraft, c: BodiceCho
     c.princess && c.princess !== 'none' ? 'princess seams' : '',
     c.collar && c.collar !== 'none' ? 'the collar' : '',
     c.closure === 'front_buttons' ? 'the front buttons (it zips at the back)' : '',
-    c.bustDart && c.bustDart !== 'side' ? 'the moved bust dart' : '',
     c.yoke?.front !== undefined ? 'the front yoke' : '',
     c.empire !== undefined ? 'the empire seam' : '',
     c.panel ? 'the side panels' : '',
@@ -174,9 +173,12 @@ export function readUnevenNeckline(stroke: P[], draft: BodiceDraft, c: BodiceCho
   const across = Math.round(Math.abs(u.x));
   const where = across === 0 ? 'at the centre front' : `${across} cm toward your ${u.x > 0 ? 'left' : 'right'}`;
   const kind = u.left < POINTED_NECK && u.right < POINTED_NECK ? 'An asymmetric V-neck' : 'An uneven neckline';
+  // The bust shaping is never lost, only moved: a French or other moved dart, or the princess seams' shaping, goes back
+  // to a plain bust dart from the side seam. "The moved bust dart goes" read as the darts being taken off (ER walk, Nov 29).
+  const toSide = (c.bustDart && c.bustDart !== 'side') || (c.princess && c.princess !== 'none');
   return {
     choices: next,
-    said: `${kind}, ${Math.round(u.depth)} cm below your neck at its lowest, ${where}. The front is cut whole, right side up, so the two sides can differ.${lost.length ? ` The front is one piece, so ${lost.join(', ')} ${lost.length > 1 ? 'go' : 'goes'}.` : ''}`,
+    said: `${kind}, ${Math.round(u.depth)} cm below your neck at its lowest, ${where}. The front is cut whole, right side up, so the two sides can differ.${lost.length ? ` The front is one piece, so ${lost.join(', ')} ${lost.length > 1 ? 'go' : 'goes'}.` : ''}${toSide ? ' The bust shaping stays, as a bust dart from the side seam.' : ''}`,
   };
 }
 
