@@ -878,8 +878,10 @@ export function trousersWaistband(d: TrousersDraft, sa: number): Piece {
     labels: [
       { at: p(W * 0.62, L * 0.4), text: 'WAISTBAND', size: 1.0, rotate: 90 },
       { at: p(W * 0.5, L * 0.4), text: 'Cut 1', size: 0.6, rotate: 90 },
-      ...marks.filter(([, t]) => t).map(([y, t]) => tag(p(W * 0.2, y + 2.6), t)),
-      ...(d.waistband.underlap ? [tag(p(W * 0.2, L - d.waistband.underlap + 0.3), 'UNDERLAP')] : []),
+      // As on the curved band: the centre front's name goes before its mark, clear of the short underlap, which is
+      // named in its middle (the centre front's name ran off the band's end, fit tester, Dec 1).
+      ...marks.filter(([, t]) => t).map(([y, t]) => tag(p(W * 0.2, d.waistband.underlap && y >= L - d.waistband.underlap - 0.01 ? y - 2.6 : y + 2.6), t)),
+      ...(d.waistband.underlap ? [tag(p(W * 0.2, L - d.waistband.underlap / 2), 'UNDERLAP')] : []),
     ],
     cut: 'Cut 1',
     fabric: 'Self + interfacing',
