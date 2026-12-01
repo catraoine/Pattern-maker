@@ -1,4 +1,4 @@
-import { CSSProperties, useId } from 'react';
+import { CSSProperties, useEffect, useId, useRef, useState } from 'react';
 import type { Flat } from '../engine/flat';
 import { SHADE_STOPS } from './FormSketch';
 import { ClothDefs, ClothOverlay, SheerEdges, laceMask, throughOpacity, borderHems, useFabricLook } from './ClothLook';
@@ -21,23 +21,47 @@ export function TechFlatView({ flat, title, labelCm, style, part }: { flat: Flat
   const big = useEnlarged();
   // (Watched, so turning the phone while it is enlarged lays the two views out again.)
   const tall = useMedia('(max-aspect-ratio: 3/4)');
+  // FRONT and BACK are drawn to the drawing's scale, and a small drawing (the phone's Print page) printed them 6.8 px
+  // high (bug hunt, Dec 1). The words are kept at 11 px or more on screen, the least anywhere in the app (clarity B7).
+  const svg = useRef<SVGSVGElement>(null);
+  const [cmPerPx, setCmPerPx] = useState(0);
+  useEffect(() => {
+    const el = svg.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const box = el.viewBox.baseVal;
+      const r = el.getBoundingClientRect();
+      if (!box?.width || !r.width || !r.height) return;
+      // Drawn to fit (the default "meet"): the scale is the smaller of the two.
+      const next = Math.max(box.width / r.width, box.height / r.height);
+      setCmPerPx((was) => (Math.abs(next - was) > was * 0.02 ? next : was));
+    };
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    measure();
+    return () => watch.disconnect();
+  }, [flat, big, tall]);
+  // At most four times its drawn size: the words' row makes the drawing taller, so where the height holds it back a bigger
+  // label draws it smaller, and would ask for a bigger label again.
+  const label = Math.min(size * 4, Math.max(size, 11 * cmPerPx));
   const spans = flat.views.map((v) => {
     const xs = v.shapes.flat().map((q) => q.x);
     return [Math.min(...xs), Math.max(...xs)];
   });
   // A label's height more between the rows, so FRONT reads with the drawing above it, not the back below (cold read EF).
-  const rowH = flat.height + size * 3 + pad;
+  const rowH = flat.height + size * 2 + label + pad;
   const stackW = flat.views.length === 2 ? Math.max(spans[0][1], spans[0][0] + spans[1][1] - spans[1][0]) : flat.width;
   // Only when it draws them bigger: a wide garment (the peplum top, sleeves out) stacked into a narrow column, no larger
   // than side by side and with black either side (pretend tester EE walk, Nov 24).
   const aspect = typeof window !== 'undefined' && window.innerHeight ? window.innerWidth / window.innerHeight : 1;
   const scaleOf = (w: number, h: number) => Math.min(aspect / (w + 2 * pad), 1 / (h + 2 * pad));
-  const stack = big && tall && flat.views.length === 2 && scaleOf(stackW, flat.height + size * 2 + rowH) > 1.2 * scaleOf(flat.width, flat.height + size * 2);
+  const stack = big && tall && flat.views.length === 2 && scaleOf(stackW, flat.height + size + label + rowH) > 1.2 * scaleOf(flat.width, flat.height + size + label);
   const shift = (k: number) => (stack && k === 1 ? `translate(${(spans[0][0] - spans[1][0]).toFixed(2)} ${rowH.toFixed(2)})` : undefined);
   const width = stack ? stackW : flat.width;
   return (
     <svg
-      viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${flat.height + 2 * pad + size * 2 + (stack ? rowH : 0)}`}
+      ref={svg}
+      viewBox={`${-pad} ${-pad} ${width + 2 * pad} ${flat.height + 2 * pad + size + label + (stack ? rowH : 0)}`}
       className="techflat"
       style={style}
       // (One view of several, drawn apart: the group they are in carries the name.)
@@ -75,7 +99,7 @@ export function TechFlatView({ flat, title, labelCm, style, part }: { flat: Flat
             {v.lines.map((l, i) => (
               <path key={i} d={d(l.pts)} className={`flat-${l.kind}`} />
             ))}
-            <text x={(left + right) / 2} y={v.at.y + size * 1.9} fontSize={size} textAnchor="middle" className="flat-label">
+            <text x={(left + right) / 2} y={v.at.y + size * 0.9 + label} fontSize={label} textAnchor="middle" className="flat-label">
               {v.label}
             </text>
           </g>
