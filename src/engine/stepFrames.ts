@@ -463,18 +463,20 @@ const PLEAT_STITCH: Frame[] = [
   },
 ];
 
-// A French seam, from the side, at 3 units to the cm so its 0.6 cm and 0.3 cm read.
+// A French seam, from the side, at 3 units to the cm so its 0.6 cm and 0.3 cm read: the first row sits 0.9 cm from the
+// cut edges, as the step says, and 0.6 cm outside the finished seam.
 const FRENCH: Frame[] = [
   {
     match: /\bwrong sides together, sew\b.*\bfrom the cut edges\b/i,
-    dg: dg('The two pieces wrong sides together, sewn inside the seam allowance, nearer the cut edges than the finished seam will be.', [rect(2, 5, 36, 19), rect(2, 3, 36, 17, 'fold'), line('chalk', p(25, 2), p(25, 20)), line('machine', p(27, 3), p(27, 19))], [
+    dg: dg('The two pieces wrong sides together, sewn inside the seam allowance, nearer the cut edges than the finished seam will be.', [rect(2, 5, 29.5, 19), rect(2, 3, 29.5, 17, 'fold'), line('chalk', p(25, 2), p(25, 20)), line('machine', p(27, 3), p(27, 19))], [
       { at: p(3, 22.6), text: 'WRONG SIDES TOGETHER' },
       { at: p(24, 1.6), text: 'FINISHED SEAM', end: true },
-      { at: p(28, 22.6), text: 'SEW HERE' },
+      { at: p(26.4, 1.6), text: 'SEW HERE' },
+      { at: p(30.5, 11), text: 'CUT EDGES' },
     ]),
   },
   {
-    match: /^Sew\b.*\bfrom the fold\b/i,
+    match: /^Fold the pieces right sides together along the stitching\b/i,
     dg: dg('Trimmed close, folded right sides together along the first stitching, and sewn beside the fold, shutting the raw edges in.', [
       rect(2, 5, 24, 19),
       rect(2, 3, 24, 17, 'fold'),

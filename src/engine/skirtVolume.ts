@@ -1335,17 +1335,17 @@ export function volumeSteps(steps: SewStep[], draft: SkirtDraft, sw: VolumeSewin
     // A skirt's side seams are sewn before its pleats are folded, so the pleat at each side is folded with the rest. It
     // has no dashed line (the seam is where the folds meet) and its fold lines follow the hip curve, and nothing said
     // so: both skirt testers found the side pleats the hardest part to get to lie evenly (fit forms, Dec 1).
-    const sidePleatHow =
-      garment === 'dress'
-        ? ''
-        : " The pleat at each side works the same way, with the side seam in place of the dashed line: one solid line is on the front, the other on the back, and the two folds meet over the seam. Above the hip line those two solid lines curve, so press that part over a tailor's ham or a rolled towel, with the hip notches matched, and let the folds follow the curve without pulling them straight.";
+    // The first sentence starts with a doing word so Sewing mode gives it a tick box.
+    const sidePleatHow = garment === 'dress' ? '' : ' Fold the pleat at each side the same way, with the side seam in place of the dashed line: one solid line is on the front, the other on the back, and the two folds meet over the seam.';
+    const SIDE_CURVE = "At each side the fold lines curve above the hip line, so press that part over a tailor's ham or a rolled towel and let the folds follow the curve without pulling them straight.";
+    const sideCurve = garment === 'dress' ? '' : ` ${SIDE_CURVE}`;
     const pleatSteps: SewStep[] = [
       { title: 'Hem the skirt', text: hemText },
       {
         title: 'Fold and press the pleats',
         text: knife
-          ? 'Work from the right side on the ironing board. At each pleat, fold along the solid line and bring the fold over to its dashed line, the way the arrow points: every fold faces the back, the front pleats turning away from a plain panel at the centre front, the back pleats toward the zip. Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.'
-          : `Work from the right side on the ironing board. At each pleat, fold along both solid lines and bring the two folds to meet over the dashed line between them, as the arrows show, so the faces stand out as boxes.${sidePleatHow} Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.`,
+          ? `Work from the right side on the ironing board. At each pleat, fold along the solid line and bring the fold over to its dashed line, the way the arrow points: every fold faces the back, the front pleats turning away from a plain panel at the centre front, the back pleats toward the zip. Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.${sideCurve}`
+          : `Work from the right side on the ironing board. At each pleat, fold along both solid lines and bring the two folds to meet over the dashed line between them, as the arrows show, so the faces stand out as boxes.${sidePleatHow} Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.${sideCurve}`,
       },
       {
         title: 'Stitch the pleats down',
@@ -1358,7 +1358,7 @@ export function volumeSteps(steps: SewStep[], draft: SkirtDraft, sw: VolumeSewin
       insert(['Finish'], [
         {
           title: 'Finish the side pleats',
-          text: 'Now the side seams are sewn, fold and press the pleat at each side the same way, the seam at its inside fold, and edge-stitch it down to the hip. Clip the seam allowance just above the hem and press it open below.',
+          text: `Now the side seams are sewn, fold and press the pleat at each side the same way, the seam at its inside fold, and edge-stitch it down to the hip. Clip the seam allowance just above the hem and press it open below. ${SIDE_CURVE}`,
         },
       ]);
     } else if (i >= 0) insert(['Make the lining', 'Attach the waistband'], pleatSteps);
