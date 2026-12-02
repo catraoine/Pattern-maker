@@ -45,3 +45,20 @@ describe('a shift with waist darts', () => {
     expect(bias(true).bodice.waistDarts).toEqual(bias(false).bodice.waistDarts);
   });
 });
+
+describe("a plain shift's small back dart", () => {
+  it('is either wide enough to sew or not drawn at all, on 200 random bodies', () => {
+    // A tester whose waist is close to her bust had a 3 mm dart drawn on the back and no step for it (Dec 1).
+    let none = 0;
+    for (let s = 1; s <= 200; s++) {
+      const d = shift(randomBody(rng(s)), false);
+      const back = d.bodice.waistDarts.back;
+      const drawn = d.pieces.find((pc) => pc.name === 'Dress back')!.lines.filter((l) => l.segs.length === 4).length;
+      if (back === 0) none++;
+      else expect(back).toBeGreaterThanOrEqual(1);
+      expect(drawn).toBe(back === 0 ? 0 : 1);
+    }
+    expect(none).toBeGreaterThan(0);
+    expect(none).toBeLessThan(200);
+  });
+});

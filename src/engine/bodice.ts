@@ -361,8 +361,14 @@ export const crotchGuess = (m: { waist_to_hip?: number; waist_to_knee: number; f
 const HOUSE_SHIRT_HIP_EASE = 16;
 
 /** A shaped shift's back dart: up to this wide each side, and never so wide that the dress is left with less than
- *  this much room round the waist. It skims; the front still hangs clean from the bust. */
-const SHIFT_BACK = { dart: 1.5, room: 12 };
+ *  this much room round the waist. It skims; the front still hangs clean from the bust.
+ *  Under `least` there is no dart at all: a tester whose waist is close to her bust had a 3 mm dart drawn on her back
+ *  with no step to sew it, because the steps only speak of darts wider than that (shift fit form, Dec 1). */
+const SHIFT_BACK = { dart: 1.5, room: 12, least: 1 };
+const shiftBackDart = (halfWaist: number, waist: number) => {
+  const dart = Math.min(SHIFT_BACK.dart, halfWaist - (waist + SHIFT_BACK.room) / 2);
+  return dart >= SHIFT_BACK.least ? dart : 0;
+};
 
 /** Drawn necklines flatter than this come to a point at the centre front, like a V. */
 export const POINTED_NECK = 0.2;
@@ -1052,7 +1058,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   const aLineBack = (aLine * (frontW - backW - 1) * underarmToWaist) / (2 * (underarmToWaist + drop));
   const sideSupp = shiftDress ? (-aLine * aLineOut * underarmToWaist) / (underarmToWaist + drop) : waistDarts ? Math.max(easySide, suppF - FRONT_DART_MAX, suppB - BACK_DART_MAX) : easySide;
   const shapedWaist = shiftDress && !s.dressHem?.straightSide && s.shiftWaist === 'shaped' ? shiftWaistDart(2 * (backW + frontW - 2 * sideSupp), W) : 0;
-  const dartB = waistDarts ? Math.max(0, suppB - sideSupp) : shapedWaist > 0.3 ? shapedWaist : shiftDress && s.shiftBack === 'shaped' ? Math.max(0, Math.min(SHIFT_BACK.dart, backW + frontW - (W + SHIFT_BACK.room) / 2)) : 0;
+  const dartB = waistDarts ? Math.max(0, suppB - sideSupp) : shapedWaist > 0.3 ? shapedWaist : shiftDress && s.shiftBack === 'shaped' ? shiftBackDart(backW + frontW, W) : 0;
   const dartF = waistDarts ? Math.max(0, suppF - sideSupp) : shapedWaist > 0.3 ? shapedWaist : 0;
   const swB0 = p(backW - sideSupp + aLineBack, wb);
   // A hem below the waist is never cut narrower than the bodice at the waist, so it doesn't pull in.
