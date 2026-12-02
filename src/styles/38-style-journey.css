@@ -122,6 +122,36 @@ section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true
   }
 }
 
+/* All round loading (Cat, Dec 1): until the garment is sewn and fully drawn, the window shows only a quiet turning ring in
+   its middle, not the garment half drawn. The canvas keeps its place (and keeps drawing) under it, unseen, and the
+   finished garment fades in. */
+.all-round-canvas {
+  transition: opacity 0.25s ease-out;
+}
+.all-round-canvas[data-waiting] {
+  opacity: 0;
+  transition: none;
+}
+.all-round-loading {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: -14px 0 0 -14px;
+  border: 2px solid color-mix(in srgb, var(--ink) 15%, transparent);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: film-loading 0.9s linear infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .all-round-loading {
+    animation-duration: 2.4s;
+  }
+}
+
 /* How styling works, on its own screen the first time: the four steps in a column, unnumbered. */
 .style-intro {
   max-width: 640px;

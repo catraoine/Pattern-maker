@@ -43,7 +43,17 @@ export function curvedTrouserBand(L: number, waist: number, top: number, underla
         [b, mul(out, -1)],
       ];
     });
-  const tag = (s: number, text: string) => ({ at: at(Ro - W * 0.75, s), text, size: 0.55, rotate: 90 });
+  // A mark's name sits three quarters of the way across the band, beside the mark and running along the band. Placed
+  // by its angle at a smaller radius it ran on past the mark, and the name at the centre front hung off the band's end
+  // (fit tester, Letter page E8, Dec 1).
+  const tag = (s: number, text: string) => {
+    const a = at(Ro, s);
+    const phi = s / Ro - theta / 2;
+    return { at: add(a, mul(sub(at(Ri, up(s)), a), 0.75)), text, size: 0.55, rotate: 90 - (phi * 180) / Math.PI };
+  };
+  // Each name goes on the side of its mark away from the centre back, except at the centre front, where that side is
+  // the short underlap: there it goes before the mark, and the underlap's own name goes in the middle of the underlap.
+  const besideMark = (s: number) => (underlap && s >= L - underlap - 0.01 ? s - 2.6 : s + 2.6);
   // The interfacing is on the fabric line ("Self + interfacing"): said in the cut too, it read twice (pretend tester
   // DO walk, Nov 20).
   const cut = 'Cut 2 (band and facing)';
@@ -57,8 +67,8 @@ export function curvedTrouserBand(L: number, waist: number, top: number, underla
     labels: [
       { at: at(Ro - W / 2, L * 0.4), text: 'WAISTBAND, CURVED', size: 0.8, rotate: 90 },
       { at: at(Ro - W / 2, L * 0.6), text: cut, size: 0.5, rotate: 90 },
-      ...marks.filter(([, t]) => t).map(([s, t]) => tag(s + 2.6, t)),
-      ...(underlap ? [tag(L - underlap + 0.3, 'UNDERLAP')] : []),
+      ...marks.filter(([, t]) => t).map(([s, t]) => tag(besideMark(s), t)),
+      ...(underlap ? [tag(L - underlap / 2, 'UNDERLAP')] : []),
     ],
     cut,
     fabric: 'Self + interfacing',

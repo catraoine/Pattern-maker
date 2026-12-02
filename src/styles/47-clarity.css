@@ -128,6 +128,9 @@ section.live-big:has(.pe-open-tool.on) .enlarge[aria-pressed='true'],
 /* B7: nothing under 11px, and the phone's side margin is 16px on every screen. */
 body .card-name,
 body .shopfab-text,
+/* The shop cards' own lines had sizes of their own, 8 and 6.5 px, so the rule above never reached them (walk ET). */
+body .shopfab-text b,
+body .shopfab-text span,
 .example-tag,
 .example-tag * {
   font-size: 11px;

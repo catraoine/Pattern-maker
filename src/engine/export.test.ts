@@ -93,8 +93,9 @@ describe('packing the sheet', () => {
       // The packer counts the pieces' outlines; the laid-out sheet also carries labels and notches, so it can run a page over.
       const sheet = layout(pieces, kind, [], INFO);
       expect(Math.abs(pageCount(sheet, 'a4') - pages)).toBeLessThanOrEqual(1);
-      // Some pieces are turned, and a turned piece is drawn turned: its cutting line as laid, with
-      // its name block and every other label on it the right way up and still inside it.
+      // Some pieces are turned, and a turned piece is drawn turned: its cutting line as laid, with its name block and
+      // every other label on it still inside it, and the right way up the piece, so upside down on the sheet (Cat picked
+      // "words turn with the piece", Dec 1: a tester's cut-out trouser back read upside down held waist up).
       expect(packed.turned.some(Boolean)).toBe(true);
       pieces.forEach((pc, i) => {
         const cut = sheet.prims.find((pr) => pr.kind === 'poly' && pr.style === 'cut' && pr.piece === i && pr.closed)!;
@@ -106,8 +107,10 @@ describe('packing the sheet', () => {
         });
         for (const pr of sheet.prims) {
           if (pr.kind !== 'text' || pr.piece !== i) continue;
-          expect(pr.rotate, `${pc.name}: ${pr.text}`).toBeGreaterThan(-91);
-          expect(pr.rotate, `${pc.name}: ${pr.text}`).toBeLessThanOrEqual(91);
+          // (The way it reads on the piece: on a turned piece, turned back half round.)
+          const onPiece = ((((pr.rotate - (packed.turned[i] ? 180 : 0)) % 360) + 540) % 360) - 180;
+          expect(onPiece, `${pc.name}: ${pr.text}`).toBeGreaterThan(-91);
+          expect(onPiece, `${pc.name}: ${pr.text}`).toBeLessThanOrEqual(91);
           expect(inside(pr.at, cut.pts), `${pc.name}: ${pr.text}`).toBe(true);
         }
       });
@@ -181,11 +184,14 @@ describe('labels on small pieces', () => {
     // The name block: the name, its information line(s) and the fabric. None of their boxes meets the roll line.
     const block = sheet.prims.filter((pr): pr is Extract<typeof pr, { kind: 'text' }> => pr.kind === 'text' && pr.piece === i && /^COLLAR$|^PIECE |COLLAR IN SELF/.test(pr.text));
     expect(block.length).toBeGreaterThanOrEqual(2);
+    // Level, and the right way up the collar: upside down on the sheet when the collar is laid turned (Cat, Dec 1).
+    const turned = pack(pieces.map((pc) => cutLine(pc)), pieces.map((pc) => bounds(pc))).turned[i];
     for (const pr of block) {
-      expect(pr.rotate).toBe(0);
+      expect(Math.abs(pr.rotate)).toBe(turned ? 180 : 0);
       const hw = textWidth(pr.text, pr.size, pr.tracking ?? 0) / 2;
-      const top = pr.at.y - pr.size * 0.75;
-      const bottom = pr.at.y + pr.size * 0.1;
+      // Its letters stand over the baseline, or hang under it when turned.
+      const top = turned ? pr.at.y - pr.size * 0.1 : pr.at.y - pr.size * 0.75;
+      const bottom = turned ? pr.at.y + pr.size * 0.75 : pr.at.y + pr.size * 0.1;
       // The line's height where it passes the box, if it does.
       const [x0, x1] = [pr.at.x - hw, pr.at.x + hw];
       const yAt = (x: number) => a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);

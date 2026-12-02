@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, useState, type RefObject } from 'react';
+import { useContext, useEffect, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { TypeLength, type LengthAsk } from './LengthEntry';
 
@@ -19,7 +19,15 @@ interface ReadoutLine {
 export function CornerReadout({ svg, lines }: { svg: RefObject<SVGSVGElement | null>; lines: ReadoutLine[] }) {
   const open = useContext(TypeLength);
   const [host, setHost] = useState<HTMLElement | null>(null);
-  useLayoutEffect(() => setHost(svg.current?.closest<HTMLElement>('.preview') ?? null), [svg]);
+  // The readout sits inside the drawing's svg, and React fills in a parent's ref only after its children's layout effects
+  // have run, so a layout effect here found no svg yet. Development runs effects twice, which hid it; the live app showed
+  // no corner words at all (EU walk, Dec 1). A plain effect runs once every ref is in place; checking after every render
+  // also follows the drawing if it moves to another window.
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the page after every render; the check stops a loop
+  useEffect(() => {
+    const el = svg.current?.closest<HTMLElement>('.preview') ?? null;
+    if (el !== host) setHost(el);
+  });
   if (!host || !lines.length) return null;
   return createPortal(
     <div className="corner-readout">

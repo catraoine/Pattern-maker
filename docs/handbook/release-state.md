@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release ET** (Nov 29, Cat's 7:14 pm "Ship"): the quiet house look (quieter type, only your pick framed, soft
-light in the Style windows); a bigger, steadier Style window on a phone; the How it works films without their jumps;
-clearer page joins for taping; the example-body measure list no longer a dead end; projector mode walk fixes; on top of ES.
-Rollback = release ES. Releases CW to ET went out Nov 17 to 29;
+Live: **release EW** (Dec 1, Cat's 3:43 pm "Ship"): All round shows a loading ring until the garment is fully drawn, then
+fades it in; Print explains a test square that isn't 10 cm (shrink to fit, where the size setting is); Style corner words stay
+on one line at 360 and WAIST/HIP sit clear of the sleeves. On top of EV. Rollback = release EV. Releases CW to EW went out Nov 17 to Dec 1;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

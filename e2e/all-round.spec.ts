@@ -8,8 +8,8 @@ test('all round shows the skirt on the form, quietly checked, with only Drag to 
   const main = page.getByRole('main');
   await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
   await expect(main.getByRole('img', { name: /on your form, turning/ })).toBeVisible();
-  // While it settles, a thin line with no words; then Drag to turn.
-  await expect(main.locator('.all-round-settling').or(main.getByText('Drag to turn', { exact: true }))).toBeVisible();
+  // While it is sewn and drawn, a loading ring in the middle with no words (Cat, Dec 1); then Drag to turn.
+  await expect(main.locator('.all-round-loading').or(main.getByText('Drag to turn', { exact: true }))).toBeVisible();
   await expect(main.getByText(/checked$/)).toHaveCount(0);
   await expect(main.getByText('A shape preview, not a cloth simulation.')).toHaveCount(0);
   // No hem chart under the form: its CF / Left / CB / Right labels were drawn on the canvas, so the figure fills it.
@@ -20,20 +20,20 @@ test('all round shows the skirt on the form, quietly checked, with only Drag to 
   await expect(main.getByText(/problem|fix/i)).toHaveCount(0);
 });
 
-// Not only skirts: every garment turns on the form, from the neck (or the waist) to the hem.
-test('all round works for every garment', async ({ page }) => {
-  test.setTimeout(120_000);
-  await startWithExample(page);
-  const main = page.getByRole('main');
-  const reads: GarmentName[] = ['Bodice', 'Dress', 'Tee', 'Jacket', 'Coat', 'Trousers'];
-  for (const g of reads) {
+// Not only skirts: every garment turns on the form, from the neck (or the waist) to the hem. One test for each garment:
+// all six in one ran past its 2 minutes on GitHub's slower machines (Cat picked splitting it, Dec 1), and the same checks
+// still run on every one.
+const READS: GarmentName[] = ['Bodice', 'Dress', 'Tee', 'Jacket', 'Coat', 'Trousers'];
+for (const g of READS)
+  test(`all round works for the ${g.toLowerCase()}`, async ({ page }) => {
+    await startWithExample(page);
+    const main = page.getByRole('main');
     await switchGarment(page, g);
     await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
     await expect(main.getByRole('img', { name: /on your form, turning/ })).toBeVisible();
     await expect(main.getByText(/checked$/)).toHaveCount(0);
     await expect(main.getByText(/problem|fix/i)).toHaveCount(0);
-  }
-});
+  });
 
 // In the maker's fabric (Cat, 2026-10-26): with a print picked, the garment turns in it, the jade python of the
 // one-way swatch wrapped round it; with none, it turns in plain calico (Cat's Q2, 2026-10-31).
@@ -123,12 +123,20 @@ test('a finger double tap on the turning garment looks closer', async ({ page })
             }
           };
         }
-        const tap = () => {
-          for (const type of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true }));
+        // A real finger's events carry the time the glass was touched. A made one carries the time it was sent, which on a
+        // busy test machine drawing the fit map can be long after the 80 ms wait was due (release EU CI, Dec 1), so each
+        // carries the finger's own time: the second tap 80 ms after the first, however late it is sent.
+        const t0 = performance.now();
+        const tap = (at: number) => {
+          for (const [type, dt] of [['pointerdown', 0], ['pointerup', 40]] as const) {
+            const ev = new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true });
+            Object.defineProperty(ev, 'timeStamp', { value: at + dt });
+            cv.dispatchEvent(ev);
+          }
         };
-        tap();
+        tap(t0);
         setTimeout(() => {
-          tap();
+          tap(t0 + 80);
           done();
         }, 80);
       }),

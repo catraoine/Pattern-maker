@@ -143,6 +143,8 @@ export function checked(rows: Row[]): string {
 
 /** How long a design may take to sew before its Front drawing stands in (a slow phone sews a dress in a few seconds). */
 const SEW_LIMIT_MS = 30_000;
+/** True when the canvas painter is asked for instead of the graphics chip (?round=2d, or by a test). */
+const twoD = () => new URLSearchParams(location.search).get('round') === '2d' || !!(window as Window & { __round2d?: boolean }).__round2d;
 
 export function AllRound({ round, m, striped = false, fabric, label, draw, drape, fallback, tone: toneProp = CHALK }: Props) {
   // The How it works film draws All round on black (filmDark); nothing a maker sees changes.
@@ -160,10 +162,23 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   const paint = useMemo(() => fabricPaint(fabric, import.meta.env.BASE_URL) ?? (film ? undefined : CALICO), [fabric, film, photoUrl]);
   const paintKey = JSON.stringify(paint ?? null);
   const [tiles, setTiles] = useState<ClothTiles | undefined>();
+  // Which cloth's tiles have finished loading or failed to, so the loading sign never waits on a swatch that won't come.
+  const [tilesDone, setTilesDone] = useState<string | undefined>();
   useEffect(() => {
     let live = true;
+    const done = () => live && setTilesDone(paintKey);
     if (!paint) setTiles(undefined);
-    else clothTiles(paint).then((t) => live && setTiles(t), () => live && setTiles(undefined));
+    else
+      clothTiles(paint).then(
+        (t) => {
+          if (live) setTiles(t);
+          done();
+        },
+        () => {
+          if (live) setTiles(undefined);
+          done();
+        },
+      );
     return () => {
       live = false;
     };
@@ -174,14 +189,21 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   // without WebGL, the canvas painter below draws it. ?round=2d asks for the canvas painter.
   const v3ref = useRef<RoundView | undefined>(undefined);
   const [v3ready, setV3ready] = useState(false);
+  // Settled once the graphics chip's code has loaded or failed to load (then the canvas painter draws), or the canvas
+  // painter was asked for: until then the loading sign shows, not the canvas painter's flatter first frames.
+  const [v3settled, setV3settled] = useState(twoD);
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('round') === '2d' || (window as Window & { __round2d?: boolean }).__round2d) return;
+    if (twoD()) return;
     let live = true;
-    partFile(import('./allRoundMesh')).then(({ createRoundView }) => {
-      if (!live) return;
-      v3ref.current = createRoundView();
-      setV3ready(true);
-    });
+    partFile(import('./allRoundMesh')).then(
+      ({ createRoundView }) => {
+        if (!live) return;
+        v3ref.current = createRoundView();
+        setV3ready(true);
+        setV3settled(true);
+      },
+      () => live && setV3settled(true),
+    );
     return () => {
       live = false;
       v3ref.current?.dispose();
@@ -293,6 +315,11 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   const standIn = inTesting && !!fallback && !drawing;
   const sewnView = drapedNow && drapedNow !== 'pending' ? drapedNow : undefined;
   const canFit = !!sewnView?.d.fit && !standIn;
+  // Until the garment is sewn, its cloth's swatch is in and the 3D drawing is ready, a loading sign sits in the middle of
+  // the window instead of the garment in its half-drawn states: the bare form, plain cloth, the flatter first painter
+  // (Cat, Dec 1). A Feel or fabric change keeps the last sewn garment on screen, as before. Not while drawing lines on
+  // it, nor in the How it works film.
+  const waiting = !film && !drawing && !standIn && (drapedNow === 'pending' || (!!paint && !tiles && tilesDone !== paintKey) || !v3settled);
 
   const turn = useRef({ phi: 0.6, target: null as number | null, dragging: false, idle: 0, probe: false, stroke: null as [number, number][] | null, picks: [] as RoundPick[], ...ZOOM_START });
   // Closer look (Cat's C, 2026-11-05): pinch, ctrl-scroll (a trackpad's pinch), a double tap or the button zooms in on
@@ -1531,17 +1558,18 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
           ))}
         </div>
       )}
-      <canvas ref={ref} className={`all-round-canvas${round.legs ? ' all-round-tall' : ''}${drawing ? ' drawing' : ''}`} data-sewn={drapedNow === 'pending' ? 'pending' : inTesting ? 'testing' : resewing ? 'resewing' : drapedNow ? 'ready' : undefined} role="img" aria-label={label} hidden={standIn} />
+      <canvas ref={ref} className={`all-round-canvas${round.legs ? ' all-round-tall' : ''}${drawing ? ' drawing' : ''}`} data-sewn={drapedNow === 'pending' ? 'pending' : inTesting ? 'testing' : resewing ? 'resewing' : drapedNow ? 'ready' : undefined} role="img" aria-label={label} aria-busy={waiting} hidden={standIn} data-waiting={waiting || undefined} />
+      {waiting && <span className="all-round-loading" role="status" aria-label="Loading the garment" />}
       {!drawing && (
         <div ref={quietRef} className="all-round-quiet">
           {!standIn && (
             <div className="all-round-tools">
               {/* While the pieces are sewn and the cloth settles, a thin line fills along the window's foot, with no words
                   (Cat, Nov 14: "why 'sewing your pattern'"); then Drag to turn, until the garment is first turned. */}
-              {!film && (drapedNow === 'pending' || (resewing && !inTesting)) && <span className="all-round-settling" aria-hidden="true" />}
+              {!film && !waiting && resewing && !inTesting && <span className="all-round-settling" aria-hidden="true" />}
               {/* While Fit map or Feel is open, the other tool and this hint step aside, so the window holds only the open
-                  tool (Cat's W3, Nov 29: "that window seems so busy now"). Demo and Enlarge step aside too (56-tool-guides.css). */}
-              {!film && drapedNow !== 'pending' && !(resewing && !inTesting) && !turned && !toolOpen && (
+                  tool (Cat's W3, Nov 29: "that window seems so busy now"). Enlarge steps aside too (56-tool-guides.css). */}
+              {!film && !waiting && !(resewing && !inTesting) && !turned && !toolOpen && (
                 <span className="all-round-hint" aria-hidden="true">
                   Drag to turn
                 </span>
