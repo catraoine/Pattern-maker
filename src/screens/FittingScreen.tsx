@@ -4,7 +4,7 @@ import type { Piece } from '../engine/piece';
 import type { Side } from '../engine/skirt';
 import { Carried, FitTarget, FitIssue, Fitting, NO_FITTING, describeFitting, setAmount, toggleIssue, versionsOf } from '../engine/fitting';
 import { PieceChange, changeLabel, changeWords, compareEdges } from '../engine/compare';
-import { DemoButton } from '../ui/DemoButton';
+import { InfoButton } from '../ui/InfoPage';
 import { DescribeFit } from '../ui/DescribeFit';
 import { fitIssuesFor } from '../fitWords';
 
@@ -81,7 +81,7 @@ export function FittingScreen({ garment, fitting, own, carried = [], draftWith, 
         {before && after ? (
           <div className="fit-box">
             <BeforeAfter before={before} after={after} changes={changes} />
-            <DemoButton demo="fitting" />
+            <InfoButton page="fitting" />
           </div>
         ) : (
           <p className="msg error">These corrections can't be drafted for these measurements. Try a smaller amount.</p>

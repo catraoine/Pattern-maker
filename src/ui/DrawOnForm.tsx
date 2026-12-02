@@ -16,12 +16,12 @@ import { bodyHalf } from '../engine/body';
 import { FormLine, FormSide, Reading, landmarks } from './formLines';
 import { BELOW_HEM, CLOTH_EDGES, FormHead, FormLayers, FormSatin, HEAD_CM, HIP_BELOW_WAIST, SQUEEZE, SewnLevel, WornSleeve, drawnPointBack, formHalf, formHead, neckLift, squeezeX, toDrawing, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { TestingTag } from './TestingTag';
-import { DemoButton } from './DemoButton';
 import { AllRound, RoundPick } from './AllRound';
 import type { RoundGarment } from '../engine/allRound';
 import type { RoundMeasurements } from './allRoundShape';
 import type { MyFabric } from '../engine/fabrics';
 import { handBackEnlarged, tookEnlarged } from './EnlargeSketch';
+import { InfoButton } from './InfoPage';
 import { handBackPlace } from './stylePlace';
 import { isLadderStep } from '../nav';
 import { CHALK, SHADOW } from './palette';
@@ -444,6 +444,8 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
     if (frontOnly(k)) setSide('front');
   };
   const help = helpFor?.[kind] ?? ((onBack && BACK_HELP[kind]) || HELP[kind]);
+  /** The garment's lines and their help on the front, for the Draw page the window's i opens. */
+  const guideLines = useMemo(() => kinds.map(([k, label]): [string, string] => [label, helpFor?.[k] ?? HELP[k]]), [kinds, helpFor]);
   const roundHelp = (h: string) => `${h} One finger draws on it; two fingers turn it.`;
   // Every hint this garment can show, laid unseen under the one showing, so the hint's box is always as tall as the
   // longest: the line kinds and the sides below it hold still as the hint changes (Cat, Nov 29: "all the jumpiness
@@ -501,7 +503,8 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   // Below, 2026-10-27).
   const enlarge = (
     <button type="button" className="enlarge" aria-pressed={big} onClick={() => setBig(!big)} aria-label={big ? 'Close the enlarged drawing' : undefined}>
-      {/* Shrinking is the icon alone (Cat, Nov 28: "icon is better"), now the app's one close, the × (Cat, Nov 30). */}
+      {/* Both ways it is the icon alone in a square: shrinking is the app's one close, the × (Cat, Nov 28: "icon is
+          better"; Nov 30), and Enlarge its mark (Cat, Nov 30: "with square"), its word kept for screen readers. */}
       {big ? (
         <CloseMark />
       ) : (
@@ -509,7 +512,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
           <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
         </svg>
       )}
-      {big ? null : 'Enlarge'}
+      {big ? null : <span className="visually-hidden">Enlarge</span>}
     </button>
   );
   // While a hem is drawn, a level line shows where it will sit, with its length on it, so the wobble of a finger
@@ -544,7 +547,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
       </div>
       <section className="card" aria-label="Your dress form">
         <div className={roundOn ? 'preview round-draw' : 'preview'}>
-          <DemoButton demo="draw" />
+          <InfoButton page="draw" lines={guideLines} />
           {!big && enlarge}
           {/* One mark in the window's bottom-left corner, for the drawing tool showing: two side by side read "IN
               TESTING IN TESTING" over the turning garment (release EQ's walk, Nov 29). */}

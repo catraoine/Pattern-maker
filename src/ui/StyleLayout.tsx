@@ -5,7 +5,7 @@ import { TESTING_WHY } from '../launch';
 import type { Garment } from '../measurements';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import type { Flat } from '../engine/flat';
-import { DemoButton } from './DemoButton';
+import { InfoButton } from './InfoPage';
 import { ShownView } from './PreviewSwitch';
 import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { placeHandedBack, placeTaken } from './stylePlace';
@@ -871,11 +871,10 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The drawing's corner for its tools, made inside the drawing's area.
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const [lowCorner, setLowCorner] = useState<HTMLElement | null>(null);
-  // The Demo plays the clip for the view the drawing shows (Cat, Nov 21: "specific to the tools on the style window
-  // the user is on"): Front, the styling clip; All round, its own; Pattern, drawing a line on the pattern. Flat is
-  // only a drawing to look at, so it has none.
+  // The window's i opens the page for the view it shows (Cat, Nov 21: "specific to the tools on the style window the
+  // user is on"; Nov 30: one i per window in place of Demo): Front and Flat, styling; All round and Pattern, their own.
   const [shown, setShown] = useState<string>();
-  const demo = shown === 'pattern' ? 'patterns' : shown === 'round' ? 'allround' : shown === 'flat' ? undefined : 'style';
+  const info = shown === 'pattern' ? 'pattern' : shown === 'round' ? 'allround' : 'style';
   // Each step's picks, for the list of steps on a phone (Cat's P3, 2026-11-06, in place of "Your picks"): its first
   // two questions' picks, such as "Regular · At the waist".
   const [stepPicks, setStepPicks] = useState<Record<string, string>>({});
@@ -1328,7 +1327,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {/* On a phone the list of questions holds every pick, so Review comes after the last question, and Watch
               demo stands with the drawing's tools, under Enlarge and Draw (Cat's B combo and K, 2026-11-08). */}
           {/* On a computer too since the declutter (Cat's E, Nov 21): one Demo, in the window's corner, on every screen. */}
-          {corner && demo && createPortal(<DemoButton demo={demo} />, corner)}
+          {corner && createPortal(<InfoButton page={info} />, corner)}
         </div>
         {wide ? (
           // The side holds Print, then the rest folded under one line (declutter, Cat's E, Nov 21): the finished

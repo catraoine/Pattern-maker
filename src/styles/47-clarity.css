@@ -492,22 +492,6 @@ section[aria-label='Preview']:has(.techflat) > .big-undo {
   line-height: 1.25;
 }
 
-/* Feel's one line on what it does (Cat applied, Nov 24). */
-.all-round-feel-why {
-  margin: 0 0 6px;
-  font: 13px/1.35 var(--sans);
-  color: var(--muted);
-}
-@media (max-width: 760px) {
-  .all-round-feel-why {
-    font-size: 11px;
-    line-height: 1.3;
-  }
-  .all-round-feel-why .feel-why-more {
-    display: none;
-  }
-}
-
 /* The Pro step is a dash like the others, its name in its tooltip and read out: the word "PRO" after the dashes read
    as a paid step (cold read EE, Nov 24; Cat applied). */
 .chapter .style-tabs button.pro.pro {
