@@ -363,6 +363,23 @@ body .shopfab-text span,
   box-shadow: inset 0 0 0 1px var(--gild);
   color: var(--gild-glow);
 }
+/* Its drawing stays drawn: it was inked in the paper colour for the old gold-filled pick, so on the clear pick it went
+   black on black and the tapped tile showed only its name (Cat, Dec 2: "It's weird that the garment you select is
+   blank"). */
+.make-grid > button.on .make-pic,
+.make-grid > button.on .make-pic path {
+  stroke: var(--gild-glow);
+}
+.make-grid > button.on .make-pic .pic-edge {
+  fill: color-mix(in srgb, var(--gild) 5%, transparent);
+}
+.make-grid > button.on .make-pic :is(.pic-stitch, .pic-zip) {
+  stroke: var(--muted);
+}
+.make-grid > button.on .make-pic.other .pic-edge {
+  fill: none;
+  stroke: var(--muted);
+}
 
 /* Release walk (#7): Change beside "For me · Womenswear" is a 44px tall tap target, its words where they were. */
 .who-line button.later.who-change {

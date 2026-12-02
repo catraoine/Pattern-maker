@@ -103,14 +103,16 @@ main .style-panel > .chapter:has(.style-tabs.open) {
 
 /* 3. Atelier light ---------------------------------------------------------------------------------------------- */
 
-/* A pool of light a little above the middle, falling off gently to the window's edges, under the Pattern view's dots
-   (14 px apart). The edge stays close to the old chalk, so the small chalk grounds behind corner words still match.
-   All round and Pattern paint their own ground and keep it. */
+/* A pool of light a little above the middle, falling off gently to the window's edges, under the same dots as the
+   Pattern view's paper (7 px apart, the same size and shade), so Front, Flat and Pattern read as one sheet of dotted
+   pattern paper. They were 14 px apart here, twice the Pattern view's, and looked like two different papers (Cat, Dec 2:
+   "If there is a purpose, size should be consistent with the pattern window"). The edge stays close to the old chalk, so
+   the small chalk grounds behind corner words still match. All round paints its own ground and keeps it. */
 section[aria-label='Preview'] > .preview:is(:has(.form-still), :has(> .techflat)),
 .form-draw section[aria-label='Your dress form'] > .preview,
 .print-sheet > .preview.tiles {
   background-color: var(--chalk, #dcd5c7);
-  background-image: radial-gradient(circle, rgba(42, 38, 34, 0.1) 1px, transparent 1.3px),
+  background-image: radial-gradient(rgba(60, 50, 30, 0.1) 1px, transparent 1.2px),
     radial-gradient(ellipse 62% 58% at 50% 42%, #ebe6dc 0%, #dfd8cb 55%, #d4ccbd 100%);
-  background-size: 14px 14px, 100% 100%;
+  background-size: 7px 7px, 100% 100%;
 }
