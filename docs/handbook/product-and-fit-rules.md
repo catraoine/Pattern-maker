@@ -65,7 +65,7 @@ Two freezes, not one (labelled Nov 22, rules review):
 6. Any drawing change is checked on all garments and views with a before/after sheet before "ship",
    and the How it works film is re-recorded after it ships (stills first).
 7. Form finish (Oct 30, PR #231; stone since Dec 1): matte stone form (was charcoal) and crisp plain cloth on the Style drawings; a
-   neckline's corners beside the neck are drawn round. The 3D All round form and the measuring films stay charcoal for now.
+   neckline's corners beside the neck are drawn round. The 3D All round form is stone too (Dec 2); the measuring films stay charcoal until next recorded.
    Measuring and welcome keep the line form; satin/finish only from Style on.
 8. **All round is quiet** (Oct 31, Q2): no seam dots or hem chart; the checks are one line ("Seams and
    hem checked") and the disclaimer is small text. With no fabric picked the garment turns in pale calico

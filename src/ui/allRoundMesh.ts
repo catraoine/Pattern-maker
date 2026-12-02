@@ -25,6 +25,9 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (u: number) => u * u * (3 - 2 * u);
 /** Where a dress form's neck ends (ContourForm.tsx NECK_TOP). */
 const NECK_TOP = -1.75;
+/** Where the form's neck is cut off in All round: lower than the top of a real form's neck, so the form ends as a short
+ *  column just above the cloth instead of a tall stump with a hat-shaped cap (Fable's eye check, Dec 1). */
+const NECK_CUT = NECK_TOP + 0.28;
 /** The form's legs start a little above where its torso's rings end, so the two overlap. */
 const LEG_TOP = 1.2;
 
@@ -61,8 +64,9 @@ type RoundMaterial = THREE.MeshStandardMaterial & { uniforms: RoundUniforms };
 /** Each cloth's own finish in the light (Cat's A Clean cloth, 2026-11-05): how rough it is, the soft glow a pile or a
  * brushed cloth gives where it turns away (sheen), and the thin coat on leather. */
 const FINISH: Record<string, { rough: number; sheen?: number; sheenRough?: number; coat?: number }> = {
-  satin: { rough: 0.5 },
-  silk: { rough: 0.55 },
+  // Silk and satin with a soft sheen where they turn from the light, as the cloth has (Cat's D4, Dec 2: the silk read flat).
+  satin: { rough: 0.32, sheen: 0.3, sheenRough: 0.3 },
+  silk: { rough: 0.36, sheen: 0.3, sheenRough: 0.3 },
   viscose: { rough: 0.6 },
   modal: { rough: 0.65 },
   polyester: { rough: 0.62 },
@@ -118,10 +122,11 @@ function fitColour(v: number): [number, number, number] {
   return [a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t];
 }
 
-/** The form under the garment in All round: the same matte charcoal as the measuring films (their C2, #3a3734, a crepe
- *  with no shine), not the shiny black satin it was (Cat, Nov 11: "match the matte colour of measure video"). */
+/** The form under the garment in All round: a matte stone mannequin, the same as the Front view's (Cat, Dec 2, D4). It
+ *  was charcoal to match the measuring films (Nov 11), but in the round a dark form filled every neckline and armhole
+ *  as a black hole and read as a stump above the cloth; stone sits quietly under any fabric. */
 function formFinish(m: RoundMaterial): RoundMaterial {
-  m.color.set(0x3a3734);
+  m.color.set(0xa0988b);
   m.emissive.set(0x000000);
   m.roughness = 0.92;
   m.metalness = 0;
@@ -170,7 +175,7 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       break;
   }
   // How far from edge on (the cosine of the angle to the eye) a surface turning away from the eye is shaded.
-  const graze = Math.max(0.01, knobs().__graze ?? 0.6);
+  const graze = Math.max(0.01, knobs().__graze ?? 0.85);
   mat.uniforms = { hideAbove: { value: -1e9 }, hideBelow: { value: 1e9 }, shadeY: { value: 0 }, shadeDepth: { value: 0 } };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, mat.uniforms);
@@ -202,7 +207,7 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       .replace(
         '#include <opaque_fragment>',
         `if (farSide) outgoingLight = min(outgoingLight, diffuseColor.rgb + totalEmissiveRadiance);
-else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, normalize(vViewPosition)))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.35 + totalEmissiveRadiance), edgeOn); }
+else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, normalize(vViewPosition)))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.22 + totalEmissiveRadiance), edgeOn); }
 #include <opaque_fragment>`,
       );
   };
@@ -637,7 +642,7 @@ function buildDraped(
   // (The mirrored half is drawn from its own points where they differ: a slit up the left side seam parts on the left only.)
   // (A sleeve a little further out still: round the back of the armhole its cap settles close against the body, and
   // the drawn form showed through it as a dark hole beside the bust, the film's snakeskin dress, Nov 8.)
-  const SLEEVE_LIFT = ((globalThis as unknown as { __drapeKnobs?: Record<string, number> }).__drapeKnobs ?? {}).__slvLift ?? 0.8;
+  const SLEEVE_LIFT = ((globalThis as unknown as { __drapeKnobs?: Record<string, number> }).__drapeKnobs ?? {}).__slvLift ?? 0.3;
   const inSleeve = new Uint8Array(d.pos.length / 3);
   for (const p of d.panels) if (p.role === 'sleeve') for (let i = 0; i < p.uv.length / 2; i++) inSleeve[p.base + i] = 1;
   // (And the dress or top round the armhole raised with it, easing back over a few cm: the sleeve alone raised left a
@@ -831,6 +836,13 @@ function buildDraped(
     }
   }
   const isBack = new Uint8Array(d.pos.length / 3);
+  // The mirrored half's print carried on across the centre line: its u reflected about the u of the piece's centre line.
+  const flipU = (p: (typeof d.panels)[number]) => {
+    let c = 0, k = 0;
+    for (let i = 0; i < p.uv.length / 2; i++) if (Math.abs(d.pos[(p.base + i) * 3]) < 0.4) { c += p.uv[i * 2]; k++; }
+    c = k ? c / k : 0;
+    return p.uv.map((v, j) => (j % 2 ? v : 2 * c - v));
+  };
   for (const p of d.panels) if (p.role === 'back') isBack.fill(1, p.base, p.base + p.uv.length / 2);
   const layered = (i: number, e: number) => (e < 0 || isBack[i] ? layerIn[i] : 0) + (e > 0 ? overUnder[i] : 0);
   for (const p of d.panels) {
@@ -839,6 +851,60 @@ function buildDraped(
     for (const e of p.single || p.whole ? [1] : [1, -1]) {
       const pos = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) pos.set(P(p.base + i, e, layered(p.base + i, e)), i * 3);
+      if (p.role === 'sleeve' && !knobs().__noTaper) {
+        // A long sleeve hangs from the shoulder and narrows to the wrist (Cat, Dec 1: "the long sleeve makes it look weird"):
+        // taper it toward its own middle below the elbow and draw it in a little toward the body, instead of a straight
+        // tube flaring at the cuff.
+        let y0 = Infinity, y1 = -Infinity;
+        for (let i = 0; i < n; i++) { y0 = Math.min(y0, pos[i * 3 + 1]); y1 = Math.max(y1, pos[i * 3 + 1]); }
+        const B = 24, cx = new Float32Array(B), cz = new Float32Array(B), cn = new Float32Array(B);
+        const band = (y: number) => Math.min(B - 1, Math.max(0, Math.floor(((y - y0) / (y1 - y0 || 1)) * B)));
+        for (let i = 0; i < n; i++) { const b = band(pos[i * 3 + 1]); cx[b] += pos[i * 3]; cz[b] += pos[i * 3 + 2]; cn[b]++; }
+        for (let b = 0; b < B; b++) if (cn[b]) { cx[b] /= cn[b]; cz[b] /= cn[b]; }
+        // Only a plain long sleeve (about twelve times as long as it is wide at the top; a three-quarter is about nine): one that widens down the arm (bell, bishop, lantern) or a
+        // short one keeps the shape it was sewn to. Read from the sleeve itself: its girth at the top, middle and cuff.
+        const cr = new Float32Array(B);
+        for (let i = 0; i < n; i++) { const b = band(pos[i * 3 + 1]); cr[b] += Math.hypot(pos[i * 3] - cx[b], pos[i * 3 + 2] - cz[b]) / (cn[b] || 1); }
+        const girth = (a: number, z: number) => { let t = 0, k = 0; for (let b = a; b < z; b++) if (cn[b]) { t += cr[b]; k++; } return k ? t / k : 0; };
+        const top = girth(2, 6), mid = girth(10, 14), cuff = girth(B - 4, B);
+        const plain = top > 0 && (y1 - y0) / top > 10.6 && mid <= top * 1.25 && cuff <= mid * 1.1;
+        const K = knobs();
+        const TAPER = K.__taper ?? 0.32, IN = K.__in ?? 0.07;
+        for (let i = 0; plain && i < n; i++) {
+          const y = pos[i * 3 + 1];
+          const b = band(y);
+          if (!cn[b]) continue;
+          const u = clamp(((y - y0) / (y1 - y0 || 1) - 0.3) / 0.7, 0, 1);
+          const pr = smooth(u);
+          const k = 1 - TAPER * pr;
+          pos[i * 3] = cx[b] * (1 - IN * pr) + (pos[i * 3] - cx[b]) * k;
+          pos[i * 3 + 2] = cz[b] + (pos[i * 3 + 2] - cz[b]) * k;
+        }
+      }
+      // The cloth's own surface smoothed a little (Cat's D4, Dec 2): over the shoulders the sewn cloth showed lumps, and
+      // from the side a point at the bust. Its edges stay where they settled, so seams still meet.
+      if (!knobs().__noSmooth) {
+        const cnt = new Map<string, number>();
+        const nbs: Set<number>[] = Array.from({ length: n }, () => new Set());
+        for (const [a, b, c] of p.tris) for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+          const kk = u < v ? `${u},${v}` : `${v},${u}`;
+          cnt.set(kk, (cnt.get(kk) ?? 0) + 1);
+          nbs[u].add(v);
+          nbs[v].add(u);
+        }
+        const rimv = new Uint8Array(n);
+        for (const [kk, c] of cnt) if (c === 1) for (const v of kk.split(',')) rimv[Number(v)] = 1;
+        for (let pass = 0; pass < 3; pass++) {
+          const nx = Float32Array.from(pos);
+          for (let i = 0; i < n; i++) {
+            if (rimv[i] || !nbs[i].size) continue;
+            const m = [0, 0, 0];
+            for (const j of nbs[i]) for (let c = 0; c < 3; c++) m[c] += pos[j * 3 + c] / nbs[i].size;
+            for (let c = 0; c < 3; c++) nx[i * 3 + c] = pos[i * 3 + c] * 0.5 + m[c] * 0.5;
+          }
+          pos.set(nx);
+        }
+      }
       // Each triangle wound so its face looks out from the body (a back piece is laid the other way round from a front);
       // a sleeve's out from the middle of its own arm. The scene's y runs down, so out is the cross product's reverse.
       const ref = (() => {
@@ -883,7 +949,7 @@ function buildDraped(
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(p.uv, 2));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(e < 0 && p.role !== 'sleeve' ? flipU(p) : p.uv, 2));
       g.setAttribute('shade', new THREE.Float32BufferAttribute(d.shade ? d.shade.slice(p.base, p.base + n) : new Float32Array(n), 1));
       g.setIndex(idx);
       g.computeVertexNormals();
@@ -896,7 +962,7 @@ function buildDraped(
         nb[c].push(a, b);
       }
       // (Pressed pleats keep their faces' light and shadow: softened once only.)
-      for (let pass = 0; pass < (p.pleated ? 1 : 4); pass++) {
+      for (let pass = 0; pass < (p.pleated ? 1 : 7); pass++) {
         const nx = Float32Array.from(nrm);
         nb.forEach((list, i) => {
           if (!list.length) return;
@@ -973,8 +1039,13 @@ function buildDraped(
   // The seams and edges: bright fine lines in lines, faint ones in cloth (the cloth itself gives the shape).
   const SHOW = new Set(['shoulder', 'side', 'princess', 'armhole', 'neck', 'waist', 'hem', 'opening', 'lapel', 'gorge', 'collar', 'front-seam', 'back-seam', 'sleeve-front', 'opening-hem', 'centre', 'pleat', 'inseam', 'outseam', 'crotch', 'yoke', 'tier', 'face', 'loop', 'pocket']);
   const seam = lines({ colour: GLOW, width: cloth ? 0.7 : 1.1, back: cloth ? 0 : 0.25, alpha: cloth ? 0.55 : 1 });
+  const grooves = cloth ? [lines({ colour: SHADOW, width: 1.8, alpha: 0.2, graze: 0.3 }), lines({ colour: GLOW, width: 0.5, alpha: 0.16, graze: 0.3 })] : undefined;
+  const edgeLine = cloth ? lines({ colour: GLOW, width: 0.6, alpha: 0.3 }) : undefined;
+  const EDGEK = new Set(['hem', 'opening', 'lapel', 'collar', 'opening-hem', 'neck', 'face', 'loop', 'pocket']);
   for (const l of d.lines) {
     if (!SHOW.has(l.kind)) continue;
+    // (A sleeve's own lines are left out: drawn where it settled, they stood off the narrowed sleeve as stray strokes.)
+    if (!knobs().__noTaper && l.ids.length && l.ids.every((i) => inSleeve[i] === 1)) continue;
     for (const e of l.ids.length && wholeAt(l.ids[0]) ? [1] : [1, -1]) {
       const run = l.ids.map((i) => {
         const q = P(i, e, layered(i, e));
@@ -982,7 +1053,11 @@ function buildDraped(
         const nrm: V3 = [q[0] / r, 0, q[2] / r];
         return { p: [q[0] + nrm[0] * 0.004, q[1], q[2] + nrm[2] * 0.004] as V3, n: nrm };
       });
-      if (run.length > 1) seam.add(run);
+      if (run.length > 1) {
+        if (grooves && !EDGEK.has(l.kind)) for (const gl of grooves) gl.add(run);
+        else if (edgeLine) edgeLine.add(run);
+        else seam.add(run);
+      }
     }
   }
   for (const b of d.buttons) {
@@ -1025,12 +1100,13 @@ export function createRoundView(): RoundView | undefined {
   // rim from behind. In this scene y runs down and z toward the viewer, as on the canvas.
   // Lights only, no reflected room: sampling a room map is the dear part of the shading on a software chip (the
   // all-round check runs on one), and three lamps give the satin its highlights.
-  const key = new THREE.DirectionalLight(0xfff4e6, 2.8);
-  key.position.set(-0.5, -0.42, 0.76);
-  const fill = new THREE.DirectionalLight(0xdce8ff, 0.6);
+  // (The key from well round to the side, Cat's D4, Dec 2: from in front the light was flat and the silk had no sheen.)
+  const key = new THREE.DirectionalLight(0xfff4e6, 3.3);
+  key.position.set(-0.86, -0.38, 0.42);
+  const fill = new THREE.DirectionalLight(0xdce8ff, 0.35);
   fill.position.set(0.8, 0.3, 0.45);
-  const rim = new THREE.DirectionalLight(0xffffff, 1.6);
-  rim.position.set(0.3, -0.3, -1);
+  const rim = new THREE.DirectionalLight(0xffffff, 2.2);
+  rim.position.set(0.6, -0.3, -1);
   // Sky above, a dimmer warm ground below. The cloth's normals point in toward the body, so its sky is set at +y (the
   // ground, as y runs down): set at -y it lit every upward face, the top of a shoulder, from the ground, and the far
   // shoulder showed a dark band by the neck.
@@ -1120,7 +1196,7 @@ export function createRoundView(): RoundView | undefined {
 
     // The body: the satin form from the top of its neck to below the hip, its neck cut flat across, and its legs.
     const bodyAt = (a: number, y: number): V3 => {
-      const yy = Math.max(y, NECK_TOP);
+      const yy = Math.max(y, NECK_CUT);
       const q = P(a, bodyReach(bodyHalf(Math.min(yy, 1.3)), a, yy) * (o.formK?.(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), yy) ?? 1), y);
       if (o.formX) q[0] = o.formX(q[0], yy, q[2]);
       return q;

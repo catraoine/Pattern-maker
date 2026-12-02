@@ -34,11 +34,11 @@ export function CornerReadout({ svg, lines }: { svg: RefObject<SVGSVGElement | n
       {lines.map((line, i) =>
         open && line.ask ? (
           <button key={i} type="button" className={line.caught ? 'len-type caught' : 'len-type'} aria-label={`Type the ${line.ask.name.toLowerCase()}`} onClick={() => open(line.ask!)}>
-            <span key={line.caught ?? ''}>{line.words.toUpperCase()}</span>
+            <span key={line.caught ?? ''}>{line.words}</span>
           </button>
         ) : (
           <span key={i} className={line.caught ? 'caught' : undefined}>
-            <span key={line.caught ?? ''}>{line.words.toUpperCase()}</span>
+            <span key={line.caught ?? ''}>{line.words}</span>
           </span>
         ),
       )}

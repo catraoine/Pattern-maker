@@ -1043,9 +1043,10 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   const sleeves = useMemo(() => wornSleeves(body, arms, sleeve, worn, sleevesOver), [arms, sleeve, worn, body, sleevesOver]);
   const marks = useMemo(() => (arms && sleeve && worn ? sleeveMarks(arms, sleeve, shoulderPoint(worn, arms)).flatMap((s) => [s, s.map((q) => ({ x: -q.x, y: q.y }))]) : []), [arms, sleeve, worn]);
   const onForm = worn ? (sleevesOver ? [...worn, ...sleeves] : [...sleeves, ...worn]) : [];
-  // The body's own cloth, reaching out to the shoulder, has its neckline corners rounded; a collar's or lapel's points
-  // are cut on purpose and are left sharp, as are the sleeves.
-  const reachesShoulder = (s: P[]) => !!body.shoulder && worn?.includes(s) && Math.max(...s.map((q) => Math.abs(q.x))) >= body.shoulder.x * 0.8;
+  // The body's own cloth (the first shape, as shoulderPoint reads it), reaching out to the shoulder, has its neckline
+  // corners rounded; a collar's or lapel's points are cut on purpose and are left sharp, even a wide sailor collar
+  // that reaches as far out as the shoulder, as are the sleeves.
+  const reachesShoulder = (s: P[]) => !!body.shoulder && s === worn?.[0] && Math.max(...s.map((q) => Math.abs(q.x))) >= body.shoulder.x * 0.8;
   const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : s)} Z`);
   // Which pieces run on past the waist with no seam there, so the light shows none (downLight).
   const through = onForm.map((s) => s.length > 0 && Math.min(...s.map((q) => q.y)) < body.waistY - 7 && Math.max(...s.map((q) => q.y)) > body.waistY + 5);
