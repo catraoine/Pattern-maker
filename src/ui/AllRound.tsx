@@ -472,6 +472,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       const Y = (y: number) => 8 + (y - top) * S;
       const lw = Math.max(0.7, S0 / 252) * 1.2;
       bounds = { S0, top0, bottom };
+      // How tall a stretch of the figure the whole view holds, for the turning check (e2e/all-round-check.spec.ts): a
+      // short garment is drawn bigger, and the same small turn moves its edges further across the picture.
+      const span = ((room - 16) / S0).toFixed(2);
+      if (cv.dataset.span !== span) cv.dataset.span = span;
       frame = { S, cx, top, lw, fig };
       const phi = st.phi;
       const c = Math.cos(phi);
