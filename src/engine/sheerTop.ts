@@ -26,9 +26,11 @@ export function loopsFor(d: LoopedBack): number {
   return loopCount(Math.min(d.zipCm, opening - 1));
 }
 
-/** How a French seam is sewn, as a sentence on its own. */
+/** How a French seam is sewn. Every distance is one the sewist can measure where she is working, from the cut edges
+ *  or from the fold: "outside the stitching line" left testers asking which of 1.5, 0.9 and 0.6 cm was the allowance
+ *  and which way the fold faces (fit forms, Nov 29 and Dec 1). The two rows add up to the allowance. */
 const FRENCH = (seam: string, toward = 'the back') =>
-  `With the pieces wrong sides together, sew 0.6 cm outside the stitching line, in the ${seam} allowance. Trim to 0.3 cm and press, then fold right sides together along the seam, press again and sew on the stitching line, enclosing the raw edges. Press it toward ${toward}`;
+  `With the pieces wrong sides together, sew ${Math.round((parseFloat(seam) - 0.6) * 10) / 10} cm from the cut edges. Trim the allowance to 0.3 cm from that stitching and press it to one side. Fold the pieces right sides together along the stitching, so it sits right on the fold, and press. Sew 0.6 cm from the fold, shutting the raw edges in: the finished seam is a narrow ridge on the inside. Press it toward ${toward}`;
 
 /** A shoulder, side or sleeve seam step, sewn as a French seam: the pinning and fitting words stay; the sewing and
  *  pressing are the French seam's. */

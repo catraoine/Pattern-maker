@@ -1332,13 +1332,20 @@ export function volumeSteps(steps: SewStep[], draft: SkirtDraft, sw: VolumeSewin
       ]);
     const knife = v.kind === 'knife';
     const hemText = `Hem before you pleat: the hem has to turn up flat across every fold. At each seam that falls inside a pleat, clip into the seam allowance ${Math.round((hemDepth + 0.5) * 10) / 10} cm up from the bottom edge, just above the hem's depth, and press the seam open below the clip only, so the hem is not bulky there. Press up 1 cm, then ${hemDepth - 1} cm more, and stitch by hand or machine.`;
+    // A skirt's side seams are sewn before its pleats are folded, so the pleat at each side is folded with the rest. It
+    // has no dashed line (the seam is where the folds meet) and its fold lines follow the hip curve, and nothing said
+    // so: both skirt testers found the side pleats the hardest part to get to lie evenly (fit forms, Dec 1).
+    const sidePleatHow =
+      garment === 'dress'
+        ? ''
+        : " The pleat at each side works the same way, with the side seam in place of the dashed line: one solid line is on the front, the other on the back, and the two folds meet over the seam. Above the hip line those two solid lines curve, so press that part over a tailor's ham or a rolled towel, with the hip notches matched, and let the folds follow the curve without pulling them straight.";
     const pleatSteps: SewStep[] = [
       { title: 'Hem the skirt', text: hemText },
       {
         title: 'Fold and press the pleats',
         text: knife
           ? 'Work from the right side on the ironing board. At each pleat, fold along the solid line and bring the fold over to its dashed line, the way the arrow points: every fold faces the back, the front pleats turning away from a plain panel at the centre front, the back pleats toward the zip. Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.'
-          : 'Work from the right side on the ironing board. At each pleat, fold along both solid lines and bring the two folds to meet over the dashed line between them, as the arrows show, so the faces stand out as boxes. Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.',
+          : `Work from the right side on the ironing board. At each pleat, fold along both solid lines and bring the two folds to meet over the dashed line between them, as the arrows show, so the faces stand out as boxes.${sidePleatHow} Pin at the waist and hem, and baste down each fold through all the layers. Press through a damp press cloth from the waist to the hem, and let each section cool before you move it: that is what sets the crease.`,
       },
       {
         title: 'Stitch the pleats down',
