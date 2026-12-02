@@ -3,6 +3,10 @@
 Newest first. One line each: date, decision, where it lives. Add a line whenever Cat decides
 something that changes how a department works. Design picks for single screens stay in their PRs.
 
+## December 2026
+
+- **Dec 1** The form in the Front, Draw and Style drawings is matte stone instead of charcoal, and a neckline's corners beside the neck are drawn round (Cat picked F3 after the How it works film's scoop neck read as notched, the dark form filling the opening). Drawing only; patterns unchanged. `src/ui/FormSketch.tsx` (SATIN_STOPS, roundNeckCorners). The 3D All round form waits on its own pick; the measuring films stay charcoal.
+
 ## November 2026
 
 - **Nov 29** The quiet house (Cat picked D4 from "How can we make the app more beautiful"): capitals stay only for the wordmark, the four steps, headings and the main and chapter buttons, and every choice, view, link, label and second button reads in Instrument Sans, sentence case; unpicked choices and tiles lose their outline, so only the pick is framed, and the choices' tinted sheet goes back to black; the Front, Flat and Draw windows and Print's page preview get a soft pool of light and the Pattern view's dotted paper. Lives in `src/styles/55-quiet-house.css` and [design-system.md](design-system.md). Films and demo clips switch when next recorded.
