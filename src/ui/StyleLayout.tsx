@@ -708,8 +708,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const [atEnd, setAtEnd] = useState(false);
   // On a phone the list of steps opens from "Step 1 of 5".
   const [jump, setJump] = useState(false);
-  // Save this pattern's place under Print, on Review and in the computer's side, outside the folded summary (see SaveSlot).
-  const [saveAt, setSaveAt] = useState<HTMLElement | null>(null);
   // While the list of steps is open over the drawing, the page under it holds still: it went on scrolling under a
   // sliver of drawing at the top, which moved but offered nothing (Cat, Nov 22: "this top scroll that offers
   // nothing"). That sliver is veiled, and a tap on it closes the list.
@@ -985,6 +983,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     view.style.removeProperty('transition');
   });
 
+  // Save this pattern's place under Print, on Review and in the computer's side, outside the folded summary (see SaveSlot).
+  const [saveAt, setSaveAt] = useState<HTMLElement | null>(null);
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   // The summary folded under one line, with its own Print and Edit measurements hidden (they're drawn here instead).
   const folded = (
