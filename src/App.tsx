@@ -422,6 +422,10 @@ export default function App() {
   /** A new garment starts in plain calico, so a print picked for a shirt doesn't follow onto a skirt (Cat, Nov 12:
    *  "Fabric should go back to calico for new garment"). A look that brings its own fabric sets it after this. */
   const plainCloth = (g: Garment): Partial<Saved> => (g !== garment && saved.finish?.fabric ? { finish: { ...saved.finish, fabric: undefined } } : {});
+  /** A garment started afresh, even the same kind as before, starts in plain calico too, and lets go of the look it was
+   *  made from: picking Top again from the Ice Peplum opened a plain top in the peplum's blue, and the look's own finish
+   *  and credit stayed with it (Cat, Dec 2). */
+  const newCloth = (): Partial<Saved> => ({ ...(saved.finish?.fabric ? { finish: { ...saved.finish, fabric: undefined } } : {}), house: undefined, archive: undefined });
   /** Measure later: try the app with the example measurements, under any already taken, and open Style. */
   const tryWithExample = (g?: Garment, to: 'style' | 'export' = 'style') => {
     const example = (Object.keys(EXAMPLE_BODY) as MeasurementId[]).filter((id) => measured[id] === undefined);
@@ -1196,7 +1200,7 @@ export default function App() {
                 const fresh = freshStart ? keepThenFresh(g) : undefined;
                 setFreshStart(false);
                 if (fresh && fresh.account !== account) setAccount(fresh.account);
-                switchGarment(g, fresh?.patch ?? {}, then ?? 'style');
+                switchGarment(g, fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {}), then ?? 'style');
               }}
               onIdea={(c) => styleChoices(c)}
               onPhoto={() => setStep('photo')}
