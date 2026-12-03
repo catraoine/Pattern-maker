@@ -114,9 +114,13 @@ function drawSheet(
   view: { ox: number; oy: number; w: number; h: number; left: number; top: number; ph: number },
   ink: (grey: number) => number = (g) => g,
   thin = 1,
+  /** The page's own colour, for the patch under a piece's words: white paper, or a projector page's black. */
+  paper = 1,
 ) {
   const { ox, oy, w, h, left, top, ph } = view;
-  for (const pr of sheet.prims) {
+  // The lines first and the words over them, so a word's patch of paper (below) can clear the lines it crosses.
+  const ordered = [...sheet.prims.filter((pr) => pr.kind === 'poly'), ...sheet.prims.filter((pr) => pr.kind === 'text')];
+  for (const pr of ordered) {
     if (pr.kind === 'poly') {
       const st = STYLES[pr.style];
       // Skip shapes entirely outside this view.
@@ -155,6 +159,18 @@ function drawSheet(
       )
         continue;
       const at = (q: P) => ({ x: (q.x - ox + left) * CM, y: (ph - top - (q.y - oy)) * CM });
+      // A piece's words sit on a patch of paper, so a line under them stops short of the word instead of running through
+      // it: the Black Pleated Skirt's pleat lines ran through its name and piece line, too close together for the name to
+      // sit between them (EV walk, Dec 1). Just round the letters (from a little below the baseline to the top of the
+      // capitals), so lines beside a word are untouched.
+      if (pr.piece !== undefined) {
+        const n = { x: -u.y, y: u.x };
+        const pad = 0.12;
+        const along = [-from - pad, width - from + pad];
+        const across = [pr.size * 0.1, -pr.size * 0.74];
+        const box = [along[0], along[1], along[1], along[0]].map((k, i) => at({ x: pr.at.x + u.x * k + n.x * across[i < 2 ? 0 : 1], y: pr.at.y + u.y * k + n.y * across[i < 2 ? 0 : 1] }));
+        page.drawSvgPath(box.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${(-q.y).toFixed(2)}`).join(' ') + ' Z', { x: 0, y: 0, color: rgb(paper, paper, paper) });
+      }
       drawText(page, own ? pr.inch! : pr.text, {
         worded: own,
         ...at(pr.at),
@@ -600,6 +616,7 @@ export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title
     { ox: 0, oy: 0, w: sheet.width, h: sheet.height, left: 0, top: 0, ph: sheet.height },
     opts.dark ? (g) => 1 - g * 0.6 : (g) => g,
     0.6,
+    opts.dark ? 0 : 1,
   );
   return doc.save();
 }
