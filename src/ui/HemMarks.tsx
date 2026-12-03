@@ -6,6 +6,7 @@ import { PointerEvent, RefObject, useRef, useState } from 'react';
 import type { P } from '../engine/geometry';
 import { useSaid } from './LengthEntry';
 import { CornerReadout } from './CornerReadout';
+import { HANDLE_DOT, HANDLE_R } from './handleSize';
 
 export interface HemChoice {
   /** What the dot sets, read out, such as "Dress length". */
@@ -39,14 +40,20 @@ interface Props extends HemChoice {
 /** Room beside the skirt's drawing for its handles' names, in handle sizes, on each side so it stays centred. */
 export const MARGIN = 19;
 
-/** How far a hem moves for a finger's travel, in the drawing's units. On a phone the drawing is small, and a finger's
- *  30 px moved a hem 7 in (pretend tester, Nov 18): a finger's first 40 px move it half as far, for fine setting, and
- *  past them it moves as far as the finger, so one drag still runs from the shortest length to the longest. */
+/** How far a hem moves for a finger's travel, in the drawing's units (cm). On a phone the drawing is small, and a finger's
+ *  30 px moved a hem 7 in (pretend tester, Nov 18): a finger's first 40 px then moved it half as far, which was still
+ *  coarse, about 12 cm for 40 px on a phone where a laptop's mouse moved it 8.6 cm (EQ walk, Nov 29). Now a finger's first
+ *  FINE_PX move it at most FINE_CM a pixel, so a hem can be set to the centimetre; past them it moves as far as the
+ *  finger, so one drag still runs from the shortest length to the longest. */
+const FINE_PX = 120;
+const FINE_CM = 0.08;
 export function fingerTravel(d: number, touch: boolean, svg: SVGSVGElement | null): number {
   if (!touch) return d;
-  const fine = 40 / (svg?.getScreenCTM()?.d || 1);
+  const perPx = 1 / (svg?.getScreenCTM()?.d || 1);
+  const fine = FINE_PX * perPx;
+  const gain = Math.min(0.5, FINE_CM / perPx);
   const a = Math.abs(d);
-  return Math.sign(d) * (a <= fine ? a / 2 : fine / 2 + (a - fine));
+  return Math.sign(d) * (a <= fine ? a * gain : fine * gain + (a - fine));
 }
 
 /** The mark nearest a height on the drawing. */
@@ -98,7 +105,7 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
     } else if (held && free) free.onCm(cmAt(held.y));
     setHeld(undefined);
   };
-  const r = 2.4 * k;
+  const r = HANDLE_R * k;
   const c = 1.1 * k;
   const tip = r + 1.2 * k;
   const arrows = `M${cx - c} ${y - tip + c} L${cx} ${y - tip} L${cx + c} ${y - tip + c} M${cx - c} ${y + tip - c} L${cx} ${y + tip} L${cx + c} ${y + tip - c}`;
@@ -112,7 +119,7 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
     <g className="hem-marks">
       <g className={held ? 'handle on' : 'handle'}>
         <circle cx={dot.x} cy={dot.y} r={r} strokeWidth={0.22} />
-        <circle cx={dot.x} cy={dot.y} r={0.45 * k} className="dot" />
+        <circle cx={dot.x} cy={dot.y} r={HANDLE_DOT * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
         <circle
           cx={dot.x}
