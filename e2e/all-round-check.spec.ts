@@ -42,6 +42,11 @@ const HOLE_PATCH = 6;
 // The real body's back is flat and its shoulders slope: over a low back neckline a little more of the form shows from
 // behind than over the old round form's, and a back zip's rungs face the viewer more squarely, so a touch more is let by.
 const BEHIND_PATCH = 18;
+// How tall a stretch of the figure the whole view held for the skirt, the look the limits were first set on. A shorter
+// garment is drawn bigger to fill the view, and the same small turn moves its edges across more pixels: the plain top,
+// once it no longer drew tiny (Dec 2), failed on its armhole's edge sliding as it turned. So the limits grow as the
+// garment is drawn bigger than the skirt (Cat's pick, Dec 2: "Scale it, same strictness"), as they do with the window.
+const SPAN_SKIRT = 3.66;
 
 type Found = { kind: 'dark hole' | 'seen through' | 'mirror' | 'jump'; at: number; size: number; x: number; y: number };
 
@@ -208,7 +213,9 @@ for (const look of LOOKS) {
       if (innerWidth > 760 || !view) return 1;
       return Math.max(1, view.getBoundingClientRect().height / Math.max(216, 0.31 * innerHeight + 6));
     });
-    const patch = { mirror: Math.round(MIRROR_PATCH * grow), jump: Math.round(JUMP_PATCH * grow), hole: Math.round(HOLE_PATCH * grow), behind: Math.round(BEHIND_PATCH * grow) };
+    const span = Number(await cv.getAttribute('data-span')) || SPAN_SKIRT;
+    const bigger = grow * Math.max(1, SPAN_SKIRT / span);
+    const patch = { mirror: Math.round(MIRROR_PATCH * bigger), jump: Math.round(JUMP_PATCH * bigger), hole: Math.round(HOLE_PATCH * bigger), behind: Math.round(BEHIND_PATCH * bigger) };
     const found: Found[] = (await page.evaluate(check, { views: VIEWS, nudge: NUDGE, mirror: look.mirror, patch })).filter((f) => !(sewn && f.kind === 'seen through'));
     // Each failing view twice: as a maker sees it, and in the check's own colours.
     for (const f of found.slice(0, 6)) {

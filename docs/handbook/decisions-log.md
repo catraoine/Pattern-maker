@@ -3,6 +3,10 @@
 Newest first. One line each: date, decision, where it lives. Add a line whenever Cat decides
 something that changes how a department works. Design picks for single screens stay in their PRs.
 
+## December 2026
+
+- **Dec 2** The All round turning check's limits grow as a garment is drawn bigger than the skirt (Cat picked "Scale it, same strictness"): with the flying dart scrap fixed, the plain top drew at its proper size again, and its armhole's normal movement over a small turn passed the limits set on the skirt. Same rule as the phone window's on Nov 29. `e2e/all-round-check.spec.ts` (SPAN_SKIRT), `src/ui/AllRound.tsx` (data-span).
+
 ## November 2026
 
 - **Nov 29** The quiet house (Cat picked D4 from "How can we make the app more beautiful"): capitals stay only for the wordmark, the four steps, headings and the main and chapter buttons, and every choice, view, link, label and second button reads in Instrument Sans, sentence case; unpicked choices and tiles lose their outline, so only the pick is framed, and the choices' tinted sheet goes back to black; the Front, Flat and Draw windows and Print's page preview get a soft pool of light and the Pattern view's dotted paper. Lives in `src/styles/55-quiet-house.css` and [design-system.md](design-system.md). Films and demo clips switch when next recorded.

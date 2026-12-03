@@ -42,7 +42,6 @@ import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
 import { fullHemLevel } from './hemWidth';
 import { droppedFlareCut, selfGap } from './skirtApart';
-import { dartCaps } from './dartCap';
 import { madeUpSkirt } from '../skirtPockets';
 import { foldCorner } from './collarFold';
 
@@ -895,7 +894,6 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
     for (let i = 0; i + 1 < withP.length; i += 2) sew(seams, B.chain([withP[i]], 'princess', down), B.chain([withP[i + 1]], 'princess', down));
   }
   for (const p of [...front, ...back]) for (const [a, b] of dartLegs(p)) sew(seams, a, b);
-  for (const p of [...front, ...back]) for (const [a, b] of dartCaps(p)) sew(seams, a, b);
 
   // What hangs from the waist (a skirt, a peplum): placed down from its waist edge, sewn to the bodice's waist if there is one.
   if (extra.skirt?.length && !knob("__noPep")) {

@@ -419,9 +419,11 @@ Two freezes, not one (labelled Nov 22, rules review):
    the freeze ends (no launch piece uses the empire seam).
 60. **All round sews what the pattern sews** (Nov 25, weekly eye check; 3D view only, no pattern changes): a shoulder
    cut across two pieces (princess seams to the shoulder) is held as one shoulder, each piece's share along it, so the
-   pieces meet at their seam instead of standing as tabs at the shoulder tip. A dart's cap (a French dart's at the side
-   seam) is sewn closed on itself, so it folds into the dart instead of poking out past the hem corner. A skirt's
-   diagonal or high-low hem is smoothed along its edge like a top's hem, so a crisp trumpet's hem doesn't show saw-teeth.
+   pieces meet at their seam instead of standing as tabs at the shoulder tip. A dart's cap (the bulge cut past the
+   seam line at a dart's mouth, so the edge runs straight once the dart is sewn and pressed) is left out of the cloth,
+   as it folds inside the dart: meshed, a French dart's poked out past the hem corner, and a waist dart's at the hem
+   was a sliver that flew off and made the view zoom out to fit it (Dec 2). A skirt's diagonal or high-low hem is
+   smoothed along its edge like a top's hem, so a crisp trumpet's hem doesn't show saw-teeth.
 
 ## Menswear fit (fit audit, Nov 22)
 

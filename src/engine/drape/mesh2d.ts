@@ -245,10 +245,28 @@ function meshRegion(edges: Edge[], h: number, wedges: Wedge[]) {
   for (const w of wedges) if (inPoly(poly, w[1])) inner.push(w[1], ...legPoints(w[1], w[0], h), ...legPoints(w[1], w[2], h));
   const pts = [...B, ...inner];
   const nb = B.length;
+  // A dart's cap: where its mouth lies on a cut edge, the outline bulges out past the straight line between the two
+  // leg ends, so that once the dart is sewn and pressed the edge runs straight. Sewn, the cap folds inside the dart,
+  // out of sight. Meshed as cloth, it hung as a tail past a French dart's hem corner (weekly eye check, Nov 25), and at a
+  // waist dart's hem it was a sliver held by one point, which flew off and the view zoomed out to fit it (Dec 2). So its
+  // triangles are left out with the dart's, and its points dropped with them.
+  // (The outline walked as a ring from a point that is not a dart's, so a mouth it happens to begin inside is seen whole.)
+  const caps: P[][] = [];
+  const n0 = T.length;
+  const start = T.findIndex((t) => t !== 'dart');
+  if (start >= 0)
+    for (let k = 1; k < n0; k++) {
+      const i = (start + k) % n0;
+      if (T[i] !== 'dart' || T[(i + n0 - 1) % n0] === 'dart') continue;
+      let len = 1;
+      while (T[(i + len) % n0] === 'dart') len++;
+      if (len > 1) caps.push(Array.from({ length: len + 1 }, (_, m) => B[(i + m) % n0]));
+    }
   const tris = delaunay(pts).filter(([a, b, c]) => {
     const g = { x: (pts[a].x + pts[b].x + pts[c].x) / 3, y: (pts[a].y + pts[b].y + pts[c].y) / 3 };
     if (!inPoly(poly, g)) return false;
     if (wedges.some((w) => inTri(g, w))) return false;
+    if (caps.some((cap) => inPoly(cap, g))) return false;
     // An edge between two outline points that are not neighbours must run inside (not across a dart's notch).
     for (const [u, v] of [
       [a, b],
