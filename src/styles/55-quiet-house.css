@@ -108,7 +108,7 @@ main .style-panel > .chapter:has(.style-tabs.open) {
    pattern paper. They were 14 px apart here, twice the Pattern view's, and looked like two different papers (Cat, Dec 2:
    "If there is a purpose, size should be consistent with the pattern window"). The edge stays close to the old chalk, so
    the small chalk grounds behind corner words still match. All round paints its own ground and keeps it. */
-section[aria-label='Preview'] > .preview:is(:has(.form-still), :has(> .techflat)),
+section[aria-label='Preview'] > .preview:is(:has(.form-still), :has(> .techflat), :has(> .garment-fabric > .techflat)),
 .form-draw section[aria-label='Your dress form'] > .preview,
 .print-sheet > .preview.tiles {
   background-color: var(--chalk, #dcd5c7);
