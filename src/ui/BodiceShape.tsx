@@ -33,6 +33,7 @@ import { FormArm, formWidth } from './DrawOnForm';
 import { FormLayers, SQUEEZE, drawnPointBack, formFrame, neckLift, squeezeX, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { landmarks } from './formLines';
 import { useNarrow } from './StyleLayout';
+import { HANDLE_DOT, HANDLE_R } from './handleSize';
 
 interface Worn {
   /** One half from the centre neck round the shoulder and armhole, down the side to the centre hem. */
@@ -389,7 +390,7 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
     </g>
   );
   const handle = (at: P, kind: Drag['kind'], text: string) => {
-    const r = 2.4 * k;
+    const r = HANDLE_R * k;
     const c = 1.1 * k;
     const o = r + 1.2 * k;
     const arrows =
@@ -399,7 +400,7 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
     return (
       <g className={drag?.kind === kind ? 'handle on' : 'handle'}>
         <circle cx={at.x} cy={at.y} r={r} strokeWidth={0.22} />
-        <circle cx={at.x} cy={at.y} r={0.45 * k} className="dot" />
+        <circle cx={at.x} cy={at.y} r={HANDLE_DOT * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
         <circle
           cx={at.x}
