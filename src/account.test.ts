@@ -31,6 +31,14 @@ describe('account', () => {
     expect(removePattern(a, a.patterns[0].id).patterns).toHaveLength(0);
   });
 
+  // A fit tester had five shifts each called "Blush Shift" and couldn't tell them apart (Dec 2).
+  it('numbers a name already used, so saved versions of one look can be told apart', () => {
+    let a = savePattern(NEW_ACCOUNT, skirt('knee'), 'Blush Shift');
+    a = savePattern(a, skirt('midi'), 'Blush Shift');
+    a = savePattern(a, skirt('mini'), 'Blush Shift');
+    expect(a.patterns.map((p) => p.name)).toEqual(['Blush Shift 3', 'Blush Shift 2', 'Blush Shift']);
+  });
+
   it('ignores duplicates and stops at the free limit', () => {
     let a = savePattern(NEW_ACCOUNT, skirt('knee'), 'x');
     expect(savePattern(a, skirt('knee'), 'x')).toBe(a);
