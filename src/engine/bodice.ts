@@ -1531,6 +1531,13 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     meta: { ...(open?.front ? { dartOpenAtHem: true } : {}), ...(pointed ? { pointedAtCentre: ['neck'] } : {}), ...(plunge && s.plungeDepth === 'waist' ? { narrowPlunge: true } : {}), ...(plunge ? { plungeTape: true } : {}) },
   };
 
+  // A dress's hem turns up onto a flaring or narrowing skirt, so its allowance is the mirror of the seams above it
+  // (hemTurn.ts): offset straight down, the Blush Shift's kept flaring and fluted the bottom of the dress (tester, Dec 2).
+  if (s.dressHem) {
+    frontPiece.hemTurnsUp = true;
+    backPiece.hemTurnsUp = true;
+  }
+
   // ---- shaped hem ---------------------------------------------------------
   // Drawn on the form: the hem reshaped round the body, its ends moved along the side seams and the
   // centre lines, so front and back still meet at the side at the same height.

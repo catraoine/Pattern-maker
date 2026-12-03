@@ -3,6 +3,10 @@
 Newest first. One line each: date, decision, where it lives. Add a line whenever Cat decides
 something that changes how a department works. Design picks for single screens stay in their PRs.
 
+## December 2026
+
+- **Dec 2** Dress hems turn up flat (Cat picked "Mirror the turn-up, as on trousers", after a fit tester's Blush Shift hem fluted in its bottom 5 cm): on a one-piece dress (the Blush Shift, the Ivory Slip) the hem allowance below the hem line is now the mirror of the side seams above it, as on trousers since Nov 29. It kept flaring with the dress, so the turned-up edge was about 8.5 cm longer round than the dress it was stitched to. A front cut on the fold runs its fold straight on. Goes out with the fit week release.
+
 ## November 2026
 
 - **Nov 29** Trouser hems turn up flat (Cat picked "Mirror the turn-up", after a fit tester could only pin her barrel trouser hem): below the hem line a trouser leg's hem allowance is now the mirror of the seams above it, where it kept narrowing with the leg and came 5 to 6 cm short of the leg it folds onto. Same look worn, same steps, straight legs unchanged. A facing and a bias bound hem were the other options. For fit week.
