@@ -1,0 +1,118 @@
+/* The wow moments (Cat picked them, Dec 2: "Next level"). They are moments, not a new look: each plays once over the
+   app's own drawings and leaves the screen exactly as it was. Black and chalk only, the brand's own, no gold. */
+
+/* 1 The pattern reveal (PatternReveal.tsx): true black with a faint pool of light where the pieces land, the pieces
+   drawn on in chalk under "Cut to you". */
+.pattern-reveal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  padding: max(5vh, env(safe-area-inset-top, 0px)) 6vw max(5vh, env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  background: #000 radial-gradient(ellipse 70% 50% at 50% 55%, #1c1a17 0%, #000 75%);
+  color: #efe4cc;
+  cursor: pointer;
+  animation: reveal-in 0.35s ease-out both;
+}
+.pattern-reveal.lifting {
+  /* A quick fade only: grown or moved, the big chalk pieces crossed the screen's own words on the way out. */
+  animation: reveal-out 0.3s ease-in forwards;
+  pointer-events: none;
+}
+.pattern-reveal p {
+  margin: 0;
+  text-align: center;
+}
+.pattern-reveal-kicker {
+  font: 500 13px var(--mono);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: #9a8e78;
+  opacity: 0;
+  animation: fade-in 0.6s ease-out 0.2s forwards;
+}
+.pattern-reveal-title {
+  font-family: var(--display);
+  font-stretch: 75%;
+  font-weight: 700;
+  font-size: clamp(54px, 9vw, 120px);
+  line-height: 0.9;
+  text-transform: uppercase;
+  opacity: 0;
+  animation: fade-in 0.8s ease-out 0.35s forwards;
+}
+.pattern-reveal-pieces {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: min(92vw, 1100px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pattern-reveal-pieces svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pattern-reveal .chalk-cut {
+  /* The line is drawn first and the piece's faint chalk ground comes up behind it, never ahead of it. */
+  fill: rgba(239, 228, 204, 0.06);
+  fill-opacity: 0;
+  stroke: #efe4cc;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: chalk-draw 1.2s ease-in-out forwards;
+}
+.pattern-reveal .chalk-mark {
+  fill: none;
+  stroke: #efe4cc;
+  stroke-opacity: 0.45;
+  opacity: 0;
+  animation: fade-in 0.6s ease-out forwards;
+}
+.pattern-reveal text.chalk-mark {
+  fill: #c9bfa9;
+  stroke: none;
+  font-family: var(--mono);
+}
+.pattern-reveal-line {
+  font: 400 16px var(--sans);
+  color: #c9bfa9;
+  opacity: 0;
+  animation: fade-in 0.6s ease-out 1.6s forwards;
+}
+/* For anyone who'd rather nothing moved: the whole picture comes up at once, quietly, and goes. */
+.pattern-reveal.calm,
+.pattern-reveal.calm * {
+  animation-delay: 0s !important;
+}
+.pattern-reveal.calm .chalk-cut {
+  stroke-dashoffset: 0;
+  fill-opacity: 1;
+  animation: none;
+}
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes reveal-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes chalk-draw {
+  75% {
+    stroke-dashoffset: 0;
+    fill-opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}

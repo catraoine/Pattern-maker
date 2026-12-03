@@ -1,6 +1,8 @@
-import { CSSProperties, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { CSSProperties, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { P } from '../engine/geometry';
 import { DraftStep, Sheet, textWidth } from '../engine/export';
+import { ExampleTag } from './GarmentSwitch';
+import { PatternReveal } from './PatternReveal';
 
 const STEPS: DraftStep[] = ['outline', 'darts', 'grain', 'allowance', 'labels'];
 const STEP_MS = 1100;
@@ -252,6 +254,8 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
     return () => watch.disconnect();
   }, [paper]);
   const fit = useMemo(() => (paper && aspect ? fitPieces(eachPieceBox(sheet), aspect) : undefined), [paper, aspect, sheet]);
+  const example = !!useContext(ExampleTag);
+  const fitFor = useCallback((a: number) => fitPieces(eachPieceBox(sheet), a), [sheet]);
   const m = 1;
   const viewBox = fit ? `${-m} ${-m} ${fit.w + 2 * m} ${fit.h + 2 * m}` : box ? `${box.x} ${box.y} ${box.w} ${box.h}` : `0 0 ${sheet.width} ${sheet.height}`;
   const moveOf = (piece?: number) => (fit && piece !== undefined ? fit.move.get(piece) : undefined);
@@ -309,6 +313,8 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
       {paper ? (
         <div className="paper-sheet" ref={holder}>
           {drawing}
+          {/* On the style screens only: the first time this garment's pattern is shown, it is revealed (Cat, Dec 2). */}
+          <PatternReveal sheet={sheet} id={label} example={example} fitFor={fitFor} />
         </div>
       ) : (
         drawing
