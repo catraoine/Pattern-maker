@@ -1,4 +1,4 @@
-// The garment on your form, standing still: the dress form as a matte charcoal mannequin (Cat's M2, 2026-10-30), with the garment on it
+// The garment on your form, standing still: the dress form as a matte stone mannequin (Cat's F3, Dec 1, 2026), with the garment on it
 // as cloth (Cat's G5 "In its fabric", 2026-10-23, drawn in light since her F5 Satin and Light, 2026-10-25): the
 // garment's shapes from its technical flat, filled with the fabric chosen on the Fabric tab (plain black cloth
 // until one is), shaped by the light, brightest down the front and turning into shadow at the sides, with its
@@ -125,6 +125,43 @@ export function drawnPointBack(body: FormBody, lift: NeckLift | undefined, p: P)
   const y = (lo + hi) / 2;
   return { x: unsqueezeX(body, p.x, y), y };
 }
+/** How round a corner at the top of the cloth is drawn, at most, in cm. */
+const NECK_CORNER = 2.2;
+/** How far below the neck point the corners are rounded, in cm: the neckline and the shoulder, not a hem or a
+ *  waist seam's corners lower down. */
+const NECK_CORNER_DOWN = 7;
+/**
+ * A piece of cloth with the sharp corners at its top rounded, as sewn cloth sits (Cat's F3, Dec 1, 2026). A scoop or V
+ * meets the shoulder square on the pattern, but drawn on the form, the shoulder sloping away under it, each corner
+ * stood up beside the neck as a point, and in the film the scoop read as notched. Corners turning less than about 60
+ * degrees (a smooth curve, a straight run) are left as they are; each pass trims a sharp one to three points.
+ */
+export function roundNeckCorners(pts: P[], neckY: number | undefined): P[] {
+  if (neckY === undefined || pts.length < 4) return pts;
+  let q = pts;
+  for (let pass = 0; pass < 3; pass++) {
+    const out: P[] = [];
+    for (let i = 0; i < q.length; i++) {
+      const a = q[(i - 1 + q.length) % q.length];
+      const b = q[i];
+      const c = q[(i + 1) % q.length];
+      const v1 = { x: a.x - b.x, y: a.y - b.y };
+      const v2 = { x: c.x - b.x, y: c.y - b.y };
+      const l1 = Math.hypot(v1.x, v1.y);
+      const l2 = Math.hypot(v2.x, v2.y);
+      if (b.y > neckY + NECK_CORNER_DOWN || l1 < 0.05 || l2 < 0.05 || (v1.x * v2.x + v1.y * v2.y) / (l1 * l2) < -0.5) {
+        out.push(b);
+        continue;
+      }
+      const r = Math.min(NECK_CORNER, l1 / 2, l2 / 2);
+      const u1 = { x: v1.x / l1, y: v1.y / l1 };
+      const u2 = { x: v2.x / l2, y: v2.y / l2 };
+      out.push({ x: b.x + u1.x * r, y: b.y + u1.y * r }, { x: b.x + (u1.x + u2.x) * r * 0.3, y: b.y + (u1.y + u2.y) * r * 0.3 }, { x: b.x + u2.x * r, y: b.y + u2.y * r });
+    }
+    q = out;
+  }
+  return q;
+}
 /** How far up the neck, from the neck point, the drawing takes to narrow back to the neck's own width, in cm. */
 const NECK_EASE = 5;
 const formPath = (pts: P[]) => pts.map((q, i) => `${i ? 'L' : 'M'}${f(q.x)} ${f(q.y)}`).join(' ');
@@ -161,14 +198,16 @@ export function FormHead({ head, cx }: { head: { outline: string; lines: string[
   );
 }
 
-/** The form's finish: matte charcoal jersey since Cat's M2 Matte Jersey (2026-10-30), lit softly from the upper
- *  left and rounding into shadow on the right, with no sheen, so the garment is the only thing that catches the
- *  eye. (It was satin from her F5 Satin and Light, 2026-10-25; the names below keep the word.) */
+/** The form's finish: a matte stone jersey (Cat's F3, Dec 1, 2026), lit softly from the upper left and rounding
+ *  into shadow on the right, with no sheen, so the garment is the only thing that catches the eye. It was matte
+ *  charcoal (her M2 Matte Jersey, 2026-10-30): inside a scoop or a V the charcoal filled the opening like a hole, and
+ *  in the How it works film the neckline read as cut out of the dress. Stone reads as a dress form there. (It was
+ *  satin from her F5 Satin and Light, 2026-10-25; the names below keep the word.) */
 const SATIN_STOPS: [number, string][] = [
-  [0, '#3b3935'],
-  [0.3, '#57534c'],
-  [0.6, '#3a3834'],
-  [1, '#1d1c1a'],
+  [0, '#9b9387'],
+  [0.3, '#b1a99c'],
+  [0.6, '#968e82'],
+  [1, '#6f685e'],
 ];
 /** The satin across a drawing whose centre line is at `cx`. With arms, each arm gets the same light across its own
  *  width (`${id}0` the right arm, `${id}1` the left), so it rounds like the body instead of sitting in the body's
@@ -200,7 +239,7 @@ function SatinDefs({ id, cx, arms, body }: { id: string; cx: number; arms?: Form
   );
 }
 
-/** The form as a jersey mannequin: its body (and arms, when it has them) filled with the matte charcoal and a fine
+/** The form as a jersey mannequin: its body (and arms, when it has them) filled with the matte stone and a fine
  *  champagne edge round each. Drawing on your form and the Style page's drawings
  *  all draw the form this way. */
 export function FormSatin({ body, cx, arms, uid, bottom = body.bottom, edge = 0.18, legsTo }: { body: FormBody; cx: number; arms?: FormArm; uid: string; bottom?: number; edge?: number; legsTo?: { y: number; half: number } }) {
@@ -1004,7 +1043,11 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   const sleeves = useMemo(() => wornSleeves(body, arms, sleeve, worn, sleevesOver), [arms, sleeve, worn, body, sleevesOver]);
   const marks = useMemo(() => (arms && sleeve && worn ? sleeveMarks(arms, sleeve, shoulderPoint(worn, arms)).flatMap((s) => [s, s.map((q) => ({ x: -q.x, y: q.y }))]) : []), [arms, sleeve, worn]);
   const onForm = worn ? (sleevesOver ? [...worn, ...sleeves] : [...sleeves, ...worn]) : [];
-  const pieces = onForm.map((s) => `${at(s)} Z`);
+  // The body's own cloth (the first shape, as shoulderPoint reads it), reaching out to the shoulder, has its neckline
+  // corners rounded; a collar's or lapel's points are cut on purpose and are left sharp, even a wide sailor collar
+  // that reaches as far out as the shoulder, as are the sleeves.
+  const reachesShoulder = (s: P[]) => !!body.shoulder && s === worn?.[0] && Math.max(...s.map((q) => Math.abs(q.x))) >= body.shoulder.x * 0.8;
+  const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : s)} Z`);
   // Which pieces run on past the waist with no seam there, so the light shows none (downLight).
   const through = onForm.map((s) => s.length > 0 && Math.min(...s.map((q) => q.y)) < body.waistY - 7 && Math.max(...s.map((q) => q.y)) > body.waistY + 5);
   const look = useFabricLook();
