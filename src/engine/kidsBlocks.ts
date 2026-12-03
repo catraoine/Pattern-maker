@@ -96,7 +96,9 @@ export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasure
  */
 export function kidBlocks(k: KidSize) {
   const m = kidMeasurements(k);
-  const top = { fit: 'relaxed', darts: 'none', neckline: 'crew', length: 'high_hip' } as const;
+  // Hip length, not high hip: on CLO's boy 10 (Dec 3) a high-hip top rode up to the waist with the arms out, and
+  // children lift their arms all day.
+  const top = { fit: 'relaxed', darts: 'none', neckline: 'crew', length: 'hip' } as const;
   const body = draftBodice(m, top);
   return {
     top: body,
