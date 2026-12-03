@@ -14,6 +14,11 @@ on:
     - cron: '7,37 * * * *'
   workflow_dispatch:
 
+# Read-only: the checks only read the code, so a fault in a test tool or a borrowed action can't change the repo
+# (security review, Dec 3).
+permissions:
+  contents: read
+
 jobs:
   live:
     name: maisontrace.co opens
