@@ -14,7 +14,7 @@ describe('the tech pack seam list', () => {
         step('Neaten the edges', 'Zigzag or overlock the shoulder and side edges.'),
         step('Sew the waist darts', 'Fold each dart and stitch.'),
         step('Sew the shoulders', 'Pin and sew 1.5 cm from the edge, and press the seams open.'),
-        step('Sew the side seams', 'Sew them as French seams. With the pieces wrong sides together, sew 0.6 cm outside the stitching line.'),
+        step('Sew the side seams', 'Sew them as French seams. With the pieces wrong sides together, sew 0.9 cm from the cut edges.'),
         step('Set in the sleeves', 'Pin each sleeve into its armhole and sew 1 cm from the edge.'),
         step('Finish the armhole seams', 'Trim the armhole seam to 0.7 cm under the arm, and zigzag or overlock the two edges together.'),
       ],

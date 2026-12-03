@@ -398,6 +398,32 @@ const PLEATS: Frame[] = [
     ], [{ at: p(20, 19), text: 'DAMP PRESS CLOTH', mid: true }]),
   },
 ];
+// A skirt folds the pleat at each side with the rest, so its step has one more sentence and drawing than a dress's,
+// whose side pleats wait for the side seams.
+const PLEATS_WITH_SIDE: Frame[] = [
+  PLEATS[0],
+  {
+    // The pleat at each side has no dashed line and its fold lines curve above the hip: both skirt testers found it the
+    // hardest part to get to lie evenly, and one asked for a picture here (fit forms, Dec 1).
+    match: /\bside seam in place of the dashed line\b/i,
+    dg: dg('The pleat at a side: one solid fold line on the front and one on the back, brought to meet over the side seam. Above the hip line the pleat curves with the body, so that part is pressed over a ham.', [
+      rect(2, 2, 38, 22),
+      line('chalk', p(2, 9), p(38, 9)),
+      line('machine', p(20, 2), p(20, 22)),
+      line('edge', p(11, 2), p(11, 22)),
+      line('edge', p(29, 2), p(29, 22)),
+      ...arrow(curve(p(11, 15), p(15, 12), p(19, 15), 6)),
+      ...arrow(curve(p(29, 15), p(25, 12), p(21, 15), 6)),
+    ], [
+      { at: p(3, 8), text: 'HIP LINE' },
+      { at: p(37, 6), text: 'OVER A HAM', end: true },
+      { at: p(6, 23.6), text: 'FRONT', mid: true },
+      { at: p(20, 23.6), text: 'SIDE SEAM', mid: true },
+      { at: p(34, 23.6), text: 'BACK', mid: true },
+    ]),
+  },
+  ...PLEATS.slice(1),
+];
 const PLEAT_STITCH: Frame[] = [
   {
     match: /\bedge-stitch each fold\b/i,
@@ -437,19 +463,21 @@ const PLEAT_STITCH: Frame[] = [
   },
 ];
 
-// A French seam, from the side, at 3 units to the cm so its 0.6 cm and 0.3 cm read.
+// A French seam, from the side, at 3 units to the cm so its 0.6 cm and 0.3 cm read: the first row sits 0.9 cm from the
+// cut edges, as the step says, and 0.6 cm outside the finished seam.
 const FRENCH: Frame[] = [
   {
-    match: /\bwrong sides together, sew\b.*\boutside the stitching line\b/i,
-    dg: dg('The two pieces wrong sides together, sewn just outside the stitching line, inside the seam allowance.', [rect(2, 5, 36, 19), rect(2, 3, 36, 17, 'fold'), line('chalk', p(25, 2), p(25, 20)), line('machine', p(27, 3), p(27, 19))], [
+    match: /\bwrong sides together, sew\b.*\bfrom the cut edges\b/i,
+    dg: dg('The two pieces wrong sides together, sewn inside the seam allowance, nearer the cut edges than the finished seam will be.', [rect(2, 5, 29.5, 19), rect(2, 3, 29.5, 17, 'fold'), line('chalk', p(25, 2), p(25, 20)), line('machine', p(27, 3), p(27, 19))], [
       { at: p(3, 22.6), text: 'WRONG SIDES TOGETHER' },
-      { at: p(24, 1.6), text: 'STITCHING LINE', end: true },
-      { at: p(28, 22.6), text: 'SEW HERE' },
+      { at: p(24, 1.6), text: 'FINISHED SEAM', end: true },
+      { at: p(26.4, 1.6), text: 'SEW HERE' },
+      { at: p(30.5, 11), text: 'CUT EDGES' },
     ]),
   },
   {
-    match: /^Trim to\b.*\bfold right sides together\b/i,
-    dg: dg('Trimmed close, folded right sides together along the seam, and sewn on the stitching line, shutting the raw edges in.', [
+    match: /^Fold the pieces right sides together along the stitching\b/i,
+    dg: dg('Trimmed close, folded right sides together along the first stitching, and sewn beside the fold, shutting the raw edges in.', [
       rect(2, 5, 24, 19),
       rect(2, 3, 24, 17, 'fold'),
       line('machine', p(22.6, 3), p(22.6, 19)),
@@ -458,7 +486,7 @@ const FRENCH: Frame[] = [
     ], [
       { at: p(28, 9), text: 'RAW EDGES' },
       { at: p(28, 12), text: 'SHUT INSIDE' },
-      { at: p(3, 22.6), text: 'SEW ON THE STITCHING LINE' },
+      { at: p(3, 22.6), text: 'SEW BESIDE THE FOLD' },
     ]),
   },
 ];
@@ -590,6 +618,7 @@ export const FRAME_SETS: FrameSet[] = [
   { title: /^Put in the fly zip$/i, frames: FLY },
   { title: /^Put in the zip$/i, frames: ZIP },
   { title: /^Line the neck and armholes$/i, frames: LINING },
+  { title: /^Fold and press the pleats$/i, frames: PLEATS_WITH_SIDE },
   { title: /^Fold and press the pleats$/i, frames: PLEATS },
   { title: /^Stitch the pleats down$/i, frames: PLEAT_STITCH },
   { title: /^Sew French seams$/i, frames: FRENCH },
@@ -618,19 +647,21 @@ export function guideDrawings(steps: { title: string; text: string; diagram?: Di
  *  name (knife pleats, a one-shoulder lining, a jacket's front welt) or a reworded step keeps its usual picture rather
  *  than showing drawings of something it doesn't do (code review, Nov 27). */
 export function framesFor(title: string, lines: string[]): Diagram[] | undefined {
-  const set = FRAME_SETS.find((s) => s.title.test(title));
-  if (!set) return undefined;
-  let at = 0;
-  let next = 0;
-  const out = lines.map((ln) => {
-    const k = set.frames.findIndex((f) => f.match.test(ln));
-    if (k >= 0) {
-      if (k !== next && k !== at) next = -1;
-      else if (k === next) next++;
-      at = k;
-    }
-    return at;
-  });
-  if (next !== set.frames.length) return undefined;
-  return out.map((k) => set.frames[k].dg);
+  // A title can have more than one set (a step that gains a sentence on some garments): the first whose drawings all
+  // find their lines, in order, is the one shown.
+  for (const set of FRAME_SETS.filter((s) => s.title.test(title))) {
+    let at = 0;
+    let next = 0;
+    const out = lines.map((ln) => {
+      const k = set.frames.findIndex((f) => f.match.test(ln));
+      if (k >= 0) {
+        if (k !== next && k !== at) next = -1;
+        else if (k === next) next++;
+        at = k;
+      }
+      return at;
+    });
+    if (next === set.frames.length) return out.map((k) => set.frames[k].dg);
+  }
+  return undefined;
 }
