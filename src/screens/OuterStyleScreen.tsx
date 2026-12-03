@@ -322,7 +322,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {round && view === 'round' && <AllRound round={round} drape={drapeJob} m={values} fabric={fabric} striped={matchKind(fabric)} fallback={sketch} label={`The ${title.toLowerCase()} on your form, turning, with its seams, darts and hem all the way round. Drag to turn it.`} />}

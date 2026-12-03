@@ -639,7 +639,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {draft && round && view === 'round' && (
