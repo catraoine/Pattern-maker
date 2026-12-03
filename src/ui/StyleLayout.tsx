@@ -18,6 +18,7 @@ import { PhotoEntry } from './PhotoEntry';
 import { Title } from './Title';
 import type { Undo } from './useUndo';
 import { OpenDetail } from './FabricHeadsUp';
+import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
 
@@ -707,6 +708,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const [atEnd, setAtEnd] = useState(false);
   // On a phone the list of steps opens from "Step 1 of 5".
   const [jump, setJump] = useState(false);
+  // Save this pattern's place under Print, on Review and in the computer's side, outside the folded summary (see SaveSlot).
+  const [saveAt, setSaveAt] = useState<HTMLElement | null>(null);
   // While the list of steps is open over the drawing, the page under it holds still: it went on scrolling under a
   // sliver of drawing at the top, which moved but offered nothing (Cat, Nov 22: "this top scroll that offers
   // nothing"). That sliver is veiled, and a tap on it closes the list.
@@ -1051,7 +1054,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <div className="review-right">
         {finished}
         {!wide && printBar}
-        {folded}
+        <div className="review-save" ref={setSaveAt} />
+        <SaveSlot.Provider value={saveAt}>{folded}</SaveSlot.Provider>
         {onEditMeasurements && (
           <p className="review-edits">
             <button type="button" className="later" onClick={onEditMeasurements}>
@@ -1367,12 +1371,15 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                 Print my pattern
               </button>
             )}
+            <div className="review-save" ref={setSaveAt} />
             <p className="eyebrow">{name}</p>
-            <details className="review-fold">
-              <summary>Finished measurements, pieces and fabric</summary>
-              {finished}
-              {summary}
-            </details>
+            <SaveSlot.Provider value={saveAt}>
+              <details className="review-fold">
+                <summary>Finished measurements, pieces and fabric</summary>
+                {finished}
+                {summary}
+              </details>
+            </SaveSlot.Provider>
             {onEditMeasurements && (
               <p className="review-edits side-edits">
                 <button type="button" className="later" onClick={onEditMeasurements}>
