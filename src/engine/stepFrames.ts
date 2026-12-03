@@ -616,6 +616,191 @@ const SLANT: Frame[] = [
   },
 ];
 
+// The Blush Shift's darts, hems and lining at the zip (a tester asked for more pictures on the shift, fit form Dec 2).
+// All seen from the wrong side, where they are sewn.
+const DARTS: Frame[] = [
+  {
+    match: /\brun the stitching off the fold\b/i,
+    dg: dg(
+      'Close up at a dart\'s point: the last stitches run along the very edge of the fold and off it, and the two threads are knotted, not backstitched.',
+      [
+        rect(2, 2, 38, 22),
+        { pts: [p(2, 7), p(30, 14), p(2, 14)], kind: 'fold', closed: true },
+        line('edge', p(2, 14), p(30, 14)),
+        line('machine', p(2, 7.6), p(29.4, 13.9), p(31.4, 14.4)),
+        { pts: curve(p(31.4, 14.4), p(33, 15), p(33.4, 16.6), 6), kind: 'hand' },
+        { pts: curve(p(31.4, 14.4), p(32.4, 15.8), p(33.4, 16.6), 6), kind: 'hand' },
+        { pts: Array.from({ length: 9 }, (_, i) => p(33.6 + 0.5 * Math.cos((i * Math.PI) / 4), 17 + 0.5 * Math.sin((i * Math.PI) / 4))), kind: 'hand' },
+        ...arrow([p(30.6, 6.8), p(30.6, 12.4)]),
+      ],
+      [
+        { at: p(29.6, 6), text: 'RUN OFF THE FOLD', end: true },
+        { at: p(37, 20.6), text: 'KNOT, NO BACKSTITCH', end: true },
+        { at: p(3, 20.6), text: 'WRONG SIDE' },
+      ],
+    ),
+  },
+  {
+    match: /^Fold each bust dart\b/i,
+    dg: dg(
+      'A bust dart folded right sides together so its two lines meet, stitched from the side seam to the point, and pressed down.',
+      [
+        rect(2, 2, 38, 22),
+        { pts: [p(2, 7), p(26, 11), p(2, 11)], kind: 'fold', closed: true },
+        line('edge', p(2, 11), p(26, 11)),
+        line('machine', p(2, 7.4), p(26, 11)),
+        // The way to sew, beside the stitching it names.
+        ...arrow([p(6, 6.6), p(21, 8.9)]),
+        ...arrow(curve(p(12, 12.2), p(14.6, 14.6), p(12.4, 17.4), 6)),
+      ],
+      [
+        { at: p(3, 4.6), text: 'SIDE SEAM TO POINT' },
+        { at: p(15, 17), text: 'PRESS IT DOWN' },
+        { at: p(3, 20.6), text: 'WRONG SIDE' },
+      ],
+    ),
+  },
+  {
+    match: /\bpointed at both ends\b|^Fold each one along its centre\b/i,
+    dg: dg(
+      'A waist dart, pointed at both ends: folded along its centre, stitched from one point through its widest part at the waist to the other, then clipped into the fold at the waist.',
+      [
+        rect(2, 2, 38, 22),
+        line('chalk', p(2, 12), p(38, 12)),
+        { pts: [p(20, 3), p(22.6, 12), p(20, 21)], kind: 'fold', closed: true },
+        line('edge', p(20, 3), p(20, 21)),
+        line('machine', p(20, 2.4), p(22.6, 12), p(20, 21.6)),
+        line('edge', p(20, 12), p(21.6, 12)),
+        ...arrow([p(25.4, 13.4), p(21.6, 12.4)]),
+      ],
+      [
+        { at: p(3, 11), text: 'WAIST' },
+        { at: p(26, 14.4), text: 'CLIP HERE' },
+        { at: p(3, 20.6), text: 'POINT TO POINT' },
+        { at: p(37, 4.6), text: 'WRONG SIDE', end: true },
+      ],
+    ),
+  },
+];
+const LINING_ZIP: Frame[] = [
+  {
+    match: /^Turn the lining centre back edges under\b/i,
+    dg: dg(
+      'From the inside: each lining edge turned under and slip-stitched to the zip tape, clear of the teeth.',
+      [
+        rect(2, 2, 38, 22),
+        rect(16.6, 2, 19.6, 19.6),
+        rect(20.4, 2, 23.4, 19.6),
+        ...Array.from({ length: 12 }, (_, i) => line('hand', p(19.4, 3 + 1.5 * i), p(20.6, 3 + 1.5 * i))),
+        rect(2, 2, 17.4, 22, 'fold'),
+        rect(22.6, 2, 38, 22, 'fold'),
+        ...Array.from({ length: 9 }, (_, i) => line('hand', p(17.1, 3.4 + 2 * i), p(18, 4 + 2 * i))),
+        ...Array.from({ length: 9 }, (_, i) => line('hand', p(22.9, 3.4 + 2 * i), p(22, 4 + 2 * i))),
+      ],
+      [
+        { at: p(9.6, 11), text: 'LINING', mid: true },
+        { at: p(9.6, 13.4), text: 'TURNED UNDER', mid: true },
+        { at: p(30.4, 11), text: 'SLIP-STITCH', mid: true },
+        { at: p(30.4, 13.4), text: 'TO THE TAPE', mid: true },
+        { at: p(20, 21.6), text: 'ZIP', mid: true },
+      ],
+    ),
+  },
+];
+// A dress with a waist seam also slip-stitches the lining's waist edge over that seam, so its step has one more
+// sentence and drawing than the shift's (code review, Dec 3).
+const LINING_ZIP_WAIST: Frame[] = [
+  LINING_ZIP[0],
+  {
+    match: /\blining's waist edge under\b/i,
+    dg: dg(
+      'From the inside: the lining\'s waist edge turned under and slip-stitched over the waist seam.',
+      [
+        rect(2, 2, 38, 22),
+        line('machine', p(2, 14), p(38, 14)),
+        rect(2, 2, 38, 13.2, 'fold'),
+        ...Array.from({ length: 12 }, (_, i) => line('hand', p(4 + 3 * i, 12.8), p(4.6 + 3 * i, 14.2))),
+      ],
+      [
+        { at: p(20, 8), text: 'LINING, TURNED UNDER', mid: true },
+        { at: p(3, 18.4), text: 'WAIST SEAM' },
+        { at: p(37, 18.4), text: 'SLIP-STITCH OVER IT', end: true },
+      ],
+    ),
+  },
+];
+// The hem, its allowance pressed up, seen from the inside.
+const zigzag = (y: number): DiagramPart => line('hand', ...Array.from({ length: 46 }, (_, i) => p(2 + 0.8 * i, i % 2 ? y + 0.9 : y)));
+const HEM: Frame[] = [
+  {
+    match: /\bpress up the whole\b/i,
+    dg: dg(
+      'From the inside: the hem\'s raw edge zigzagged, then the whole hem allowance pressed up along the hem line.',
+      [rect(2, 2, 38, 22), rect(2, 14, 38, 22, 'fold'), zigzag(14), ...arrow(curve(p(35, 21.4), p(37, 18.4), p(35, 15.6), 6))],
+      [
+        { at: p(19, 11.6), text: 'ZIGZAG THE EDGE', mid: true },
+        { at: p(19, 19), text: 'HEM, PRESSED UP', mid: true },
+        { at: p(37, 4.6), text: 'WRONG SIDE', end: true },
+      ],
+    ),
+  },
+  {
+    match: /^Catch-stitch it\b/i,
+    dg: dg(
+      'Catch-stitched by hand: loose crossed stitches over the hem edge, each catching only a thread or two of the dress.',
+      [
+        rect(2, 2, 38, 22),
+        rect(2, 14, 38, 22, 'fold'),
+        line('edge', p(2, 14), p(38, 14)),
+        // Drawn like the catch-stitch step diagram: a zigzag whose strokes run a little past each turn, crossing in Xs.
+        ...Array.from({ length: 12 }, (_, i) => {
+          const x = 4.5 + 2.5 * i;
+          return line('hand', p(x - 0.3, i % 2 ? 16 : 11.8), p(x + 2.8, i % 2 ? 11.8 : 16));
+        }),
+      ],
+      [
+        { at: p(20, 8.6), text: 'A THREAD OF THE DRESS', mid: true },
+        { at: p(20, 20), text: 'LOOSE STITCHES', mid: true },
+        { at: p(37, 4.6), text: 'WRONG SIDE', end: true },
+      ],
+    ),
+  },
+];
+const LINING_HEM: Frame[] = [
+  {
+    match: /^Press up 1 cm, then 1 cm more\b/i,
+    dg: dg(
+      'From the inside: the lining hem turned up twice and machine-stitched, hanging free above the dress hem.',
+      [rect(2, 2, 38, 22), rect(2, 2, 38, 13.6, 'fold'), line('edge', p(2, 11.4), p(38, 11.4)), line('machine', p(2, 12.5), p(38, 12.5)), rect(2, 19, 38, 22, 'fold')],
+      [
+        { at: p(20, 6), text: 'LINING', mid: true },
+        { at: p(20, 9.8), text: 'TURNED TWICE, STITCHED', mid: true },
+        { at: p(20, 17), text: 'HANGS FREE', mid: true },
+        { at: p(20, 21.4), text: 'DRESS HEM', mid: true },
+      ],
+    ),
+  },
+  {
+    match: /\bthread chain\b/i,
+    dg: dg(
+      'At each side seam, a short thread chain joins the lining hem to the dress hem.',
+      [
+        rect(2, 2, 38, 22),
+        rect(2, 2, 38, 13.6, 'fold'),
+        line('under', p(20, 2), p(20, 22)),
+        line('machine', p(2, 12.5), p(38, 12.5)),
+        rect(2, 19, 38, 22, 'fold'),
+        // From the lining's hem down to the dress's turned-up hem, which it joins.
+        { pts: Array.from({ length: 12 }, (_, i) => p(i % 2 ? 20.6 : 19.4, 13.6 + (5.4 * i) / 11)), kind: 'hand' },
+      ],
+      [
+        { at: p(18.6, 7), text: 'SIDE SEAM', end: true },
+        { at: p(22, 17), text: 'THREAD CHAIN' },
+        { at: p(22, 21.4), text: 'DRESS HEM' },
+      ],
+    ),
+  },
+];
 export const FRAME_SETS: FrameSet[] = [
   { title: /^Make the back welt pockets$/i, frames: WELT },
   { title: /^Put in the fly zip$/i, frames: FLY },
@@ -628,6 +813,11 @@ export const FRAME_SETS: FrameSet[] = [
   { title: /^Make the rouleau loops$/i, frames: ROULEAU },
   { title: /^Close the back with buttons and loops$/i, frames: LOOPS },
   { title: /^Make the slant pockets$/i, frames: SLANT },
+  { title: /^Sew the bust and waist darts$/i, frames: DARTS },
+  { title: /^Finish the lining at the zip$/i, frames: LINING_ZIP_WAIST },
+  { title: /^Finish the lining at the zip$/i, frames: LINING_ZIP },
+  { title: /^Hem the dress$/i, frames: HEM },
+  { title: /^Hem the lining$/i, frames: LINING_HEM },
 ];
 
 /** A step's drawings once each, in order, for the printed list and booklet (paper can't follow your ticks). */
