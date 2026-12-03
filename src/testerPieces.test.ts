@@ -111,6 +111,13 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     expect(step(p, 'Cut the sheer')).toContain('Where the cutting step puts a piece on the fold, trace the piece out whole first');
   });
 
+  // The release walk (Dec 2): the sheer's step said to cut it in a single layer, and the next one to fold it in half.
+  it('never asks for the sheer folded once it is cut single layer', () => {
+    const at = p.guide.steps.findIndex((s) => s.title === 'Cut the sheer');
+    for (const s of p.guide.steps.slice(at + 1)) expect(s.text, s.title).not.toMatch(/\bfold the (rest of the )?fabric\b/i);
+    expect(step(p, 'Cut out')).toMatch(/^Keep the fabric single layer, as in the step before/);
+  });
+
   it('runs the front and back side seams the same way below the waist', () => {
     const drop = (name: string) => {
       const pc = piece(p.pieces, name);
