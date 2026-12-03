@@ -762,8 +762,9 @@ export function DoubleChecks({ checks }: { checks: Check[] }) {
   );
 }
 
-/** How long a tapped garment stays lit before the next page opens. */
-const TAP_BLINK_MS = 160;
+/** How long a tapped garment stays lit before the next page opens: long enough to see it fill with champagne on a
+ *  phone (Cat, Dec 3: "The selection needs to be shown"); at 160 ms it was gone before the eye found it. */
+const TAP_BLINK_MS = 400;
 /** Longer than the gap between the two taps of a double tap, shorter than reading a new page and tapping. */
 const DOUBLE_TAP_MS = 450;
 
