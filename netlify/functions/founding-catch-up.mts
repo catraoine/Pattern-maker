@@ -3,7 +3,11 @@
 // that hands out numbers, so no two people get the same one. Waits until the list is marked open, which is done by hand
 // once every tester Cat approved is on it, so the testers get the first numbers.
 import { getStore } from '@netlify/blobs';
-import { MEMBERS_KEY, addJoiners, isFull, readList, type Joiner } from '../../src/server/founding';
+import { CONFIRM_FROM, MEMBERS_KEY, addJoiners, emailId, isFull, joinersToNumber, readList, type Joiner } from '../../src/server/founding';
+import { confirmedAccounts } from '../../src/server/referral';
+
+// Provided by the Netlify runtime.
+declare const Netlify: { env: { get(name: string): string | undefined } };
 
 // Sign-ups read at once, so a long waitlist reads quickly without a burst of hundreds of requests.
 const BATCH = 20;
@@ -28,8 +32,13 @@ export default async () => {
       if (typeof at === 'string') joiners.push({ id: k.slice(k.lastIndexOf('/') + 1), receivedAt: at });
     }
   }
+  // Sign-ups after Dec 7 count only once that email has signed in (src/server/founding.ts). Accounts are read only when
+  // there is such a sign-up waiting; if they can't be read, those sign-ups wait for the next hour.
+  const confirmed = joiners.some((j) => j.receivedAt >= CONFIRM_FROM)
+    ? await confirmedAccounts(Netlify.env.get('SUPABASE_URL') ?? Netlify.env.get('VITE_SUPABASE_URL'), Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY'))
+    : null;
   // Someone on both lists is numbered once, by their earlier sign-up.
-  const next = addJoiners(list, joiners);
+  const next = addJoiners(list, joinersToNumber(joiners, confirmed && new Set([...confirmed].map(emailId))));
   if (next === list) return;
   // Only if nobody changed the list since it was read (a tester added by hand); otherwise next hour tries again.
   const { modified } = await founding.setJSON(MEMBERS_KEY, next, { onlyIfMatch: kept.etag });
