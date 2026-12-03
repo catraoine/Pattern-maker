@@ -82,6 +82,12 @@
   border-bottom: 1px solid rgb(207 185 142 / 0.25);
 }
 
+/* Print from your computer by signing in there (Dec 3): a quiet line at the foot of the ways, not another button. */
+.print-controls .other-ways .to-computer {
+  margin: 12px 0 0;
+  line-height: 1.45;
+}
+
 .print-controls .other-ways .msg {
   margin: 10px 0;
 }
