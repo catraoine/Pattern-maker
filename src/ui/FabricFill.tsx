@@ -18,7 +18,7 @@ import { TestingTag } from './TestingTag';
 import { FabricLook, FabricLookContext } from './ClothLook';
 import { darkCloth } from './clothTone';
 import { fabricPhotoUrl, isHousePhoto, photoTurn, saveFabricPhoto, useFabricPhoto } from '../fabricPhoto';
-import { FabricCloseUp } from './FabricCloseUp';
+import { FabricCloseUp, announcePickedPhoto } from './FabricCloseUp';
 
 /** One tile, in the sketch's own centimetres: larger than life, so ribs and twill read on a phone. */
 const TILE = 16;
@@ -280,7 +280,7 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
   useFabricPhoto(fabric?.photo?.id);
   const paint = fabricPaint(fabric, import.meta.env.BASE_URL);
   const ready = useTileLoaded(paint?.drawn ? undefined : paint?.href);
-  // Chosen while the drawing is up, a fabric photo is shown close up first (FabricCloseUp).
+  // A fabric photo just picked is shown close up first (FabricCloseUp).
   const closeUp = <FabricCloseUp photo={fabric?.photo?.id} href={fabricPhotoUrl(fabric?.photo?.id)} turn={paint?.turn} />;
   if (!paint)
     return (
@@ -649,7 +649,10 @@ function PhotoSwatch({ finish, onFinish }: { finish: Finish; onFinish: (f: Finis
           const got = await saveFabricPhoto(file);
           setBusy(false);
           setFailed(!got);
-          if (got) onFinish(pickPhoto(latest.current, got));
+          if (!got) return;
+          // The drawing shows it close up first (FabricCloseUp).
+          announcePickedPhoto(got);
+          onFinish(pickPhoto(latest.current, got));
         }}
       />
       {failed && (

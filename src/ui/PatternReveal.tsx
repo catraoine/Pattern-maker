@@ -36,7 +36,8 @@ function markSeen(id: string) {
 
 type Fit = { move: Map<number, P>; w: number; h: number } | undefined;
 
-/** Plays the reveal over the whole screen if this garment's pattern hasn't been revealed here before. `fitFor` lays
+/** Plays the reveal over the whole screen if this garment's pattern hasn't been revealed here before (keyed on the
+ *  garment by its caller, so another garment asks afresh). `fitFor` lays
  *  the pieces out for a window of a shape (width over height), as the Pattern view does. */
 export function PatternReveal({ sheet, id, example, fitFor }: { sheet: Sheet; id: string; example: boolean; fitFor: (aspect: number) => Fit }) {
   const [state, setState] = useState<'off' | 'on' | 'lifting'>(() => (seen(id) ? 'off' : 'on'));
@@ -59,11 +60,17 @@ export function PatternReveal({ sheet, id, example, fitFor }: { sheet: Sheet; id
       return () => clearTimeout(t);
     }
     const lift = () => setState('lifting');
+    // The key that skips it goes no further: Enter or Space would also have pressed the button behind it.
+    const skip = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      lift();
+    };
     const t = setTimeout(lift, calm ? HOLD - 700 : HOLD);
-    window.addEventListener('keydown', lift);
+    window.addEventListener('keydown', skip, true);
     return () => {
       clearTimeout(t);
-      window.removeEventListener('keydown', lift);
+      window.removeEventListener('keydown', skip, true);
     };
   }, [state, calm]);
 

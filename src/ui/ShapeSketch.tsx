@@ -2,8 +2,9 @@
 // garment's Form view. Drag the hem to change the length, drag the side seam to change the flare, or
 // draw a new hemline across the bottom with a finger.
 import { useSewing } from './garmentSews';
+import { GarmentPick } from './GarmentSwitch';
 import { skirtBelt } from '../engine/belt';
-import { PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { PointerEvent, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEnlarged } from './EnlargeSketch';
 import type { Choices } from '../savedWork';
 import { skirtFlat, wornLines, wornShapes } from '../engine/flat';
@@ -330,7 +331,8 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     );
   };
 
-  const sewing = useSewing(cloth, undefined, `${label} ${choices.silhouette}`);
+  // The garment and its silhouette, not the screen's words for it: those carry the length and the side shown.
+  const sewing = useSewing(cloth, undefined, `${useContext(GarmentPick)?.garment} ${choices.silhouette}`);
   return (
     <svg
       ref={svg}

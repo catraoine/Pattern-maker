@@ -7,7 +7,8 @@
 // drawn from your arm measurements. Every garment's Style page opens on this, so the body looks the same
 // on the welcome screen, while measuring and while styling.
 import { useSewing } from './garmentSews';
-import { useId, useMemo, useRef } from 'react';
+import { GarmentPick } from './GarmentSwitch';
+import { useContext, useId, useMemo, useRef } from 'react';
 import type { P } from '../engine/geometry';
 import { isBishop } from '../engine/sleeve';
 import type { SkirtMeasurements } from '../engine/skirt';
@@ -998,7 +999,8 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   // A little room either side for the dot's handle. Only the dot shows the length, so the form keeps its width on
   // every step (Cat, 2026-11-06: the named lengths beside it were too much clutter).
   const side = hem ? 3 * k : 0;
-  const sewing = useSewing(worn, sleeve, label);
+  // The garment, not the screen's words for it: those carry the length and the fit, which change under a drag.
+  const sewing = useSewing(worn, sleeve, useContext(GarmentPick)?.garment);
   return (
     // With a hem dot it is a group, not an image: an image hides the dot inside it from screen readers.
     <svg ref={svg} viewBox={`${f(-side)} ${f(view.top)} ${f(2 * cx + 2 * side)} ${f(view.bottom - view.top)}`} role={hem ? 'group' : 'img'} aria-label={label} className="preview-svg sketch shape form-still">

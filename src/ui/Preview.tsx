@@ -1,7 +1,7 @@
 import { CSSProperties, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { P } from '../engine/geometry';
 import { DraftStep, Sheet, textWidth } from '../engine/export';
-import { ExampleTag } from './GarmentSwitch';
+import { ExampleTag, GarmentPick } from './GarmentSwitch';
 import { PatternReveal } from './PatternReveal';
 
 const STEPS: DraftStep[] = ['outline', 'darts', 'grain', 'allowance', 'labels'];
@@ -255,6 +255,9 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
   }, [paper]);
   const fit = useMemo(() => (paper && aspect ? fitPieces(eachPieceBox(sheet), aspect) : undefined), [paper, aspect, sheet]);
   const example = !!useContext(ExampleTag);
+  // Revealed once per garment (a dress, a coat), not per title: the title carries the length and the fit, and a
+  // centimetre more would have played it again.
+  const garment = useContext(GarmentPick)?.garment ?? label;
   const fitFor = useCallback((a: number) => fitPieces(eachPieceBox(sheet), a), [sheet]);
   const m = 1;
   const viewBox = fit ? `${-m} ${-m} ${fit.w + 2 * m} ${fit.h + 2 * m}` : box ? `${box.x} ${box.y} ${box.w} ${box.h}` : `0 0 ${sheet.width} ${sheet.height}`;
@@ -314,7 +317,7 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
         <div className="paper-sheet" ref={holder}>
           {drawing}
           {/* On the style screens only: the first time this garment's pattern is shown, it is revealed (Cat, Dec 2). */}
-          <PatternReveal sheet={sheet} id={label} example={example} fitFor={fitFor} />
+          <PatternReveal key={garment} sheet={sheet} id={garment} example={example} fitFor={fitFor} />
         </div>
       ) : (
         drawing

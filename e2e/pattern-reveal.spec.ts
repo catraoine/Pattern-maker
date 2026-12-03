@@ -33,7 +33,9 @@ test('plays once on the first pattern, true to the example body, then lifts away
   await page.waitForTimeout(500);
   await expect(reveal).toHaveCount(0);
   await page.reload();
-  await openPattern(page).catch(() => undefined);
+  // Back on the pattern after the reload (it is kept), or opened again, the pieces show with no reveal.
+  if (!(await page.getByRole('main').locator('.paper-sheet svg').first().isVisible())) await openPattern(page);
+  await expect(page.getByRole('main').locator('.paper-sheet svg').first()).toBeVisible();
   await page.waitForTimeout(500);
   await expect(reveal).toHaveCount(0);
 });
