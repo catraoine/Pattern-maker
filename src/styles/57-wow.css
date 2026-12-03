@@ -116,3 +116,43 @@
     fill-opacity: 1;
   }
 }
+
+/* 2 The garment sews itself (garmentSews.ts): the outline runs round first, the cloth fills in behind it, then the
+   seams and folds press in. Each part only fades up from nothing to its own look, so the finished drawing is exactly
+   today's. */
+.sewing .cloth-edge {
+  stroke-dasharray: 1;
+  animation: sew-trace 0.8s ease-in-out both;
+}
+.sewing .cloth > g > :not(.cloth-edge) {
+  animation: sew-up 0.45s ease-out 0.35s both;
+}
+.sewing :is(.seam-groove, .cloth-fold, .tape) {
+  animation: sew-up 0.35s ease-out 0.75s both;
+}
+/* The running line is drawn bolder and darker than the finished edge, like chalk from a tracing wheel, and settles to
+   the edge's own weight as the cloth comes in. */
+@keyframes sew-trace {
+  from {
+    stroke-dashoffset: 1;
+    stroke-width: 0.4px;
+    stroke: #1a1816;
+    opacity: 1;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    stroke-width: 0.4px;
+    stroke: #1a1816;
+    opacity: 1;
+  }
+}
+@keyframes sew-up {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sewing * {
+    animation: none !important;
+  }
+}

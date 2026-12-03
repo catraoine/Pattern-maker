@@ -1,6 +1,7 @@
 // The skirt sketch, shaped by hand: the skirt as cloth on your form, the same drawing as every other
 // garment's Form view. Drag the hem to change the length, drag the side seam to change the flare, or
 // draw a new hemline across the bottom with a finger.
+import { useSewing } from './garmentSews';
 import { skirtBelt } from '../engine/belt';
 import { PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useEnlarged } from './EnlargeSketch';
@@ -329,6 +330,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     );
   };
 
+  const sewing = useSewing(cloth, undefined, `${label} ${choices.silhouette}`);
   return (
     <svg
       ref={svg}
@@ -347,7 +349,10 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
       onPointerUp={end}
       onPointerCancel={end}
     >
-      <FormLayers body={body} m={m} legs cx={cx} top={frame.top} bottom={frame.bottom} lines={lines} worn={cloth} folds={folds} />
+      {/* Drawn again each time it sews, so the motion starts from the beginning (garmentSews.ts). */}
+      <g key={sewing.n} className={sewing.on ? 'sewing' : undefined}>
+        <FormLayers body={body} m={m} legs cx={cx} top={frame.top} bottom={frame.bottom} lines={lines} worn={cloth} folds={folds} />
+      </g>
       {/* Its word steps aside when the length's own label comes down beside it (cold read EE, Nov 24: "96 CM" on "FLOOR"). */}
       {guide(m.waist_to_floor, !drawing && Math.abs(m.waist_to_floor - hemCentre.y) < 6 * k ? '' : 'FLOOR')}
       {!drawing && handle({ x: cx + SQUEEZE * hemCentre.x, y: hemCentre.y }, 'hem', lengthLabel)}
