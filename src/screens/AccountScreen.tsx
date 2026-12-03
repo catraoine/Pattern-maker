@@ -520,8 +520,10 @@ function PatternRow({
         <button type="button" className="link" aria-expanded={fitting} onClick={() => setFitting(!fitting)}>
           {pattern.fit ? 'Fit notes' : 'How did it fit?'}
         </button>
-        <button type="button" className="link more-btn" aria-label={`More for ${pattern.name}`} aria-expanded={more} onClick={() => setMore(!more)}>
-          More
+        {/* Named for what it holds: a fit tester with five saved shifts looked for a way to delete them and didn't find it
+            under "More" (Dec 2). */}
+        <button type="button" className="link more-btn" aria-label={`Rename or delete ${pattern.name}`} aria-expanded={more} onClick={() => setMore(!more)}>
+          Rename or delete
         </button>
       </div>
       {more && (
