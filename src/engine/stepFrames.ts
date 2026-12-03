@@ -383,7 +383,8 @@ const PLEATS: Frame[] = [
       line('edge', p(16, 3), p(24, 3)),
       line('edge', p(16, 21), p(24, 21)),
     ], [
-      { at: p(10, 8), text: 'FOLDS MEET', end: true },
+      // Under the drawing: beside the folds it ran off the drawing's left edge (release walk, Dec 2).
+      { at: p(20, 23.6), text: 'FOLDS MEET', mid: true },
       { at: p(30, 8), text: 'BASTE' },
     ]),
   },
@@ -395,7 +396,7 @@ const PLEATS: Frame[] = [
       rect(6, 9, 34, 21, 'fold'),
       { pts: [p(12, 13), p(15, 8), p(29, 8), p(29, 13)], kind: 'cloth', closed: true },
       line('edge', p(18, 8), p(19.5, 6), p(27, 6), p(27, 8)),
-    ], [{ at: p(20, 19), text: 'DAMP PRESS CLOTH', mid: true }]),
+    ], [{ at: p(20, 23.6), text: 'DAMP PRESS CLOTH', mid: true }]),
   },
 ];
 // A skirt folds the pleat at each side with the rest, so its step has one more sentence and drawing than a dress's,
@@ -416,7 +417,8 @@ const PLEATS_WITH_SIDE: Frame[] = [
       ...arrow(curve(p(29, 15), p(25, 12), p(21, 15), 6)),
     ], [
       { at: p(3, 8), text: 'HIP LINE' },
-      { at: p(37, 6), text: 'OVER A HAM', end: true },
+      // Over the drawing's top, the part above the hip: between the folds a fold line ran through it (release walk, Dec 2).
+      { at: p(38, 1.2), text: 'OVER A HAM', end: true },
       { at: p(6, 23.6), text: 'FRONT', mid: true },
       { at: p(20, 23.6), text: 'SIDE SEAM', mid: true },
       { at: p(34, 23.6), text: 'BACK', mid: true },
@@ -448,7 +450,7 @@ const PLEAT_STITCH: Frame[] = [
       line('machine', p(20.6, 6), p(20.6, 15)),
       { pts: curve(p(19.4, 15), p(17, 18), p(16, 20), 6), kind: 'hand' },
       { pts: curve(p(20.6, 15), p(23, 18), p(24, 20), 6), kind: 'hand' },
-    ], [{ at: p(20, 21.6), text: 'KNOT INSIDE', mid: true }]),
+    ], [{ at: p(20, 23.6), text: 'KNOT INSIDE', mid: true }]),
   },
   {
     match: /^Baste across the waist\b/i,
@@ -459,7 +461,7 @@ const PLEAT_STITCH: Frame[] = [
       line('machine', p(10.3, 2), p(11.4, 6), p(11.4, 15)),
       line('machine', p(26.3, 2), p(27.4, 6), p(27.4, 15)),
       line('thread', p(2, 4), p(38, 4)),
-    ], [{ at: p(20, 19.5), text: 'BASTE ACROSS THE WAIST', mid: true }]),
+    ], [{ at: p(20, 1.2), text: 'BASTE ACROSS THE WAIST', mid: true }]),
   },
 ];
 
@@ -496,7 +498,7 @@ const ROULEAU: Frame[] = [
     match: /\bbias strip\b/i,
     dg: dg('A narrow strip cut on the bias, across the grain at 45 degrees.', [rect(2, 2, 38, 22), line('edge', p(6, 22), p(26, 2)), line('edge', p(9, 22), p(29, 2)), line('chalk', p(2, 20), p(38, 20))], [
       { at: p(37, 8), text: 'BIAS STRIP', end: true },
-      { at: p(3, 19), text: 'SELVEDGE' },
+      { at: p(37, 19), text: 'SELVEDGE', end: true },
     ]),
   },
   {
@@ -570,7 +572,7 @@ const SLANT: Frame[] = [
     match: /\bPOCKET OPENING edge\b/i,
     dg: dg('A pocket lining pinned to the front along the slanted opening edge, right sides together.', [FRONT(), { pts: [p(19, 2), p(24, 2), p(37, 14), p(37, 18), ...curve(p(37, 18), p(26, 20), p(19, 12), 8)], kind: 'fold', closed: true }], [
       { at: p(10, 12), text: 'FRONT', mid: true },
-      { at: p(22, 5), text: 'POCKET OPENING', end: true },
+      { at: p(38, 1.2), text: 'POCKET OPENING', end: true },
       { at: p(27, 15.2), text: 'LINING', mid: true },
     ]),
   },
@@ -595,7 +597,8 @@ const SLANT: Frame[] = [
       { pts: [p(19, 2), p(37, 2), p(37, 18), ...curve(p(37, 18), p(26, 20), p(19, 12), 8)], kind: 'fold', closed: true },
       { pts: curve(p(36, 17.6), p(26, 19), p(20, 12), 8), kind: 'machine' },
     ], [
-      { at: p(28, 9), text: 'FACING UNDER LINING', mid: true },
+      // Over the pieces: on the facing, the opening's slanted edge and the lining's ran through it (release walk, Dec 2).
+      { at: p(38, 1.2), text: 'FACING UNDER LINING', end: true },
       { at: p(4, 22), text: 'INSIDE' },
     ]),
   },
