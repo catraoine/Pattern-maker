@@ -18,6 +18,7 @@ import { TestingTag } from './TestingTag';
 import { FabricLook, FabricLookContext } from './ClothLook';
 import { darkCloth } from './clothTone';
 import { fabricPhotoUrl, isHousePhoto, photoTurn, saveFabricPhoto, useFabricPhoto } from '../fabricPhoto';
+import { FabricCloseUp } from './FabricCloseUp';
 
 /** One tile, in the sketch's own centimetres: larger than life, so ribs and twill read on a phone. */
 const TILE = 16;
@@ -279,7 +280,15 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
   useFabricPhoto(fabric?.photo?.id);
   const paint = fabricPaint(fabric, import.meta.env.BASE_URL);
   const ready = useTileLoaded(paint?.drawn ? undefined : paint?.href);
-  if (!paint) return <>{children}</>;
+  // Chosen while the drawing is up, a fabric photo is shown close up first (FabricCloseUp).
+  const closeUp = <FabricCloseUp photo={fabric?.photo?.id} href={fabricPhotoUrl(fabric?.photo?.id)} turn={paint?.turn} />;
+  if (!paint)
+    return (
+      <>
+        {children}
+        {closeUp}
+      </>
+    );
   // (Named afresh once the tile has loaded, so the drawings that use it paint again: see useTileLoaded.)
   const body = `fab${uid}${ready ? 'l' : ''}`;
   const band = `fabband${uid}${ready ? 'l' : ''}`;
@@ -327,6 +336,7 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
         </defs>
       </svg>
       <FabricLookContext.Provider value={look}>{children}</FabricLookContext.Provider>
+      {closeUp}
     </div>
   );
 }

@@ -156,3 +156,46 @@
     animation: none !important;
   }
 }
+
+/* 4 The fabric close-up (FabricCloseUp.tsx): the cloth fills the drawing's window, holds, then pulls back and fades
+   onto the garment. Only in the big drawing window; anywhere else (a small picture of the same garment) it never
+   shows. */
+.fabric-closeup {
+  display: none;
+}
+section[aria-label='Preview'] .preview .fabric-closeup {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+  animation: closeup-out 1.7s ease-in-out forwards;
+}
+/* Cut far bigger than the window, so as the cloth pulls back it still fills the window edge to edge: shrunk as a
+   card, it left a pale rectangle round the dress on its way out. */
+.fabric-closeup > div {
+  position: absolute;
+  inset: -150%;
+  background-position: center;
+  transform: rotate(var(--turn, 0deg));
+  animation: closeup-pull 1.7s ease-in-out forwards;
+}
+@keyframes closeup-out {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes closeup-pull {
+  0%,
+  35% {
+    transform: rotate(var(--turn, 0deg)) scale(1);
+  }
+  100% {
+    transform: rotate(var(--turn, 0deg)) scale(0.45);
+  }
+}
