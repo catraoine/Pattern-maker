@@ -213,7 +213,10 @@ const MARKS = existsSync(join(SHOTS, 'marks.json')) ? JSON.parse(readFileSync(jo
 // On a phone the take opens on the Fit step, already answered, which only flashed past before Cut (Fable's review,
 // Nov 15), so the phone's journey starts on Cut.
 const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as the Cut row opens, not on the Shape summary (Fable, Nov 15) */ : Number(process.env.JOURNEY_FROM ?? 2.1);
-const JOURNEY = { from: JOURNEY_FROM, to: MARKS.done - 0.2, dur: Math.round(((MARKS.done + 0.9 - JOURNEY_FROM) / 1.9) * 10) / 10 }; // quicker through the steps (Cat, Nov 18)
+// It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
+// it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
+const STYLE_END = Number(process.env.STYLE_END ?? MARKS.cloth - (WIDE ? 0.4 : 0.6));
+const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / 1.9) * 10) / 10 }; // quicker through the steps (Cat, Nov 18)
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
 // pattern comes up. A phone shows the whole screen throughout. Both end framed as the pattern shot opens, so the
@@ -292,13 +295,13 @@ function styleGaps() {
   if (process.env.STYLE_GAPS === '0') return [];
   if (WIDE) {
     const run = blackAfter(MARKS.enlarge - 0.5);
-    return run ? [[MARKS.enlarge - 0.15, run[1] + 0.3, true]] : [];
+    return run && MARKS.enlarge - 0.15 < JOURNEY.to - 0.5 ? [[MARKS.enlarge - 0.15, run[1] + 0.3, true]] : [];
   }
   // Both dips: the one before the cloth, and the one into just the form, which the take fades too quickly
   // (Fable's review, Nov 15).
   // The second goes through black, as the computer's does: from the whole screen to just the form a dissolve would
   // show two dresses.
-  return [[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black]);
+  return [[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black]);
 }
 const styleJourney = async () => {
   // One at a time: the words are all drawn on the one page.
@@ -372,6 +375,8 @@ function sheetPan(dur) {
   // On a phone the sheet sits under the line over it (Cat, Nov 18: "Print your pattern," above the pages).
   // On a phone drawn in closer, the sheet taller than the space under the line, its foot running off the screen as it
   // drifts across (Cat, Nov 21: zoom in more and move across the page).
+  // On a phone the sheet's empty band above its first row of pages is cut off, so the pieces start right under the
+  // line (Cat, Dec 1: too much white space above the pattern).
   const th = Math.round(H * (WIDE ? 0.92 : 1.02) / 2) * 2;
   const m = Math.round(W * 0.04);
   const tw = Math.round(W * 0.84 / 2) * 2;
@@ -379,7 +384,7 @@ function sheetPan(dur) {
     ? [`scale=${tw}:-2:flags=lanczos`, String((W - tw) / 2), `if(gt(overlay_h+${2 * m},${H}),${m}-(overlay_h+${2 * m}-${H})*${u},(${H}-overlay_h)/2)`]
     : [`scale=-2:${th}:flags=lanczos`, `${m}-(overlay_w+${2 * m}-${W})*${u}`, String(Math.round(H * 0.17))];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', `color=black:s=${W}x${H}:d=${dur + 0.5}:r=${FPS}`, '-loop', '1', '-framerate', String(FPS), '-t', String(dur + 0.5), '-i', SHEET,
-    '-filter_complex', `[1:v]erosion,${fit}[s];[0:v][s]overlay=x='${x}':y='${y}':shortest=1,scale=${W1}:${H1}:flags=lanczos,format=yuv420p[v]`,
+    '-filter_complex', `[1:v]erosion,${WIDE ? '' : 'crop=iw:ih*0.81:0:ih*0.19,'}${fit}[s];[0:v][s]overlay=x='${x}':y='${y}':shortest=1,scale=${W1}:${H1}:flags=lanczos,format=yuv420p[v]`,
     '-map', '[v]', '-c:v', 'libx264', '-crf', '14', '-preset', 'medium', out]);
   return out;
 }
@@ -487,7 +492,9 @@ const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1.02, 1.02]
 const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], frame: [0.18, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], frame: [0.17, 1.1, -1, 2, 0.02, 0.03] };
 const DRESS_WINDOW = WIDE ? [0.22, 0.9, 0.05, 0.665, 0.02, 0.02] : [0.205, 0.655, -1, 2, 0.02, 0.02];
 // The Sew take (record-tour-shots.mjs): from just before Start sewing is tapped to the second step coming up.
-const SEW = WIDE ? { from: 0.6, dur: 5.0, speed: 1.6, drop: 0.1 } : { from: 0.6, dur: 5.0, speed: 1.6, drop: 0.14 };
+// On a phone only the step's drawing, its title and the line being ticked show; Close and the rest of the list are
+// kept black (Cat, Dec 1: "a bit overwhelming for the context of film").
+const SEW = WIDE ? { from: 0.6, dur: 5.0, speed: 1.6, drop: 0.1 } : { from: 0.6, dur: 5.0, speed: 1.6, drop: 0.14, frame: [0.215, 0.745, -1, 2, 0.01, 0.03] };
 // A computer has no Review page to scroll (Print my pattern sits beside the drawing), so its projector runs longer.
 // Print opens straight on the pattern pieces' sideways scroll, no Review page first (Cat, 2026-11-06), so on a phone
 // too there is nothing here; REVIEW=1 brings the scroll down the Review page back.
@@ -518,7 +525,12 @@ async function shopMoment() {
   // literal matches, in place of the strip of cards the film drew). Recorded by record-tour-shots.mjs (shop.mp4).
   // On a computer the list is the narrow column beside the drawing, and the drawing is scrolled away under it: drawn
   // in on the list (a close-up, Cat Nov 14).
-  return piece({ shot: 'shop', from: 0.3, dur: 4, ...(WIDE && { zoom: [2.1, 2.1], at: [0.82, 0.5] }), fadeIn: 0.5, fadeOut: 0.5, notes: [[await note('Shop the fabric.', 'low'), 0.2, 4.45]] }); // the line goes with the picture, not before it (Fable, Nov 15); 4 s, not 7 (the critic's review, Nov 16)
+  // Under the Style line, which carries on from the steps (Cat, Dec 1: the shop's cards in place of the swatch grid).
+  // The cards held as one picture from before the take scrolls, drawn in by the edit: the screen-recorded glide down
+  // the list stepped unevenly (Cat, Nov 29: scrolls redone as edit moves).
+  const pic = join(work, 'shop-still.png');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', '0.6', '-i', join(SHOTS, 'shop.mp4'), '-frames:v', '1', pic]);
+  return piece({ still: pic, dur: 4, ...(WIDE ? { zoom: [1.12, 1.15], at: [0.62, 0.42], drop: 0.1 } : { zoom: [1, 1.04], at: [0.5, 0.4] }), fadeIn: 0.5, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, 4.45]] }); // the line goes with the picture, not before it (Fable, Nov 15); 4 s, not 7 (the critic's review, Nov 16)
 }
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
 const INTRO = process.env.TOUR_INTRO ?? 'W'; // Cat's pick, 2026-10-30: W Welcome Push (was C2 Pull Back)
@@ -610,7 +622,7 @@ const CUTS = {
     const listDur = existsSync(LIST) ? 5.5 : 0;
     const LIST_CAM = WIDE ? undefined : [[0, 1.03, 0.5, 0.46], [listDur, 1.03, 0.5, 0.46]]; // held still (a slow camera move stepped a pixel at a time; the take glides itself), the row offering more measurements kept out of sight (no count shown), and not drawn in so far that the names lose their first letters (Nov 29)
     const checked = listDur
-      ? await piece({ shot: 'list', soft: 4, from: 0.5, dur: listDur, speed: Math.min(1, (length(LIST) - 0.6) / listDur), ...LIST_IN, ...(LIST_CAM && { cam: LIST_CAM }), fadeOut: f, notes: [[drafted, 0.3, listDur - 0.3]] })
+      ? await piece({ shot: 'list', from: 0.5, dur: listDur, speed: Math.min(1, (length(LIST) - 0.6) / listDur), ...LIST_IN, ...(LIST_CAM && { cam: LIST_CAM }), fadeOut: f, notes: [[drafted, 0.3, listDur - 0.3]] })
       : await piece({ shot: 'tape', ...CHECK, ...CHECK_IN, fadeOut: f, notes: [[drafted, 0.3, CHECK.dur - 0.3]] });
     const measuring = [
       // A released opening (OPENER_FILM) already ends on its own Measure card. No count of measurements: it can be
@@ -634,8 +646,7 @@ const CUTS = {
       // moves on in a fifth of a second, too quick to see the pick (Cat, Nov 17: show the selection intentionally).
       // CHOOSE_PICK: shot time Dress fills (found in the take).
       // Design your own garment, as the app does it (Cat picked Something else, Nov 22): the grid, Something else
-      // tapped, the idea typed in a little quicker than life, then the app's answer, We can make that, held 5 s to be
-      // read. Times from the take's choose-marks.json; a take without them (TOUR_GRID=1) cuts the old grid and Dress.
+      // tapped, the idea typed in a little quicker than life (the app's answer left out since Dec 1). Times from the take's choose-marks.json; a take without them (TOUR_GRID=1) cuts the old grid and Dress.
       ...await (async () => {
         const said = await note(WIDE ? 'Design your own garment,' : 'Design your own<br>garment,', 'low');
         const look = CHOOSE_IN;
@@ -644,22 +655,19 @@ const CUTS = {
           const C = JSON.parse(readFileSync(CM, 'utf8'));
           // The grid ends just before the app turns the page, and the page comes in once its heading is drawn (about 0.6 s
           // after the tap, the page shows without it for a few frames: ER walk, Nov 29), the two eased across.
-          const grid = span(0.3, C.tap + 0.52, 1); // keeps the tap on Something else lighting up
-          // The typing ends just after See what we can make is pressed and eases into the answer, so the app's
-          // "Reading your idea…" wait never flashes past (Cat, Nov 29: choppy).
-          const typing = span(C.tap + 0.85, C.ask + 0.35, 1.7);
-          const answer = { from: C.answer + 0.1, dur: 5.4, speed: 1 };
-          // The answer's foot (how many more measurements it needs, and the Next button that counts them) is left
-          // out: the film never states a count of measurements (Cat, Nov 17).
-          const answerLook = { ...look, frame: WIDE ? [0.18, 0.76, -1, 2, 0.02, 0.03] : [0.17, 0.8, -1, 2, 0.02, 0.03] };
+          // The grid runs to the tap, and the picked garment, filled champagne, is held there a beat so the choice is seen
+          // (Cat, Dec 3: "The selection needs to be shown - so hold there longer"): the app turns the page a moment after.
+          const PICK_AT = Number(process.env.PICK_AT ?? C.tap + (WIDE ? 0.5 : 0.55));
+          const grid = span(0.3, PICK_AT, 1);
+          const pickPic = join(work, 'pick-still.png');
+          execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(PICK_AT), '-i', join(SHOTS, 'choose.mp4'), '-frames:v', '1', pickPic]);
+          // The typing ends as See what we can make is pressed, and the film goes on to the collection: the app's answer
+          // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
+          const typing = span(C.tap + 0.85, C.ask + 0.3, 1.7);
           return [
             await dissolve(
-              await piece({ shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }),
-              await dissolve(
-                await piece({ shot: 'choose', ...typing, ...look, notes: [[said, -1, typing.dur + 1]] }),
-                await piece({ shot: 'choose', ...answer, ...answerLook, fadeOut: f, notes: [[said, -1, answer.dur - 0.3]] }),
-                0.5,
-              ),
+              await dissolve(await piece({ shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }), await piece({ still: pickPic, dur: 1.4, ...look, notes: [[said, -1, 2.0]] }), 0.05),
+              await piece({ shot: 'choose', ...typing, ...look, fadeOut: f, notes: [[said, -1, typing.dur - 0.3]] }),
               0.3,
             ),
           ];
@@ -685,7 +693,7 @@ const CUTS = {
       // Shop the fabric is left out (Cat, Nov 17: cut it; the cloth is chosen by then and it broke the build to the
       // dress all round), the pattern going straight on to the dress turning. TOUR_SHOP=1 puts it back.
       // No fade in on the pattern (nor out, when the shop follows): a fade inside a dissolve dips it to black.
-      existsSync(PIECES_MARKS) ? await dissolve(await styleJourney(), await piecesMoment(), 0.6) : process.env.TOUR_SHOP !== '1' ? await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, line: 'The pattern follows.' }), 0.4) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6),
+      existsSync(PIECES_MARKS) ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6) : process.env.TOUR_SHOP !== '1' ? await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, line: 'The pattern follows.' }), 0.4) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6),
       // The All round comes up from black after the pattern, so the turning dress never shows through the sheet.
       // On black (Cat, Nov 15: keep All round on a black background); on a phone lifted in the cut, so its legs clear
       // the three lines under it.
@@ -693,7 +701,9 @@ const CUTS = {
       // The whole turn, at the speed it was recorded (Cat, Nov 18: slow down the spin), so it ends facing front as the
       // real dress does; held whole in frame, hem and
       // all, with the words beside it on a computer and under its hem on a phone (the critic's review, Nov 17).
-      beats.turn = await piece({ shot: 'round', from: 0.3, dur: 8.8, speed: 1, fadeIn: 0.35, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1.03], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), overs: (await threeChecks()).map((p, i) => [p, 1 + i * 2.2]) }),
+      // From 3 s of the take, so it slows and lands facing front rather than leaving mid-turn; the phone's camera held
+      // still, so no frames are blended and the print stays sharp (Cat, Dec 1: "spins too fast and gets blurry"; Fable).
+      beats.turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0.35, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), overs: (await threeChecks()).map((p, i) => [p, 1 + i * 2.2]) }),
       // Print and the ending as in the Nov 15 film Cat liked (Cat, Nov 17: start from it, change only what she asked).
       await piece({ still: await card('04', 'Print'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
       ...(REVIEW ? [await piece({ shot: 'review', ...REVIEW, fadeIn: f })] : []),
@@ -768,8 +778,8 @@ const [turnAt, endAt] = [startOf(beats.turn), startOf(beats.end)];
 // then fades right out to silence with the name (the critic's review, Nov 17).
 const lift = turnAt === undefined ? '0' : `0.3*clip((t-${turnAt.toFixed(2)})/1.5,0,1)*(1-clip((t-${(turnAt + lengths[pieces.indexOf(beats.turn)] - 1).toFixed(2)})/1.5,0,1))`;
 const hush = endAt === undefined ? '0' : `0.35*clip((t-${(endAt + 2.5).toFixed(2)})/2,0,1)`;
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '23', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
 // A WebM copy beside it, for browsers without H.264.
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', OUT, '-c:v', 'libvpx-vp9', '-crf', '38', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-c:a', 'libopus', '-b:a', '96k', OUT.replace(/\.mp4$/, '.webm')]);
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', OUT, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-c:a', 'libopus', '-b:a', '96k', OUT.replace(/\.mp4$/, '.webm')]);
 rmSync(work, { recursive: true, force: true });
 console.log(`${OUT}: ${secs.toFixed(1)} s`);
