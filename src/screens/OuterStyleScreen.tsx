@@ -4,7 +4,7 @@ import { layout } from '../engine/export';
 import { outerSpec } from '../engine/spec';
 import { FinishedTable, finishedLines } from '../ui/FinishedTable';
 import { OuterDraft, OuterMeasurements, lapelled, outerDrop } from '../engine/outerwear';
-import { outerFlat, wornLines, wornShapes } from '../engine/flat';
+import { outerFlat, wornBehindNeck, wornLines, wornShapes } from '../engine/flat';
 import { needsArms } from '../engine/sleeve';
 import { OuterChoices, describeOuter, outerAllowed, outerWord, outerGroups, oversizeOuter } from '../garments';
 import { TestingTag } from '../ui/TestingTag';
@@ -95,6 +95,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   const formBody = useMemo(() => (draft ? formWidth(draft.base, m) : undefined), [draft, m]);
   const formLines = useMemo(() => (draft ? outerLines(draft) : {}), [draft]);
   const clothShapes = useMemo(() => (flat ? wornShapes(flat) : undefined), [flat]);
+  const behindNeck = useMemo(() => (flat ? wornBehindNeck(flat) : undefined), [flat]);
   const flatLines = useMemo(() => (flat ? wornLines(flat) : undefined), [flat]);
   const formArm = useMemo(() => {
     // (Sleeveless, a waistcoat: no sleeve to draw on the arm, so the arm isn't drawn.)
@@ -109,6 +110,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       <DrawOnForm<OuterChoices>
         allRound={round ? { round, drape: drapeJob, m: values, fabric, striped: matchKind(fabric) } : undefined}
         cloth={clothShapes}
+        behindNeck={behindNeck}
         flatLines={flatLines}
         backCloth={flat ? wornShapes(flat, 1) : undefined}
         backFlatLines={flat ? wornLines(flat, 1) : undefined}
@@ -175,7 +177,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   // The Front drawing: shown on Front, and standing in for the sewn All round when that fails its score.
   const sketch = formBody ? (
     <GarmentFabric fabric={fabric}>
-      <FormSketch body={formBody} m={m} legs={kind === 'coat'} bottom={waistY + outerDrop(m, longest) + 6} lines={formLines} cloth={clothShapes} flatLines={flatLines} arms={formArm} sleeve={formArm ? draft?.sleeve : undefined} underarmY={draft ? landmarks(draft.base).underarm.y : undefined} label={`The ${title.toLowerCase()} on your form`} />
+      <FormSketch body={formBody} m={m} legs={kind === 'coat'} bottom={waistY + outerDrop(m, longest) + 6} lines={formLines} cloth={clothShapes} behindNeck={behindNeck} flatLines={flatLines} arms={formArm} sleeve={formArm ? draft?.sleeve : undefined} underarmY={draft ? landmarks(draft.base).underarm.y : undefined} label={`The ${title.toLowerCase()} on your form`} />
     </GarmentFabric>
   ) : undefined;
   return (

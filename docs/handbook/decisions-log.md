@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 2** A lapelled collar's back, and a hood, go round behind the form's neck in the Front, Draw and Style drawings (Cat: "the neckline doesn't go behind the neck properly" on the coat): the neck now stands in front of them, and a notched, peak or shawl collar's back stands about 3 cm up the neck. Drawing only; patterns unchanged. `src/engine/flat.ts` (behindNeck), `src/ui/FormSketch.tsx` (neckSilhouette).
 - **Dec 2** All round's 3D dress made more beautiful (Cat picked D4 All five): the print runs on across the centre front and back instead of mirroring, seams are soft grooves instead of chalk lines, the light comes from the side with a silk sheen and a window light pool behind, the cloth and sleeves are smoothed (long sleeves taper to the wrist), and the form is stone with its neck cut lower. Look only; patterns unchanged. `src/ui/allRoundMesh.ts`, `src/ui/AllRound.tsx`, `src/styles/56-all-round-light.css` (which also sets Drag to turn and the corner words in the quiet type).
 - **Dec 1** The form in the Front, Draw and Style drawings is matte stone instead of charcoal, and a neckline's corners beside the neck are drawn round (Cat picked F3 after the How it works film's scoop neck read as notched, the dark form filling the opening). Drawing only; patterns unchanged. `src/ui/FormSketch.tsx` (SATIN_STOPS, roundNeckCorners). The 3D All round form waits on its own pick; the measuring films stay charcoal.
 
