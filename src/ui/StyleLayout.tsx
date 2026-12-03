@@ -624,14 +624,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const unit = useContext(UnitNow);
   // A length typed instead of dragged: the drawing's length label opens the box under it (testers, Nov 17).
   const [asking, setAsking] = useState<LengthAsk>();
-  const [lengthOn, setLengthOn] = useState(false);
+  // What the drawing's length label sets and says ("Dress length", "Mini, 40.9 cm"), while it has one.
+  const [lengthLabel, setLengthLabel] = useState<{ name: string; words: string }>();
+  const lengthOn = !!lengthLabel;
   // The hint shows while the drawing has a length label to tap; the drawing redraws itself, so it is watched. Watched
   // afresh each time the edit page is drawn: a look opens on its Review page, so the first watch found no page to watch
   // and the hint never showed on any tester piece (DQ walk, Nov 20).
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const look = () => setLengthOn(!!el.querySelector('.len-type'));
+    const look = () => {
+      const b = el.querySelector<HTMLElement>('.len-type');
+      const said = b?.getAttribute('aria-label')?.replace(/^Type the /, '') ?? '';
+      const name = said.charAt(0).toUpperCase() + said.slice(1);
+      const words = b?.textContent?.replace(/^↕\s*/, '').trim() ?? '';
+      setLengthLabel((was) => (!b ? undefined : was?.name === name && was.words === words ? was : { name, words }));
+    };
     look();
     const watch = new MutationObserver(look);
     watch.observe(el, { childList: true, subtree: true });
@@ -1085,6 +1093,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // has none (trousers, T-shirt); on a phone only on that step's first question. Over every question it repeated the
   // dot's own label (Cat's E, declutter, Nov 21).
   const hintStep = steps.includes(LENGTH) ? LENGTH : steps[0];
+  // The length's own row in the phone's list of questions, where no question is the length (see the list).
+  const lengthRow = lengthLabel && !qs.some((q) => /length/i.test(q.label)) ? { ...lengthLabel, first: qs.findIndex((q) => q.tab === hintStep) } : undefined;
   const hintHere = active === hintStep && (wide || qAt < 0 || qs[qAt - 1]?.tab !== hintStep);
   // The step after this one: the bar's Next goes there, and says only "Next" (Cat, 2026-11-06).
   const next = steps[at + 1];
@@ -1211,7 +1221,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               onScroll={(e) => setAtEnd(e.currentTarget.scrollLeft + e.currentTarget.clientWidth >= e.currentTarget.scrollWidth - 2)}
             >
               {!wide && qs.length > 0
-                ? qs.map((q, i) => (
+                ? qs.flatMap((q, i) => [
+                    // A garment whose length is set by the dot on the drawing (the shift, the T-shirt, the trousers) had no
+                    // Length in this list, so a fit tester looking for it couldn't lengthen the dress and ended up in Fabric
+                    // (fit form, Dec 2). It goes in at the step that says how to set it, and opens that step's first
+                    // question, with its hint under the drawing.
+                    lengthRow && i === Math.max(0, lengthRow.first) ? (
+                      <button key="length" type="button" className="q-length" onClick={() => {
+                        setJump(false);
+                        if (lengthRow.first < 0) goStep(hintStep);
+                        else goQ(i);
+                      }}>
+                        <span className="tab-full">{lengthRow.name}</span>
+                        <span className="step-pick">{lengthRow.words}</span>
+                      </button>
+                    ) : null,
+                    (
                     <button
                       key={`${q.tab}|${q.label}`}
                       id={`q-${i}`}
@@ -1239,7 +1264,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                       <span className="tab-full">{q.label}</span>
                       {q.pick && <span className="step-pick">{q.pick}</span>}
                     </button>
-                  ))
+                    ),
+                  ])
                 : strip_.map((t) => (
                 <button
                   key={t}
