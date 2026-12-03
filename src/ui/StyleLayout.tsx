@@ -1002,7 +1002,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <div className="review-left">
         {/* A collection look is named for itself, so a tester sees the piece they were asked to sew (Cat, Nov 14). */}
         <h1 className="review-title">
-          <span className="eyebrow">{look ? 'Your look' : `Review your ${label}`}</span>
+          {/* The label already says whose ("your top"), so Review goes straight before it (EX walk: "Review your your top"). */}
+          <span className="eyebrow">{look ? 'Your look' : `Review ${label}`}</span>
           {look ?? Name}
         </h1>
         {/* A look that can't be drafted to these measurements showed only its title and a greyed Print, and the reason was

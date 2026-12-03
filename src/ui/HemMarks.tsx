@@ -138,7 +138,10 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
             (e.target as Element).setPointerCapture?.(e.pointerId);
             // From the length as set, not the drawn hem below it, so a tap without a drag leaves the length alone.
             setHeld({ y: setAt, on });
-            grip.current = { from: toY(e), dot: setAt, touch: e.pointerType === 'touch', loose: on ? undefined : nearest(marks, setAt).id };
+            // A finger lets go of the named length it starts on, too: its first moves are fine (fingerTravel), so the catch
+            // held the dot still for about 50 px and then it jumped from Mini to 43 cm (EX walk, Dec 2).
+            const touch = e.pointerType === 'touch';
+            grip.current = { from: toY(e), dot: setAt, touch, loose: on && !touch ? undefined : nearest(marks, setAt).id };
           }}
           onPointerMove={(e) => held && grip.current && follow(grip.current.dot + fingerTravel(toY(e) - grip.current.from, grip.current.touch, svg.current))}
           onPointerUp={end}

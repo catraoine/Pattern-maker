@@ -242,8 +242,11 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     // A length set close to a named one, not on it, doesn't catch on it until the drag has left it: a typed 49.3 cm
     // jumped to the knee's 53 cm at a 6 px nudge (pretend tester DJ walk, Nov 19). `loose` is that named length.
     const near = marksAt.reduce((a, b) => (Math.abs(b - draft.lengthCm) < Math.abs(a - draft.lengthCm) ? b : a));
-    const loose = kind === 'hem' && (choices.lengthCm || choices.kneeShare || choices.floorClear) && Math.abs(near - draft.lengthCm) < catchCm ? near : undefined;
-    setDrag({ kind, start: toSvg(e), before: choices, base: unpin(choices, draft), length: draft.lengthCm, flare: draft.flareCm ?? 0, touch: e.pointerType === 'touch', loose });
+    // A finger lets go of the named length it starts on, too: its first moves are fine (fingerTravel), so the catch held the
+    // hem still for about 50 px and then let it jump 4 cm (EX walk, Dec 2: "ignores drags under about 50 px").
+    const touch = e.pointerType === 'touch';
+    const loose = kind === 'hem' && (touch || choices.lengthCm || choices.kneeShare || choices.floorClear) && Math.abs(near - draft.lengthCm) < catchCm ? near : undefined;
+    setDrag({ kind, start: toSvg(e), before: choices, base: unpin(choices, draft), length: draft.lengthCm, flare: draft.flareCm ?? 0, touch, loose });
   };
 
   const move = (e: PointerEvent) => {
@@ -287,7 +290,9 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
   const guide = (y: number, text: string) => (
     <g className="guide">
       <line x1={0} x2={2 * cx} y1={y} y2={y} strokeWidth={0.15} strokeDasharray={`${k} ${k}`} />
-      <text x={1} y={y - 0.8} fontSize={2.4 * k}>
+      {/* At the line's right end: at its left, FLOOR sat on the length's own words in the window's corner on a phone (EX
+          walk, Dec 2: "FLOOR" touching the length readout at 360 and 390). */}
+      <text x={2 * cx - 1} y={y - 0.8} fontSize={2.4 * k} textAnchor="end">
         {text}
       </text>
     </g>
