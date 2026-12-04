@@ -90,7 +90,9 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
   const typedAt = free ? (held ? cmAt(setAt) : Math.round((setAt - free.zero) * 100) / 100) : 0;
   const cmNow = free ? `${held ? cmAt(setAt) : Math.round((setAt - free.zero) * 10) / 10} cm` : '';
   // Caught while dragging, it says the number too: "Mini" alone read as stuck (EY walk, Dec 3).
-  const spoken = `${at ? (free ? `${at.label}, ${cmNow}` : at.label) : cmNow}${held?.end ? `, ${held.end}` : ''}`;
+  // Let go at either end, it still says so: held, it read "Longest", then just "Length 110 cm" once let go (release walk, Dec 4).
+  const ended = held ? held.end : free?.cm === undefined ? undefined : free.cm >= free.max - 0.25 ? 'Longest' : free.cm <= free.min + 0.25 ? 'Shortest' : undefined;
+  const spoken = `${at ? (free ? `${at.label}, ${cmNow}` : at.label) : cmNow}${ended ? `, ${ended}` : ''}`;
   const toY = (e: PointerEvent) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()).y;
   const follow = (yy: number) => {
     const near = nearest(marks, yy);
@@ -120,7 +122,7 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
   // A named length says how long it is too, so the number is there before any drag (see `spoken`). It is written in the
   // window's corner, off the garment (Cat, Nov 30: "I don't like the writing over the dress").
   const label = at ? at.label : cmNow;
-  const under = held?.end ?? (at && free ? cmNow : undefined);
+  const under = ended ?? (at && free ? cmNow : undefined);
   const words = `↕ ${at ? '' : 'Length '}${label}${under ? `, ${under}` : ''}`;
   return (
     <g className="hem-marks">

@@ -66,8 +66,11 @@ export function pickFabric(finish: Finish, id: string | undefined): Finish {
     const k = KNITS[id];
     return withFabric(finish, { ...now, special: undefined, knit: id, fibre: k.fibre, weight: k.weight, drape: k.drape });
   }
+  // Tapped again, a cloth like sheer is taken off as a knit is, fibre and all: it left the fibre under it, so the chosen
+  // Sheer, tapped again, read as a switch to Silk (release walk, Dec 4).
+  if (now.special === id && !shop) return withFabric(finish, { ...now, special: undefined, fibre: undefined });
   const fabric: MyFabric = (SPECIAL_IDS as string[]).includes(id)
-    ? { ...now, knit: undefined, special: now.special === id && !shop ? undefined : (id as Special) }
+    ? { ...now, knit: undefined, special: id as Special }
     : { ...now, knit: undefined, special: undefined, fibre: now.fibre === id && !now.special && !shop ? undefined : (id as MyFabric['fibre']) };
   return withFabric(finish, fabric);
 }
