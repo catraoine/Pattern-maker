@@ -1010,10 +1010,16 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   // stands tall beside the tag of picks (Cat's L4, 2026-10-29).
   const narrow = useNarrow();
   const top = narrow && worn?.length ? Math.max(frame.top, Math.min(...worn.flat().map((q) => q.y)) - 13) : frame.top;
-  const view = big ? { top: Math.max(body.top + 2, highest - 10), bottom: Math.min(frame.bottom + 6, lowest + 12) } : { top, bottom: cropped };
+  const shown = big ? { top: Math.max(body.top + 2, highest - 10), bottom: Math.min(frame.bottom + 6, lowest + 12) } : { top, bottom: cropped };
   // On a phone the window is shorter (clarity review C8, Nov 22), so the dot's name is drawn a little larger to stay
   // readable.
-  const k = (view.bottom - view.top) / (narrow && !big ? 85 : 110);
+  const per = narrow && !big ? 85 : 110;
+  // The whole dot stays in the window, arrows and all: on a phone at the longest length the frame stopped just past the
+  // hem and cut the dot in half (release walk, Dec 4). The dot grows with the window (k), so the bottom is solved for
+  // the dot's own reach below the hem, 4.8 k.
+  const restY = hem ? (hemAt ?? picked) : undefined;
+  const view = restY === undefined ? shown : { top: shown.top, bottom: Math.max(shown.bottom, (restY - (shown.top * 4.8) / per) / (1 - 4.8 / per)) };
+  const k = (view.bottom - view.top) / per;
   // A little room either side for the dot's handle. Only the dot shows the length, so the form keeps its width on
   // every step (Cat, 2026-11-06: the named lengths beside it were too much clutter).
   const side = hem ? 3 * k : 0;

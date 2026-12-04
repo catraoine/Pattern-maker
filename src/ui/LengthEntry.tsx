@@ -59,7 +59,9 @@ export function LengthBox({ ask, unit, onClose }: { ask: LengthAsk; unit: Unit; 
     if (text === shown(ask.cm, unit)) return onClose();
     const cm = typedLength(text, unit);
     if (!Number.isFinite(cm) || cm <= 0) return setWrong(`Type a number, ${range}.`);
-    if (cm < ask.min - 0.25 || cm > ask.max + 0.25) return setWrong(`This one goes ${range}.`);
+    // It says which way it is out: "This one goes…" alone, under the 150 still in the box, read as nothing happening
+    // (release walk, Dec 4).
+    if (cm < ask.min - 0.25 || cm > ask.max + 0.25) return setWrong(`${fmtLength(half(cm), unit)} is too ${cm > ask.max ? 'long' : 'short'}. This one goes ${range}.`);
     // Inches are kept as typed: rounded to the half cm, 20 in came back as 20⅛ (pretend tester, Nov 17).
     ask.onCm(Math.min(ask.max, Math.max(ask.min, unit === 'in' ? Math.round(cm * 100) / 100 : half(cm))));
     onClose();
