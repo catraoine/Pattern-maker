@@ -25,9 +25,15 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const smooth = (u: number) => u * u * (3 - 2 * u);
 /** Where a dress form's neck ends (ContourForm.tsx NECK_TOP). */
 const NECK_TOP = -1.75;
-/** Where the form's neck is cut off in All round: lower than the top of a real form's neck, so the form ends as a short
- *  column just above the cloth instead of a tall stump with a hat-shaped cap (Fable's eye check, Dec 1). */
-const NECK_CUT = NECK_TOP + 0.28;
+/** The form's neck in All round runs to the top of a real form's neck and is slimmer than the body's own neck: the short,
+ *  thick stump read as a post and made every dress look frumpy (Cat's pick, Dec 4, over the short neck of Dec 1). The neck
+ *  narrows to NECK_SLIM of its width above NECK_SLIM_TOP, easing in over NECK_SLIM_EASE from the base of the neck. */
+const NECK_SLIM = 0.72;
+const NECK_SLIM_TOP = -1.44;
+const NECK_SLIM_EASE = 0.12;
+/** A plain long sleeve is swung in toward the body by this much at the shoulder (Cat's pick, Dec 4): hanging straight
+ *  down from the sleeve head it stood off the hips like wings. */
+const SLEEVE_IN = (10 * Math.PI) / 180;
 /** The form's legs start a little above where its torso's rings end, so the two overlap. */
 const LEG_TOP = 1.2;
 
@@ -873,6 +879,19 @@ function buildDraped(
         if (plain) tapered.fill(1, p.base, p.base + n);
         const K = knobs();
         const TAPER = K.__taper ?? 0.32, IN = K.__in ?? 0.07;
+        // Swing the whole sleeve in about the top of its head (SLEEVE_IN), and move each band's centre with it so the taper
+        // below narrows around the sleeve where it now hangs.
+        const SWING = K.__sleeveIn ?? SLEEVE_IN;
+        if (plain && SWING) {
+          const t = cn[0] ? 0 : cn[1] ? 1 : 2;
+          const px = cx[t], sx = Math.sign(px) || 1, cos = Math.cos(SWING), sin = Math.sin(SWING);
+          for (let i = 0; i < n; i++) {
+            const dx = pos[i * 3] - px, dy = pos[i * 3 + 1] - y0;
+            pos[i * 3] = px + dx * cos - sx * dy * sin;
+            pos[i * 3 + 1] = y0 + sx * dx * sin + dy * cos;
+          }
+          for (let b = 0; b < B; b++) if (cn[b]) cx[b] = px - sx * ((b + 0.5) / B) * (y1 - y0) * sin + (cx[b] - px) * cos;
+        }
         for (let i = 0; plain && i < n; i++) {
           const y = pos[i * 3 + 1];
           const b = band(y);
@@ -1201,9 +1220,9 @@ export function createRoundView(): RoundView | undefined {
 
     // The body: the satin form from the top of its neck to below the hip, its neck cut flat across, and its legs.
     const bodyAt = (a: number, y: number): V3 => {
-      const yy = Math.max(y, NECK_CUT);
-      const q = P(a, bodyReach(bodyHalf(Math.min(yy, 1.3)), a, yy) * (o.formK?.(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), yy) ?? 1), y);
-      if (o.formX) q[0] = o.formX(q[0], yy, q[2]);
+      const slim = 1 - (1 - NECK_SLIM) * smooth(clamp((NECK_SLIM_TOP + NECK_SLIM_EASE - y) / NECK_SLIM_EASE, 0, 1));
+      const q = P(a, slim * bodyReach(bodyHalf(Math.min(y, 1.3)), a, y) * (o.formK?.(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), y) ?? 1), y);
+      if (o.formX) q[0] = o.formX(q[0], y, q[2]);
       return q;
     };
     const satin = formFinish(material('satin'));
