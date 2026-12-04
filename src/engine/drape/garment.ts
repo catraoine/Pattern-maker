@@ -34,6 +34,7 @@ import { flutterPlace } from './flutter';
 import { closeBalloonHem } from './balloonHem';
 import { droopShoulders } from './vestShoulder';
 import { topPeplumSeam } from './peplumSeam';
+import { fitWaist } from './waistFit';
 import { puffUnder } from './puffUnder';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeFold, capeForDrape, capeFromFront, capeRadius, seatCapeNeck } from './cape';
@@ -6393,6 +6394,8 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
   // peplum, and took its hem up to 6 cm off the underskirt's hem it is sewn to, 2026-11-06: set back on it.)
   for (const p of outerB) if (underB.length) seatOn(p, 'balloon', 8);
   if (outerB.length && underB.length && !knob('__noBalloonClose')) closeBalloonHem(res, seams, outerB, underB);
+  // (A dress's waist seam drawn in to its cut length first: waistFit.ts.)
+  if (extra.skirt?.length) fitWaist(sp, B.panels, res);
   // (A dress's bodice under a full skirt: what the passes above leave stretched by the skirt's weight, eased back to
   // near its cut lengths, its seams held.)
   if (extra.skirt?.length && !knob('__noBodiceRelax'))
