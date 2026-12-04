@@ -4,11 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FA** (Dec 4, Cat's 1:16 am "Ship"): Ice Peplum sheer and satin cutting layouts drawn single layer with no
-fold wording; the trouser dot stays at Longest past its end; "Save this pattern" under Print on a computer; All round draws
-waist-seam dresses at their cut waist and gets truer cloth colour, soft skirt folds, closer sleeves, a slimmer neck and soft
-underarm shadow; the How it works film no longer replays its opening when it starts late. On top of EZ. Rollback = release EZ.
-Releases CW to FA went out Nov 17 to Dec 4;
+Live: **release FB** (Dec 4, Cat's 12:35 pm "Ship"): body scan how-to tips above "Open the scanner"; the sheer fabric card
+matches the single-layer booklet amount; fold lines clear of opened-out pieces; tapping the chosen Sheer card takes the cloth
+off; Longest/Shortest stays after letting go; kids blocks after the age 4 and 6 checks (hidden); handbook facts and ripple
+checks. On top of FA. Rollback = release FA. Releases CW to FB went out Nov 17 to Dec 4;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
