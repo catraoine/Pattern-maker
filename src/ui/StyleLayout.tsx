@@ -18,6 +18,7 @@ import { PhotoEntry } from './PhotoEntry';
 import { Title } from './Title';
 import type { Undo } from './useUndo';
 import { OpenDetail } from './FabricHeadsUp';
+import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
 
@@ -991,6 +992,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     view.style.removeProperty('transition');
   });
 
+  // Save this pattern's place under Print, on Review and in the computer's side, outside the folded summary (see SaveSlot).
+  const [saveAt, setSaveAt] = useState<HTMLElement | null>(null);
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   // The summary folded under one line, with its own Print and Edit measurements hidden (they're drawn here instead).
   const folded = (
@@ -1060,7 +1063,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <div className="review-right">
         {finished}
         {!wide && printBar}
-        {folded}
+        <div className="review-save" ref={setSaveAt} />
+        <SaveSlot.Provider value={saveAt}>{folded}</SaveSlot.Provider>
         {onEditMeasurements && (
           <p className="review-edits">
             <button type="button" className="later" onClick={onEditMeasurements}>
@@ -1378,12 +1382,15 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                 Print my pattern
               </button>
             )}
+            <div className="review-save" ref={setSaveAt} />
             <p className="eyebrow">{name}</p>
-            <details className="review-fold">
-              <summary>Finished measurements, pieces and fabric</summary>
-              {finished}
-              {summary}
-            </details>
+            <SaveSlot.Provider value={saveAt}>
+              <details className="review-fold">
+                <summary>Finished measurements, pieces and fabric</summary>
+                {finished}
+                {summary}
+              </details>
+            </SaveSlot.Provider>
             {onEditMeasurements && (
               <p className="review-edits side-edits">
                 <button type="button" className="later" onClick={onEditMeasurements}>
