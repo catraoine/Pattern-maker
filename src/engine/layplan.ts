@@ -198,8 +198,9 @@ function crosswise(pts: P[], down: P): P[] {
  * Lay the pieces cut from one fabric on fabric `width` cm wide. `nap` keeps every piece the same way
  * up (velvet, corduroy, one-way prints); without it pieces can turn end to end to nest closer.
  * `border` turns the hemmed pieces crosswise so every hem sits on a border along the far selvedge.
+ * `single` lays a cloth cut in one layer (a sheer, a satin) opened out, as a hide is.
  */
-export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric = 'self', nap = false, hide = false, border = false): Lay | undefined {
+export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric = 'self', nap = false, hide = false, border = false, single = false): Lay | undefined {
   const lined = pieces.some((pc) => !pocketing(pc) && fabricsOf(pc).includes('lining'));
   const mine = pieces.filter((pc) => fabricsOf(pc, lined).includes(fabric));
   if (!mine.length) return undefined;
@@ -207,7 +208,7 @@ export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric =
   if (border && !hide) {
     const lay = borderLay(mine, width, fabric, nap);
     if (lay) return lay;
-    const plain = layPlan(pieces, width, fabric, nap, hide);
+    const plain = layPlan(pieces, width, fabric, nap, hide, false, single);
     return plain && { ...plain, border: 'too-long' };
   }
   const cut = mine.map((pc) => ({ pc, pts: onGrain(pc, cutLine(pc)), kind: kindOf(pc) }));
@@ -216,7 +217,9 @@ export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric =
   // layer (bias pieces, which shift on a folded layer, and pieces that differ side to side), or it is
   // a hide; then a single layer, with pieces on the fold opened out to their full width and each of a
   // pair cut separately. A piece off the fold also keeps its gap from it.
-  const folded = !hide && cut.every(({ pc, pts, kind }) => wide(pts) <= usable / 2 - (kind === 'fold' ? 0 : 2 * RES) && !pc.meta.singleLayer);
+  // A sheer or a satin is cut in one layer, so it is drawn opened out too: drawn folded, its layout showed a FOLD and
+  // said "on the fold" under a step saying to keep it single layer (release walk, Dec 3).
+  const folded = !hide && !single && cut.every(({ pc, pts, kind }) => wide(pts) <= usable / 2 - (kind === 'fold' ? 0 : 2 * RES) && !pc.meta.singleLayer);
   const items: Item[] = cut.flatMap(({ pc, pts, kind }): Item[] => {
     // A pair is cut through both layers at once; a piece on the fold comes out whole each time it is
     // placed, so "Cut 2 on fold" is placed twice.
@@ -386,11 +389,11 @@ function place(order: Item[], cols: number, nap: boolean, folded: boolean): Plac
 }
 
 /** The lays for every fabric the pieces are cut from, at one width. */
-export function layPlans(pieces: Piece[], width: FabricWidth, nap = false, hide = false, knit = false, border = false): Lay[] {
+export function layPlans(pieces: Piece[], width: FabricWidth, nap = false, hide = false, knit = false, border = false, single = false): Lay[] {
   // Only the leather itself comes from a hide; the lining and the coutil are ordinary cloth. Only the
   // garment fabric carries the border, and never a knit, whose stretch must go round the body.
   return (['self', 'lining', 'interlining'] as const)
-    .map((f) => layPlan(pieces, width, f, nap, hide && f === 'self', border && !knit && f === 'self'))
+    .map((f) => layPlan(pieces, width, f, nap, hide && f === 'self', border && !knit && f === 'self', single && f === 'self'))
     .filter((l): l is Lay => !!l)
     .map((l) => (knit ? { ...l, knit } : l));
 }
@@ -399,16 +402,12 @@ export function layPlans(pieces: Piece[], width: FabricWidth, nap = false, hide 
 export const layAmount = (lay: Lay): string => (lay.hide ? `about ${hideSqFt(lay)} sq ft of hide` : `${lay.metres.toFixed(1)} m`);
 
 /** How to lay the fabric out and cut, in a sentence or two. */
-export function layWords(lay: Lay, oneLayer = false): string {
+export function layWords(lay: Lay): string {
   if (lay.hide) return LEATHER_LAY;
-  // A sheer or a satin is cut single layer from a layout drawn folded: the page said "Fold the fabric in half" over a note
-  // saying it is cut single layer (release walk, Dec 3), so for those it says only how to read the folded drawing.
-  const way = lay.folded && oneLayer
-    ? 'This cloth is cut in a single layer; the layout is drawn folded, as a guide to where the pieces go. Where it puts a piece on the fold, trace the piece out whole and cut it once. Where it cuts a pair, cut the piece twice, turning the pattern over for the second.'
-    : lay.folded
+  const way = lay.folded
     ? 'Fold the fabric in half lengthwise, right sides together, selvedges matching. Place the pieces marked on the fold against the fold.'
-    : 'Open the fabric out to a single layer, right side up. Pieces on the fold are drawn opened out; cut a pair as one piece face up and one face down.';
-  const single = lay.placements.some((pl) => pl.single && lay.folded && !oneLayer) ? ' Cut the pieces marked 1 LAYER through the top layer only.' : '';
+    : 'Open the fabric out to a single layer, right side up. Pieces marked on fold are drawn opened out, so cut each whole; cut a pair as one piece face up and one face down.';
+  const single = lay.placements.some((pl) => pl.single && lay.folded) ? ' Cut the pieces marked 1 LAYER through the top layer only.' : '';
   const grain = lay.knit
     ? ' Keep every grain line along the ribs, parallel to the fold, so the most stretch runs across the fabric and round the body. Keep the knit flat on the table so it does not stretch as you cut.'
     : lay.border === 'crosswise'

@@ -35,7 +35,7 @@ import type { Piece } from './engine/piece';
 import { Fitting, describeFitting } from './engine/fitting';
 import { FABRIC_WIDTHS, type FabricWidth, layPlans } from './engine/layplan';
 import { MyFabric, clothFor, withFabric } from './engine/fabrics';
-import { SPECIALS, needsNap, withCheckMarks, withSpecialAllowances } from './engine/specialFabrics';
+import { SPECIALS, cutSingle, needsNap, withCheckMarks, withSpecialAllowances } from './engine/specialFabrics';
 import { printNap, printOf } from './engine/prints';
 import { FormKind, Garment, MeasurementValues } from './measurements';
 import { formWords } from './menswearWords';
@@ -126,6 +126,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     });
   const nap = finish.nap || needsNap(special) || printNap(printOf(fabric));
   const hide = special === 'leather';
+  const single = cutSingle(special);
   const border = printOf(fabric) === 'border';
   const couture = finish.allowances === 'couture';
   const fittingNotes = [...fittingLines(ownFitting, garment), ...carriedNotes.map((l) => `${l}.`)];
@@ -177,7 +178,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
   }
   if (outer) {
     const pieces = allow(outer.pieces);
-    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border);
+    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border, single);
     const metres = (f: 'self' | 'lining') => lays.find((l) => l.fabric === f)?.metres;
     const hem = outer.pieces[0].allowances['opening-hem'] ?? 4;
     const kind = outer.kind;
@@ -213,7 +214,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     const lining = finish.skirtLined && !trousers.elastic ? draftTrousers(m, liningStyle(trousersStyle ?? trousersChoices, trousers.lengthCm)) : undefined;
     const pieces = allow([...trousers.pieces, trousersWaistband(trousers, 1.5), ...(lining ? trouserLiningPieces(lining) : [])]);
     const hem = pieces[0].allowances.hem;
-    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border);
+    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border, single);
     const liningM = lining ? lays.find((l) => l.fabric === 'lining')?.metres : undefined;
     return {
       pieces,
@@ -259,7 +260,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // The hem is on the flounce below a flounced skirt, and on the bottom tier (2 cm) of a tiered one.
     const hem = pieces.find((pc) => !pc.kind && pc.allowances.hem !== undefined)?.allowances.hem ?? 2;
     // Tiers and the extra godets are cut but not printed.
-    const lays = layPlans([...pieces, ...allow(layoutExtras(skirt))], finish.fabricWidth, nap, hide, false, border);
+    const lays = layPlans([...pieces, ...allow(layoutExtras(skirt))], finish.fabricWidth, nap, hide, false, border, single);
     const metres = (f: 'self' | 'lining', fallback: () => number) => lays.find((l) => l.fabric === f)?.metres ?? fallback();
     return {
       pieces,
@@ -314,7 +315,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     const facings = edges === 'facings' ? (d.bodice.drape ? drapeFacings(d.bodice, !sleeve) : bodiceFacings(bf, bb, !sleeve, !neckDone)) : [];
     const belt = dressBelt(dress.skirt.belt, d);
     const pieces = allow([...top, ...(sleeve?.pieces ?? []), ...skirtPcs, ...facings, ...beltPieces(belt, seams.seam)]);
-    const layAt = (w: FabricWidth) => layPlans([...pieces, ...allow(layoutExtras(d.skirt))], w, nap, hide, false, border);
+    const layAt = (w: FabricWidth) => layPlans([...pieces, ...allow(layoutExtras(d.skirt))], w, nap, hide, false, border, single);
     let lays = layAt(finish.fabricWidth);
     // Cut whole on the bias, a long dress lies corner to corner and can be wider than the cloth set here: with no layout that
     // fits, the pack silently gave none and still asked for the narrow cloth (the Nineties slip maxi at hips 105 and 136;
@@ -410,7 +411,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     const sleeveWords = sleeve ? `${describeBodice(saved.bodice).replace(/^.* with /, 'With ')}` : 'Sleeveless';
     // With sleeves, and the neck finished by a button front's facings or a collar on a stand, nothing is left to bind.
     const bound = !(sleeve && neckDone && edges === 'binding');
-    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border);
+    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border, single);
     const metres = (f: 'self' | 'lining' | 'interlining') => lays.find((l) => l.fabric === f)?.metres ?? bodiceFabricMetres(bodice);
     // In a sheer, quick route and unlined, the seams are French and the edges bound in the sheer itself (sheerTop.ts);
     // a look can close the back with buttons and loops in place of the zip.
