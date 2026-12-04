@@ -6,7 +6,9 @@
 // form's lines, so the neck, shoulders, arms and legs still show it is on a body. Sleeves hang on the arms,
 // drawn from your arm measurements. Every garment's Style page opens on this, so the body looks the same
 // on the welcome screen, while measuring and while styling.
-import { useId, useMemo, useRef } from 'react';
+import { useSewing } from './garmentSews';
+import { GarmentPick } from './GarmentSwitch';
+import { useContext, useId, useMemo, useRef } from 'react';
 import type { P } from '../engine/geometry';
 import { isBishop } from '../engine/sleeve';
 import type { SkirtMeasurements } from '../engine/skirt';
@@ -1012,10 +1014,15 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   // A little room either side for the dot's handle. Only the dot shows the length, so the form keeps its width on
   // every step (Cat, 2026-11-06: the named lengths beside it were too much clutter).
   const side = hem ? 3 * k : 0;
+  // The garment, not the screen's words for it: those carry the length and the fit, which change under a drag.
+  const sewing = useSewing(worn, sleeve, useContext(GarmentPick)?.garment);
   return (
     // With a hem dot it is a group, not an image: an image hides the dot inside it from screen readers.
     <svg ref={svg} viewBox={`${f(-side)} ${f(view.top)} ${f(2 * cx + 2 * side)} ${f(view.bottom - view.top)}`} role={hem ? 'group' : 'img'} aria-label={label} className="preview-svg sketch shape form-still">
-      <FormLayers body={body} m={m} legs={legs} cx={cx} top={big ? frame.top : top} bottom={big ? frame.bottom : cropped} arms={arms} lines={onCloth} outline={onFormOutline} worn={worn} behindNeck={behindNeck} folds={folds} sleeve={sleeve} sleevesOver={sleevesOver} />
+      {/* Drawn again each time it sews, so the motion starts from the beginning (garmentSews.ts). */}
+      <g key={sewing.n} className={sewing.on ? 'sewing' : undefined}>
+        <FormLayers body={body} m={m} legs={legs} cx={cx} top={big ? frame.top : top} bottom={big ? frame.bottom : cropped} arms={arms} lines={onCloth} outline={onFormOutline} worn={worn} behindNeck={behindNeck} folds={folds} sleeve={sleeve} sleevesOver={sleevesOver} />
+      </g>
       {hem && <HemMarks {...hem} svg={svg} cx={cx} k={k} hemAt={hemAt} />}
     </svg>
   );
@@ -1115,7 +1122,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
           <path d={d} className="cloth-turn" fill="none" strokeWidth={1.3} filter={`url(#${soft})`} />
         )}
       </g>
-      <path d={d} className="cloth-edge" fill="none" strokeWidth={crisp ? 0.09 : 0.07} strokeLinejoin="round" opacity={crisp ? 0.8 : 0.45} />
+      <path d={d} className="cloth-edge" pathLength={1} fill="none" strokeWidth={crisp ? 0.09 : 0.07} strokeLinejoin="round" opacity={crisp ? 0.8 : 0.45} />
     </g>
   );
   // Below the underarm a hanging sleeve is in front of the body's sides, as an arm is: on a loose dress the body's cloth

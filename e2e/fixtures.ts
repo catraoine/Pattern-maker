@@ -28,6 +28,9 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
       await page.addInitScript(() => localStorage.setItem('maison-trace-steady', '1'));
       // How styling works has been seen, so Style opens on its questions; e2e/style-intro.spec.ts checks the screen itself.
       await page.addInitScript(() => localStorage.setItem('maison-trace-style-intro', '1'));
+      // The pattern reveal has played for every garment, so a test isn't held behind it; e2e/pattern-reveal.spec.ts
+      // checks the reveal itself.
+      await page.addInitScript(() => localStorage.getItem('maison-trace-reveal-seen') === null && localStorage.setItem('maison-trace-reveal-seen', '["*"]'));
       await use();
     },
     { auto: true },
