@@ -632,6 +632,67 @@ function thickened(g: THREE.BufferGeometry, idx: number[], t0: number, sewn: (i:
   return out;
 }
 
+/** A piece as drawn: its points in the scene and the shade each takes. */
+interface Drawn {
+  pos: Float32Array;
+  shade: Float32Array;
+  sleeve: boolean;
+}
+
+/** How close, in the scene's units (about 5 cm), cloth on the arm and cloth on the body shade each other. */
+const ARM_SHADOW_REACH = 0.2;
+/** How dark the cloth goes where the arm lies against the body. */
+const ARM_SHADOW = 0.75;
+
+/**
+ * The shadow between the arms and the body. Lit alike, a long sleeve hanging beside a bodice of the same cloth showed no
+ * gap between them, and the arm and body read as one flat cape (the burgundy velvet gown, Cat, Dec 3). Where cloth on
+ * the arm comes within a few cm of cloth on the body, both are shaded, deeper the closer they lie, as the light can't
+ * reach in there. Not round the sleeve's head: sewn into the armhole, it lies against the body by design, and shaded
+ * there the shoulder showed a dark band.
+ */
+function armShadow(built: Drawn[]) {
+  const R = ARM_SHADOW_REACH;
+  const key = (x: number, y: number, z: number) => `${Math.floor(x / R)},${Math.floor(y / R)},${Math.floor(z / R)}`;
+  // Each sleeve's head: its top fifth, eased out over the next tenth.
+  const away = built.map((b) => {
+    if (!b.sleeve) return undefined;
+    let y0 = Infinity, y1 = -Infinity;
+    for (let i = 1; i < b.pos.length; i += 3) { y0 = Math.min(y0, b.pos[i]); y1 = Math.max(y1, b.pos[i]); }
+    return Float32Array.from({ length: b.pos.length / 3 }, (_, i) => smooth(clamp(((b.pos[i * 3 + 1] - y0) / (y1 - y0 || 1) - 0.2) / 0.1, 0, 1)));
+  });
+  for (const side of [true, false]) {
+    // The other side's points in a grid of cells the reach wide, so each point looks only in the cells round it.
+    const grid = new Map<string, number[]>();
+    built.forEach((b, k) => {
+      if (b.sleeve === side) return;
+      for (let i = 0; i < b.pos.length / 3; i++) {
+        if (away[k] && away[k]![i] === 0) continue;
+        const c = key(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]);
+        let list = grid.get(c);
+        if (!list) grid.set(c, (list = []));
+        list.push(b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]);
+      }
+    });
+    built.forEach((b, k) => {
+      if (b.sleeve !== side) return;
+      for (let i = 0; i < b.pos.length / 3; i++) {
+        const x = b.pos[i * 3], y = b.pos[i * 3 + 1], z = b.pos[i * 3 + 2];
+        const cx = Math.floor(x / R), cy = Math.floor(y / R), cz = Math.floor(z / R);
+        let best = R * R;
+        for (let a = -1; a <= 1; a++) for (let bb = -1; bb <= 1; bb++) for (let c = -1; c <= 1; c++) {
+          const list = grid.get(`${cx + a},${cy + bb},${cz + c}`);
+          if (!list) continue;
+          for (let j = 0; j < list.length; j += 3) best = Math.min(best, (list[j] - x) ** 2 + (list[j + 1] - y) ** 2 + (list[j + 2] - z) ** 2);
+        }
+        const near = 1 - Math.sqrt(best) / R;
+        if (near <= 0) continue;
+        b.shade[i] = Math.min(1, b.shade[i] + ARM_SHADOW * near * (away[k]?.[i] ?? 1));
+      }
+    });
+  }
+}
+
 function buildDraped(
   { d, toForm }: DrapedView,
   cloth: ClothTiles | undefined,
@@ -868,6 +929,8 @@ function buildDraped(
   };
   for (const p of d.panels) if (p.role === 'back') isBack.fill(1, p.base, p.base + p.uv.length / 2);
   const layered = (i: number, e: number) => (e < 0 || isBack[i] ? layerIn[i] : 0) + (e > 0 ? overUnder[i] : 0);
+  /** Each piece as drawn, for the shadow between the arms and the body (armShadow). */
+  const built: Drawn[] = [];
   /** The points of the sleeves drawn narrowed (a plain long sleeve, below): their own lines are left out. */
   const tapered = new Uint8Array(d.pos.length / 3);
   for (const p of d.panels) {
@@ -1057,6 +1120,7 @@ function buildDraped(
         mat.vertexColors = true;
       }
       add(g, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
+      if (!fit) built.push({ pos, shade: g.getAttribute('shade').array as Float32Array, sleeve: p.role === 'sleeve' });
       // (The cloth's thickness, in cm: two layers at a hem or facing; a tailored collar and lapel, two layers and their
       // interfacing, stand thicker.)
       const kn = (globalThis as unknown as { __drapeKnobs?: Record<string, number> }).__drapeKnobs ?? {};
@@ -1076,6 +1140,7 @@ function buildDraped(
       }
     }
   }
+  if (!knobs().__noArmShadow) armShadow(built);
   // The seams and edges: bright fine lines in lines, faint ones in cloth (the cloth itself gives the shape).
   const SHOW = new Set(['shoulder', 'side', 'princess', 'armhole', 'neck', 'waist', 'hem', 'opening', 'lapel', 'gorge', 'collar', 'front-seam', 'back-seam', 'sleeve-front', 'opening-hem', 'centre', 'pleat', 'inseam', 'outseam', 'crotch', 'yoke', 'tier', 'face', 'loop', 'pocket']);
   const seam = lines({ colour: GLOW, width: cloth ? 0.7 : 1.1, back: cloth ? 0 : 0.25, alpha: cloth ? 0.55 : 1 });
