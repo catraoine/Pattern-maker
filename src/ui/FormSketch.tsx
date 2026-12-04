@@ -139,6 +139,10 @@ const NECK_CORNER_DOWN = 7;
 export function roundNeckCorners(pts: P[], neckY: number | undefined): P[] {
   if (neckY === undefined || pts.length < 4) return pts;
   let q = pts;
+  // Which way round the piece runs, so a corner can be told as turning out (a neck point, a shoulder's tip) or in (a
+  // V's point, a square neck's corners): only the outward ones are rounded. Within 7 cm of the neck those inner
+  // corners are cut on purpose, and rounded they read soft (Dec 3 review, SD8).
+  const turn = Math.sign(pts.reduce((t, p, i) => t + p.x * pts[(i + 1) % pts.length].y - pts[(i + 1) % pts.length].x * p.y, 0));
   for (let pass = 0; pass < 3; pass++) {
     const out: P[] = [];
     for (let i = 0; i < q.length; i++) {
@@ -149,7 +153,8 @@ export function roundNeckCorners(pts: P[], neckY: number | undefined): P[] {
       const v2 = { x: c.x - b.x, y: c.y - b.y };
       const l1 = Math.hypot(v1.x, v1.y);
       const l2 = Math.hypot(v2.x, v2.y);
-      if (b.y > neckY + NECK_CORNER_DOWN || l1 < 0.05 || l2 < 0.05 || (v1.x * v2.x + v1.y * v2.y) / (l1 * l2) < -0.5) {
+      const inward = Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)) === -turn;
+      if (b.y > neckY + NECK_CORNER_DOWN || l1 < 0.05 || l2 < 0.05 || inward || (v1.x * v2.x + v1.y * v2.y) / (l1 * l2) < -0.5) {
         out.push(b);
         continue;
       }

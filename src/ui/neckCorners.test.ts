@@ -25,6 +25,18 @@ describe('roundNeckCorners', () => {
     expect(out).toContainEqual({ x: 18, y: 40 });
     expect(out).toContainEqual({ x: 0, y: 40 });
   });
+  it("leaves a shallow V's point and a square neck's corners sharp, near the neck as they are", () => {
+    // Whole fronts, both halves: a V 4 cm deep, and a square neck 5 cm deep.
+    const v = [{ x: -4, y: 0 }, { x: 0, y: 4 }, { x: 4, y: 0 }, { x: 18, y: 3 }, { x: 18, y: 40 }, { x: -18, y: 40 }, { x: -18, y: 3 }];
+    expect(roundNeckCorners(v, neckY)).toContainEqual({ x: 0, y: 4 });
+    const sq = [{ x: -7, y: 0 }, { x: -6, y: 5 }, { x: 6, y: 5 }, { x: 7, y: 0 }, { x: 18, y: 3 }, { x: 18, y: 40 }, { x: -18, y: 40 }, { x: -18, y: 3 }];
+    const out = roundNeckCorners(sq, neckY);
+    expect(out).toContainEqual({ x: -6, y: 5 });
+    expect(out).toContainEqual({ x: 6, y: 5 });
+    // The neck points beside them still round, either way the piece runs.
+    expect(out.some((q) => q.x === 7 && q.y === 0)).toBe(false);
+    expect(roundNeckCorners([...sq].reverse(), neckY).some((q) => q.x === 7 && q.y === 0)).toBe(false);
+  });
   it('leaves a piece alone on a form without a neck', () => {
     expect(roundNeckCorners(piece, undefined)).toBe(piece);
   });
