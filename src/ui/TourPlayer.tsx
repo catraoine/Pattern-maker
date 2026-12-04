@@ -173,12 +173,13 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
       // A film that started a little late (a phone, a slow connection) is waited for on the black, up to 2 s, rather
       // than sent forward: the jump stopped it to load again and skipped its music, so it seemed to start, then start
       // again (Cat, Dec 1: "jumpy at the beginning like it starts and then restarts"). One that hasn't started at all is
-      // still sent to the moment, so it never plays the opening a second time.
+      // still sent to the moment, so it never plays the opening a second time; so is one the 2 s wait ran out on part way
+      // through its opening (the Dec 3 code review), which would otherwise show the rest of the opening again.
       const late = v.currentTime > 0.2 && v.currentTime < OPENING_END - 0.1 && t < OPENING_END + 2;
       if (!handed.current && t >= OPENING_END && !late) {
         handed.current = true;
         gone = now() + 0.5;
-        if (v.currentTime <= 0.2 || v.currentTime > OPENING_END + 0.5) v.currentTime = OPENING_END;
+        if (v.currentTime < OPENING_END - 0.1 || v.currentTime > OPENING_END + 0.5) v.currentTime = OPENING_END;
         if (v.paused || v.readyState < 3) setWaiting(true);
         setArriving(false);
       }
