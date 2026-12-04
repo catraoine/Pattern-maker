@@ -29,7 +29,9 @@ const wait = (ms) => p.waitForTimeout(ms);
 // Cat's own python silk dress (Nov 17: the film's dress is drawn from it), and a close photo of its cloth, which goes in
 // as the fabric through the app's own Your photo, so the print on the form is hers.
 const PHOTO_FILE = resolve('scripts/tour/photo-python-dress.jpg');
-const FABRIC_FILE = resolve('scripts/tour/fabric-python.jpg');
+// TOUR_FABRIC=leopard: the leopard and snake cotton Cat photographed for the Leopard Shirt Dress (Dec 1: the film's fabric
+// shouldn't be the cloth of the dress in the photo).
+const FABRIC_FILE = resolve(process.env.TOUR_FABRIC === 'leopard' ? 'scripts/tour/fabric-leopard.jpg' : 'scripts/tour/fabric-python.jpg');
 const PHOTO_READING = {
   garment: 'dress', worn: false, details: '',
   pieces: [{ garment: 'dress', x: 0.5, y: 0.5 }],
@@ -440,7 +442,10 @@ await main.getByRole('heading', { name: 'What would you like to make?' }).waitFo
 const captionRoom = 'main .testing-tag, main .testing-note, .topbar { display: none !important; } main { padding-top: ' + (WIDE ? 110 : 96) + 'px !important; }';
 // The page's own question left out too, so the grid sits right under the film's line, and the buttons' outlines a
 // little heavier to read on film (Cat, Nov 18: the page looked empty under the line).
-const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' });
+// The picked garment fills champagne, with no box round the tile (Cat, Dec 3: "fill the garment with champagne (no
+// box) - in real app and for film"). Laid over the app until the app's own tile does the same, then it changes nothing.
+const FILL_PICK = ' main .make-grid button.on { background: none !important; border-color: transparent !important; box-shadow: none !important; color: var(--gild-glow) !important; } main .make-grid button.on .make-name { color: var(--gild-glow) !important; } main .make-grid button.on .make-pic .pic-edge { fill: var(--gild) !important; stroke: var(--gild-glow) !important; stroke-dasharray: none !important; } main .make-grid button.on .make-pic path:not(.pic-edge) { stroke: var(--paper) !important; }';
+const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' + FILL_PICK });
 await wait(900);
 // Design your own garment, as the app really does it (Cat picked it, Nov 22: "Something else"): the grid, a tap on
 // Something else, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
@@ -508,7 +513,24 @@ await wait(1200);
   const listEnd = await main.locator('.measure-list .check-list li').last().evaluate((el) => el.getBoundingClientRect().bottom + scrollY - innerHeight + 40);
   // Frame by frame, so the glide is smooth (Cat, Nov 29).
   const ms = WIDE ? 3500 : 5000;
-  await stepped('list', 1000 + ms + 1200, () => (listEnd > 0 ? glideAfter(listEnd, ms, 1000) : Promise.resolve()));
+  // Moved by a transform, not by scrolling: a scroll lands on whole pixels, so the slow glide stepped and the edit's
+  // blending ghosted the names (Cat, Dec 3: "the scroll needs to be smoother"); a transform moves by fractions.
+  const slideUp = (by, ms, hold) => p.evaluate(([by, ms, hold]) => new Promise((done) => {
+    const el = document.querySelector('main');
+    // Its own layer, drawn once and slid: without it the words still snapped to whole pixels, every other frame.
+    el.style.willChange = 'transform';
+    const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    let t0;
+    const step = (now) => {
+      t0 ??= now;
+      const x = Math.max(0, Math.min(1, (now - t0 - hold) / ms));
+      el.style.transform = `translateY(${(-by * ease(x)).toFixed(3)}px)`;
+      x < 1 ? requestAnimationFrame(step) : done();
+    };
+    requestAnimationFrame(step);
+  }), [by, ms, hold]);
+  await stepped('list', 1000 + ms + 1200, () => (listEnd > 0 ? slideUp(listEnd, ms, 1000) : Promise.resolve()));
+  await main.evaluate((el) => { el.style.transform = ''; el.style.willChange = ''; });
 }
 await listOnly.evaluate((el) => el.remove());
 await p.evaluate(() => window.scrollTo(0, 0));
@@ -703,7 +725,9 @@ await p.evaluate(([H, LEN]) => {
     // Her dress's long sleeves and round neck on the A-line of Nov 15: drawn on the form, a shift of any fit read as
     // a coat (probes, Nov 17), as Cat found on Nov 15. TOUR_LOOK=shift keeps the fitted shift.
     garment: 'dress', fit: H ? 'regular' : 'fitted',
-    bodice: { garment: 'bodice', fit: H ? 'regular' : 'fitted', neckline: H ? 'scoop' : 'crew', length: 'waist', darts: H ? 'bust' : 'bust_waist', bustDart: 'french', sleeve: 'long', sleeveShape: 'straight', closure: 'back_zip' },
+    bodice: { garment: 'bodice', fit: H ? 'regular' : 'fitted', neckline: 'crew', length: 'waist', darts: H ? 'bust' : 'bust_waist', bustDart: 'french', sleeve: 'long', sleeveShape: 'straight', closure: 'back_zip' },
+    // Crew from the first frame on either dress: the scoop it began with drew as an odd notched neck on the long-sleeved
+    // A-line (Cat, Dec 1: "This neckline looks weird").
     // The calico starts as the shift her photo reads as (on the fitted shift with her crew neck already, so no frame shows another neck), and the questions on camera answer Waist seam,
     // Bust and waist, Crew (her dress's round neck). TOUR_LEN sets the fitted shift's length.
     skirt: H ? { fit: 'regular', silhouette: 'a_line', length: 'knee', flareCm: 6, noSeam: 'shift' } : { fit: 'fitted', silhouette: 'straight', length: LEN },
@@ -786,7 +810,9 @@ if (PHONE_QS) {
 mark('cloth');
 await wait(900);
 const swatch = (label, name) => p.evaluateHandle(([label, name]) => [...document.querySelectorAll(`[role=radiogroup][aria-label="${label}"] [role=radio], [role=radiogroup][aria-label="${label}"] button[aria-pressed]`)].find((el) => (el.getAttribute('aria-label') || el.textContent.trim()).startsWith(name)), [label, name]).then((h) => h.asElement());
-for (const [label, name, ms] of [['Fabric for the sketch', 'Silk', 900], ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
+// Her leopard and snake cloth is a cotton, so it is picked as Cotton (Dec 1).
+const FIBRE = process.env.TOUR_FIBRE ?? (process.env.TOUR_FABRIC === 'leopard' ? 'Cotton' : 'Silk');
+for (const [label, name, ms] of [['Fabric for the sketch', FIBRE, 900], ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
   const el = await swatch(label, name);
   if (el) await press(el, ms);
   else console.log(`  no ${name} in ${label}`);
@@ -1021,6 +1047,9 @@ await wait(600);
 const CLOSEST = 1.45;
 await p.evaluate((K) => {
   const c = document.querySelector('.all-round-canvas');
+  // The view's buttons (Fit map, Feel) hidden first: the view keeps the figure clear of where they lie over it, and
+  // with the canvas lifted out over the whole screen it read them as covering all of it and drew nothing (Dec 1).
+  document.querySelector('.all-round-quiet')?.setAttribute('hidden', '');
   document.body.appendChild(c);
   const w = innerWidth * K, h = (innerHeight + 96) * K;
   // On black, the whole screen black round it; the legs fade out at the canvas's foot rather than stopping on a line
@@ -1081,8 +1110,8 @@ const RLEN = Number(process.env.ROUND_MS ?? 12000);
 // The turn (Cat picked S2, 2026-11-08: "a more complete turn, but shouldn't look fast"): almost all the way round,
 // ROUND_TURN degrees over the whole shot, from a standstill and settling softly, ending a few degrees off square to the
 // front (straight on, a hair-thin line shows past each shoulder at full size), ready for "Seams meet.".
-// 220 since Nov 29 (Cat: "The 3d spins too fast"): the same 12 s and the same end, a shorter way round.
-const ROUND_TURN = Number(process.env.ROUND_TURN ?? 220);
+// 220 since Nov 29 and 150 since Dec 1 (Cat: "The 3d spins too fast"): the same 12 s and the same end, a shorter way round.
+const ROUND_TURN = Number(process.env.ROUND_TURN ?? 150);
 const turnAround = () => p.evaluate(([deg, ms, end]) => {
   const c = document.querySelector('.all-round-canvas');
   const t0 = performance.now();
