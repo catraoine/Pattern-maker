@@ -139,6 +139,11 @@ function formFinish(m: RoundMaterial): RoundMaterial {
   return m;
 }
 
+/** The way to the eye in a round material's shader: straight along the depth for All round's flat camera (marked
+ *  orthographic, so three.js sets isOrthographic), from the point to the eye for a camera with an eye point (the
+ *  measuring-clip page's). */
+const EYE = '(isOrthographic ? vec3(0.0, 0.0, -1.0) : normalize(vViewPosition))';
+
 /** @public Also used by the measuring-clip tool page (measure3d.html), which the dead-code check doesn't follow. */
 export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1, physical = false): RoundMaterial {
   const mat = new (physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({
@@ -205,6 +210,12 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       // The far side of the cloth, seen from inside through a neck or an armhole, lies in shadow, and takes no shine: lit
       // as the outside, the inside of a black vest's back showed through its armholes and above its collar as pale
       // patches (Cat, Nov 12). The face a cloth's thickness in (thickened) faces in, so it is marked as the far side too.
+      // Where the eye is. All round's camera is flat (an affine projection, no eye point; see createRoundView), and
+      // three.js takes the eye of a camera that isn't its own orthographic one to sit at the scene's origin, which is
+      // inside the form at the waist: every sheen, glint and edge-on shade was worked out as if seen from in there, and a
+      // plain cloth went muddy toward the hem (a champagne silk turned khaki, Cat, Dec 3). For a flat camera the eye
+      // looks straight along the depth instead: toward -z here, as the scene's y runs down and so turns its faces over.
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition )', `${EYE}`))
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nbool farSide = !gl_FrontFacing || vInner > 0.5;\nif (farSide) diffuseColor.rgb *= 0.45;')
       // A surface turning edge on to the eye takes no shine and sinks toward its own colour in shadow, as cloth does where it
       // turns away: lit in full, the side of a sleeve, where it turns in toward the body, caught the lamps' light at a
@@ -213,7 +224,7 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       .replace(
         '#include <opaque_fragment>',
         `if (farSide) outgoingLight = min(outgoingLight, diffuseColor.rgb + totalEmissiveRadiance);
-else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, normalize(vViewPosition)))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.22 + totalEmissiveRadiance), edgeOn); }
+else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, ${EYE}))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.22 + totalEmissiveRadiance), edgeOn); }
 #include <opaque_fragment>`,
       );
   };
@@ -1142,6 +1153,9 @@ export function createRoundView(): RoundView | undefined {
   flat.visible = false;
   scene.add(flat);
   const camera = new THREE.Camera();
+  // The view is flat (an affine projection with no eye point): marked orthographic so the shading looks along the depth
+  // rather than from the scene's origin (EYE).
+  (camera as THREE.Camera & { isOrthographicCamera: boolean }).isOrthographicCamera = true;
   /** Everything that turns with the form. */
   const turning = new THREE.Group();
   /** The garment's outline, which stays at the sides as the form turns. */
