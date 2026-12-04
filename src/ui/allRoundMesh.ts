@@ -845,6 +845,8 @@ function buildDraped(
   };
   for (const p of d.panels) if (p.role === 'back') isBack.fill(1, p.base, p.base + p.uv.length / 2);
   const layered = (i: number, e: number) => (e < 0 || isBack[i] ? layerIn[i] : 0) + (e > 0 ? overUnder[i] : 0);
+  /** The points of the sleeves drawn narrowed (a plain long sleeve, below): their own lines are left out. */
+  const tapered = new Uint8Array(d.pos.length / 3);
   for (const p of d.panels) {
     if (p.hidden) continue;
     const n = p.uv.length / 2;
@@ -868,6 +870,7 @@ function buildDraped(
         const girth = (a: number, z: number) => { let t = 0, k = 0; for (let b = a; b < z; b++) if (cn[b]) { t += cr[b]; k++; } return k ? t / k : 0; };
         const top = girth(2, 6), mid = girth(10, 14), cuff = girth(B - 4, B);
         const plain = top > 0 && (y1 - y0) / top > 10.6 && mid <= top * 1.25 && cuff <= mid * 1.1;
+        if (plain) tapered.fill(1, p.base, p.base + n);
         const K = knobs();
         const TAPER = K.__taper ?? 0.32, IN = K.__in ?? 0.07;
         for (let i = 0; plain && i < n; i++) {
@@ -1044,8 +1047,10 @@ function buildDraped(
   const EDGEK = new Set(['hem', 'opening', 'lapel', 'collar', 'opening-hem', 'neck', 'face', 'loop', 'pocket']);
   for (const l of d.lines) {
     if (!SHOW.has(l.kind)) continue;
-    // (A sleeve's own lines are left out: drawn where it settled, they stood off the narrowed sleeve as stray strokes.)
-    if (!knobs().__noTaper && l.ids.length && l.ids.every((i) => inSleeve[i] === 1)) continue;
+    // (A narrowed sleeve's own lines are left out: drawn where it settled, they stood off it as stray strokes. Only a
+    // narrowed one's: a bell's, a bishop's or a short sleeve keeps the shape it settled in, and its hem and seams with it,
+    // Dec 3 review, SD7.)
+    if (l.ids.length && l.ids.every((i) => tapered[i])) continue;
     for (const e of l.ids.length && wholeAt(l.ids[0]) ? [1] : [1, -1]) {
       const run = l.ids.map((i) => {
         const q = P(i, e, layered(i, e));
