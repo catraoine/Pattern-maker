@@ -116,6 +116,8 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     const at = p.guide.steps.findIndex((s) => s.title === 'Cut the sheer');
     for (const s of p.guide.steps.slice(at + 1)) expect(s.text, s.title).not.toMatch(/\bfold the (rest of the )?fabric\b/i);
     expect(step(p, 'Cut out')).toMatch(/^Keep the fabric single layer, as in the step before/);
+    // Nor does it place pieces on a fold or on both layers (release walk, Dec 3).
+    expect(step(p, 'Cut out')).not.toMatch(/\bon the fold\b|\bboth layers\b/i);
   });
 
   it('runs the front and back side seams the same way below the waist', () => {

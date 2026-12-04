@@ -946,3 +946,10 @@ button.later.edit-measure {
     margin-top: 0;
   }
 }
+/* Save this pattern under Print, out of the folded summary (EY walk, Dec 3), with room before the garment's name. */
+.review-save:not(:empty) {
+  margin: 0 0 14px;
+}
+.review-save .keep-note {
+  margin-bottom: 0;
+}

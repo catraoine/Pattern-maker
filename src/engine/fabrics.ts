@@ -771,8 +771,17 @@ export function withFabric(guide: SewingGuide, f: MyFabric | undefined, garment:
 /** A cloth cut single layer (a sheer, a satin) keeps the cutting step's places, but not its first words: the Ice Peplum's
  *  step said "Cut it in a single layer" and the next "Fold the fabric in half" (release walk, Dec 2). */
 const FOLD_FIRST = /(^|\. )(Then f|F)old the (rest of the )?fabric in half with the selvedges together\. /;
+// Then the step's own words for folded fabric, said for a single layer: the release walk (Dec 3) found the step still
+// placing pieces "on the fold" and "on both layers so you get pairs" under its single-layer first sentence.
+const SINGLE_WORDS: [RegExp, string][] = [
+  [/\bPlace ([^.]*?) on the fold, and ([^.]*?) on both layers so you get (pairs|a pair)( of each)?/g, 'Cut $1 whole, each from its traced copy, and $2 twice, turning the pattern over for the second, so you get $3$4'],
+  [/\bPlace ([^.]*?) on both layers too, so you get (pairs|a pair)( of each)?/g, 'Cut $1 twice too, turning the pattern over for the second, so you get $2$3'],
+  [/\bPlace ([^.]*?) on both layers so you get (pairs|a pair)( of each)?/g, 'Cut $1 twice, turning the pattern over for the second, so you get $2$3'],
+  [/\bPlace ([^.]*?) on the fold\b/g, 'Cut $1 whole, from the traced copy'],
+  [/ with its fold end on the fold, so it opens out into one long strip/g, ' whole, from its traced copy, as one long strip'],
+];
 const unfolded = (st: SewingGuide['steps'][number]): SewingGuide['steps'][number] =>
-  FOLD_FIRST.test(st.text) ? { ...st, text: st.text.replace(FOLD_FIRST, (_, lead: string) => `${lead}Keep the fabric single layer, as in the step before: a piece this step puts on the fold is cut whole from its traced copy, and a pair is cut twice. `) } : st;
+  FOLD_FIRST.test(st.text) ? { ...st, text: SINGLE_WORDS.reduce((t, [re, to]) => t.replace(re, to), st.text.replace(FOLD_FIRST, (_, lead: string) => `${lead}Keep the fabric single layer, as in the step before. `)) } : st;
 
 /** A sheer's card promises a hem rolled narrow; the big peplum is hemmed on horsehair braid instead, and the two said
  *  different things (pretend tester DM walk, Nov 19). The card names the braid, and keeps the narrow hem when another

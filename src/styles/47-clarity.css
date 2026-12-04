@@ -357,28 +357,29 @@ body .shopfab-text span,
   text-transform: none;
   white-space: nowrap;
 }
+/* The picked garment (Cat, Dec 3: "fill the garment with champagne (no box)"): no frame round the tile, the garment's
+   own drawing fills with champagne, its seams and darts drawn over in the page's black, its name in champagne. The
+   outline pick before it (Nov 22) and the gold tile before that both read as a box round a picture. */
 .make-grid > button.on {
   background: transparent;
-  border-color: var(--gild);
-  box-shadow: inset 0 0 0 1px var(--gild);
+  border-color: transparent;
+  box-shadow: none;
   color: var(--gild-glow);
 }
-/* Its drawing stays drawn: it was inked in the paper colour for the old gold-filled pick, so on the clear pick it went
-   black on black and the tapped tile showed only its name (Cat, Dec 2: "It's weird that the garment you select is
-   blank"). */
 .make-grid > button.on .make-pic,
 .make-grid > button.on .make-pic path {
   stroke: var(--gild-glow);
 }
 .make-grid > button.on .make-pic .pic-edge {
-  fill: color-mix(in srgb, var(--gild) 5%, transparent);
+  fill: var(--gild);
 }
-.make-grid > button.on .make-pic :is(.pic-stitch, .pic-zip) {
-  stroke: var(--muted);
+.make-grid > button.on .make-pic :is(.pic-seam, .pic-dart, .pic-stitch, .pic-zip, .pic-plus) {
+  stroke: var(--paper);
 }
+/* Something else has no garment to fill: its dashed outline fills champagne all the same, its plus drawn in black. */
 .make-grid > button.on .make-pic.other .pic-edge {
-  fill: none;
-  stroke: var(--muted);
+  fill: var(--gild);
+  stroke: var(--gild-glow);
 }
 
 /* Release walk (#7): Change beside "For me · Womenswear" is a 44px tall tap target, its words where they were. */

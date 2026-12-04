@@ -38,6 +38,7 @@ import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
 import { cloud } from '../cloud/api';
+import { signinShown } from '../cloud/flag';
 import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
@@ -358,6 +359,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const emailable = !imported && !!(emailTo?.signedIn || emailTo?.testerCode);
   // Whether this is a phone (a touch screen) decides which of the Other ways it gets.
   const phone = onPhone();
+  /** Signed in on a phone, with the sign-in line showing: the account carries the work to the computer, so no link. */
+  const toAccount = phone && !imported && signinShown && !!emailTo?.signedIn;
 
   const openToPrint = () => {
     if (!ready) return;
@@ -578,7 +581,23 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 {/* Paper ways only: a projector file is never printed. */}
                 {!projector && <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />}
                 {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
-                {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
+                {/* From a phone to the computer that prints (Cat picked "sign-in + wording", Dec 3, after a tester measured on
+                    her phone, emailed herself a link that then ran out, and signed in on her laptop to print). Signed in,
+                    the work is already in the account, so there is nothing to send: sign in on the computer too. Until
+                    then the link carries it, with the sign-in way beside it once sign-in is on. */}
+                {sendLink && phone && !toAccount && <SendToDevice link={sendLink} className="way" />}
+                {phone && !imported && signinShown && (
+                  <p className="small muted to-computer">
+                    {emailTo?.signedIn ? (
+                      <>
+                        <b>Print from your computer:</b> sign in there with {emailTo.signedIn}, and your measurements and this pattern are there.
+                      </>
+                    ) : (
+                      'Or sign in under Your data, then on your computer with the same email, and your measurements and this pattern go with you.'
+                    )}{' '}
+                    Next time you can measure there too, start to finish.
+                  </p>
+                )}
               </div>
               {shareNote && <p className="msg small">{shareNote}</p>}
               {kept && (

@@ -129,12 +129,9 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
                 {lay.fabric === 'self' && <DemoButton demo="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
-              <p className="muted small">{layWords(lay)}</p>
               {/* Sheer and satin are cut in a single layer (their own cutting step says so), while the layout is drawn
-                  folded: said here too, so Cut it and the steps agree (EM walk, Nov 28; wording from the sewing steps review). */}
-              {lay.fabric === 'self' && lay.folded && cutSingle(special) && (
-                <p className="small">This cloth is cut in a single layer. Where the layout puts a piece on the fold, trace the piece out whole and cut it once. Where it cuts a pair, cut the piece twice, turning the pattern over for the second.</p>
-              )}
+                  folded: the words say how to read it, so Cut it and the steps agree (EM walk, Nov 28; EY walk, Dec 3). */}
+              <p className="muted small">{layWords(lay, lay.fabric === 'self' && cutSingle(special))}</p>
             </div>
           ))
         ) : (
