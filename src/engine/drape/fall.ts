@@ -8,7 +8,7 @@ export interface Fall {
 }
 
 /** How a cloth hangs, from its stiffness as the drape sews it (clothCard.ts: `own`, its skirt's bend). A silk keeps
- *  about half its flare, in folds about 8 cm wide; a cotton three fifths; a crisp cloth stands out, keeping three
+ *  about half its flare, in folds about 8 cm wide (its own bend 0.012: a fluid cloth's); a cotton three fifths; a crisp cloth stands out, keeping three
  *  quarters; a denim or leather most of it, in wide folds. */
 export function fallOf(own: number, crisp: boolean): Fall {
   const s = Math.max(0.004, own);
