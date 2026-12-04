@@ -35,6 +35,13 @@ describe('kids blocks', () => {
     expect(() => kidBlocks(KID_2)).toThrow(/crotch depth/);
   });
 
+  it('cuts a child\'s elastic 3 cm under the waist, not an adult\'s 6', () => {
+    const b = kidBlocks(KID_6);
+    expect(b.skirt.elastic?.finishedCm).toBe(53);
+    expect(b.trouser.elastic?.finishedCm).toBe(53);
+    expect(b.skirt.elastic!.cutCm - b.skirt.elastic!.finishedCm).toBe(2);
+  });
+
   it('never puts a drawstring on a kids block', () => {
     const words = JSON.stringify(kidBlocks(KID_6)).toLowerCase();
     expect(words).not.toContain('drawstring');
