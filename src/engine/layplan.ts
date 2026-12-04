@@ -233,8 +233,12 @@ export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric =
       const fx = Math.min(...pts.map((q) => q.x));
       const half = pts.map((q) => p(q.x - fx, q.y));
       const start = half.findIndex((q, i) => q.x < 0.01 && half[(i + 1) % half.length].x > 0.01);
-      const run = [...half.slice(start), ...half.slice(0, start)];
-      const full = [...run, ...[...run].reverse().map((q) => p(-q.x, q.y))];
+      const turned = [...half.slice(start), ...half.slice(0, start)];
+      // Round the cut edges only, from the fold back to it: the fold's own points, mirrored, drew a line down the middle
+      // of the opened piece, through its name (release walk, Dec 4: BODICE CENTRE FRONT crossed out in the booklet).
+      const back = turned.findIndex((q, i) => i > 0 && q.x < 0.01);
+      const run = back < 0 ? turned : turned.slice(0, back + 1);
+      const full = [...run, ...[...run].reverse().slice(1, -1).map((q) => p(-q.x, q.y))];
       return [{ name: pc.name, pts: full, kind, atFold: false, single: true }];
     }
     const it = { name: pc.name, pts, kind, atFold: false, single: true, rightSideUp: !!pc.meta.rightSideUp };
