@@ -994,6 +994,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
 
   // Save this pattern's place under Print, on Review and in the computer's side, outside the folded summary (see SaveSlot).
   const [saveAt, setSaveAt] = useState<HTMLElement | null>(null);
+  const saveSlot = <div className="review-save" ref={setSaveAt} />;
+  // The last step's way on is the filled Print under it, in place of the side's outline one.
+  const lastPrint = at >= 0 && !steps[at + 1] && !fromPrint;
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   // The summary folded under one line, with its own Print and Edit measurements hidden (they're drawn here instead).
   const folded = (
@@ -1059,11 +1062,13 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         {/* On a computer Print sits right under the drawing, above the measurements: under the table it fell below
             the foot of a 900-tall screen (desktop review, Nov 21). */}
         {wide && printBar}
+        {/* Save goes with Print: on a computer it stood in the other column, away from it (release walk, Dec 3). */}
+        {wide && saveSlot}
         </div>
         <div className="review-right">
         {finished}
         {!wide && printBar}
-        <div className="review-save" ref={setSaveAt} />
+        {!wide && saveSlot}
         <SaveSlot.Provider value={saveAt}>{folded}</SaveSlot.Provider>
         {onEditMeasurements && (
           <p className="review-edits">
@@ -1363,6 +1368,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                   Print my pattern ›
                 </button>
               )}
+              {/* On the last step Save goes under its Print, in the bar that stays on screen: in the side, it fell below
+                  the shop's tiles, about 2,500 px down at 1440 (release walk, Dec 3). */}
+              {lastPrint && saveSlot}
             </div>
           )}
           {/* On a phone the step ends with two quiet links (Cat's P1, 2026-10-31): Review, which left the bar so it
@@ -1376,13 +1384,13 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           // The side holds Print, then the rest folded under one line (declutter, Cat's E, Nov 21): the finished
           // measurements stood open under every step, so the page ran on well past the drawing.
           <div className="style-side">
-            {onPrint && !(at >= 0 && !steps[at + 1] && !fromPrint) && (
+            {onPrint && !lastPrint && (
               // An outline beside the step's own Next (on the last step the filled Print under it takes over), so the screen has one filled button (clarity review B1, Nov 22).
               <button type="button" className="secondary review-print" disabled={!ready} onClick={onPrint}>
                 Print my pattern
               </button>
             )}
-            <div className="review-save" ref={setSaveAt} />
+            {!lastPrint && saveSlot}
             <p className="eyebrow">{name}</p>
             <SaveSlot.Provider value={saveAt}>
               <details className="review-fold">
