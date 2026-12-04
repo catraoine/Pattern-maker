@@ -1,6 +1,7 @@
 // The parts every Style screen's summary and preview share: the list of pattern pieces, the print, save and
 // edit-measurements buttons, and the Form / Drawing / All round views.
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Piece } from '../engine/piece';
 import { SaveControl } from './SaveControl';
 
@@ -31,14 +32,20 @@ interface ActionsProps {
   onEditMeasurements: () => void;
 }
 
+/** Where Save this pattern is drawn instead of the summary's foot: on Review the summary is folded under one line, and
+ *  Save went with it, so a maker had to open Pieces and fabric to find it (EY walk, Dec 3). */
+export const SaveSlot = createContext<HTMLElement | null>(null);
+
 /** Print, save, and back to the measurements, at the foot of the summary. */
 export function SummaryActions({ ready, onNext, saveState, onSave, onAccount, onEditMeasurements }: ActionsProps) {
+  const slot = useContext(SaveSlot);
+  const save = <SaveControl state={saveState} disabled={!ready} onSave={onSave} onAccount={onAccount} />;
   return (
     <>
       <button type="button" className="primary" disabled={!ready} onClick={onNext}>
         Print my pattern
       </button>
-      <SaveControl state={saveState} disabled={!ready} onSave={onSave} onAccount={onAccount} />
+      {slot ? createPortal(save, slot) : save}
       <button type="button" className="later edit-measure" onClick={onEditMeasurements}>
         Edit measurements
       </button>

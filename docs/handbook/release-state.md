@@ -4,10 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EY** (Dec 3, Cat's 10:58 am "ship"): waitlist sign-ups after Dec 7 get a founding number only once their
-email has signed in; the phone question list includes the length; saved pattern names are numbered with "Rename or delete";
-Blush Shift booklet close-ups; step drawing labels clear of their lines; Ice Peplum cut single layer; EX walk fixes; kids top
-block at hip length. On top of EX. Rollback = release EX. Releases CW to EY went out Nov 17 to Dec 3;
+Live: **release EZ** (Dec 3, Cat's 7:30 pm "Ship"): coat and jacket collars go round behind the neck; Flat view tucks a
+sleeved garment's back behind its front and keeps a chosen fabric's dots and light; the picked garment fills champagne; the
+welcome offers "Or look around first with an example body"; the hem dot follows from the first pixel; the phone length row
+keeps your question; Ice Peplum sheer and satin step 4 says single layer; "Save this pattern" sits right under Print.
+On top of EY. Rollback = release EY. Releases CW to EZ went out Nov 17 to Dec 3;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
