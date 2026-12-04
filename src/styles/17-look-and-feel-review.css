@@ -953,3 +953,22 @@ button.later.edit-measure {
 .review-save .keep-note {
   margin-bottom: 0;
 }
+/* On a computer's last step, Save sits under Print in the step's own bar, on a line of its own at the right, without
+   its note, so the bar stays short (release walk, Dec 3). */
+.step-next {
+  flex-wrap: wrap;
+}
+.step-next > .review-save:not(:empty) {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+.step-next > .review-save .keep-note {
+  display: none;
+}
+.step-next > .review-save .msg,
+.step-next > .review-save .muted {
+  margin: 0;
+  text-align: right;
+}

@@ -33,19 +33,22 @@ test('a small nudge on a typed skirt length stays a number, near the knee', asyn
 });
 
 // At full length, dragging the trouser dot further down did nothing, with nothing to say why (pretend tester DJ walk,
-// Nov 19): held past its end, the dot says it is the longest.
+// Nov 19): held past its end, the dot says it is the longest. And it stays at the longest the range allows, a little past
+// Full length: it jumped back up to Full length as the drag went on (release walk, Dec 3).
 test('the trouser dot says it is the longest when dragged past full length', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   const dot = await lengthDot(page, 'Chocolate Barrel Trouser', /^Make the trouser/i);
   await expect(dot).toHaveAttribute('aria-valuetext', /^Full length/);
+  const full = Number((await dot.getAttribute('aria-valuetext'))!.match(/([\d.]+) cm/)![1]);
   const b = (await dot.boundingBox())!;
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + 40, { steps: 5 });
-  await expect(dot).toHaveAttribute('aria-valuetext', /Longest$/);
+  await expect(dot).toHaveAttribute('aria-valuetext', /^[\d.]+ cm, Longest$/);
   await expect(page.getByRole('main').locator('.corner-readout')).toContainText('Longest');
   await page.mouse.up();
-  await expect(dot).toHaveAttribute('aria-valuetext', /^Full length/);
+  await expect(dot).toHaveAttribute('aria-valuetext', /^[\d.]+ cm$/);
+  expect(Number((await dot.getAttribute('aria-valuetext'))!.match(/([\d.]+) cm/)![1])).toBeGreaterThan(full);
 });
 
 // A pair typed to 103 cm after the dot had passed Shorts printed as "shorts" in its title, labels and booklet (pretend

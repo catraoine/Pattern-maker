@@ -98,10 +98,13 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
     const v = Math.min(free.zero + free.max, Math.max(free.zero + free.min, yy));
     const end = yy > free.zero + free.max ? 'Longest' : yy < free.zero + free.min ? 'Shortest' : undefined;
     const catches = (m: HemChoice['marks'][number]) => Math.abs(m.y - v) < Math.min(CATCH * k, CATCH_SHARE * Math.min(...marks.filter((o) => o !== m).map((o) => Math.abs(o.y - m.y)), Infinity));
-    // Held past the shortest or longest, it is on that length, loose or not: a trouser dragged past Full length set 110 cm.
-    if (grip.current?.loose === near.id && catches(near) && !end) return setHeld({ y: v, end });
+    // Held past the shortest or longest, it stays at that end of the range, and says so. It caught the named length
+    // nearest the end instead, so a trouser drawn down to 109.5 cm jumped back up to Full length's 108 when dragged on
+    // (release walk, Dec 3): longer and longer, then shorter.
+    if (grip.current?.loose === near.id && catches(near) && !end) return setHeld({ y: v });
     if (grip.current) grip.current.loose = undefined;
-    setHeld(catches(near) ? { y: near.y, on: near.id, end } : { y: v, end });
+    if (end) return setHeld(Math.abs(near.y - v) < 0.01 ? { y: near.y, on: near.id, end } : { y: v, end });
+    setHeld(catches(near) ? { y: near.y, on: near.id } : { y: v });
   };
   const end = () => {
     if (held?.on) {
