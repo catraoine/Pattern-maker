@@ -31,9 +31,12 @@ interface Props {
   /** A fit tester with nothing here yet: on a computer they are pointed to the work on their phone rather than starting
    *  again (testers, Nov 18: the emails say print from a computer, and the tester link opened an empty app there). */
   tester?: boolean;
+  /** Opens Style on the example body, to see the patterns before measuring (Cat's B, Dec 3, from a tester who wanted
+   *  to look first and didn't find the same line on the waist page). */
+  onExample?: () => void;
 }
 
-// The welcome has one button (Cat, 2026-10-17): Begin. The tour plays from the dress form, a close crop of the
+// The welcome has one button (Cat, 2026-10-17): Begin, with a quiet line under it to look around on the example body first (Cat, Dec 3). The tour plays from the dress form, a close crop of the
 // form with no head (Cat went back to this from C1 Light Pass, 2026-10-20). Trying an example is the quiet Skip
 // link on the measuring pages.
 // The name is asked only when measuring someone else, on the first measuring page.
@@ -140,7 +143,7 @@ function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => P
   );
 }
 
-export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, waitlist, onBringLink, tester }: Props) {
+export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, waitlist, onBringLink, tester, onExample }: Props) {
   const [touring, setTouring] = useState(false);
   // Back from the newsletter's confirm email (Kit sends people to /?joined): straight to "You're on the list".
   const [joinedNow, setJoined] = useState(() => new URLSearchParams(window.location.search).has('joined'));
@@ -372,6 +375,13 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
             <button type="button" className="primary" onClick={begin}>
               Begin
             </button>
+            {onExample && (
+              <p className="how-row welcome-look">
+                <button type="button" className="later go how-link" onClick={onExample}>
+                  Or look around first with an example{"\u00a0"}body{"\u00a0"}<span aria-hidden="true">›</span>
+                </button>
+              </p>
+            )}
             {onBringLink && standalone && <BringWork onBring={onBringLink} />}
             {/* A tester on a computer can start right here. The emails said to open the link on a phone, and the only line
                 under Begin was about bringing work from one, so a tester who prints from a computer took it that they had

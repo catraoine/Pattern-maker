@@ -30,7 +30,7 @@ function steps(id: string) {
 // The pieces testers are sewing now, and the steps in each that have drawings.
 const DRAWN: Record<string, string[]> = {
   'chocolate-barrel': ['Make the back welt pockets', 'Make the slant pockets', 'Put in the fly zip'],
-  'blush-shift': ['Put in the zip', 'Line the neck and armholes'],
+  'blush-shift': ['Sew the bust and waist darts', 'Put in the zip', 'Line the neck and armholes', 'Finish the lining at the zip', 'Hem the dress', 'Hem the lining'],
   'black-pleated-skirt': ['Put in the zip', 'Fold and press the pleats', 'Stitch the pleats down'],
   'ice-peplum': ['Sew French seams', 'Make the rouleau loops', 'Close the back with buttons and loops'],
 };
@@ -43,11 +43,13 @@ describe('close-up drawings follow the words', () => {
         const st = all.find((s) => s.title === title);
         expect(st, `${id} has a step "${title}"`).toBeDefined();
         const lines = stepLines(st!.text);
-        const set = FRAME_SETS.find((s) => s.title.test(title))!;
         const shown = stepFrames(title, lines);
-        expect(shown.map((d) => d.caption), `${id}: ${title}`).toEqual(set.frames.map((f) => f.dg.caption));
+        // A title with more than one set (one more sentence on some garments) shows one of them whole.
+        const set = FRAME_SETS.filter((s) => s.title.test(title)).find((s) => s.frames.length === shown.length && s.frames.every((f) => shown.includes(f.dg)));
+        expect(set, `${id}: ${title} shows a whole set of drawings`).toBeDefined();
+        expect(shown.map((d) => d.caption), `${id}: ${title}`).toEqual(set!.frames.map((f) => f.dg.caption));
         // A drawing never goes back as you tick down the step.
-        const each = framesFor(title, lines)!.map((d) => set.frames.findIndex((f) => f.dg === d));
+        const each = framesFor(title, lines)!.map((d) => set!.frames.findIndex((f) => f.dg === d));
         expect(each).toEqual([...each].sort((a, b) => a - b));
       }
     });
@@ -60,6 +62,16 @@ describe('close-up drawings follow the words', () => {
     expect(framesFor('Put in the zip', ['Sew a 20 cm invisible zip into the left side seam, front and back.'])).toBeUndefined();
     expect(framesFor('Line the neck and armholes', ['Pin the lining to the dress, right sides together.', 'Press so the lining rolls just inside.'])).toBeUndefined();
     expect(framesFor('Make the welt pockets', ['Fold each welt in half lengthwise, right side out, and press.'])).toBeUndefined();
+    // Trousers line their legs and hem the lining their own way; a jacket or couture dart step has no fish-eye darts.
+    expect(framesFor('Hem the lining', stepLines("Turn the lining's hem under 1 cm and then 1 cm again, and stitch: it hangs 2 cm above the trousers' hem. At each side seam and inside leg, join the lining to the trousers with a 3 cm thread chain, so it stays put without pulling."))).toBeUndefined();
+    expect(framesFor('Sew the bust and waist darts', ['Fold each dart with right sides together and stitch from the edge to the point.', 'Press the darts toward the centre.'])).toBeUndefined();
+  });
+
+  it('a lined dress with a waist seam draws its lining waist edge too', () => {
+    const lines = ['Turn the lining centre back edges under and slip-stitch them to the zip tape, clear of the teeth.', "Turn the lining's waist edge under and slip-stitch it over the waist seam inside."];
+    const shown = framesFor('Finish the lining at the zip', lines)!;
+    expect(shown).toHaveLength(2);
+    expect(shown[1].caption).toMatch(/waist edge/);
   });
 
   it('a step with no drawings keeps its usual picture', () => {

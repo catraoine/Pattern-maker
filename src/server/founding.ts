@@ -76,3 +76,20 @@ export function readList(raw: unknown): FoundingList | null {
   });
   return ok ? { members: members as FoundingMember[], open: (raw as { open?: unknown }).open === true } : null;
 }
+
+/**
+ * Sign-ups from this moment on (the end of Dec 7, Vancouver time) are numbered only once that email has signed in, so
+ * a script can't fill the places with made-up addresses (Cat's pick, Dec 3 security review). Everyone who joined
+ * before keeps their place in the order they joined, as the applicants were promised on Nov 12.
+ */
+// Vancouver keeps UTC-7 all year from Nov 2026, so midnight there is 07:00 UTC.
+export const CONFIRM_FROM = '2026-12-08T07:00:00.000Z';
+
+/**
+ * The joiners who may be numbered now: anyone who joined before CONFIRM_FROM, and later joiners whose email has a
+ * confirmed account. `confirmedIds` holds those emails' short hashes (emailId); null when accounts couldn't be read,
+ * and then later joiners wait for the next run rather than being numbered unchecked.
+ */
+export function joinersToNumber(joiners: Joiner[], confirmedIds: Set<string> | null, from = CONFIRM_FROM): Joiner[] {
+  return joiners.filter((j) => j.receivedAt < from || !!confirmedIds?.has(j.id));
+}

@@ -399,12 +399,16 @@ export function layPlans(pieces: Piece[], width: FabricWidth, nap = false, hide 
 export const layAmount = (lay: Lay): string => (lay.hide ? `about ${hideSqFt(lay)} sq ft of hide` : `${lay.metres.toFixed(1)} m`);
 
 /** How to lay the fabric out and cut, in a sentence or two. */
-export function layWords(lay: Lay): string {
+export function layWords(lay: Lay, oneLayer = false): string {
   if (lay.hide) return LEATHER_LAY;
-  const way = lay.folded
+  // A sheer or a satin is cut single layer from a layout drawn folded: the page said "Fold the fabric in half" over a note
+  // saying it is cut single layer (release walk, Dec 3), so for those it says only how to read the folded drawing.
+  const way = lay.folded && oneLayer
+    ? 'This cloth is cut in a single layer; the layout is drawn folded, as a guide to where the pieces go. Where it puts a piece on the fold, trace the piece out whole and cut it once. Where it cuts a pair, cut the piece twice, turning the pattern over for the second.'
+    : lay.folded
     ? 'Fold the fabric in half lengthwise, right sides together, selvedges matching. Place the pieces marked on the fold against the fold.'
     : 'Open the fabric out to a single layer, right side up. Pieces on the fold are drawn opened out; cut a pair as one piece face up and one face down.';
-  const single = lay.placements.some((pl) => pl.single && lay.folded) ? ' Cut the pieces marked 1 LAYER through the top layer only.' : '';
+  const single = lay.placements.some((pl) => pl.single && lay.folded && !oneLayer) ? ' Cut the pieces marked 1 LAYER through the top layer only.' : '';
   const grain = lay.knit
     ? ' Keep every grain line along the ribs, parallel to the fold, so the most stretch runs across the fabric and round the body. Keep the knit flat on the table so it does not stretch as you cut.'
     : lay.border === 'crosswise'

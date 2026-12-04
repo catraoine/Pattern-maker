@@ -164,6 +164,18 @@ export function roundNeckCorners(pts: P[], neckY: number | undefined): P[] {
   }
   return q;
 }
+/** The form's neck as seen from the front, from well above the drawing down to where it meets the chest: its sides
+ *  at the neck's own width, dipping a little at the centre front, where the neck runs into the chest below the neck
+ *  points. What passes round behind the neck is hidden inside it. */
+function neckSilhouette(body: FormBody, neckY: number): P[] {
+  const w = body.width(neckY - 3);
+  const dip = Array.from({ length: 9 }, (_, i) => {
+    const t = i / 8;
+    return { x: w * (1 - 2 * t), y: neckY + 3 * Math.sin(Math.PI * t) };
+  });
+  return [{ x: -w, y: neckY - 40 }, { x: w, y: neckY - 40 }, ...dip, { x: -w, y: neckY }];
+}
+
 /** How far up the neck, from the neck point, the drawing takes to narrow back to the neck's own width, in cm. */
 const NECK_EASE = 5;
 const formPath = (pts: P[]) => pts.map((q, i) => `${i ? 'L' : 'M'}${f(q.x)} ${f(q.y)}`).join(' ');
@@ -865,6 +877,9 @@ interface Props {
   /** A body wider than the arms (a boxy, dropped-shoulder hoodie): the sleeves hang in front of it, as worn, instead
    *  of tucking under it. Left out, the sleeves go under the body as always. */
   sleevesOver?: boolean;
+  /** Which of `cloth` pass round behind the neck (a lapelled collar's back, a hood), from `wornBehindNeck`: the form's
+   *  neck is in front of them, so they show only beside it. */
+  behindNeck?: boolean[];
   /** Where the underarm is: below it a fitted piece's sides follow the form. Shoulders and armholes stay as drafted. */
   underarmY?: number;
   /** The length, set with a dot on the hem and named marks beside the body. */
@@ -952,7 +967,7 @@ export const SHADE_STOPS: [number, string, number][] = [
 export const CLOTH_EDGES: FormLine[] = ['neckline', 'fit', 'hem', 'sleeve'];
 
 /** The garment drawn on the dress form, front on. */
-export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], cloth, sleeve, sleevesOver, underarmY, hem, flatLines, label, sewn }: Props) {
+export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], cloth, sleeve, sleevesOver, behindNeck, underarmY, hem, flatLines, label, sewn }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const worn = useMemo(() => (cloth ? wornCloth(cloth, body, underarmY ?? arms?.under.y, sewn) : undefined), [cloth, body, underarmY, arms, sewn]);
   const onCloth = useMemo(() => {
@@ -1006,7 +1021,7 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
     <svg ref={svg} viewBox={`${f(-side)} ${f(view.top)} ${f(2 * cx + 2 * side)} ${f(view.bottom - view.top)}`} role={hem ? 'group' : 'img'} aria-label={label} className="preview-svg sketch shape form-still">
       {/* Drawn again each time it sews, so the motion starts from the beginning (garmentSews.ts). */}
       <g key={sewing.n} className={sewing.on ? 'sewing' : undefined}>
-        <FormLayers body={body} m={m} legs={legs} cx={cx} top={big ? frame.top : top} bottom={big ? frame.bottom : cropped} arms={arms} lines={onCloth} outline={onFormOutline} worn={worn} folds={folds} sleeve={sleeve} sleevesOver={sleevesOver} />
+        <FormLayers body={body} m={m} legs={legs} cx={cx} top={big ? frame.top : top} bottom={big ? frame.bottom : cropped} arms={arms} lines={onCloth} outline={onFormOutline} worn={worn} behindNeck={behindNeck} folds={folds} sleeve={sleeve} sleevesOver={sleevesOver} />
       </g>
       {hem && <HemMarks {...hem} svg={svg} cx={cx} k={k} hemAt={hemAt} />}
     </svg>
@@ -1029,6 +1044,8 @@ interface LayerProps extends Omit<Props, 'cloth' | 'underarmY' | 'label' | 'outl
   outline?: P[][];
   /** The garment as cloth, already laid on the form by `wornCloth`. */
   worn?: P[][];
+  /** Which of `worn` pass round behind the neck (FormSketch's `behindNeck`). */
+  behindNeck?: boolean[];
   /** The folds its fullness falls in, from `wornFolds`. */
   folds?: P[][];
 }
@@ -1038,7 +1055,7 @@ interface LayerProps extends Omit<Props, 'cloth' | 'underarmY' | 'label' | 'outl
  * the arms, the form's contours, the cloth with its sleeves, and the garment's lines over it. The still Form
  * view and the skirt's and top's draggable sketches all draw the garment this way, so it looks the same everywhere.
  */
-export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outline = [], worn, folds = [], sleeve, sleevesOver }: LayerProps) {
+export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outline = [], worn, behindNeck, folds = [], sleeve, sleevesOver }: LayerProps) {
   const head = useMemo(() => formHead(body, cx), [body, cx]);
   const armLines = useMemo(() => formArmLines(arms, cx, body), [arms, cx, body]);
   const lift = useMemo(() => neckLift(body), [body]);
@@ -1055,6 +1072,11 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   // that reaches as far out as the shoulder, as are the sleeves.
   const reachesShoulder = (s: P[]) => !!body.shoulder && s === worn?.[0] && Math.max(...s.map((q) => Math.abs(q.x))) >= body.shoulder.x * 0.8;
   const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : s)} Z`);
+  // A collar's back (or a hood) passes round behind the neck: drawn whole, it crossed in front of the form's neck as a
+  // strip and the collar read as stopping short of the neck (Cat, Dec 2, the coat). The neck hides it there, so it
+  // shows only beside the neck, rising round it.
+  const behind = onForm.map((s) => !!worn && !!behindNeck?.[worn.indexOf(s)]);
+  const neckHole = body.neckY !== undefined && behind.some(Boolean) ? neckSilhouette(body, body.neckY) : undefined;
   // Which pieces run on past the waist with no seam there, so the light shows none (downLight).
   const through = onForm.map((s) => s.length > 0 && Math.min(...s.map((q) => q.y)) < body.waistY - 7 && Math.max(...s.map((q) => q.y)) > body.waistY + 5);
   const look = useFabricLook();
@@ -1125,6 +1147,14 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
           </linearGradient>
           <mask id={neck} maskUnits="userSpaceOnUse" x={f(-cx)} y={f(top - 1)} width={f(4 * cx)} height={f(bottom - top + 2)}>
             <rect x={f(-cx)} y={f(top - 1)} width={f(4 * cx)} height={f(bottom - top + 2)} fill={`url(#${fade})`} />
+          </mask>
+        </defs>
+      )}
+      {neckHole && (
+        <defs>
+          <mask id={`behindneck${uid}`} maskUnits="userSpaceOnUse" x={f(-cx)} y={f((top ?? body.top) - 20)} width={f(4 * cx)} height={f(bottom - (top ?? body.top) + 40)}>
+            <rect x={f(-cx)} y={f((top ?? body.top) - 20)} width={f(4 * cx)} height={f(bottom - (top ?? body.top) + 40)} fill="#fff" />
+            <path d={`${at(neckHole)} Z`} fill="#000" />
           </mask>
         </defs>
       )}
@@ -1224,7 +1254,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
       {head && <FormHead head={head} cx={cx} />}
       {cloth && (
         <g className="cloth" filter={`url(#${cast})`}>
-          {pieces.map((d, i) => piece(d, i, `c${i}`))}
+          {pieces.map((d, i) => (behind[i] ? <g key={`c${i}`} mask={`url(#behindneck${uid})`}>{piece(d, i, `c${i}`)}</g> : piece(d, i, `c${i}`)))}
         </g>
       )}
       {overSleeves.length > 0 && arms && (

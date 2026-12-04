@@ -6,7 +6,7 @@ import { CSSProperties, useEffect, useRef, useState } from 'react';
 
 /** The fabric tile's side in pixels (fabricPhoto.ts makes every tile this size). */
 const TILE_PX = 512;
-/** How long the close-up holds and pulls back, in ms (57-wow.css runs to the same length). */
+/** How long the close-up holds and pulls back, in ms (58-wow.css runs to the same length). */
 const SHOW_MS = 1700;
 /** How long a pick waits for the drawing to show it before it is let go. */
 const PICK_MS = 4000;
@@ -31,7 +31,7 @@ export function FabricCloseUp({ photo, href, turn = 0 }: { photo: string | undef
       listeners.delete(f);
     };
   }, []);
-  // Each drawing plays a pick once. Every drawing of the garment hears it (a small one never shows it, 57-wow.css), so
+  // Each drawing plays a pick once. Every drawing of the garment hears it (a small one never shows it, 58-wow.css), so
   // none takes it from the big window.
   const played = useRef(0);
   const due = picked && picked.id === photo && performance.now() - picked.at < PICK_MS && picked.at !== played.current ? picked.at : 0;

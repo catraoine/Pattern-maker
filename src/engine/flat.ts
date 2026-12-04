@@ -44,6 +44,9 @@ export interface FlatView {
   sleeves?: number[];
   /** A garment with sleeves cut on (kimono): the body without them, for the form, where they hang on the arms. */
   armless?: P[];
+  /** Which of `shapes` pass round behind the neck (a lapelled collar's back, a hood): on the form the neck hides them
+   *  there, as worn. */
+  behindNeck?: number[];
 }
 
 export interface Flat {
@@ -365,6 +368,7 @@ export function arrange(views: Omit<FlatView, 'at' | 'origin'>[]): Flat {
       origin: p(dx, -top),
       sleeves: v.sleeves,
       ...(v.armless ? { armless: v.armless.map(shift) } : {}),
+      ...(v.behindNeck ? { behindNeck: v.behindNeck } : {}),
     };
   });
   return { views: placed, width: x - GAP, height: bottom - top };
@@ -448,6 +452,15 @@ export function wornShapes(flat: Flat, view = 0, withSleeves = false): P[][] {
   const shapes = v.armless && !withSleeves ? [v.armless, ...v.shapes.slice(1)] : v.shapes;
   const drop = flat.wornDrop ?? 0;
   return shapes.filter((_, i) => !sleeves.has(i)).map((s) => s.map((q) => p(q.x - v.origin.x, q.y - v.origin.y + drop)));
+}
+
+/** For each of `wornShapes`' shapes, whether it passes round behind the neck (a lapelled collar's back, a hood). */
+export function wornBehindNeck(flat: Flat, view = 0, withSleeves = false): boolean[] {
+  const v = flat.views[view];
+  if (!v) return [];
+  const sleeves = new Set(withSleeves ? [] : v.sleeves ?? []);
+  const behind = new Set(v.behindNeck ?? []);
+  return v.shapes.map((_, i) => behind.has(i)).filter((_, i) => !sleeves.has(i));
 }
 
 /** One view's lines (seams, darts, stitching, zip) in the pieces' own coordinates, as `wornShapes` gives its shapes. */
@@ -1815,6 +1828,8 @@ export function outerFlat(d: OuterDraft): Flat {
     if (!d.rib) for (const run of along(h, 'hem')) for (const pts of [run, mirror(run)]) for (const r of inset(pts, 2.5, whole(h.run))) lines.push({ pts: r, kind: 'stitch' });
     const shapes: P[][] = [];
     const over: P[][] = [];
+    /** Which of `over` pass round behind the neck. */
+    const behindOver = new Set<number>();
     const hps = hpsOf(h);
     const shoulder = along(h, 'shoulder')[0] ?? [hps, hps];
     const uSh = unit(sub(shoulder[shoulder.length - 1], shoulder[0]));
@@ -1829,8 +1844,11 @@ export function outerFlat(d: OuterDraft): Flat {
         // The lapel rolled back over the front, and the collar from the notch round behind the neck.
         over.push([...L.worn]);
         const out = add(hps, mul(uSh, d.kind === 'coat' ? 4.5 : 3.8));
-        const behind = p(0, hps.y - 1.6);
-        over.push([L.notch, L.collarPoint, out, add(hps, p(-hps.x * 0.5, -1.4)), behind, p(0, top.y + 0.2), top, L.gorge]);
+        // Round the back it stands up the neck, about 3 cm above the neck point at the centre back as a coat's or jacket's
+        // collar does: lower, on the form it barely rose beside the neck and read as stopping short of it (Cat, Dec 2).
+        const behind = p(0, hps.y - 3);
+        behindOver.add(over.length);
+        over.push([L.notch, L.collarPoint, out, add(hps, p(-hps.x * 0.5, -2.6)), behind, p(0, top.y + 0.2), top, L.gorge]);
       } else {
         half = [...cutRun(run, ext, footY, d.cutaway), ...frontCorner(ext, footY, d.cutaway), p(-ext, neckRun[0].y), ...neckRun];
         if (d.pieces.some((pc) => pc.name === 'Collar')) {
@@ -1854,6 +1872,7 @@ export function outerFlat(d: OuterDraft): Flat {
         const up = Math.min(d.hood.height * 0.26, 9);
         const top = Math.min(ny - up, sy - 3);
         const rise = sy - top;
+        behindOver.add(over.length);
         over.push([...neckRun, p(nx * 1.08, sy - rise * 0.45), p(nx * 0.7, sy - rise * 0.85), p(0, top)]);
       }
       for (const y of d.buttons.at) for (const x of d.buttons.columns) lines.push({ pts: circle(h.move(p(x, y)), d.buttons.sizeCm / 2), kind: 'seam' });
@@ -1939,10 +1958,16 @@ export function outerFlat(d: OuterDraft): Flat {
       if (xs.length >= 2) lines.push({ pts: [p(Math.min(...xs), y), p(Math.max(...xs), y)], kind: 'seam' });
     }
     // (The left lapel, over[0], is in already, under the right front.)
-    over.forEach((o, k) => shapes.push(...(isFront ? (d.lapel && k === 0 ? [o] : [mirror(o), o]) : [o])));
+    const behindNeck: number[] = [];
+    over.forEach((o, k) => {
+      const add = isFront ? (d.lapel && k === 0 ? [o] : [mirror(o), o]) : [o];
+      if (isFront && behindOver.has(k)) for (let j = 0; j < add.length; j++) behindNeck.push(shapes.length + j);
+      shapes.push(...add);
+    });
+    const back = behindNeck.length ? { behindNeck } : {};
     // Menswear buttons left over right: the same front seen in a mirror.
-    if (isFront && d.lapsLeft) return { label: 'FRONT' as const, shapes: shapes.map(mirror), lines: lines.map((l) => ({ ...l, pts: mirror(l.pts) })), sleeves };
-    return { label: isFront ? ('FRONT' as const) : ('BACK' as const), shapes, lines, sleeves };
+    if (isFront && d.lapsLeft) return { label: 'FRONT' as const, shapes: shapes.map(mirror), lines: lines.map((l) => ({ ...l, pts: mirror(l.pts) })), sleeves, ...back };
+    return { label: isFront ? ('FRONT' as const) : ('BACK' as const), shapes, lines, sleeves, ...back };
   });
   return arrange(views);
 }

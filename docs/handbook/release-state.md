@@ -4,11 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EX** (Dec 2, Cat's 5:12 pm "Ship"): the Front view form in stone with rounded neckline corners and the more
-beautiful All round dress (Cat's F3 and D4); a waist bust dart no longer shrinks All round; bigger drag dots and a finer hem drag
-on a phone; Draw your lines hint on its buttons; Feel steps 36 px; a new top from the Ice Peplum opens in calico; the film starts
-once; printed lines stop short of piece words; clearer French seam and side pleat steps (Cat applied). On top of EW.
-Rollback = release EW. Releases CW to EX went out Nov 17 to Dec 2;
+Live: **release EZ** (Dec 3, Cat's 7:30 pm "Ship"): coat and jacket collars go round behind the neck; Flat view tucks a
+sleeved garment's back behind its front and keeps a chosen fabric's dots and light; the picked garment fills champagne; the
+welcome offers "Or look around first with an example body"; the hem dot follows from the first pixel; the phone length row
+keeps your question; Ice Peplum sheer and satin step 4 says single layer; "Save this pattern" sits right under Print.
+On top of EY. Rollback = release EY. Releases CW to EZ went out Nov 17 to Dec 3;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

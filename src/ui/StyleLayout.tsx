@@ -18,6 +18,7 @@ import { PhotoEntry } from './PhotoEntry';
 import { Title } from './Title';
 import type { Undo } from './useUndo';
 import { OpenDetail } from './FabricHeadsUp';
+import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
 
@@ -624,14 +625,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const unit = useContext(UnitNow);
   // A length typed instead of dragged: the drawing's length label opens the box under it (testers, Nov 17).
   const [asking, setAsking] = useState<LengthAsk>();
-  const [lengthOn, setLengthOn] = useState(false);
+  // What the drawing's length label sets and says ("Dress length", "Mini, 40.9 cm"), while it has one.
+  const [lengthLabel, setLengthLabel] = useState<{ name: string; words: string }>();
+  const lengthOn = !!lengthLabel;
   // The hint shows while the drawing has a length label to tap; the drawing redraws itself, so it is watched. Watched
   // afresh each time the edit page is drawn: a look opens on its Review page, so the first watch found no page to watch
   // and the hint never showed on any tester piece (DQ walk, Nov 20).
   useEffect(() => {
     const el = root.current;
     if (!el) return;
-    const look = () => setLengthOn(!!el.querySelector('.len-type'));
+    const look = () => {
+      const b = el.querySelector<HTMLElement>('.len-type');
+      const said = b?.getAttribute('aria-label')?.replace(/^Type the /, '') ?? '';
+      const name = said.charAt(0).toUpperCase() + said.slice(1);
+      const words = b?.textContent?.replace(/^↕\s*/, '').trim() ?? '';
+      setLengthLabel((was) => (!b ? undefined : was?.name === name && was.words === words ? was : { name, words }));
+    };
     look();
     const watch = new MutationObserver(look);
     watch.observe(el, { childList: true, subtree: true });
@@ -699,13 +708,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const [atEnd, setAtEnd] = useState(false);
   // On a phone the list of steps opens from "Step 1 of 5".
   const [jump, setJump] = useState(false);
+  // The length's row in that list, tapped: the list closes on the question you were on (named here), and the hint
+  // points at the dot until you move on.
+  const [pointAt, setPointAt] = useState<string>();
   // While the list of steps is open over the drawing, the page under it holds still: it went on scrolling under a
   // sliver of drawing at the top, which moved but offered nothing (Cat, Nov 22: "this top scroll that offers
   // nothing"). That sliver is veiled, and a tap on it closes the list.
   useEffect(() => {
     if (!jump || wide) return;
     document.documentElement.classList.add('steps-open');
-    return () => document.documentElement.classList.remove('steps-open');
+    // Escape closes it, as it does a menu (EY walk, Dec 3).
+    const shut = (e: KeyboardEvent) => e.key === 'Escape' && setJump(false);
+    window.addEventListener('keydown', shut);
+    return () => {
+      document.documentElement.classList.remove('steps-open');
+      window.removeEventListener('keydown', shut);
+    };
   }, [jump, wide]);
   useEffect(() => {
     const el = strip.current;
@@ -974,6 +992,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     view.style.removeProperty('transition');
   });
 
+  // Save this pattern's place under Print, on Review and in the computer's side, outside the folded summary (see SaveSlot).
+  const [saveAt, setSaveAt] = useState<HTMLElement | null>(null);
   const Name = name.charAt(0).toUpperCase() + name.slice(1);
   // The summary folded under one line, with its own Print and Edit measurements hidden (they're drawn here instead).
   const folded = (
@@ -1002,7 +1022,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <div className="review-left">
         {/* A collection look is named for itself, so a tester sees the piece they were asked to sew (Cat, Nov 14). */}
         <h1 className="review-title">
-          <span className="eyebrow">{look ? 'Your look' : `Review your ${label}`}</span>
+          {/* The label already says whose ("your top"), so Review goes straight before it (EX walk: "Review your your top"). */}
+          <span className="eyebrow">{look ? 'Your look' : `Review ${label}`}</span>
           {look ?? Name}
         </h1>
         {/* A look that can't be drafted to these measurements showed only its title and a greyed Print, and the reason was
@@ -1042,7 +1063,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <div className="review-right">
         {finished}
         {!wide && printBar}
-        {folded}
+        <div className="review-save" ref={setSaveAt} />
+        <SaveSlot.Provider value={saveAt}>{folded}</SaveSlot.Provider>
         {onEditMeasurements && (
           <p className="review-edits">
             <button type="button" className="later" onClick={onEditMeasurements}>
@@ -1084,6 +1106,10 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // has none (trousers, T-shirt); on a phone only on that step's first question. Over every question it repeated the
   // dot's own label (Cat's E, declutter, Nov 21).
   const hintStep = steps.includes(LENGTH) ? LENGTH : steps[0];
+  // The length's own row in the phone's list of questions, where no question is the length (see the list).
+  // Not where a question already sets it: the Ice Peplum's "Peplum seam" is a question too, and showed twice (EY walk).
+  const lengthRow = lengthLabel && !qs.some((q) => /length/i.test(q.label) || q.label.toLowerCase() === lengthLabel.name.toLowerCase()) ? { ...lengthLabel, at: Math.max(0, qs.findIndex((q) => q.tab === hintStep)) } : undefined;
+  const pointLength = pointAt === `${active}|${qAt}`;
   const hintHere = active === hintStep && (wide || qAt < 0 || qs[qAt - 1]?.tab !== hintStep);
   // The step after this one: the bar's Next goes there, and says only "Next" (Cat, 2026-11-06).
   const next = steps[at + 1];
@@ -1185,7 +1211,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {/* A garment matched to a photo says so above its first question, with a way to try another; the way in
               is "Start from a photo" in the name's drop-down (Cat, Nov 12). */}
           {active === steps[0] && (wide || qAt <= 0) && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
-          {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
+          {!asking && lengthOn && (hintHere || pointLength) && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
@@ -1210,7 +1236,22 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               onScroll={(e) => setAtEnd(e.currentTarget.scrollLeft + e.currentTarget.clientWidth >= e.currentTarget.scrollWidth - 2)}
             >
               {!wide && qs.length > 0
-                ? qs.map((q, i) => (
+                ? qs.flatMap((q, i) => [
+                    // A garment whose length is set by the dot on the drawing (the shift, the T-shirt, the trousers) had no
+                    // Length in this list, so a fit tester looking for it couldn't lengthen the dress and ended up in Fabric
+                    // (fit form, Dec 2). It goes in at the step that says how to set it. A tap closes the list and shows the
+                    // hint under the drawing, on the question you were on: it opened that step's first question, so
+                    // "Dress length" landed on Belt (EY walk, Dec 3).
+                    lengthRow && i === lengthRow.at ? (
+                      <button key="length" type="button" className="q-length" onClick={() => {
+                        setJump(false);
+                        setPointAt(`${active}|${qAt}`);
+                      }}>
+                        <span className="tab-full">{lengthRow.name}</span>
+                        <span className="step-pick">{lengthRow.words}</span>
+                      </button>
+                    ) : null,
+                    (
                     <button
                       key={`${q.tab}|${q.label}`}
                       id={`q-${i}`}
@@ -1238,7 +1279,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                       <span className="tab-full">{q.label}</span>
                       {q.pick && <span className="step-pick">{q.pick}</span>}
                     </button>
-                  ))
+                    ),
+                  ])
                 : strip_.map((t) => (
                 <button
                   key={t}
@@ -1340,12 +1382,15 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                 Print my pattern
               </button>
             )}
+            <div className="review-save" ref={setSaveAt} />
             <p className="eyebrow">{name}</p>
-            <details className="review-fold">
-              <summary>Finished measurements, pieces and fabric</summary>
-              {finished}
-              {summary}
-            </details>
+            <SaveSlot.Provider value={saveAt}>
+              <details className="review-fold">
+                <summary>Finished measurements, pieces and fabric</summary>
+                {finished}
+                {summary}
+              </details>
+            </SaveSlot.Provider>
             {onEditMeasurements && (
               <p className="review-edits side-edits">
                 <button type="button" className="later" onClick={onEditMeasurements}>

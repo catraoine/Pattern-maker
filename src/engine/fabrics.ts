@@ -15,7 +15,7 @@ import type { SewingGuide } from './instructions';
 import { VolumeStyle, volumeFabrics, volumeWarnings, volumeWords } from './skirtVolume';
 import { LingerieFabricStyle, TeeFabricStyle, lingerieFabrics, teeFabrics, teeWarnings } from './knits';
 import { BIG_PRINT, PrintKind, bigPrintCut, printCut, printLines, printOf } from './prints';
-import { Checks, SPECIALS, Special, specialLines, specialWarnings } from './specialFabrics';
+import { Checks, SPECIALS, Special, cutSingle, specialLines, specialWarnings } from './specialFabrics';
 import { KNITS, type Knit } from './knitFabrics';
 import { PRINT_FIRST } from './printFirst';
 import { muslinLine } from './muslinNote';
@@ -764,9 +764,24 @@ export function withFabric(guide: SewingGuide, f: MyFabric | undefined, garment:
       return lines.length ? [...lines, ...muslinLine(guide, lines, /muslin|calico|toile/i.test(f?.name ?? ''))] : lines;
     })(),
     notions: name ? guide.notions.map((n, i) => (i === 0 ? n.replace('woven fabric', name) : n)) : guide.notions,
-    steps: guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [prepareStep(f), ...afterPrint(guide.steps, cutStep(f))],
+    steps: guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [prepareStep(f), ...afterPrint(cutSingle(f?.special) ? guide.steps.map(unfolded) : guide.steps, cutStep(f))],
   };
 }
+
+/** A cloth cut single layer (a sheer, a satin) keeps the cutting step's places, but not its first words: the Ice Peplum's
+ *  step said "Cut it in a single layer" and the next "Fold the fabric in half" (release walk, Dec 2). */
+const FOLD_FIRST = /(^|\. )(Then f|F)old the (rest of the )?fabric in half with the selvedges together\. /;
+// Then the step's own words for folded fabric, said for a single layer: the release walk (Dec 3) found the step still
+// placing pieces "on the fold" and "on both layers so you get pairs" under its single-layer first sentence.
+const SINGLE_WORDS: [RegExp, string][] = [
+  [/\bPlace ([^.]*?) on the fold, and ([^.]*?) on both layers so you get (pairs|a pair)( of each)?/g, 'Cut $1 whole, each from its traced copy, and $2 twice, turning the pattern over for the second, so you get $3$4'],
+  [/\bPlace ([^.]*?) on both layers too, so you get (pairs|a pair)( of each)?/g, 'Cut $1 twice too, turning the pattern over for the second, so you get $2$3'],
+  [/\bPlace ([^.]*?) on both layers so you get (pairs|a pair)( of each)?/g, 'Cut $1 twice, turning the pattern over for the second, so you get $2$3'],
+  [/\bPlace ([^.]*?) on the fold\b/g, 'Cut $1 whole, from the traced copy'],
+  [/ with its fold end on the fold, so it opens out into one long strip/g, ' whole, from its traced copy, as one long strip'],
+];
+const unfolded = (st: SewingGuide['steps'][number]): SewingGuide['steps'][number] =>
+  FOLD_FIRST.test(st.text) ? { ...st, text: SINGLE_WORDS.reduce((t, [re, to]) => t.replace(re, to), st.text.replace(FOLD_FIRST, (_, lead: string) => `${lead}Keep the fabric single layer, as in the step before. `)) } : st;
 
 /** A sheer's card promises a hem rolled narrow; the big peplum is hemmed on horsehair braid instead, and the two said
  *  different things (pretend tester DM walk, Nov 19). The card names the braid, and keeps the narrow hem when another
