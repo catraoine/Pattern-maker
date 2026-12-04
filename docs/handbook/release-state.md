@@ -4,11 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EZ** (Dec 3, Cat's 7:30 pm "Ship"): coat and jacket collars go round behind the neck; Flat view tucks a
-sleeved garment's back behind its front and keeps a chosen fabric's dots and light; the picked garment fills champagne; the
-welcome offers "Or look around first with an example body"; the hem dot follows from the first pixel; the phone length row
-keeps your question; Ice Peplum sheer and satin step 4 says single layer; "Save this pattern" sits right under Print.
-On top of EY. Rollback = release EY. Releases CW to EZ went out Nov 17 to Dec 3;
+Live: **release FA** (Dec 4, Cat's 1:16 am "Ship"): Ice Peplum sheer and satin cutting layouts drawn single layer with no
+fold wording; the trouser dot stays at Longest past its end; "Save this pattern" under Print on a computer; All round draws
+waist-seam dresses at their cut waist and gets truer cloth colour, soft skirt folds, closer sleeves, a slimmer neck and soft
+underarm shadow; the How it works film no longer replays its opening when it starts late. On top of EZ. Rollback = release EZ.
+Releases CW to FA went out Nov 17 to Dec 4;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
