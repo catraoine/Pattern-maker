@@ -5,7 +5,7 @@ import { LayPlanView } from '../ui/LayPlanView';
 import { CLOTHS, seamFinish } from '../engine/couture';
 import { FIBRES, Fibre, MyFabric, FabricStyle, adviceFor, checkFabric, clothFor, pickTag, printRepeat } from '../engine/fabrics';
 import { colourWords } from '../engine/houseColours';
-import { SPECIALS, Special, cutSingle, needsNap } from '../engine/specialFabrics';
+import { SPECIALS, Special, needsNap } from '../engine/specialFabrics';
 import { printNap, printOf } from '../engine/prints';
 import { InterestCard } from '../ui/InterestCard';
 import { Mode, shows, type ProTool } from '../mode';
@@ -129,9 +129,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
                 {lay.fabric === 'self' && <DemoButton demo="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
-              {/* Sheer and satin are cut in a single layer (their own cutting step says so), while the layout is drawn
-                  folded: the words say how to read it, so Cut it and the steps agree (EM walk, Nov 28; EY walk, Dec 3). */}
-              <p className="muted small">{layWords(lay, lay.fabric === 'self' && cutSingle(special))}</p>
+              <p className="muted small">{layWords(lay)}</p>
             </div>
           ))
         ) : (

@@ -4,6 +4,7 @@ import { GARMENT_DRAFTING, DraftInputs, dressOf, skirtStyleOf, trousersChoicesOf
 import { DEFAULT_FINISH, INITIAL, Finish, Saved } from './savedWork';
 import { SIMPLE_FINISH } from './mode';
 import { clothFor } from './engine/fabrics';
+import { layWords } from './engine/layplan';
 import { printableFor } from './printable';
 import { withEstimates } from './estimate';
 import { taggedLength } from './engine/geometry';
@@ -108,7 +109,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
   it('lists no interfacing, which no step uses, and says the sheer is cut single layer in place of folding', () => {
     expect(p.guide.notions.join(' | ')).not.toMatch(/interfacing/);
     expect(p.guide.steps.some((s) => /interfac/i.test(s.text))).toBe(false);
-    expect(step(p, 'Cut the sheer')).toContain('Where the cutting step puts a piece on the fold, trace the piece out whole first');
+    expect(step(p, 'Cut the sheer')).toContain('Trace each piece marked "on fold" out whole first');
   });
 
   // The release walk (Dec 2): the sheer's step said to cut it in a single layer, and the next one to fold it in half.
@@ -118,6 +119,13 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     expect(step(p, 'Cut out')).toMatch(/^Keep the fabric single layer, as in the step before/);
     // Nor does it place pieces on a fold or on both layers (release walk, Dec 3).
     expect(step(p, 'Cut out')).not.toMatch(/\bon the fold\b|\bboth layers\b/i);
+    expect(step(p, 'Cut the sheer')).not.toMatch(/\bon the fold\b|\bboth layers\b/i);
+    // Its layout is drawn opened out, with words for a single layer: drawn folded, it showed a FOLD and said "Fold the
+    // fabric in half", in the app and the booklet (release walk, Dec 3).
+    const self = p.lays.find((l) => l.fabric === 'self')!;
+    expect(self.folded).toBe(false);
+    expect(layWords(self)).toMatch(/^Open the fabric out to a single layer/);
+    expect(layWords(self)).not.toMatch(/\bon the fold\b|\bboth layers\b|fold the fabric/i);
   });
 
   it('runs the front and back side seams the same way below the waist', () => {
