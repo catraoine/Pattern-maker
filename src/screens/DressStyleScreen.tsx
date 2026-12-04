@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { TestingTag } from '../ui/TestingTag';
 import { matchKind } from '../engine/prints';
 import { BELTS, Belt, beltAllowed, beltPieces, dressBelt } from '../engine/belt';
@@ -572,7 +573,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       label="your dress"
       garment="dress"
       name={title}
-      metres={draft ? dressFabricMetres([...pieces, ...layoutExtras(draft.skirt)]) : undefined}
+      metres={draft ? dressFabricMetres([...pieces, ...layoutExtras(draft.skirt)], cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -729,7 +730,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           <TabPanel tab={FABRIC}>
             {draft ? (
               <FabricCard
-            metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])])}
+            metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])], cutSingle(fabric?.special))}
             advice={dressFabrics({ fit: choices.fit, neckline: choices.bodice.neckline, silhouette: choices.skirt.silhouette, length: choices.skirt.length, lengthCm: choices.skirt.lengthCm, structure: valid.structure, asymHem: choices.skirt.asymHem, pleats: choices.skirt.pleats, godets: choices.skirt.godets, flounce: choices.skirt.flounce, noSeam: cutOk ? choices.skirt.noSeam : undefined })}
             fabric={fabric}>
                 {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />}
@@ -789,7 +790,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             </li>
           ))}
         </PiecesList>
-        {draft && <FabricSummary metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])])} fabric={fabric} />}
+        {draft && <FabricSummary metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])], cutSingle(fabric?.special))} fabric={fabric} />}
         <p className="muted small">
           {draft?.noSeam
             ? draft.noSeam === 'bias'

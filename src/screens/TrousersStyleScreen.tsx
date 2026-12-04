@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { useMemo, useState } from 'react';
 import { layout } from '../engine/export';
 import { trousersSpec } from '../engine/spec';
@@ -198,7 +199,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
       label="your trousers"
       garment="trousers"
       name={title}
-      metres={draft ? trousersFabricMetres(draft) : undefined}
+      metres={draft ? trousersFabricMetres(draft, cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -313,7 +314,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
         {(flat || draft) && (
           <TabPanel tab={FABRIC}>
             {draft ? (
-              <FabricCard metres={trousersFabricMetres(draft)} advice={trousersFabrics(choices)} fabric={fabric}>
+              <FabricCard metres={trousersFabricMetres(draft, cutSingle(fabric?.special))} advice={trousersFabrics(choices)} fabric={fabric}>
                 {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="trousers" details />}
               </FabricCard>
             ) : (
@@ -374,7 +375,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
             </li>
           )}
         </PiecesList>
-        {draft && <FabricSummary metres={trousersFabricMetres(draft)} fabric={fabric} />}
+        {draft && <FabricSummary metres={trousersFabricMetres(draft, cutSingle(fabric?.special))} fabric={fabric} />}
         <p className="muted small">
           The crotch is drafted to your own crotch depth and length, front and back curves together, so the trousers sit without pulling or
           bagging. {elastic ? 'A pull-on elastic waist, with no zip.' : choices.closure === 'fly' ? 'A fly front with its facing and shield.' : 'An invisible zip in the left side seam.'}

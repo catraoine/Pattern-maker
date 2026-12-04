@@ -47,7 +47,9 @@ test('the trouser dot says it is the longest when dragged past full length', asy
   await expect(dot).toHaveAttribute('aria-valuetext', /^[\d.]+ cm, Longest$/);
   await expect(page.getByRole('main').locator('.corner-readout')).toContainText('Longest');
   await page.mouse.up();
-  await expect(dot).toHaveAttribute('aria-valuetext', /^[\d.]+ cm$/);
+  // Let go there, it still says it is the longest (release walk, Dec 4).
+  await expect(dot).toHaveAttribute('aria-valuetext', /^[\d.]+ cm, Longest$/);
+  await expect(page.getByRole('main').locator('.corner-readout')).toContainText('Longest');
   expect(Number((await dot.getAttribute('aria-valuetext'))!.match(/([\d.]+) cm/)![1])).toBeGreaterThan(full);
 });
 

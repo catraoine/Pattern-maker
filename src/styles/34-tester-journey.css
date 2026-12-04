@@ -78,3 +78,16 @@
 .tester-report a.link {
   color: #f3dfb7;
 }
+/* The scan how-to above Open the scanner: a short list, its video link sitting inline in the sentence. */
+.body-scan .scan-tips {
+  margin: 0;
+  padding-left: 18px;
+}
+.body-scan .scan-tips a.link {
+  display: inline;
+  min-height: 0;
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: 0;
+  text-transform: none;
+}
