@@ -44,6 +44,20 @@ export function BodyScan({ code, unit }: { code: string; unit: Unit }) {
       </p>
       {url ? (
         <>
+          {/* Two testers got stuck at the outline (Dec 2-3): the scan only starts once the whole body fills it, which
+              Bodygram's page doesn't say in words. So the how-to sits right above the link. */}
+          <ul className="muted small scan-tips">
+            <li>Use Safari or Chrome, and allow the camera when asked.</li>
+            <li>Stand the phone upright at hip height, not tilted.</li>
+            <li>Step closer or further back until your head and feet touch the top and bottom of the outline. The scan starts by itself.</li>
+            <li>
+              Bodygram's{' '}
+              <a className="link" href="https://youtu.be/sbVALm25xJI" target="_blank" rel="noopener noreferrer">
+                2-minute guide
+              </a>{' '}
+              shows how.
+            </li>
+          </ul>
           <a className="link" href={url} target="_blank" rel="noopener noreferrer">
             Open the scanner ›
           </a>
