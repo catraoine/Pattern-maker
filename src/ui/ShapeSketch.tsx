@@ -285,7 +285,12 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
 
   // A named length says its length too, as the dress's and trousers' do ("Knee · 59 cm"): the skirt's "Knee" alone
   // read as a 9 cm jump with no number to check it by (pretend tester DI walk, Nov 19).
-  const lengthLabel = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  const lengthSet = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  // At either end of its range it says so, as the dress's and trousers' dots do: the skirt just stopped at 103.5 cm, with
+  // nothing to say why (release walk, Dec 4).
+  const reach = lengthRange(dm);
+  const ended = draft.lengthCm >= reach.max - 0.25 ? 'Longest' : draft.lengthCm <= reach.min + 0.25 ? 'Shortest' : undefined;
+  const lengthLabel = ended ? `${lengthSet}, ${ended}` : lengthSet;
   const flareLabel = choices.flareCm !== undefined ? `${choices.flareCm > 0 ? '+' : ''}${choices.flareCm} cm` : silName(choices.silhouette);
   const guide = (y: number, text: string) => (
     <g className="guide">
@@ -363,7 +368,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
           svg={svg}
           lines={[
             {
-              words: lengthLabel.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
+              words: lengthSet.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
               caught: drag?.kind === 'hem' && !choices.lengthCm ? choices.length : undefined,
               ask: {
                 name: 'Skirt length',
