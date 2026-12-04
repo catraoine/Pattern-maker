@@ -14,6 +14,7 @@ import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
 import type { DrapedLite } from '../engine/drape/run';
 import type { ClothTiles } from './allRoundCloth';
+import { hangInFolds } from './allRoundFolds';
 import { FAINT_OPACITY } from './ClothLook';
 import { RoundShape, WAIST } from './allRoundShape';
 import { hex, CHALK, SHADOW as SHADOW_HEX, type Tone } from './palette';
@@ -640,6 +641,11 @@ function buildDraped(
   disposables: { dispose: () => void }[],
   fit = false,
 ) {
+  // The skirt hung in toward the body and its spare width in folds, as its cloth would hang (allRoundFolds.ts).
+  if (d.fall && d.bodyR && !knobs().__noFolds) {
+    const pos = hangInFolds(d, d.bodyR, d.fall, d.pos);
+    if (pos) d = { ...d, pos, ...(d.posMirror ? { posMirror: hangInFolds(d, d.bodyR, d.fall, d.posMirror) ?? d.posMirror } : {}) };
+  }
   let tex: THREE.Texture | undefined;
   if (cloth) {
     tex = new THREE.CanvasTexture(cloth.body);
@@ -986,7 +992,8 @@ function buildDraped(
       g.setAttribute('shade', new THREE.Float32BufferAttribute(d.shade ? d.shade.slice(p.base, p.base + n) : new Float32Array(n), 1));
       g.setIndex(idx);
       g.computeVertexNormals();
-      // Soften the shading over a few cm: the mesh's own grain reads as dimples on a pale cloth.
+      // Soften the shading a little: the mesh's own grain reads as dimples on a pale cloth. (Twice, not seven times: softened
+      // over a few cm, a skirt's folds were smoothed away with the grain, Dec 4.)
       const nrm = g.getAttribute('normal').array as Float32Array;
       const nb: number[][] = Array.from({ length: n }, () => []);
       for (const [a, b, c] of p.tris) {
@@ -995,7 +1002,7 @@ function buildDraped(
         nb[c].push(a, b);
       }
       // (Pressed pleats keep their faces' light and shadow: softened once only.)
-      for (let pass = 0; pass < (p.pleated ? 1 : 7); pass++) {
+      for (let pass = 0; pass < (p.pleated ? 1 : 2); pass++) {
         const nx = Float32Array.from(nrm);
         nb.forEach((list, i) => {
           if (!list.length) return;
