@@ -22,6 +22,7 @@ import type { MeasurementId, MeasurementValues } from '../measurements';
 import { Mode, shows } from '../mode';
 import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
+import { HIDDEN_COLLECTIONS, ownerViewOn } from '../ownerView';
 import { InterestCard } from '../ui/InterestCard';
 import { TesterReport } from '../ui/TesterReport';
 import { YourPlan } from '../ui/PlanPrompts';
@@ -344,6 +345,20 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
               ))}
           </ul>
         </Fold>
+
+        {ownerViewOn && (
+          // The owner's own list of every hidden collection (src/ownerView.ts); nobody else's account shows it.
+          <Fold id="ownertitle" title="Owner view" summary={`${HIDDEN_COLLECTIONS.length} hidden collections`}>
+            <p className="muted small">Only you see these, on devices signed in to your account. Testers and everyone else still see none of them.</p>
+            <ul className="muted small testing-list" data-testid="owner-view">
+              {HIDDEN_COLLECTIONS.map((c) => (
+                <li key={c.name}>
+                  <b>{c.name}</b>: {c.state}
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
 
         <Fold id="memtitle" title="Membership" summary={founding ? `Founding member No. ${founding.n}` : onPlans ? undefined : 'Founding places'}>
           {onPlans && <YourPlan account={account} onPlans={onPlans} />}

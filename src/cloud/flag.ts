@@ -18,6 +18,16 @@ function signinPreview(search = typeof location === 'undefined' ? '' : location.
   }
 }
 
+/** Keeps sign-in shown on this device from now on, as ?signin=preview does: the owner view needs the owner signed in, and
+ *  a sign-in from an email link would otherwise leave sign-in hidden on the next visit, and the owner view with it. */
+export function keepSignin() {
+  try {
+    localStorage.setItem(KEY, '1');
+  } catch {
+    // Storage blocked: sign-in shows on this visit only.
+  }
+}
+
 /** A sign-in link from the email, which may open in a browser that never had ?signin=preview. */
 export const signinArriving = (hash = typeof location === 'undefined' ? '' : location.hash) => /(^#|&)(access_token|error_description)=/.test(hash);
 

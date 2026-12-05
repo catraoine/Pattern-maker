@@ -36,6 +36,9 @@ interface CloudApi {
   founding(): Promise<FoundingPlace | null>;
   /** The signed-in person's sign-in token, for a server function that sends to their own email; null when signed out. */
   token(): Promise<string | null>;
+  /** Whether the signed-in person is the owner, who sees every hidden collection (src/ownerView.ts). Throws when it can't be
+   *  checked right now (offline, busy), so a passing fault isn't taken for a no. */
+  owner(): Promise<boolean>;
 }
 
 export interface Kept {
@@ -139,6 +142,17 @@ async function supabaseCloud(): Promise<CloudApi> {
       const { data } = await sb.auth.getSession();
       return data.session?.access_token ?? null;
     },
+    async owner() {
+      const { data } = await sb.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return false;
+      // The token goes in a header, never in the address.
+      const res = await fetch('/.netlify/functions/owner', { headers: { Authorization: `Bearer ${token}` } });
+      // A refused token is a clear no; anything else that isn't a yes or no (offline, busy, the daily cap) throws.
+      if (res.status === 401) return false;
+      if (!res.ok) throw new Error(`Owner check failed (${res.status})`);
+      return ((await res.json()) as { owner?: unknown }).owner === true;
+    },
   };
 }
 
@@ -233,6 +247,13 @@ function fakeCloud(): CloudApi {
     },
     async token() {
       return current() ? 'fake-token' : null;
+    },
+    async owner() {
+      const who = current();
+      if (!who) return false;
+      // The click-through tests name the owner's address in 'pattern-maker:owner-fake', comma separated, as OWNER_EMAILS does.
+      const clean = (e: string) => e.trim().toLowerCase();
+      return (localStorage.getItem('pattern-maker:owner-fake') ?? '').split(',').map(clean).includes(clean(who.email));
     },
   };
 }
