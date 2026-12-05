@@ -11,19 +11,31 @@ describe('curtains on a sloped top', () => {
     expect(plan.pleats[11].cut).toBeCloseTo(423);
   });
 
-  it('matches cut_plan.py for a 125 by 90 slope, 12 cm pleats at double fullness', () => {
+  it('matches cut_plan.py for a 125 by 90 slope, 12 cm pleats, plus the 5 cm it left off past the last pleat', () => {
     const plan = planCurtain(slope(125, 90, 480), { ...CURTAIN_DEFAULT, spacing: 12, fullness: 2 });
-    expect(Math.round(plan.flatWidth)).toBe(240);
-    const tail = plan.cuttingLine.filter((c) => c.note !== 'panel edge').slice(-3).map((c) => [c.across, Math.round(c.height * 10) / 10]);
-    expect(tail).toEqual([[204, 485.7], [216, 494.4], [228, 494.4]]);
+    // cut_plan.py: 240 cm flat, its last three points at 204, 216, 228. Ten pleats cover 120 of the 125 cm run, and the
+    // 5 cm past the last one is now kept as a flat face, so everything moves 5 cm along.
+    expect(Math.round(plan.flatWidth)).toBe(245);
+    const tail = plan.cuttingLine.slice(-4, -1).map((c) => [c.across, Math.round(c.height * 10) / 10]);
+    expect(tail).toEqual([[209, 485.7], [221, 494.4], [233, 494.4]]);
     expect(Math.min(...plan.pleats.map((p) => p.cut))).toBeCloseTo(416.6, 1);
+  });
+
+  it('cuts both edges to the top line\'s own height there, not the nearest pleat\'s', () => {
+    const plan = planCurtain(slope(120, 120, 520));
+    expect(plan.cuttingLine[0]).toMatchObject({ across: 0, height: 400 - 4 + 27 });
+    expect(plan.cuttingLine[plan.cuttingLine.length - 1]).toMatchObject({ height: 520 - 4 + 27 });
+  });
+
+  it('refuses a window narrower than one pleat', () => {
+    expect(() => planCurtain(slope(8, 5, 300))).toThrow();
   });
 
   it('cuts every fabric width to the tallest point it holds and says where the joins fall', () => {
     const plan = planCurtain(slope(120, 120, 520));
     expect(plan.drops).toHaveLength(Math.ceil(plan.flatWidth / 140));
     // The panel rises towards its high corner, so the last width is the tallest.
-    expect(plan.drops[plan.drops.length - 1].length).toBeCloseTo(533);
+    expect(plan.drops[plan.drops.length - 1].length).toBeCloseTo(543);
     expect(plan.metres).toBeCloseTo(plan.drops.reduce((s, d) => s + d.length, 0) / 100);
     expect(plan.seams).toHaveLength(plan.drops.length - 1);
   });
