@@ -196,7 +196,9 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     const low = Math.max(...pts.map((q) => q.y), m.waist_to_hip ?? 20);
     // On a phone's length step the figure still reaches the floor, so every length can be dragged to, but starts just
     // above the waist: with the head in, its labels were about 6 px and the drawing ran into Draw (pretend tester, Nov 22).
-    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32 } : frame;
+    // And it ends a little further below the floor, so the dot at the longest length sits above the corner's words, not
+    // under them (release walk, Dec 5).
+    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 6 } : frame;
   }
   const shown = held.current as typeof frame & { left?: number; width?: number };
   // Handle and label size, in proportion to the sketch. Cropped on a phone the sketch is shorter, so they are scaled

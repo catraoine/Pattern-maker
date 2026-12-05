@@ -259,6 +259,11 @@ main .card.extras .card {
 .style-pin > section > .preview:has(> .corner-readout) svg.preview-svg.shape {
   margin-bottom: 34px;
 }
+/* Two lines (a skirt's length and width) stand twice as tall: at its longest the skirt's hem dot sat under "Length 103.5 cm,
+   Longest" on a phone and couldn't be dragged back up (release walk, Dec 5). */
+.style-pin > section > .preview:has(> .corner-readout > :nth-child(2)) svg.preview-svg.shape {
+  margin-bottom: 56px;
+}
 
 /* Measure steps (Cat, Nov 30: "This is chaotic", her pick A): the step count is a thin bar over the title, who it is for
    sits quietly under Next, and A friend measures moved into How to do it. */
