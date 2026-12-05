@@ -40,6 +40,16 @@ rate (All round quality), pockets, jacket and trouser options (styling options),
   reading for children. Kids drafting goes in its own files and starts In testing. No kids fit testers before
   Jan 18. Body numbers, groundwork and sources are in project files, kids/ (kids-and-baby-groundwork.md).
 
+- **Home** (Cat, Dec 5): in the same app, drafted to the buyer's own window, seat or bed, and made for the unusual
+  shapes shops can't serve (pointed, raked, arched and sloped windows; bay seats, van and boat cushions; odd mattresses).
+  Run like kids: spare capacity only, never ahead of fit week or the Jan 18 gate, hidden behind the owner view and In
+  testing, nothing tester-facing before Jan 18. Home skips body measuring: you pick the window's shape and give 3 to 6
+  numbers taken from the floor, and get a cutting table, metres to buy, where every join falls (inside a fold for
+  sheers) and a full-size printed template for a shaped top. Order: curtains and sheers first, then Roman blinds and
+  odd-shaped cushions (Cat's pick pending), then bedding for odd beds; chair and sofa slipcovers later; plain cushion
+  covers and table linen are not worth building on their own. Code in `src/engine/home/` (curtains first, matching the
+  friend's window plan `cut_plan.py`); plan in project files, home/. Owner: Product: Build the home collection.
+
 ## Where it stands
 
 - Nov 7: round 1 sheet sent (J1 to J5 jumpsuits, K1 to K5 knit dresses, H1 to H5 hoodies), waiting on Cat's pick.
