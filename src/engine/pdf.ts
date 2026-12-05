@@ -373,10 +373,9 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
  * was hard to read (pretend tester, Nov 20). Where none is clear it takes the first, with a thin white edge round the
  * letters so they still read.
  */
-function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean) {
+function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 7) {
   const r = 0.4 * CM;
   page.drawSvgPath(`M0 ${-r} L${r} 0 L0 ${r} L${-r} 0 Z`, { x, y, borderColor: rgb(0, 0, 0), borderWidth: 0.6, color: rgb(0.85, 0.85, 0.85) });
-  const size = 7;
   const w = font.widthOfTextAtSize(label, size);
   // Beside the diamond, then beside its upper or lower half (or left or right half).
   const k = r * 0.6;
@@ -471,6 +470,9 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   const trim = OVERLAP / 2;
 
   const used = usedTiles(sheet, paper);
+  // A copy-shop sheet is spread out on the floor and read from standing, not held like a home page.
+  const big = paper === 'a0';
+  const mark = big ? 14 : 7;
   const has = (r: number, c: number) => !!used[r]?.[c];
   const total = used.flat().filter(Boolean).length;
   let number = 0;
@@ -486,11 +488,12 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // A large, faint page name underneath, so pages can be sorted at a glance.
       // On page 1 it goes in the space below the code card: across the middle it printed over "CHECK THE TEST SQUARE
       // FIRST" (pretend tester, Nov 20).
-      if (paper !== 'a0') {
-        const below = PAGE_MARGIN + CODE_CARD_BOTTOM - oy;
-        const middle = r === 0 && c === 0 && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
-        drawText(page, name, { x: (pw / 2) * CM, y: middle * CM - 30, size: 90, font: fonts.label, grey: 0.92, centre: true, tracking: 0.05 });
-      }
+      // On A0 too, larger: a copy-shop sheet said its name only in the small print at its foot, so the diamonds' "OVER A1"
+      // named a sheet the sewist couldn't find, and the labels read as not matching (barrel trouser tester, Dec 4).
+      const nameSize = big ? 280 : 90;
+      const below = PAGE_MARGIN + CODE_CARD_BOTTOM - oy;
+      const middle = r === 0 && c === 0 && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
+      drawText(page, name, { x: (pw / 2) * CM, y: middle * CM - nameSize / 3, size: nameSize, font: fonts.label, grey: 0.92, centre: true, tracking: 0.05 });
 
       // The strips cut away on the left and top are tinted pale grey under the pattern, so the cut line reads as the edge
       // of something to cut off, not as one more line like the page frame or the pattern's own cutting lines (pretend
@@ -574,12 +577,12 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       }
       for (const f of joinMarks('right', r)) {
         const y = (PAGE_MARGIN + th * (1 - f)) * CM;
-        if (cutLeft) diamond(page, left, y, `OVER ${pageName(r, c - 1)}`, 'right', fonts.label, clear);
-        if (has(r, c + 1)) diamond(page, right, y, `UNDER ${pageName(r, c + 1)}`, 'left', fonts.label, clear);
+        if (cutLeft) diamond(page, left, y, `OVER ${pageName(r, c - 1)}`, 'right', fonts.label, clear, mark);
+        if (has(r, c + 1)) diamond(page, right, y, `UNDER ${pageName(r, c + 1)}`, 'left', fonts.label, clear, mark);
       }
       // A join's diamonds are placed by the upper page's row, on both its pages (as printCheck reads them).
-      if (cutTop) for (const f of joinMarks('below', r - 1)) diamond(page, (PAGE_MARGIN + tw * f) * CM, top, `OVER ${pageName(r - 1, c)}`, 'below', fonts.label, clear);
-      if (has(r + 1, c)) for (const f of joinMarks('below', r)) diamond(page, (PAGE_MARGIN + tw * f) * CM, bottom, `UNDER ${pageName(r + 1, c)}`, 'above', fonts.label, clear);
+      if (cutTop) for (const f of joinMarks('below', r - 1)) diamond(page, (PAGE_MARGIN + tw * f) * CM, top, `OVER ${pageName(r - 1, c)}`, 'below', fonts.label, clear, mark);
+      if (has(r + 1, c)) for (const f of joinMarks('below', r)) diamond(page, (PAGE_MARGIN + tw * f) * CM, bottom, `UNDER ${pageName(r + 1, c)}`, 'above', fonts.label, clear, mark);
       drawText(page, `PAGE ${name}`, { x: footStart, y: FOOTER_Y * CM, size: 7, font: fonts.label, tracking: 0.2 });
       drawText(page, footerLine, {
         x: footerX,
