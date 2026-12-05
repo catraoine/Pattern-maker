@@ -98,6 +98,7 @@ import { categoryRows, pickerShown } from './categories';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
+import { ownerViewOn } from './ownerView';
 
 
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
@@ -277,7 +278,7 @@ export default function App() {
   });
   const [startView] = useState<View>(incoming?.kind === 'ask' ? 'link' : incoming?.kind === 'reply' ? 'arrive' : isMoveLink(window.location.hash) ? 'move' : legalPath(window.location.pathname) ?? 'welcome');
   // The categories this device can sew for, picked before the first measurement (src/categories.ts).
-  const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', lingerie: lingerieShown });
+  const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', owner: ownerViewOn, lingerie: lingerieShown });
   const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account');
   // A look just made opens on itself on Style, after any measurements it asks for first; gone anywhere else, it doesn't
   // carry over to the next garment's Style.
