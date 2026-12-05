@@ -93,6 +93,10 @@ import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
 import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
+import { categoryRows, pickerShown } from './categories';
+import { CategoryScreen } from './screens/CategoryScreen';
+import { menswearOpen } from './launch';
+import { lingerieShown } from './lingerieFlag';
 
 
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
@@ -269,6 +273,8 @@ export default function App() {
     }
   });
   const [startView] = useState<View>(incoming?.kind === 'ask' ? 'link' : incoming?.kind === 'reply' ? 'arrive' : isMoveLink(window.location.hash) ? 'move' : legalPath(window.location.pathname) ?? 'welcome');
+  // The categories this device can sew for, picked before the first measurement (src/categories.ts).
+  const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', lingerie: lingerieShown });
   const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account');
   // A look just made opens on itself on Style, after any measurements it asks for first; gone anywhere else, it doesn't
   // carry over to the next garment's Style.
@@ -871,7 +877,7 @@ export default function App() {
         return;
       }
     }
-    if (STEP_OF[step] === to && step !== 'photo' && step !== 'fitting' && step !== 'scale') return;
+    if (STEP_OF[step] === to && step !== 'photo' && step !== 'fitting' && step !== 'scale' && step !== 'category') return;
     if (to !== 'measure' && !canLeaveMeasure) {
       // A line, not a box over the headline, and no garment named (none may be chosen yet) (look and feel review, 2026-10-24).
       const why = 'Style and Print open once your measurements are in.';
@@ -1113,7 +1119,9 @@ export default function App() {
               waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
               onFinish={() => {
                 setAccount({ ...account, onboarded: true, mode });
-                setStep('steps');
+                // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
+                // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
+                setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
               }}
               tester={!!account.testerCode && !account.onboarded}
               onExample={() => tryWithExample()}
@@ -1157,6 +1165,16 @@ export default function App() {
                       }
                     : undefined
               }
+            />
+          )}
+          {step === 'category' && (
+            <CategoryScreen
+              rows={categories}
+              onPick={(f) => {
+                setAccount(updatePerson(account, person.id, { form: f }));
+                // A fresh start on the waist, so a second pick after Back never reopens pages built for the other form.
+                openSteps();
+              }}
             />
           )}
           {step === 'steps' && stepsNote && (
