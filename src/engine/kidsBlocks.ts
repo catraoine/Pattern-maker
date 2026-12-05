@@ -36,17 +36,6 @@ export interface KidSize {
 }
 
 /**
- * What a child's body needs that an adult block takes from a measurement (all estimates until CLO checks them):
- * - kneeHeight: the floor to the knee as a share of height. A child's knee sits a little lower on the body than an
- *   adult's; about 0.27 of height from 2 to 10 (from memory of growth references, not checked).
- * - frontNeck: the centre front neck sits this share of the neck girth below the front shoulder point, so the front
- *   shoulder-to-waist runs past the centre front neck-to-waist by that much.
- * - neckWidth: the neck's width across the shoulder line as a share of its girth, so the shoulder seam runs from there
- *   to the shoulder point.
- * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from; it goes
- *   on the chest line, nearly halfway down the front, and well apart, where it shapes nothing (the block has no darts).
- */
-/**
  * A child's elastic is cut KID_ELASTIC_LESS cm under the waist, not the adult 6: on a small waist 6 cm is a far bigger
  * share (about 11% at age 6 against 8% on an adult), and a toddler's waist sits over a forward tummy, so a tight band
  * climbs to the narrowest point above it (CLO, age 6 skirt, Dec 4). Never less than the elastic the hips need.
@@ -58,14 +47,26 @@ const kidElastic = (e: Elastic | undefined, waist: number): Elastic | undefined 
   return { ...e, finishedCm, cutCm: e.cutCm - e.finishedCm + finishedCm };
 };
 
-/** The kids neckline, in cm past the block's: 2.5 lower at the front, 1 wider along each shoulder, 0.5 lower at the
- *  back, with a round curve (the fullness of a scoop). */
-export const KID_NECK = { frontDepth: 2.5, width: 1, backDepth: 0.5, fullness: 0.6 };
+/** The kids neckline, in cm past the block's own neck (a crew already sits 1 below it, so this is 2.5 lower than a
+ *  crew at the front), 1 wider along each shoulder, 0.5 lower at the back, with a round curve (a scoop's fullness). */
+export const KID_NECK = { frontDepth: 3.5, width: 1, backDepth: 0.5, fullness: 0.6 };
 
-export const KID_BODY = { kneeHeight: 0.27, frontNeck: 1 / 6, neckWidth: 0.4, chestDepth: 0.45, chestSpread: 0.45 };
+/**
+ * What a child's body needs that an adult block takes from a measurement (all estimates until CLO checks them):
+ * - kneeHeight: the floor to the knee as a share of height. A child's knee sits a little lower on the body than an
+ *   adult's; about 0.27 of height from 2 to 10 (from memory of growth references, not checked).
+ * - frontNeck: the centre front neck sits this share of the neck girth below the front shoulder point, so the front
+ *   shoulder-to-waist runs past the centre front neck-to-waist by that much.
+ * - neckWidth: the neck's width across the shoulder line as a share of its girth, so the shoulder seam runs from there
+ *   to the shoulder point.
+ * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from; it goes
+ *   on the chest line, nearly halfway down the front, and well apart, where it shapes nothing (the block has no darts).
+ */
+export const KID_BODY = { kneeHeight: 0.27, frontNeck: 1 / 6, neckWidth: 0.4, chestDepth: 0.6, chestSpread: 0.45, toddlerHeight: 125, toddlerCrotch: 0.5 };
 
 /** A child's measurements in the shapes the engine's top, skirt, trouser and sleeve drafts take. */
 export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasurements & SleeveMeasurements {
+  const toddler = k.height < KID_BODY.toddlerHeight ? KID_BODY.toddlerCrotch : 0;
   const frontToWaist = k.cf_neck_to_waist + k.neck_base * KID_BODY.frontNeck;
   const top: BodiceMeasurements = {
     full_bust: k.chest,
@@ -91,8 +92,8 @@ export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasure
     waist_to_knee: k.waist_height - k.height * KID_BODY.kneeHeight,
     waist_to_floor: k.waist_height,
     // The crotch sits where the inside leg ends, so the depth is the waist height less the inseam.
-    crotch_depth: k.waist_height - k.inseam,
-    crotch_length: k.total_rise,
+    crotch_depth: k.waist_height - k.inseam - toddler,
+    crotch_length: k.total_rise - toddler,
   };
   return { ...top, ...lower, arm_length: k.arm, upper_arm: k.bicep, wrist: k.wrist };
 }
