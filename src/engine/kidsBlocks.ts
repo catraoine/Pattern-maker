@@ -59,8 +59,13 @@ export const KID_NECK = { frontDepth: 3.5, width: 1, backDepth: 0.5, fullness: 0
  *   shoulder-to-waist runs past the centre front neck-to-waist by that much.
  * - neckWidth: the neck's width across the shoulder line as a share of its girth, so the shoulder seam runs from there
  *   to the shoulder point.
- * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from; it goes
- *   on the chest line, nearly halfway down the front, and well apart, where it shapes nothing (the block has no darts).
+ * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from. It goes
+ *   well apart and 0.6 of the way down the front, where it shapes nothing (the block has no darts). Higher, the engine's
+ *   rule that a neckline stops 5 cm above the bust point held a small child's neck up (CLO, age 4, Dec 5).
+ * - toddlerHeight, toddlerCrotch: the toddler sizes 2 to 6 (CLO's table runs to 120.5 cm there, and its 7s start at
+ *   125.4) are cut this much shorter in crotch depth and round the crotch, so a toddler's trouser carries 1 cm of depth
+ *   and 2.5 cm round past the body, not the regular fit's 1.5 and 3 (CLO, age 4 still hung low, Dec 5). Ages 7 up hung
+ *   right at the regular fit (girl 8, boy 10) and keep it.
  */
 export const KID_BODY = { kneeHeight: 0.27, frontNeck: 1 / 6, neckWidth: 0.4, chestDepth: 0.6, chestSpread: 0.45, toddlerHeight: 125, toddlerCrotch: 0.5 };
 
@@ -91,7 +96,8 @@ export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasure
     waist_to_hip: k.waist_to_hip,
     waist_to_knee: k.waist_height - k.height * KID_BODY.kneeHeight,
     waist_to_floor: k.waist_height,
-    // The crotch sits where the inside leg ends, so the depth is the waist height less the inseam.
+    // The crotch sits where the inside leg ends, so the depth is the waist height less the inseam (and a toddler's
+    // toddlerCrotch less).
     crotch_depth: k.waist_height - k.inseam - toddler,
     crotch_length: k.total_rise - toddler,
   };
