@@ -2,6 +2,7 @@
 // until the stage 1 fit gate passes). Every garment stays usable; the others carry a quiet "In testing" tag, so one
 // unproven garment can't hurt the launch garments' name. Move a garment here once sewists score it 4 of 5 or better.
 import type { Garment } from './measurements';
+import { ownerViewOn } from './ownerView';
 
 export const LAUNCH_GARMENTS: Garment[] = ['skirt', 'bodice', 'dress'];
 
@@ -194,6 +195,8 @@ export const oversizedInTesting = (group: string, id: string) => !!OVERSIZED_OPT
  *  browser that already drafts on it, so switching to womenswear and back never locks anyone out. */
 const MENSWEAR_KEY = 'maison-trace-menswear';
 export function menswearOpen() {
+  // The owner sees menswear open on their own signed-in devices (src/ownerView.ts).
+  if (ownerViewOn) return true;
   try {
     return localStorage.getItem(MENSWEAR_KEY) === 'on';
   } catch {
@@ -201,6 +204,8 @@ export function menswearOpen() {
   }
 }
 export function keepMenswear() {
+  // Not on the owner view: it opens menswear only while the owner is signed in, so nothing stays open after sign-out.
+  if (ownerViewOn) return;
   try {
     localStorage.setItem(MENSWEAR_KEY, 'on');
   } catch {

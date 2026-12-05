@@ -56,6 +56,7 @@ import type { AfterMeasuring, PageKind, StepsStart } from './screens/MeasureStep
 import { mergeBackups } from './cloud/merge';
 import { useCloud } from './cloud/useCloud';
 import { useFounding } from './cloud/useFounding';
+import { useOwner } from './cloud/useOwner';
 import { EARLY_ACCESS_FROM, earlyAccessOpen } from './founding';
 import { signinShown } from './cloud/flag';
 import { LegalScreen } from './screens/LegalScreen';
@@ -243,6 +244,8 @@ export default function App() {
   // Sign-in (Cat's plan, 2026-10-23): held behind ?signin=preview until the December fix week.
   const cloud = useCloud(makeBackup(saved, account, pointEdits), applyBackup, signinShown, () => makeBackup(INITIAL, NEW_ACCOUNT));
   const [founding, retryFounding] = useFounding(cloud.user);
+  // The owner view: every hidden collection, only on the owner's signed-in devices, decided by the server.
+  useOwner(cloud.user, cloud.status);
   // Early access opens at midnight on Mar 16: a page left open across it lets a signed-in member in without a reload.
   const [earlyOpen, setEarlyOpen] = useState(earlyAccessOpen);
   useEffect(() => {
