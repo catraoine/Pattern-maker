@@ -5,8 +5,9 @@
 import { p } from './geometry';
 import { DIAGRAMS, type Diagram, type DiagramId, type DiagramPart, arrow, curve, line, rect } from './diagrams';
 import { stepLines } from './stepLines';
+import { TROUSER_FRAME_SETS } from './trouserFrames';
 
-interface Frame {
+export interface Frame {
   /** The sentence this drawing shows. A sentence with no drawing of its own keeps the one before it. */
   match: RegExp;
   dg: Diagram;
@@ -818,6 +819,7 @@ export const FRAME_SETS: FrameSet[] = [
   { title: /^Finish the lining at the zip$/i, frames: LINING_ZIP },
   { title: /^Hem the dress$/i, frames: HEM },
   { title: /^Hem the lining$/i, frames: LINING_HEM },
+  ...TROUSER_FRAME_SETS,
 ];
 
 /** A step's drawings once each, in order, for the printed list and booklet (paper can't follow your ticks). */
