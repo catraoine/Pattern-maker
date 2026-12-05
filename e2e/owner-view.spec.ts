@@ -62,7 +62,7 @@ test('the owner signed in sees every hidden collection, and signing out hides th
   await expectHiddenShown(page, true);
   const fold = await openFold(page, 'Owner view');
   for (const name of ['Swim and lingerie', 'Menswear', 'Kids', 'Home']) await expect(fold.getByTestId('owner-view')).toContainText(name);
-  await expect(fold).toContainText('Home: Nothing built yet.');
+  await expect(fold).toContainText('Home: Curtains and sheers');
   await fold.screenshot({ path: info.outputPath('owner-view.png') });
 
   // Signed out, the device forgets it.

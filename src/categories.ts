@@ -2,6 +2,7 @@
 // different, the women's form, the men's form, a child or a window, so it comes before the first tape. Swim and
 // lingerie draft on the women's form with the same measurements, so they sit inside Womenswear, not as doors of their own.
 import type { FormKind } from './measurements';
+import type { View } from './navigation';
 
 export type Category = 'womenswear' | 'menswear' | 'kids' | 'home';
 
@@ -10,6 +11,8 @@ export interface CategoryRow {
   name: string;
   /** The form it drafts on; none for the ones not built yet, which can't be picked. */
   form?: FormKind;
+  /** A screen of its own instead of a form, for one that measures no body (Home: a window). */
+  to?: View;
   /** A quiet word after the name: why it isn't open to everyone yet. */
   tag?: string;
   /** Under Womenswear, when swim and lingerie can be made on this device. */
@@ -27,7 +30,7 @@ export interface CategoryRow {
 export function categoryRows({ menswear, owner = false, lingerie = false }: { menswear: boolean; owner?: boolean; lingerie?: boolean }): CategoryRow[] {
   const rows: CategoryRow[] = [{ id: 'womenswear', name: 'Womenswear', form: 'womenswear', also: lingerie ? 'Also swim and lingerie' : undefined, alsoTag: lingerie && owner ? 'Hidden' : undefined }];
   if (menswear || owner) rows.push({ id: 'menswear', name: 'Menswear', form: 'menswear', tag: owner ? 'Hidden' : 'In testing' });
-  if (owner) rows.push({ id: 'kids', name: 'Kids', tag: 'Not built yet' }, { id: 'home', name: 'Home', tag: 'Not built yet' });
+  if (owner) rows.push({ id: 'kids', name: 'Kids', tag: 'Not built yet' }, { id: 'home', name: 'Home', to: 'home', tag: 'Hidden' });
   return rows;
 }
 
