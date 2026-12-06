@@ -13,6 +13,8 @@ interface Props {
   profile: string;
   garment: Garment;
   onChooseGarment: () => void;
+  /** Start from a photo instead, from the garment drop-down, as on Style. */
+  onPhoto?: () => void;
   unit: Unit;
   values: MeasurementValues;
   checks: Check[];
@@ -44,7 +46,7 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 /** "a", "a and b", "a, b and c". */
 const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample }: Props) {
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, onPhoto, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample }: Props) {
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -80,7 +82,7 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           <h1 id="mtitle" className="visually-hidden">
             {allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}
           </h1>
-          <GarmentDrop label={`${account.active === ME ? 'your' : `${profile}’s`} ${name}`} onChoose={onChooseGarment} garment={garment} />
+          <GarmentDrop label={`${account.active === ME ? 'your' : `${profile}’s`} ${name}`} onChoose={onChooseGarment} onPhoto={onPhoto} garment={garment} />
           {fromExample.length > 0 && onMeasureMe && (
             <button type="button" className="measure-example" onClick={onMeasureMe}>
               {/* Only some of them the example's: said so, rather than "Example body" over numbers mostly yours. */}
