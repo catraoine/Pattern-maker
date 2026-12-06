@@ -62,7 +62,7 @@ test('the owner signed in sees every hidden collection, and signing out hides th
   await expectHiddenShown(page, true);
   const fold = await openFold(page, 'Owner view');
   for (const name of ['Swim and lingerie', 'Menswear', 'Kids', 'Home']) await expect(fold.getByTestId('owner-view')).toContainText(name);
-  await expect(fold).toContainText('Home: Nothing built yet.');
+  await expect(fold).toContainText('Home: Curtains and sheers');
   await fold.screenshot({ path: info.outputPath('owner-view.png') });
 
   // Signed out, the device forgets it.
@@ -96,4 +96,60 @@ test('a guest with the switch set by hand and no sign-in sees nothing new', asyn
   expect(await page.evaluate((k) => localStorage.getItem(k), VIEW)).toBeNull();
   await intoApp(page);
   await expectHiddenShown(page, false);
+});
+
+// On the waitlist (no tester code), a device that asked for sign-in gets a quiet "Have an account? Sign in", the owner's
+// way in before launch (Cat, Dec 5: the waitlist page had no sign-in).
+test.describe('past the waitlist', () => {
+  test.use({ waitlist: true });
+
+  async function signInOnWaitlist(page: Page, email: string) {
+    const m = main(page);
+    await m.getByRole('button', { name: 'Sign in', exact: true }).click();
+    await m.getByLabel('Email', { exact: true }).fill(email);
+    await m.getByRole('button', { name: 'Email me a sign-in link' }).click();
+    await m.getByLabel('Code from the email').fill('123456');
+    await m.getByRole('button', { name: 'Sign in', exact: true }).click();
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/?fresh');
+    await page.evaluate(([fake, ownerFake, owner]) => {
+      localStorage.setItem(fake, '{}');
+      localStorage.setItem(ownerFake, owner);
+    }, [FAKE, OWNER_FAKE, OWNER]);
+  });
+
+  test('a stranger without ?signin=preview sees no sign-in', async ({ page }) => {
+    await page.goto('/');
+    await skipLoading(page);
+    await expect(main(page).getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
+    await expect(main(page).getByRole('button', { name: 'Sign in', exact: true })).toHaveCount(0);
+  });
+
+  test('the owner signs in on the waitlist and comes straight into the app', async ({ page }, info) => {
+    await page.goto('/?signin=preview');
+    await skipLoading(page);
+    await expect(main(page).getByText('Have an account?')).toBeVisible();
+    await main(page).screenshot({ path: info.outputPath('waitlist-sign-in.png') });
+    const loads = loadCounter(page);
+    await signInOnWaitlist(page, OWNER);
+    await loads.waitFor(1);
+    await skipLoading(page);
+    await expect(main(page).getByRole('button', { name: 'Join the waitlist' })).toHaveCount(0);
+    await expect(main(page).getByRole('button', { name: 'Begin' })).toBeVisible();
+    // Let in for the visit only: nothing keeps the device past the waitlist once the owner view is forgotten.
+    expect(await page.evaluate(() => localStorage.getItem('maison-trace-access'))).toBeNull();
+  });
+
+  test('someone else signing in on the waitlist stays on it', async ({ page }) => {
+    await page.goto('/?signin=preview');
+    await skipLoading(page);
+    await signInOnWaitlist(page, 'sewist@example.com');
+    await expect(main(page)).toContainText("This account can't come in before launch.");
+    await page.reload();
+    await skipLoading(page);
+    await expect(main(page).getByRole('button', { name: 'Begin' })).toHaveCount(0);
+    await expect(main(page).getByRole('button', { name: 'Sign out and go back to the waitlist' })).toBeVisible();
+  });
 });

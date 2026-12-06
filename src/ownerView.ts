@@ -37,5 +37,5 @@ export const HIDDEN_COLLECTIONS: { name: string; state: string }[] = [
   { name: 'Swim and lingerie', state: 'Brief, bralette, bodysuit, swimsuit and bikini, drafted for stretch fabric. Pick Lingerie in what to make.' },
   { name: 'Menswear', state: 'The menswear form is open on the first measuring page, and every garment drafts on it.' },
   { name: 'Kids', state: 'Basic blocks (top, sleeve, skirt, trousers, dress) for ages 3 to 10, made as files for the 3D fit checks only. Nothing to pick in the app yet.' },
-  { name: 'Home', state: 'Nothing built yet.' },
+  { name: 'Home', state: 'Curtains and sheers for straight, sloped and pointed windows: pick Home on What are you sewing?, give the window\'s numbers and get the cutting plan. Nothing saved or printed yet.' },
 ];

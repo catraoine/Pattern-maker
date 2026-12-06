@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import type { CategoryRow } from '../categories';
 import type { FormKind } from '../measurements';
+import type { View } from '../navigation';
 import { TapeDemo } from '../ui/ContourForm';
 import { CategoryPic } from '../ui/CategoryPic';
 import { Shell } from './MeasureStepsScreen';
@@ -11,6 +12,8 @@ interface Props {
   form?: FormKind;
   /** The form picked, then on to the first measurement. */
   onPick: (form: FormKind) => void;
+  /** A screen of its own, for one that measures no body (Home). */
+  onOpen: (view: View) => void;
 }
 
 /**
@@ -19,7 +22,7 @@ interface Props {
  * reason at the right, and can't be picked. Laid out as the waist page is, the form glides in from the welcome to the
  * waist and waits there, so picking only changes the words and wraps the tape (Cat's M3 Form carries through, Dec 5).
  */
-export function CategoryScreen({ rows, form, onPick }: Props) {
+export function CategoryScreen({ rows, form, onPick, onOpen }: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -28,7 +31,7 @@ export function CategoryScreen({ rows, form, onPick }: Props) {
         <ul className="category-list">
           {rows.map((r) => (
             <li key={r.id}>
-              <button type="button" className={r.form ? 'category-row' : 'category-row off'} disabled={!r.form} onClick={() => r.form && onPick(r.form)}>
+              <button type="button" className={r.form || r.to ? 'category-row' : 'category-row off'} disabled={!r.form && !r.to} onClick={() => (r.to ? onOpen(r.to) : r.form && onPick(r.form))}>
                 <CategoryPic id={r.id} />
                 <span className="category-name">
                   <span className="category-word">{r.name}</span>

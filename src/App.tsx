@@ -58,7 +58,7 @@ import { useCloud } from './cloud/useCloud';
 import { useFounding } from './cloud/useFounding';
 import { useOwner } from './cloud/useOwner';
 import { EARLY_ACCESS_FROM, earlyAccessOpen } from './founding';
-import { signinShown } from './cloud/flag';
+import { signinAsked, signinShown } from './cloud/flag';
 import { LegalScreen } from './screens/LegalScreen';
 import { PhotoAllowance, UnlockGarment } from './ui/PlanPrompts';
 import { BILLING_ON, GARMENT_NAMES, canPhotoDraft, countPhotoDraft, hasGarment, plansShown, savedLimit } from './plans';
@@ -96,6 +96,7 @@ import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
 import { carryForm, categoryRows, formHeight, pickerShown } from './categories';
 import { CategoryScreen } from './screens/CategoryScreen';
+import { HomeScreen } from './screens/HomeScreen';
 import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
@@ -250,7 +251,7 @@ export default function App() {
   const cloud = useCloud(makeBackup(saved, account, pointEdits), applyBackup, signinShown, () => makeBackup(INITIAL, NEW_ACCOUNT));
   const [founding, retryFounding] = useFounding(cloud.user);
   // The owner view: every hidden collection, only on the owner's signed-in devices, decided by the server.
-  useOwner(cloud.user, cloud.status);
+  const [ownerAnswer, retryOwner] = useOwner(cloud.user, cloud.status);
   // Early access opens at midnight on Mar 16: a page left open across it lets a signed-in member in without a reload.
   const [earlyOpen, setEarlyOpen] = useState(earlyAccessOpen);
   useEffect(() => {
@@ -299,7 +300,9 @@ export default function App() {
   // The waitlist (Cat's W1, 2026-10-21): until launch, a visitor without a tester link sees the welcome with a waitlist
   // where Begin was, and the Privacy and Terms pages, nothing else. Measure-me and move links still open, as they
   // come from someone already using the app.
-  const [access, setAccess] = useState(() => hasAccess(storedAccount.testerCode));
+  // The owner comes past it too, on a device the server has said is hers (src/ownerView.ts), for each visit only: nothing
+  // is kept, so once the owner view is forgotten (signed out, or a no) the waitlist is back.
+  const [access, setAccess] = useState(() => hasAccess(storedAccount.testerCode) || ownerViewOn);
   const gated = !access && !storedAccount.testerCode && (startView === 'welcome' || startView === 'privacy' || startView === 'terms');
   // "Checking your tester link…" from the first frame when a link carries a code, so the welcome never sits bare.
   const [linkCheck, setLinkCheck] = useState<{ checking?: boolean; message?: string }>(() => (testerFromLink(window.location.search) && !hasAccess(storedAccount.testerCode) ? { checking: true } : {}));
@@ -1120,7 +1123,7 @@ export default function App() {
               formStart={formStart}
               form={form}
               onLegal={openLegal}
-              waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
+              waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : cloud.usable && signinAsked ? { cloud, founding, retry: retryOwner, forOwner: true, owner: ownerAnswer } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
               onFinish={() => {
                 setAccount({ ...account, onboarded: true, mode });
                 // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
@@ -1183,8 +1186,11 @@ export default function App() {
                 // A fresh start on the waist, so a second pick after Back never reopens pages built for the other form.
                 openSteps();
               }}
+              onOpen={setStep}
             />
           )}
+          {/* Home is held back for Cat's owner view while it's built (Product: Build the home collection). */}
+          {step === 'home' && ownerViewOn && <HomeScreen />}
           {step === 'steps' && stepsNote && (
             <p className="msg steps-note" role="status">
               {stepsNote}

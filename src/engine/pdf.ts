@@ -373,8 +373,9 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
  * was hard to read (pretend tester, Nov 20). Where none is clear it takes the first, with a thin white edge round the
  * letters so they still read.
  */
-function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 7) {
-  const r = 0.4 * CM;
+function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 9) {
+  // Larger with its words: three testers found the diamonds too small to pair up when taping (Dec 5).
+  const r = (size >= 12 ? 0.6 : 0.5) * CM;
   page.drawSvgPath(`M0 ${-r} L${r} 0 L0 ${r} L${-r} 0 Z`, { x, y, borderColor: rgb(0, 0, 0), borderWidth: 0.6, color: rgb(0.85, 0.85, 0.85) });
   const w = font.widthOfTextAtSize(label, size);
   // Beside the diamond, then beside its upper or lower half (or left or right half).
@@ -472,7 +473,8 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   const used = usedTiles(sheet, paper);
   // A copy-shop sheet is spread out on the floor and read from standing, not held like a home page.
   const big = paper === 'a0';
-  const mark = big ? 14 : 7;
+  // On home paper too, a size up from 7 pt: the third tester to say the diamonds were too small taped Letter pages (Dec 5).
+  const mark = big ? 14 : 9;
   const has = (r: number, c: number) => !!used[r]?.[c];
   const total = used.flat().filter(Boolean).length;
   let number = 0;
@@ -960,17 +962,28 @@ function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lay
         }
         return lines.every((l) => wide(l, sz) <= roomW) && lines.length * sz * 1.2 <= roomH ? lines : undefined;
       };
+      // The name sits where its whole box is inside the piece: centred in the piece's box, a curved piece's edge ran
+      // through it (release walk, Dec 4: the opened peplum front's hem line through the "NT" of PEPLUM FRONT).
+      const poly = pl.pts.map((q) => ({ x: q.y * k, y: q.x * k }));
+      const placed = (ls: string[], sz: number) => labelSpot(poly, Math.max(...ls.map((l) => wide(l, sz))), ls.length * sz * 1.2, mid);
       let size = 6;
       let lines = fit(6);
-      if (!lines) lines = fit((size = 5));
+      let spot = lines && placed(lines, 6);
+      if (!spot) {
+        const small = fit(5);
+        const there = small && placed(small, 5);
+        if (there) [lines, size, spot] = [small, 5, there];
+        else if (!lines) lines = fit((size = 5));
+      }
       if (!lines) {
         key.push(name);
         size = 6;
         lines = [String(key.length)];
       }
       const shown = lines;
+      const c = spot ?? mid;
       shown.forEach((l, i) =>
-        drawText(st.page, l, { x: x0 + mid.x, y: y0 - mid.y - size / 3 + ((shown.length - 1) / 2 - i) * size * 1.2, size, font: fonts.label, tracking: 0.1, centre: true }),
+        drawText(st.page, l, { x: x0 + c.x, y: y0 - c.y - size / 3 + ((shown.length - 1) / 2 - i) * size * 1.2, size, font: fonts.label, tracking: 0.1, centre: true }),
       );
     }
     drawText(st.page, lay.folded ? 'FOLD' : 'SELVEDGE', { x: x0, y: y0 + 4, size: 6.5, font: fonts.label, tracking: 0.2, grey: 0.4 });
@@ -1229,4 +1242,44 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
     }
     if (lines.length) st.y -= 10;
   }
+}
+
+/** Whether a point is inside a closed outline (even-odd). */
+function inside(poly: { x: number; y: number }[], x: number, y: number): boolean {
+  let at = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) at = !at;
+  }
+  return at;
+}
+
+/** The centre nearest `mid` for a w by h label box that lies wholly inside the outline, with a little room round it;
+ *  undefined when none does. */
+export function labelSpot(poly: { x: number; y: number }[], w: number, h: number, mid: { x: number; y: number }): { x: number; y: number } | undefined {
+  const pad = 3;
+  const xs = poly.map((q) => q.x);
+  const ys = poly.map((q) => q.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const fits = (cx: number, cy: number) => {
+    const [l, r, t, b] = [cx - w / 2 - pad, cx + w / 2 + pad, cy - h / 2 - pad, cy + h / 2 + pad];
+    const n = Math.max(2, Math.ceil((r - l) / 2));
+    for (let i = 0; i <= n; i++) {
+      const x = l + ((r - l) * i) / n;
+      if (!inside(poly, x, t) || !inside(poly, x, b) || !inside(poly, x, (t + b) / 2)) return false;
+    }
+    return inside(poly, l, cy) && inside(poly, r, cy);
+  };
+  if (fits(mid.x, mid.y)) return mid;
+  let best: { x: number; y: number } | undefined;
+  let far = Infinity;
+  const STEPS = 24;
+  for (let i = 0; i <= STEPS; i++)
+    for (let j = 0; j <= STEPS; j++) {
+      const p = { x: x0 + ((x1 - x0) * i) / STEPS, y: y0 + ((y1 - y0) * j) / STEPS };
+      const d = Math.hypot(p.x - mid.x, p.y - mid.y);
+      if (d < far && fits(p.x, p.y)) [best, far] = [p, d];
+    }
+  return best;
 }

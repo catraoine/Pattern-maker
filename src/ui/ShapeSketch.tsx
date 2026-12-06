@@ -196,7 +196,9 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     const low = Math.max(...pts.map((q) => q.y), m.waist_to_hip ?? 20);
     // On a phone's length step the figure still reaches the floor, so every length can be dragged to, but starts just
     // above the waist: with the head in, its labels were about 6 px and the drawing ran into Draw (pretend tester, Nov 22).
-    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32 } : frame;
+    // And it ends a little further below the floor, so the dot at the longest length sits above the corner's words, not
+    // under them (release walk, Dec 5).
+    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 6 } : frame;
   }
   const shown = held.current as typeof frame & { left?: number; width?: number };
   // Handle and label size, in proportion to the sketch. Cropped on a phone the sketch is shorter, so they are scaled
@@ -285,7 +287,12 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
 
   // A named length says its length too, as the dress's and trousers' do ("Knee · 59 cm"): the skirt's "Knee" alone
   // read as a 9 cm jump with no number to check it by (pretend tester DI walk, Nov 19).
-  const lengthLabel = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  const lengthSet = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  // At either end of its range it says so, as the dress's and trousers' dots do: the skirt just stopped at 103.5 cm, with
+  // nothing to say why (release walk, Dec 4).
+  const reach = lengthRange(dm);
+  const ended = draft.lengthCm >= reach.max - 0.25 ? 'Longest' : draft.lengthCm <= reach.min + 0.25 ? 'Shortest' : undefined;
+  const lengthLabel = ended ? `${lengthSet}, ${ended}` : lengthSet;
   const flareLabel = choices.flareCm !== undefined ? `${choices.flareCm > 0 ? '+' : ''}${choices.flareCm} cm` : silName(choices.silhouette);
   const guide = (y: number, text: string) => (
     <g className="guide">
@@ -363,7 +370,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
           svg={svg}
           lines={[
             {
-              words: lengthLabel.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
+              words: lengthSet.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
               caught: drag?.kind === 'hem' && !choices.lengthCm ? choices.length : undefined,
               ask: {
                 name: 'Skirt length',
