@@ -70,13 +70,24 @@
   flex: 0 1 256px;
   width: 256px;
 }
-/* As wide as the longest next step's words (stacked in StyleLayout), so it neither wraps nor changes size from step to
-   step (FE walk, Dec 6). It still gives way at the panel's edge. */
+/* The longest next step's words (stacked in StyleLayout) on one line (FE walk, Dec 6). Grown to the words' own width
+   Next didn't fit beside the step back in the 352 px panel, the row wrapped, and the step back was squashed to 17 px
+   tall on a line of its own (FG walk, Dec 6). So the step back is as narrow as its longest name ("‹ Peplum") allows,
+   and Next takes the rest of the row, the same width on every step: room for "Next: Sleeve fullness ›" with some to
+   spare, as it measured a few pixels wider in the checks' browser than here. */
+.step-next {
+  gap: 8px;
+}
+.step-next .step-back-arrow.named {
+  width: 78px;
+  padding: 0 4px;
+}
 .step-next .step-go {
-  flex: 0 1 auto;
-  width: auto;
-  min-width: 256px;
-  max-width: 100%;
+  flex: 0 1 266px;
+  width: 266px;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 .step-go-words {
   display: grid;

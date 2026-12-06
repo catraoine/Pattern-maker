@@ -25,4 +25,9 @@ for (const width of [1280, 1440, 1920])
     });
     expect(words).toBeLessThan(1.8 * line);
     expect(b.x + b.width).toBeLessThanOrEqual(panel.x + panel.width + 0.5);
+    // The step back beside it, as tall as Next on the same row: when Next grew to its words' width the row wrapped and
+    // the step back was squashed to 17 px on a line of its own (FG walk, Dec 6).
+    const back = (await main.locator('.step-next .step-back-arrow').first().boundingBox())!;
+    expect(Math.abs(back.y - b.y)).toBeLessThan(1);
+    expect(back.height).toBeGreaterThanOrEqual(b.height - 1);
   });
