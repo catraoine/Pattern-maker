@@ -52,7 +52,7 @@ import { PiecesList, SummaryActions } from '../ui/StyleSummary';
 /** Moving the shaping is a pro tool, so these groups sit on the Pro tab. */
 const PRO_GROUPS: string[] = ['princess', 'bustDart'];
 
-import { bodiceFabricMetres } from '../fabricAmounts';
+import { bodiceFabricMetres, topStrips } from '../fabricAmounts';
 
 interface Props {
   /** Start from a photo, and the photo this garment was matched to while the app is open. */
@@ -345,7 +345,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       label={dressLength ? 'your shirt dress' : choices.collar === 'shirt' && choices.closure === 'front_buttons' ? 'your shirt' : 'your top'}
       garment="bodice"
       name={title}
-      metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special)) : undefined}
+      metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -497,7 +497,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
         )}
         {draft && (
           <TabPanel tab={FABRIC}>
-            <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} advice={bodiceFabrics(valid)} fabric={fabric}>
+            <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} advice={bodiceFabrics(valid)} fabric={fabric}>
               <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details />
             </FabricCard>
           </TabPanel>
@@ -613,7 +613,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       <aside className="card" aria-labelledby="sum">
         <h2 id="sum">Summary</h2>
         <PiecesList pieces={pieces} />
-        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} fabric={fabric} />}
+        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} fabric={fabric} />}
         <p className="muted small">
           {detail.closure === 'front_buttons'
             ? `Buttons down the centre front${draft?.buttons ? ` (${draft.buttons.count})` : ''}, with front facings.`

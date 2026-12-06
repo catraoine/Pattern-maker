@@ -984,10 +984,12 @@ function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lay
         if (there) [lines, size, spot] = [small, 5, there];
         else if (!lines) lines = fit((size = 5));
       }
-      if (!lines) {
-        key.push(name);
+      // A piece with no room for its name inside it, nor anywhere its name's box stays on it (a bias strip lying at 45
+      // degrees, whose name ran into the next strip's, Dec 6), carries a number too. Pieces of one name share one.
+      if (!lines || !spot) {
+        if (!key.includes(name)) key.push(name);
         size = 6;
-        lines = [String(key.length)];
+        lines = [String(key.indexOf(name) + 1)];
       }
       const shown = lines;
       const c = spot ?? mid;
