@@ -20,7 +20,7 @@
   padding: 12px 0;
   background: #dcd5c7;
 }
-.make-pic .pic-edge,
+.make-grid > button .make-pic .pic-edge,
 .make-grid > button.on .make-pic .pic-edge {
   fill: #efe6d2;
   stroke: #1d1a17;
