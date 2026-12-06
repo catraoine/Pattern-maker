@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FADE_FROM, formOutline } from './ContourForm';
 import type { FormKind } from '../measurements';
-import { GILD, GLOW as PALE, GROUND, GROUND_RGB, INK } from './palette';
+import { CALICO_FORM, GLOW as PALE, INK, WALL_INK } from './palette';
 
 // The loading screen shown when the app opens, one thing at a time (Cat's M1, 2026-10-18): MAISON TRACÉ
 // appears and rises into the header, then a pen drafts the bodice block, as big as the form it is about to
@@ -19,9 +19,11 @@ const FADE = 400;
 const LOOP = 420; // points on each outline while one becomes the other
 const ASPECT = 0.58; // the block's width to its height
 
-// Champagne, as picked for the app's look, the same as the form it hands over to
-const LINE = GILD;
+// On Cat's cement wall (Dec 5) the line is the calico's light colour, the same as the calico form it hands over to:
+// champagne was too low against the mid grey.
+const LINE = WALL_INK;
 const BRIGHT = PALE;
+const STAMP_GOLD = '#cfb98e';
 const TEXT = INK;
 const GLOW = 'rgba(246,226,182,.9)';
 
@@ -100,20 +102,31 @@ function pen(g: CanvasRenderingContext2D, p: Pt, r: number) {
 }
 
 /** Where the header's name sits, so the name can rise into it. */
-type NameSpot = { x: number; y: number; w: number; h: number; font: string; tracking: string };
+type Word = { text: string; x: number; y: number; w: number; h: number };
+type NameSpot = { x: number; y: number; w: number; h: number; font: string; tracking: string; words?: Word[] };
 
 function findName(): NameSpot | null {
   const el = document.querySelector<HTMLElement>('.topbar .brand span');
   const r = el?.getBoundingClientRect();
   if (!el || !r || !r.width) return null;
   const cs = getComputedStyle(el);
+  // The welcome's stamp stacks MAISON over TRACÉ (Cat's S1, Dec 5): the name rises as two lines, each to its own word.
+  const stacked = [...el.querySelectorAll<HTMLElement>('.stamp-word')];
+  if (stacked.length) {
+    const ws = getComputedStyle(stacked[0]);
+    const words = stacked.map((s) => {
+      const b = s.getBoundingClientRect();
+      return { text: (s.textContent ?? '').toUpperCase(), x: b.left, y: b.top, w: b.width, h: b.height };
+    });
+    return { x: r.left, y: r.top, w: r.width, h: r.height, font: `${ws.fontWeight} ${ws.fontSize} ${ws.fontFamily}`, tracking: ws.letterSpacing, words };
+  }
   return { x: r.left, y: r.top, w: r.width, h: r.height, font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, tracking: cs.letterSpacing };
 }
 
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box: FormBox | null, spot: NameSpot | null) {
   g.globalAlpha = 1;
-  g.fillStyle = GROUND;
-  g.fillRect(0, 0, w, h);
+  // The canvas is left clear: the wall behind it is the .loading box's own background.
+  g.clearRect(0, 0, w, h);
   g.strokeStyle = LINE;
   g.lineCap = 'round';
   g.lineJoin = 'round';
@@ -140,6 +153,18 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box:
 
   const bodice: Pt[] = BODICE.map(([x, y]) => [x0 + x * bw, y0 + y * bh]);
   const m = box ? inOut(seg(t, HOLD, MORPH)) : 0;
+  // Once the pen has closed the block, it fills with calico (colour list place 14, Cat's B), and the fill gives way as
+  // the block wraps into the form, where the welcome brings its own calico up.
+  const cloth = seg(t, PEN[1] - 150, PEN[1] + 250) * (1 - seg(t, HOLD, HOLD + 500));
+  if (cloth > 0) {
+    g.globalAlpha = cloth;
+    g.fillStyle = CALICO_FORM.ground;
+    g.beginPath();
+    bodice.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.fill();
+    g.globalAlpha = 1;
+  }
   g.lineWidth = lw;
   if (box && m > 0) {
     morph(g, bodice, centred(box, w), m);
@@ -155,7 +180,8 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box:
   const to = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : { x: w / 2, y: 40 };
   g.save();
   g.globalAlpha = seg(t, 0, NAME_IN);
-  g.fillStyle = spot ? LINE : TEXT;
+  // Gold where it lands on the snakeskin stamp, so the hand-over doesn't change colour.
+  g.fillStyle = spot?.words ? STAMP_GOLD : spot ? LINE : TEXT;
   g.font = spot?.font ?? "500 12px 'Chakra Petch', sans-serif";
   try {
     (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = spot?.tracking ?? '4px';
@@ -164,10 +190,26 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box:
   }
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  const x = w / 2 + (to.x - w / 2) * r, y = h * 0.45 + (to.y - h * 0.45) * r, k = 1.5 - 0.5 * r;
-  g.translate(x, y);
-  g.scale(k, k);
-  g.fillText('MAISON TRACÉ', 0, 0);
+  const k = 1.5 - 0.5 * r;
+  if (spot?.words) {
+    // Each word from its place in the stack, centred on the screen, to its place in the stamp. The letter spacing
+    // trails after the last letter, so each word is centred on its letters alone.
+    const lead = (spot.words[1]?.y ?? spot.words[0].y) - spot.words[0].y;
+    spot.words.forEach((word, i) => {
+      const fromY = h * 0.45 + (i - (spot.words!.length - 1) / 2) * lead * 1.5;
+      const at = { x: word.x + word.w / 2, y: word.y + word.h / 2 };
+      g.save();
+      g.translate(w / 2 + (at.x - w / 2) * r, fromY + (at.y - fromY) * r);
+      g.scale(k, k);
+      g.fillText(word.text, 0, 0);
+      g.restore();
+    });
+  } else {
+    const x = w / 2 + (to.x - w / 2) * r, y = h * 0.45 + (to.y - h * 0.45) * r;
+    g.translate(x, y);
+    g.scale(k, k);
+    g.fillText('MAISON TRACÉ', 0, 0);
+  }
   g.restore();
 }
 
@@ -195,8 +237,10 @@ function morph(g: CanvasRenderingContext2D, bodice: Pt[], box: FormBox, m: numbe
   g.stroke();
   const fadeTop = box.y + box.h * FADE_FROM;
   const fade = g.createLinearGradient(0, fadeTop, 0, box.y + box.h);
-  fade.addColorStop(0, `rgba(${GROUND_RGB},0)`);
-  fade.addColorStop(1, `rgba(${GROUND_RGB},${m})`);
+  fade.addColorStop(0, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, `rgba(0,0,0,${m})`);
+  // Faded into the wall, not painted over it.
+  g.globalCompositeOperation = 'destination-out';
   g.fillStyle = fade;
   g.fillRect(0, fadeTop, g.canvas.clientWidth, box.h * (1 - FADE_FROM) + 1);
   g.restore();

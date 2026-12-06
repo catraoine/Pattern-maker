@@ -118,8 +118,8 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const now = () => (performance.now() - t0) / 1000;
     const page = from.getBoundingClientRect();
     // The page's form: its middle and scale, as ContourForm's welcomeLayout draws it.
-    const s0 = Math.min(page.width * 0.82, page.height * 0.46);
-    const [px, py] = [page.left + page.width / 2, page.top + page.height / 2];
+    const s0 = Math.min(page.width * 0.6, page.height * 0.34);
+    const [px, py] = [page.left + page.width / 2, page.top + page.height * 0.47];
     // Measured untransformed (the effect can run again, as React's checks do in development).
     v.style.transform = '';
     const box = v.getBoundingClientRect();

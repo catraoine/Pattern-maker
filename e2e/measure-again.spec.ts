@@ -50,7 +50,7 @@ test('make something else goes to the garments and asks only what is missing', a
   await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Measure' }).click();
   await expect(main.getByRole('heading', { level: 1, name: 'Your measurements' })).toBeVisible();
 
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await expect(main.getByRole('heading', { level: 1, name: 'What would you like to make?' })).toBeVisible();
   // Never back to the start of measuring: since Nov 15 that is the waist with the who line over it.
   await expect(main.locator('.who-line')).toHaveCount(0);
@@ -79,7 +79,7 @@ test('a garment missing an opening measurement asks it on its own pages, then st
   await main.getByRole('button', { name: 'Begin' }).click();
   await page.getByRole('button', { name: /Your account/ }).click();
   await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Measure' }).click();
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await main.getByRole('button', { name: /^Top/ }).click();
   // The bust comes first, as the bodice's own page, then the bodice's extras; never the hips or height again.
   const asked = await fillUntilStyle(page, 'top');

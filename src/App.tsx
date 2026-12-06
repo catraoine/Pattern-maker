@@ -781,6 +781,14 @@ export default function App() {
     setMeasureNote(note);
     setStep('measure');
   };
+  // Cat's cement wall behind the welcome, the category choice, the measuring pages, Your account and Help (Dec 5); What
+  // to make joins once its chalk tiles are in. 63-cement-wall.css draws it.
+  const onWall = step === 'welcome' || step === 'category' || step === 'account' || step === 'help' || (step === 'steps' && stepsPage !== 'choose');
+  useEffect(() => {
+    const root = document.documentElement;
+    if (onWall) root.dataset.ground = 'wall';
+    else delete root.dataset.ground;
+  }, [onWall]);
   useEffect(() => {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
@@ -989,8 +997,12 @@ export default function App() {
               <span>Maison Tracé</span>
             </div>
           ) : step === 'welcome' || step === 'link' || gated ? (
-            <div className="brand">
-              <span>Maison Tracé</span>
+            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5).
+            <div className="brand stamp">
+              <span aria-label="Maison Tracé">
+                <span className="stamp-word" aria-hidden="true">Maison</span>
+                <span className="stamp-word" aria-hidden="true">Tracé</span>
+              </span>
             </div>
           ) : (
             <>

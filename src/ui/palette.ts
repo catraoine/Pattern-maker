@@ -1,10 +1,12 @@
 /** The app's colours for the drawings painted on canvas, SVG and the all-round scene, where CSS variables can't reach.
  *  They match --paper, --gild, --gild-glow, --ink and --muted in src/styles/01-base.css: change both together.
  *  The ground is true black again: Cat tried oxblood (T3) on Nov 6 and took it back the same day ("looking bad"). */
+/** @public Also used by the measuring-clip tool page (measure3d.html), which the dead-code check doesn't follow. */
 export const GROUND = '#000000';
 /** The ground as r,g,b for fades into the page. */
-export const GROUND_RGB = '0,0,0';
+const GROUND_RGB = '0,0,0';
 export const SHADOW = '#000000';
+/** @public Also used by the measuring-clip tool page (measure3d.html), which the dead-code check doesn't follow. */
 export const GILD = '#cfb98e';
 export const GLOW = '#f3e6c8';
 export const INK = '#efe4cc';
@@ -23,5 +25,8 @@ export const CHALK: Tone = { ground: '#dcd5c7', groundRgb: '220,213,199', gild: 
  *  standing on a chalk sheet like the Style window's. `ground` is the calico, which fills the form and the head; the
  *  sheet behind is CHALK's ground. */
 export const CALICO_FORM: Tone = { ground: '#efe6d2', groundRgb: '239,230,210', gild: '#1d1a17', glow: '#1d1a17', muted: '#6c6250' };
+/** Small marks drawn straight on Cat's cement wall (the floor line, "Seen from the back"): the calico's own light colour,
+ *  which reads on the mid grey wall where the ink outline would not. */
+export const WALL_INK = '#efe6d2';
 /** The seams on the calico form, a shade lighter than its outline. */
 export const FORM_SEAM = '#2a2622';

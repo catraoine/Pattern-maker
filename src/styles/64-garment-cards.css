@@ -1,0 +1,83 @@
+/* The garment title and its drop-down as drawing cards (Cat, Dec 5): the garment drawn in calico on a small chalk card
+   beside its name, and the ways on as chalk cards, two by two, each with its words underneath. */
+.chalk-card {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: #dcd5c7;
+  text-shadow: none;
+}
+.chalk-card .make-pic,
+.chalk-card .chalk-card-pic {
+  width: 100%;
+  height: 100%;
+  stroke: #1d1a17;
+}
+.chalk-card .make-pic .pic-edge {
+  fill: #efe6d2;
+  stroke: #1d1a17;
+  stroke-width: 1.3;
+}
+.chalk-card .make-pic :is(.pic-seam, .pic-dart) {
+  stroke: #2a2622;
+  stroke-width: 0.6;
+  opacity: 1;
+}
+.chalk-card .make-pic :is(.pic-stitch, .pic-zip) {
+  stroke: #6b6152;
+}
+
+/* The title: the card, then the name and its chevron. */
+.drop.garment-drop.cards .drop-button {
+  gap: 14px;
+  min-height: 0;
+  padding: 0;
+  border-bottom: none;
+}
+.drop.garment-drop.cards .drop-button > .chalk-card {
+  width: 64px;
+  height: 72px;
+  padding: 8px;
+}
+/* The chevron's own size rules (18-calm-style, 54-measure-head) reach every svg in the button: the drawing fills its card. */
+.style-layout .screen-head .drop.garment-drop.cards .drop-button > .chalk-card svg,
+.measure-list .measure-head .drop.garment-drop.cards .drop-button > .chalk-card svg,
+.drop.garment-drop.cards .drop-button > .chalk-card svg {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+
+/* The menu: four cards in a two by two grid. */
+.drop.garment-drop.cards .drop-list {
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  min-width: 300px;
+  padding: 12px;
+  background: #000;
+  border: 1px solid rgba(207, 185, 142, 0.6);
+}
+.drop.garment-drop.cards .drop-list button {
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 8px;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  font-family: var(--sans, inherit);
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.drop.garment-drop.cards .drop-list button > .chalk-card {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 18px;
+}
+.drop.garment-drop.cards .drop-list button::after {
+  display: none;
+}

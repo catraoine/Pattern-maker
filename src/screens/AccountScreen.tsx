@@ -1,3 +1,4 @@
+import { MakePic } from '../ui/MakePic';
 import { SendToDevice } from '../ui/SendToDevice';
 import { fmtMeasure } from '../units';
 import { TesterCode } from '../ui/TesterCode';
@@ -151,7 +152,14 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
       <div className="folds">
         <Fold id="stitle" title="Saved patterns" summary={limit === Infinity ? `${saved} saved` : `${saved} of ${limit}`} open>
           {saved === 0 ? (
-            <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
+            // An empty place shows the shape of what will fill it: a dress in a dashed calico outline (colour list place
+            // 12, Cat's A).
+            <div className="empty-saved">
+              <div className="calico-sheet dashed" aria-hidden="true">
+                <MakePic garment="dress" />
+              </div>
+              <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
+            </div>
           ) : (
             <ul className="saved">
               {account.patterns.map((p) => (
