@@ -56,3 +56,22 @@ test('body scan: a code the server no longer knows says so, not just "couldn\'t 
   await fold.getByRole('button', { name: 'Start a body scan' }).click();
   await expect(fold).toContainText("isn't recognised any more");
 });
+
+test('body scan: opened from the home screen, it copies the scanner link for Safari instead of opening it there', async ({ page, context }) => {
+  // The home-screen app opens links in a small built-in browser where the camera may not start (Dec 4-6 testers).
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  await page.route('**/.netlify/functions/tester', (route) => route.fulfill({ json: { ok: true, tester: true } }));
+  await page.route('**/.netlify/functions/body-scan', (route) => route.fulfill({ json: { ok: true, url: 'https://platform.bodygram.com/en/org_example/scan?token=example&system=metric' } }));
+  await startWithExample(page);
+  await page.getByRole('banner').getByRole('button', { name: /account/i }).click();
+  const fold = await openFold(page, 'Tester');
+  await fold.getByLabel('Tester code').fill('example-code');
+  await fold.getByRole('button', { name: 'Use code' }).click();
+  await fold.getByRole('button', { name: 'Start a body scan' }).click();
+  await expect(fold.getByRole('link', { name: /Open the scanner/ })).toHaveCount(0);
+  await expect(fold).toContainText('open Safari or Chrome');
+  await fold.getByRole('button', { name: 'Copy the scanner link' }).click();
+  await expect(fold.getByRole('button', { name: 'Link copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('platform.bodygram.com/en/org_example/scan?token=example');
+});
