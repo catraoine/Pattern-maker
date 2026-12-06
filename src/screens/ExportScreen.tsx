@@ -967,7 +967,7 @@ function MakerPack({
           For a dressmaker or factory, send both files. The tech pack has the measurements, ease, piece list, fabric and sewing steps. The DXF opens
           in pattern software such as Gerber, Lectra, Optitex and CLO 3D.
         </p>
-        <div className="row wrap">
+        <div className="row wrap files">
           <button type="button" className="secondary" onClick={() => pack && download(pack, 'application/pdf', packName)} disabled={!pack}>
             Tech pack (PDF)
           </button>
@@ -984,7 +984,7 @@ function MakerPack({
               Your measurements, for drafting in other software: a file Seamly2D and Valentina open, and a table in cm and inches to enter into CLO 3D
               or Browzwear.{alterations.length > 0 && ' The alterations from your toile, for a pattern cutter to make on their own block, are in the tech pack and as a table.'}
             </p>
-            <div className="row wrap">
+            <div className="row wrap files">
               <button type="button" className="secondary" onClick={() => saveMeasurements(values, profile, fileBase, 'vit')}>
                 Measurements (Seamly2D)
               </button>
@@ -1001,7 +1001,7 @@ function MakerPack({
               Your body in 3D: a dress form made from your measurements, the same form as in the app. CLO 3D and Browzwear open it as an avatar,
               so you can try the pattern on before you cut.
             </p>
-            <div className="row wrap">
+            <div className="row wrap files">
               <button type="button" className="secondary" onClick={() => saveBody(values, profile, fileBase)}>
                 3D body (OBJ)
               </button>

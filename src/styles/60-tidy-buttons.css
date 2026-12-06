@@ -1,0 +1,47 @@
+/* Messy buttons sweep (Cat, Dec 6 2026: "check across the app for messy buttons, think hidden places").
+
+   Email sign-ups (Coming soon in the account, Find me a maker and Cut for me on Print): the button shared a line with
+   the email line, so on a phone its words broke over two lines and every sign-up had a different length of line to
+   write on. Now the button keeps its words on one line, sits level with the line's foot, and when the two can't share
+   a line on a phone the email line takes the width and the button goes under it. */
+:is(.offer, .makerform) form.row {
+  flex-wrap: wrap;
+  align-items: flex-end;
+  row-gap: 12px;
+}
+:is(.offer, .makerform) form.row > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+:is(.offer, .makerform) form.row + p {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  :is(.offer, .makerform) form.row > input[type='email'] {
+    flex: 1 1 100%;
+  }
+}
+
+/* Download rows on Print (More files, and the size run's markers): three boxes broke two and one, each its own
+   width, with the words above and below touching them. They are an even grid now, every box the same width, one to
+   a line on a phone, with room above and below. */
+.row.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+.row.files > button {
+  width: 100%;
+}
+
+/* Style's Next on the narrowest phones: a long step name ("Next: Pleats and frills ›") broke over two lines. The caps
+   close up a little there so it keeps to one. */
+@media (max-width: 400px) {
+  .style-edit > .style-bar .primary {
+    letter-spacing: 0.04em;
+    padding-left: 12px;
+    padding-right: 12px;
+    white-space: nowrap;
+  }
+}
