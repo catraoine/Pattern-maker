@@ -25,6 +25,14 @@ test('What to make has photo, words, the collection and the eras as long buttons
     const h = await main.locator('.make-start-name', { hasText: name }).evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize));
     expect(h, name + ' on one line').toBeLessThan(2);
   }
+  // And at 360 px, the narrowest phone in the clarity sizes.
+  const size = page.viewportSize()!;
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const name of ['Upload a photo', 'Describe your vision', 'Choose from the collection', 'Choose an era piece']) {
+    const h = await main.locator('.make-start-name', { hasText: name }).evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize));
+    expect(h, name + ' on one line at 360').toBeLessThan(2);
+  }
+  await page.setViewportSize(size);
   // In that order, photo first.
   const names = await main.locator('.make-start-name').allTextContents();
   expect(names).toEqual(['Upload a photo', 'Describe your vision', 'Choose from the collection', 'Choose an era piece']);

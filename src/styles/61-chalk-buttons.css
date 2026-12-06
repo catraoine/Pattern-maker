@@ -95,11 +95,22 @@ main button.make-start {
   stroke-width: 1.1;
 }
 @media (max-width: 420px) {
-  /* The picture a little smaller and the sides closer, so "Choose from the collection" keeps one line on a phone. */
+  /* The picture a little smaller and the sides closer, so "Choose from the collection" keeps one line on a phone. The
+     four buttons sit tighter too, so the first row of garments shows on the first screen and says there is more. */
+  .make-starts {
+    gap: 8px;
+  }
   main button.make-start {
     grid-template-columns: 56px minmax(0, 1fr) auto;
     column-gap: 10px;
-    padding: 10px 12px 10px 10px;
+    row-gap: 0;
+    padding: 6px 12px 6px 6px;
+  }
+  main button.make-start .make-start-what {
+    font-size: 14px;
+  }
+  .make-starts .make-or {
+    margin: 18px 0 4px;
   }
   main button.make-start .make-start-name {
     font-size: 16px;
@@ -148,4 +159,21 @@ main button.make-start {
 }
 .note-pic .note-tip {
   fill: #e8d9b8;
+}
+
+/* On the narrowest phones (360 px, where the button is 292 px wide) the picture drops to 44 px and the name to 15 px
+   with its letters a touch closer, so "Choose from the collection" still keeps one line. */
+@media (max-width: 380px) {
+  main button.make-start {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+  main button.make-start .make-start-name {
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+  .make-start-pic {
+    width: 44px;
+    height: 44px;
+  }
 }
