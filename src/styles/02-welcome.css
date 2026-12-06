@@ -279,3 +279,12 @@ input.inline {
 .welcome .fineprint.whisper .inline-link {
   color: #a39983;
 }
+/* On the cement wall the faint browns sank into the grey (release FF walk): the wall's own light word colour, a step
+   quieter than the words above, still one small line. */
+html[data-ground='wall'] .welcome .fineprint.whisper {
+  letter-spacing: 0;
+  color: rgba(242, 236, 224, 0.8);
+}
+html[data-ground='wall'] .welcome .fineprint.whisper .inline-link {
+  color: var(--muted);
+}

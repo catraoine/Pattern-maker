@@ -71,6 +71,7 @@ export type TestingTool =
   | 'cropped_top'
   | 'sleeveless_outer'
   | 'fabric_photo'
+  | 'trim_band'
   | 'fabric_feel'
   | 'front_pockets'
   | 'barrel_leg'
@@ -95,6 +96,8 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   // Cat broke the freeze for it (2026-11-07, every gap in the design flexibility rating).
   fabric_feel: { name: 'Fabric feel', where: 'Feel, under All round', proof: 'five testers set the Feel to their own cloth and say All round hangs as it does' },
   fabric_photo: { name: 'Your own fabric, photographed', where: 'Your photo on the Fabric tab', proof: 'five testers photograph their own fabric and say the drawing looks like their cloth' },
+  // Cat, Dec 6: her linen sheet's hemstitch band on the lower half of the sleeves.
+  trim_band: { name: 'Embroidery band', where: 'Embroidery band on the Fabric tab', proof: 'a sleeve cut with its hem on a sheet\'s hem is sewn and its band sits where the pattern marks it' },
   exact_colour: { name: 'Exact colour', where: 'under Any colour', proof: 'the first custom-dyed order delivered and matched' },
   pro_files: { name: 'Pro files', where: 'More files on Print', proof: 'one factory or dressmaker cuts from the pack' },
   size_run: { name: 'Size run', where: 'Print, For production', proof: 'a graded run sewn in two sizes' },

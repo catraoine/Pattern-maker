@@ -3,7 +3,7 @@ import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, typ
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
-import { FormPicture, HEAD_TOP, labelLevel, readCamera, TapeDemo } from '../ui/ContourForm';
+import { carryCamera, FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import { estimateOne } from '../estimate';
 import { Title } from '../ui/Title';
@@ -18,7 +18,7 @@ import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
 import { testerHeaders } from '../ui/testerHeaders';
-import { carriedHeight, doneArrival, doneCarry, isArrival } from '../categories';
+import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
@@ -867,32 +867,38 @@ export function Shell({
   // The first page after What are you sewing? lets its words rise in under the form that stayed (Cat's M3).
   const [arrive] = useState(isArrival);
   useEffect(doneArrival, []);
-  // The form picture starts at the height it had on the page before and eases to its own (src/categories.ts).
+  // The form starts where it was on the page before, at the size it was, and eases to its own place (src/categories.ts).
   const heroRef = useRef<HTMLDivElement>(null);
-  const [from] = useState(carriedHeight);
+  const [from] = useState(carriedForm);
   useEffect(doneCarry, []);
   useLayoutEffect(() => {
-    const el = heroRef.current;
-    const pic = el?.firstElementChild as HTMLElement | null | undefined;
-    if (!from || !el || !pic || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const to = el.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 4 || to <= 0) return;
-    // The picture eases from the size it had on the page before, by a transform only: the page itself is laid out at
-    // its own size from the first frame, so Next is in view and a number box never moves while it eases (steady pages,
-    // fold checks).
+    const canvas = heroRef.current?.querySelector('canvas');
+    if (!from || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    if (!w || !h) return;
+    const to = nextAnchor(w, h);
+    const box = canvas.getBoundingClientRect();
+    const dx = from.x - (box.left + to.x);
+    const dy = from.y - (box.top + to.y);
+    if (Math.abs(from.S / to.S - 1) < 0.02 && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    // The size, and as much of the drop as the picture has room for, the picture draws itself: its camera starts where
+    // the form was and glides home (carryCamera). What is left, across on a computer or further than the picture is
+    // tall, the picture is slid by and eases back, by a transform only, so the page itself is laid out at its own size
+    // from the first frame: Next is in view and a number box never moves while it eases (steady pages, fold checks).
+    const inside = Math.max(-h / 4, Math.min(h / 4, dy));
+    carryCamera(from.S, inside);
+    const sx = dx, sy = dy - inside;
+    if (Math.abs(sx) < 2 && Math.abs(sy) < 2) return;
     const clear = () => {
-      pic.style.transform = '';
-      pic.style.transformOrigin = '';
-      pic.style.transition = '';
-      el.style.overflow = '';
+      // The transition off first, or taking the transform off would itself ease.
+      canvas.style.transition = '';
+      canvas.style.transform = '';
     };
-    el.style.overflow = 'hidden';
-    pic.style.transformOrigin = '50% 0';
-    pic.style.transform = `scale(${from / to})`;
-    void pic.offsetHeight;
-    pic.style.transition = 'transform 700ms cubic-bezier(0.4, 0, 0.2, 1)';
-    pic.style.transform = 'none';
-    const done = window.setTimeout(clear, 760);
+    canvas.style.transform = `translate(${sx}px, ${sy}px)`;
+    void canvas.offsetHeight;
+    canvas.style.transition = 'transform 1000ms cubic-bezier(0.4, 0, 0.2, 1)';
+    canvas.style.transform = 'none';
+    const done = window.setTimeout(clear, 1060);
     return () => {
       window.clearTimeout(done);
       clear();
@@ -1126,6 +1132,33 @@ export function MeasurePage({
   const [tried, setTried] = useState(false);
   const [how, setHow] = useState(false);
   const value = values[id];
+  // A phone's keyboard covers the foot of the page, where Next's quiet lines sit (who it is for, the example body):
+  // Cat felt stuck on the waist with them hidden (Dec 5). Once the keyboard is up, the page goes on down to its foot,
+  // never so far that the box being typed in leaves the top. Room the keyboard's height goes under the page while it's
+  // up, so there is somewhere to scroll to however short the page is.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const body = document.body;
+    const fit = () => {
+      // A pinch zoom shrinks the visual viewport too, and isn't a keyboard.
+      const covered = vv.scale > 1.05 ? 0 : window.innerHeight - vv.height;
+      body.style.paddingBottom = covered > 120 ? `${Math.round(covered)}px` : '';
+      const box = document.activeElement;
+      if (covered <= 120 || !(box instanceof HTMLInputElement) || !box.closest('.measure-entry')) return;
+      const foot = box.closest('.step-words')?.lastElementChild;
+      if (!foot) return;
+      const below = foot.getBoundingClientRect().bottom + 8 - (vv.offsetTop + vv.height);
+      const room = box.getBoundingClientRect().top - vv.offsetTop - 16;
+      const by = Math.min(below, room);
+      if (by > 0) window.scrollBy(0, by);
+    };
+    vv.addEventListener('resize', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      body.style.paddingBottom = '';
+    };
+  }, []);
   // Range checks for this one measurement only; the cross-checks wait for the full measurements screen.
   // Checked as a garment that uses it, so a base measurement the skirt doesn't need (the bust) still is.
   // The base set is checked as a dress, which asks all five, so the girths are read against each other as they come in.
@@ -1169,7 +1202,7 @@ export function MeasurePage({
     const cm = Math.round((value / 2.54) * 10) / 10;
     return f && value > f.hard[1] && cm >= f.typical[0] && cm <= f.typical[1] ? cm : undefined;
   })();
-  const note = shownError ?? (tried && value === undefined ? { level: 'error', message: `Enter ${helper ? 'their' : 'your'} ${fieldLabel.toLowerCase()} to carry on.` } : undefined);
+  const note = shownError;
 
   const feetInches = id === 'height' && unit === 'in';
   const [ftIn, setFtIn] = useState<[string, string] | null>(null);
@@ -1227,7 +1260,10 @@ export function MeasurePage({
         className="measure-entry"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value === undefined || error) setTried(true);
+          // Next on an empty box opens the keyboard on it rather than saying "Enter your waist to carry on.", which
+          // pushed Next down as it came and said nothing the empty box didn't (Cat, Dec 5: "Pointless copy").
+          if (value === undefined) e.currentTarget.querySelector('input')?.focus();
+          else if (error) setTried(true);
           else onNext();
         }}
       >

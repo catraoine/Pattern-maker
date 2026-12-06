@@ -6,6 +6,7 @@
 import { createContext, useContext } from 'react';
 import type { Special } from '../engine/specialFabrics';
 import { SHADOW } from './palette';
+import type { TrimBand } from '../engine/trimBands';
 
 export interface FabricLook {
   special?: Special;
@@ -17,6 +18,8 @@ export interface FabricLook {
   faint?: boolean;
   /** A border print: the swatch drawn along the hem, its bottom on the hem line. */
   border?: { href: string; size: number; filter?: string };
+  /** An embroidery or trim band on the garment (trimBands.ts): drawn across the sleeves (FormBands). */
+  band?: TrimBand;
 }
 
 export const FabricLookContext = createContext<FabricLook | undefined>(undefined);

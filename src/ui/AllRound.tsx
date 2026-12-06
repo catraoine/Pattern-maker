@@ -159,7 +159,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   // A photo of the maker's own fabric loads from this device's store; the cloth is rebuilt in it once it's there.
   const photoUrl = useFabricPhoto(fabric?.photo?.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- photoUrl is read inside fabricPaint, from the photo store's cache
-  const paint = useMemo(() => fabricPaint(fabric, import.meta.env.BASE_URL) ?? (film ? undefined : CALICO), [fabric, film, photoUrl]);
+  const paint = useMemo(() => fabricPaint(fabric, import.meta.env.BASE_URL) ?? (film ? undefined : fabric?.band ? { ...CALICO, band: fabric.band } : CALICO), [fabric, film, photoUrl]);
   const paintKey = JSON.stringify(paint ?? null);
   const [tiles, setTiles] = useState<ClothTiles | undefined>();
   // Which cloth's tiles have finished loading or failed to, so the loading sign never waits on a swatch that won't come.

@@ -459,7 +459,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
               </p>
             )}
             {g.id === 'sleeve' && !choices.neck && choices.neckline === 'one_shoulder' && <p className="muted small">A one-shoulder top is sleeveless.</p>}
-            {g.id === 'peplum' && (choices.length !== 'waist' && choices.length !== 'cropped' || (choices.dropCm !== undefined && choices.dropCm >= 3)) && <p className="muted small">A peplum sits on a waist-length or cropped bodice.</p>}
+            {g.id === 'peplum' && (choices.length !== 'waist' && choices.length !== 'cropped' || (choices.dropCm !== undefined && choices.dropCm >= 3)) && <p className="muted small">A peplum sits on a waist-length or cropped top.</p>}
             {g.id === 'structure' && !top && <p className="muted small">Boning and a shirred back need a strapless, sweetheart or cami top.</p>}
             {g.id === 'structure' && isStrapless(choices.neckline) && <p className="muted small">A strapless top needs something to hold it up: boning, or a shirred back.</p>}
             {g.id === 'structure' && valid.structure === 'shirred' && (
@@ -498,7 +498,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
         {draft && (
           <TabPanel tab={FABRIC}>
             <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} advice={bodiceFabrics(valid)} fabric={fabric}>
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details />
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details sleeved={sleeveOf(choices).length !== 'none'} />
             </FabricCard>
           </TabPanel>
         )}

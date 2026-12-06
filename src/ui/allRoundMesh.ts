@@ -15,6 +15,8 @@ import { legPoint } from './formLegs';
 import type { DrapedLite } from '../engine/drape/run';
 import type { ClothTiles } from './allRoundCloth';
 import { hangInFolds } from './allRoundFolds';
+import { bandTexture, sleeveBandGeometry } from './allRoundBand';
+import { bandPhoto, bandTile } from './bandTile';
 import { FAINT_OPACITY } from './ClothLook';
 import { RoundShape, WAIST } from './allRoundShape';
 import { hex, CHALK, SHADOW as SHADOW_HEX, type Tone } from './palette';
@@ -731,6 +733,10 @@ function buildDraped(
     disposables.push(tex);
   }
   const mode: Mode = cloth?.sheen === 'gloss' ? 'gloss' : cloth?.sheen === 'pile' ? 'pile' : 'matte';
+  const band = cloth?.band;
+  const photo = band ? bandPhoto(band.kind) : undefined;
+  const bandTex = band ? bandTexture(photo ? `${import.meta.env.BASE_URL}${photo.href}` : bandTile(band.kind), maxAniso) : undefined;
+  if (bandTex) disposables.push(bandTex);
   const contrast = d.contrastCollar === 'black' ? 0x161616 : d.contrastCollar === 'ivory' ? 0xefe8d6 : d.contrastCollar ? 0x3a3530 : undefined;
   // Drawn half a cm further out than it settled: the drawn form is not quite the body the cloth settled on, and over the
   // collarbones and shoulder blades it would poke through a cloth lying close.
@@ -1141,6 +1147,20 @@ function buildDraped(
         mat.vertexColors = true;
       }
       add(g, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
+      if (band && bandTex && !fit && p.role === 'sleeve' && !p.folded) {
+        const bg = sleeveBandGeometry(g, p.uv, band, photo?.repeat);
+        if (bg) {
+          const bm = material(mode, bandTex);
+          bm.transparent = true;
+          bm.depthWrite = false;
+          bm.polygonOffsetFactor = -2;
+          bm.polygonOffsetUnits = -2;
+          // White thread stays white in the light: lit as the cloth, it shaded to the same grey as white linen and vanished.
+          bm.emissive.set(0x5a5a56);
+          bm.emissiveMap = bandTex;
+          add(bg, bm, 2, 'sleeve', e);
+        }
+      }
       if (!fit) built.push({ pos, shade: g.getAttribute('shade').array as Float32Array, sleeve: p.role === 'sleeve' });
       // (The cloth's thickness, in cm: two layers at a hem or facing; a tailored collar and lapel, two layers and their
       // interfacing, stand thicker.)
