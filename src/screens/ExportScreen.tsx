@@ -2,7 +2,8 @@ import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { DiagramColour } from '../ui/diagramColourContext';
 import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
@@ -153,6 +154,8 @@ const printedDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric
 const FRACTION_WORDS: Record<string, string> = { '⅛': '1-8', '¼': '1-4', '⅜': '3-8', '½': '1-2', '⅝': '5-8', '¾': '3-4', '⅞': '7-8' };
 
 export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
+  // The booklet's sewing drawings take the garment's colour, as on screen (Cat's colour by side, Dec 5).
+  const colour = useContext(DiagramColour);
   const can = (t: ProTool) => shows(mode, t);
   // The paper starts on what was picked before, else on US Letter for a sewist measuring in inches or on a
   // North American browser (the tester walk, 2026-10-27: an inch tester printed A4 tiles on Letter paper). The pick
@@ -232,7 +235,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   );
 
   // What this pattern's PDF is made from, and the one already made from the same, shown from the first frame.
-  const key = useMemo(() => (sheet && guide ? pdfKey([sheet, paper, title, lookName, guide, summary, unit, home]) : undefined), [sheet, paper, title, lookName, guide, summary, unit, home]);
+  const key = useMemo(() => (sheet && guide ? pdfKey([sheet, paper, title, lookName, guide, summary, unit, home, colour]) : undefined), [sheet, paper, title, lookName, guide, summary, unit, home, colour]);
   const pdf = pdfMade && (pdfMade.key === key || !key) ? pdfMade.made : key && lastPdf?.key === key ? lastPdf.made : null;
   // Build the PDF ahead of time, so share and print run straight from the tap (phones require that).
   useEffect(() => {
@@ -250,7 +253,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
           isProjector(paper) ? toProjectorPdf(sheet, { dark: paper === 'projectorDark', title: lookName ?? (unit === 'in' ? inInches(title) : title) }) : toTiledPdf(sheet, paper, { title, name: lookName, unit, part: 'pattern' }),
           // On home paper: for a projector or the copy shop's A0, the sewist's own size, Letter for inches (an inch tester's
           // A0 booklet came on A4, EM walk, Nov 28).
-          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet' }),
+          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet', colour }),
         ]);
         const pages = await pdfPageCount(book);
         // A booklet with nothing in it isn't offered.
@@ -264,7 +267,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     return () => {
       live = false;
     };
-  }, [sheet, paper, title, lookName, guide, summary, unit, home, key]);
+  }, [sheet, paper, title, lookName, guide, summary, unit, home, colour, key]);
 
   // These hooks sit above the early return below so every render calls them in the same order.
   // Once the pattern has left the app (downloaded, shared or opened to print), the fit question comes up.
