@@ -42,7 +42,7 @@ async function record(name, clip) {
     await wait(1500);
   }
   await main.getByRole('button', { name: 'Begin' }).click();
-  await main.getByRole('button', { name: 'Try it with an example body' }).click();
+  await main.getByRole('button', { name: /^(Try it with an example body|Or look around first with an example body)$/ }).click();
   await wait(2500);
   await main.getByRole('button', { name: /Start styling/i }).click({ timeout: 2000 }).catch(() => {});
   await p.addStyleTag({ content: OVERLAY });

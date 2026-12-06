@@ -165,8 +165,8 @@ function MoveGuide() {
         steps={[
           [0, 'Tap Move points.'],
           [2.5, 'Drag a point. Here, the front hem corner, out for more flare.'],
-          [6, 'The side seam moves with it. The dashed line is the pattern as drafted.'],
-          [9, 'Done keeps it.'],
+          [5.7, 'The side seam moves with it. The dashed line is the pattern as drafted.'],
+          [8.8, 'Done keeps it.'],
         ]}
       />
       <p>This is how pattern cutters work at the table: changing the flat pieces until they make the shape they want. Move points lets you do it on your own pattern.</p>
@@ -215,9 +215,9 @@ function DrawGuide({ lines }: { lines: [string, string][] }) {
         label="Draw on a skirt: a hem line drawn across the front, then a lower one on the back for a high-low hem."
         steps={[
           [0, 'On a skirt, Hem is picked. Draw across where you want the hem.'],
-          [6.9, 'The skirt follows your line.'],
-          [8.5, 'Tap Back, and draw it lower for a high-low hem.'],
-          [15, 'Done keeps your lines.'],
+          [5.6, 'The skirt follows your line.'],
+          [7.2, 'Tap Back, and draw it lower for a high-low hem.'],
+          [13.3, 'Done keeps your lines.'],
         ]}
       />
       <p>
