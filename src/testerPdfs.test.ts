@@ -216,7 +216,8 @@ describe('the tester pattern pages keep their footer clear', () => {
 
 // A tester taping Letter pages couldn't tell which of two dashed lines to cut, the print area's border or the trim line,
 // and wasn't sure whether the half diamonds go over or beside each other (fit tester, Nov 20). Each page's cut edges
-// now carry one solid line marked CUT, nothing dashed, and every diamond says OVER or UNDER the page it joins.
+// now carry one solid line marked CUT, and every diamond says OVER or UNDER the page it joins. The edges the next page
+// is laid over carry one thin dashed line through its diamonds, for those who trim both sides (shift dress tester, Dec 6).
 describe('the tester pages say where to cut and which page goes on top', () => {
   afterEach(() => vi.restoreAllMocks());
   for (const id of IDS)
@@ -228,6 +229,7 @@ describe('the tester pages say where to cut and which page goes on top', () => {
           const where = `${unit}, ${paper}`;
           const texts = new Map<PDFPage, string[]>();
           const dashed: string[] = [];
+          const trims: { page: PDFPage; x0: number; y0: number; x1: number; y1: number }[] = [];
           // Where each page's name in the footer starts, and its upright cut line: the line ran through "PAGE A2" (DP walk, Nov 20).
           const footAt = new Map<PDFPage, number>();
           const cutAt = new Map<PDFPage, number>();
@@ -248,7 +250,10 @@ describe('the tester pages say where to cut and which page goes on top', () => {
           const realLine = PDFPage.prototype.drawLine;
           vi.spyOn(PDFPage.prototype, 'drawLine').mockImplementation(function (this: PDFPage, o: Parameters<PDFPage['drawLine']>[0]) {
             straight.set(this, [...(straight.get(this) ?? []), { x0: Math.min(o.start.x, o.end.x), y0: Math.min(o.start.y, o.end.y), x1: Math.max(o.start.x, o.end.x), y1: Math.max(o.start.y, o.end.y) }]);
-            if (o.dashArray?.length) dashed.push('line');
+            // The one dashed line is the trim line through the next page's diamonds, thinner than the cut line (shift dress
+            // tester, Dec 6); a second dashed line on an edge left a tester not knowing which to cut (Nov 20).
+            if (o.dashArray?.length && (o.thickness ?? 1) < 1) trims.push({ page: this, x0: Math.min(o.start.x, o.end.x), y0: Math.min(o.start.y, o.end.y), x1: Math.max(o.start.x, o.end.x), y1: Math.max(o.start.y, o.end.y) });
+            else if (o.dashArray?.length) dashed.push('thick line');
             if (o.start.x === o.end.x && (o.thickness ?? 1) >= 1) cutAt.set(this, o.start.x);
             return realLine.call(this, o);
           });
@@ -263,6 +268,9 @@ describe('the tester pages say where to cut and which page goes on top', () => {
           expect(diamonds.length, where).toBeGreaterThan(0);
           const off = diamonds.filter((dm) => !(straight.get(dm.page) ?? []).some((l) => (l.x1 - l.x0 < 0.5 && Math.abs(l.x0 - dm.x) < 0.5 && dm.y > l.y0 && dm.y < l.y1) || (l.y1 - l.y0 < 0.5 && Math.abs(l.y0 - dm.y) < 0.5 && dm.x > l.x0 && dm.x < l.x1)));
           expect(off.length, `${where}: diamonds on no line`).toBe(0);
+          // Each dashed trim line goes through diamonds, on the next page's side: it is where that page's cut edge lands.
+          expect(trims.length, `${where}: dashed trim lines`).toBeGreaterThan(0);
+          for (const l of trims) expect(diamonds.some((dm) => dm.page === l.page && ((l.x1 - l.x0 < 0.5 && Math.abs(l.x0 - dm.x) < 0.5) || (l.y1 - l.y0 < 0.5 && Math.abs(l.y0 - dm.y) < 0.5))), where).toBe(true);
           for (const [pg, x] of cutAt) expect(footAt.get(pg)!, where).toBeGreaterThan(x + 2);
           for (const t of texts.values()) {
             // A bare page name only once on a page: its own, large and faint. A diamond's says OVER or UNDER.
