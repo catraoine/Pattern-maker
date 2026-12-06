@@ -29,10 +29,9 @@ export function bandTile(kind: BandKind): HTMLCanvasElement {
   return c;
 }
 
-/** The drawn threads between the rows: open, so what lies behind shows dark, crossed by the threads left in bundles. */
+/** The drawn threads between the rows: left as the cloth (no dark fill, which read as a grey stripe), with the threads
+ *  left in bundles. */
 function openThreads(g: CanvasRenderingContext2D, w: number, top: number, h: number) {
-  g.fillStyle = 'rgba(40, 34, 28, 0.55)';
-  g.fillRect(0, top, w, h);
   // A bundle of threads every 2.5 mm, gathered by the hemstitch at each side.
   const step = 0.25 * PX;
   for (let x = step / 2; x < w; x += step) {
@@ -75,7 +74,8 @@ function stitchRow(g: CanvasRenderingContext2D, w: number, top: number, h: numbe
 }
 
 /** The band photographed: Cat's own white linen sheet's hemstitch (Oct 30 clips), straightened and cut to one repeat,
- *  the linen around it taken out so the garment's cloth shows. How long one repeat is along the band, in cm. */
+ *  the linen around it and the open strip between the rows taken out so the garment's cloth shows, its stitches made
+ *  white over a faint shadow. How long one repeat is along the band, in cm. */
 const BAND_PHOTOS: Partial<Record<BandKind, { href: string; repeat: number }>> = { hemstitch: { href: 'bands/hemstitch.png', repeat: 6.16 } };
 
 /** The band's photo, where it has one: All round shows it from the photo (Cat picked B "Your sheet", Dec 6) and draws

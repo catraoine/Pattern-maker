@@ -1,7 +1,7 @@
 // A trim band on the Front view (trimBands.ts): drawn across each sleeve as it hangs on the form, at its height above
 // the sleeve's hem, following the hem's curve and cut to the sleeve's outline. Each row of the band is a stroke along
-// the curve as wide as the row is deep: a row of stitches is that stroke broken into close bars, the open strip between
-// them a soft dark stroke crossed by its bundles of threads. The same rows as All round's picture (bandTile.ts); at the
+// the curve as wide as the row is deep: a row of stitches is a white line; the open strip between them is left as
+// the cloth. The same rows as All round's picture (bandTile.ts); at the
 // Front drawing's size a photo's stitches would not show, so the band is always drawn here.
 import { useId, useMemo } from 'react';
 import type { P } from '../engine/geometry';
@@ -32,15 +32,13 @@ export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][
             </clipPath>
           </defs>
           {sl.rows.map((r, j) =>
-            r.kind === 'open' ? (
+            // The open strip between the rows is left as the cloth: drawn dark, the band read as a grey stripe on white
+            // linen (the From above film's recording, Dec 6). Each row of stitches is a white line with a fine shadow under
+            // it, so it shows on a white cloth: at this size single stitches are under a pixel and blur to grey.
+            r.kind === 'open' ? null : (
               <g key={j}>
-                <path d={r.d} fill="none" stroke="rgb(40, 34, 28)" strokeOpacity={0.5} strokeWidth={r.cm} />
-                <path d={r.d} fill="none" stroke="rgb(236, 230, 216)" strokeOpacity={0.7} strokeWidth={r.cm} strokeDasharray="0.04 0.21" />
-              </g>
-            ) : (
-              <g key={j}>
-                <path d={r.d} fill="none" stroke="rgb(252, 251, 246)" strokeWidth={r.cm} strokeDasharray="0.16 0.09" />
-                <path d={r.d} fill="none" stroke="rgb(150, 140, 125)" strokeOpacity={0.35} strokeWidth={r.cm} strokeDasharray="0.02 0.23" strokeDashoffset={-0.16} />
+                <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.6} strokeWidth={r.cm * 0.8} transform="translate(0 0.12)" />
+                <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeWidth={r.cm * 0.8} />
               </g>
             ),
           )}

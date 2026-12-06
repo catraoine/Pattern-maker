@@ -1155,6 +1155,9 @@ function buildDraped(
           bm.depthWrite = false;
           bm.polygonOffsetFactor = -2;
           bm.polygonOffsetUnits = -2;
+          // White thread stays white in the light: lit as the cloth, it shaded to the same grey as white linen and vanished.
+          bm.emissive.set(0x5a5a56);
+          bm.emissiveMap = bandTex;
           add(bg, bm, 2, 'sleeve', e);
         }
       }
