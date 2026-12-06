@@ -6,16 +6,23 @@ import { cleanCode } from '../photo/limit';
 import { SEW_LANGS, SEW_LANG_NAME, type SewLang } from '../langs';
 import type { Cloud } from '../cloud/useCloud';
 import type { Founding } from '../cloud/useFounding';
+import type { OwnerAnswer } from '../cloud/useOwner';
 import { CloudAccount } from './CloudAccount';
 import { FOUNDING_LINE } from '../founding';
 import { keepSigninSent, signinSent } from '../cloud/sent';
 
-/** Founding members' way in, from Mar 16: sign in with the email on the founding list. */
+/** Founding members' way in, from Mar 16: sign in with the email on the founding list. Before then, on a device that
+ *  asked for sign-in (?signin=preview), the same sign-in is the owner's way in (`owner`): the server decides, and the owner
+ *  view lets her account past the waitlist (src/ownerView.ts). */
 export interface FoundingSignIn {
   cloud: Cloud;
   founding: Founding;
   /** Asks again after a check that failed. */
   retry: () => void;
+  /** Before founding members come in: the sign-in is for the owner, so it doesn't talk about founding places. */
+  forOwner?: boolean;
+  /** The server's answer for whoever signed in there (useOwner). */
+  owner?: OwnerAnswer;
 }
 
 /** What the founding sign-in says once someone has signed in (a member is simply let in). */
@@ -23,6 +30,14 @@ const FOUNDING_MESSAGE: Partial<Record<Founding['state'], string>> = {
   checking: 'Checking your founding place…',
   'not-listed': "That email isn't on the founding list. Sign out and sign in with the email you joined the waitlist with.",
   failed: "Your place couldn't be checked just now.",
+};
+
+/** What the owner sign-in says once someone has signed in (the owner is let in by a reload). */
+const OWNER_MESSAGE: Record<string, string> = {
+  undefined: 'Checking your account…',
+  true: 'Opening the app…',
+  false: "This account can't come in before launch. Sign out and go back to the waitlist.",
+  failed: "Your account couldn't be checked just now.",
 };
 
 type Sent = 'idle' | 'sending' | 'failed' | 'busy';
@@ -45,6 +60,7 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
   const [checking, setChecking] = useState(false);
   // Back on the sign-in if its email is already on the way: a phone reloads the page while its owner fetches the code.
   const [signingIn, setSigningIn] = useState(() => !!founding && !!signinSent());
+  const ownerSignIn = !!founding?.forOwner;
 
   const join = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,8 +93,21 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
   if (founding && (signingIn || founding.cloud.user))
     return (
       <div className="stack waitlist waitlist-founding">
-        <p className="waitlist-line">Founding members come in from Mar 16. Sign in with the email you joined the waitlist with.</p>
-        {FOUNDING_MESSAGE[founding.founding.state] && (
+        <p className="waitlist-line">{ownerSignIn ? 'Sign in with the email on your account.' : 'Founding members come in from Mar 16. Sign in with the email you joined the waitlist with.'}</p>
+        {ownerSignIn && founding.cloud.user && (
+          <p className="msg small" role="status">
+            {OWNER_MESSAGE[String(founding.owner)]}
+            {founding.owner === 'failed' && (
+              <>
+                {' '}
+                <button type="button" className="inline-link" onClick={founding.retry}>
+                  Try again
+                </button>
+              </>
+            )}
+          </p>
+        )}
+        {!ownerSignIn && FOUNDING_MESSAGE[founding.founding.state] && (
           <p className="msg small" role="status">
             {FOUNDING_MESSAGE[founding.founding.state]}
             {founding.founding.state === 'failed' && (
@@ -189,9 +218,9 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
       )}
       {founding && (
         <p className="waitlist-tester">
-          Founding member?{' '}
+          {ownerSignIn ? 'Have an account?' : 'Founding member?'}{' '}
           <button type="button" className="inline-link" onClick={() => setSigningIn(true)}>
-            Sign in to come in early
+            {ownerSignIn ? 'Sign in' : 'Sign in to come in early'}
           </button>
         </p>
       )}
