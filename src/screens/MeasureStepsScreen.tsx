@@ -19,8 +19,9 @@ import { testerHeaders } from '../ui/testerHeaders';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
-  /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). */
-  onLooks?: () => void;
+  /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
+      on the house looks, or on the Eras shelf from that button. */
+  onLooks?: (shelf?: 'house' | 'eras') => void;
   /** Sent with an idea to read, for a fit tester's larger daily allowance. */
   testerCode?: string;
   garment: Garment;
@@ -431,13 +432,30 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       // No form here, the question and the garments centred on the page (Cat's N2 No Form, Centred, 2026-10-25: the form
       // was too small to read above the list).
       <Shell title="What would you like to make?" centred>
-        <div className="make-grid" role="group" aria-labelledby="stitle">
-          {onLooks && (
-            // Named for what it opens, as the testers' emails and the Style title's drop-down say (Nov 12).
-            <button type="button" className="make-looks" onClick={onLooks}>
-              The collection ›
+        {onLooks && (
+          // Two long buttons for the collection and the eras, then the blocks under their own line (Cat, Dec 5): the
+          // ready looks are easy to find without outweighing designing your own from a block.
+          <div className="make-starts">
+            <button type="button" className="make-start" onClick={() => onLooks('house')}>
+              <span className="make-start-name">The collection</span>
+              <span className="make-start-what">This season&rsquo;s house looks</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
             </button>
-          )}
+            <button type="button" className="make-start" onClick={() => onLooks('eras')}>
+              <span className="make-start-name">Eras</span>
+              <span className="make-start-what">Edwardian to the nineties</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
+            </button>
+            <p className="make-or">
+              Or, design from a block:
+            </p>
+          </div>
+        )}
+        <div className="make-grid" role="group" aria-labelledby="stitle">
           {[...GARMENTS, 'other' as const].map((g) => (
             <button key={g} type="button" aria-current={picked === g || undefined} className={picked === g ? 'on' : ''} onClick={() => tapToMake(g)}>
               <MakePic garment={g} />

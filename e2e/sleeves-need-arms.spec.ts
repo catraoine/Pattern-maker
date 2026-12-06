@@ -14,7 +14,7 @@ test('Print asks for the arms before a top with sleeves', async ({ page }, info)
   await measureMe(page);
   await fillStepPages(page);
   await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-  await main(page).getByRole('button', { name: 'The collection ›' }).click();
+  await main(page).getByRole('button', { name: /^The collection/ }).click();
   await main(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Ice Peplum Top', exact: true }) }).getByRole('button', { name: /^Make/ }).first().click();
   // The top's own pages, then Finish later at the first of the arms.
   const input = main(page).getByRole('textbox');

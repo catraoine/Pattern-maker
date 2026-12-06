@@ -696,6 +696,8 @@ export default function App() {
   // Where the guided measuring opens: the list of what to make, the next measurement a garment needs, or one to redo.
   // Where the collection was opened from: Style, or the list of what to make (tester journey, Nov 11).
   const [lookFrom, setLookFrom] = useState<'style' | 'steps'>('style');
+  // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
+  const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
   // A reload while measuring opens on the page still to take (tester journey, Nov 11).
   const [stepsStart, setStepsStart] = useState<{ at: number; start?: StepsStart }>(() => ({ at: 0, start: restore === 'steps' ? { kind: 'resume' } : undefined }));
   // The opening of the guided pages last shown: one shown before is being stepped back into, and keeps its page.
@@ -1227,7 +1229,8 @@ export default function App() {
               }}
               onIdea={(c) => styleChoices(c)}
               onPhoto={() => setStep('photo')}
-              onLooks={() => {
+              onLooks={(shelf = 'house') => {
+                setLookShelf(shelf);
                 // Back from the collection lands on the list again.
                 setStepsStart({ at: stepsStart.at + 1, start: { kind: 'choose' } });
                 setLookFrom('steps');
@@ -1362,6 +1365,8 @@ export default function App() {
           )}
           {step === 'collection' && (
             <CollectionScreen
+              key={lookShelf}
+              start={lookShelf}
               values={values}
               onMake={(look) => makeLook(look)}
             />
@@ -1393,7 +1398,7 @@ export default function App() {
           <ExampleTag.Provider value={step === 'style' ? exampleTag : undefined}>
           <LookName.Provider value={step === 'style' ? lookName : undefined}>
           <TesterLook.Provider value={testerLook && { name: testerLook.name, open: () => makeLook(testerLook, true, true), lengthStays: lookDropsLength(testerLook, current, GARMENT_DRAFTING[garment].choices({ ...saved, ...firstVisit(garment) })) }}>
-          <CollectionLink.Provider value={step === 'style' ? () => { setLookFrom('style'); setStep('collection'); window.scrollTo(0, 0); } : undefined}>
+          <CollectionLink.Provider value={step === 'style' ? () => { setLookFrom('style'); setLookShelf('house'); setStep('collection'); window.scrollTo(0, 0); } : undefined}>
           {/* Switched in place from the title's drop-down: no new step in history, so ← still leaves the style screen. */}
           <GarmentPick.Provider value={step === 'style' ? { garment, onNew: startNew, onSaved: () => setStep('account') } : undefined}>
           {step === 'style' && photoSource && photoFor === garment && (
