@@ -1046,15 +1046,18 @@ export default function App() {
                   aria-current={step === 'account' ? 'page' : undefined}
                   onClick={() => setStep('account')}
                 >
-                  {/* Until you give your name, a figure rather than the "M" of "Me", which reads as someone else's initial. */}
-                  {account.name.trim() ? (
-                    owner[0].toUpperCase()
-                  ) : (
-                    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1">
-                      <circle cx="9" cy="6" r="3.2" />
-                      <path d="M2.5 16.5 C3.5 12.5 6 11 9 11 C12 11 14.5 12.5 15.5 16.5" strokeLinecap="round" />
-                    </svg>
-                  )}
+                  {/* A woven label (Cat's M, Dec 5): black, a champagne line round it, the initial in gold snakeskin. Until
+                      you give your name, a figure rather than the "M" of "Me", which reads as someone else's initial. */}
+                  <span className="av-label">
+                    {account.name.trim() ? (
+                      <span className="av-initial">{owner[0].toUpperCase()}</span>
+                    ) : (
+                      <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1">
+                        <circle cx="9" cy="6" r="3.2" />
+                        <path d="M2.5 16.5 C3.5 12.5 6 11 9 11 C12 11 14.5 12.5 15.5 16.5" strokeLinecap="round" />
+                      </svg>
+                    )}
+                  </span>
                 </button>
               </div>
             </>

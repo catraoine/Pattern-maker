@@ -193,8 +193,3 @@ html[data-ground='wall'] .card.help {
 .empty-saved p {
   margin: 0;
 }
-
-/* The account button's black square read as a hole in the wall: on the wall it is just its outline figure. */
-html[data-ground='wall'] header .avatar:not(.on) {
-  background: transparent;
-}
