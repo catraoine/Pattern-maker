@@ -568,8 +568,9 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // the diamonds. The print area's faint edge sat half the overlap outside the diamonds, on no line, so a tester saw
       // two lines on the right of each page and neither went through the diamond (Ice Peplum tester, Nov 29): sewists
       // join pattern pages line to line. The next page's cut line lands on this one. Thinner than a cut line, as it is
-      // not cut.
-      const meetLine = { thickness: 0.8, color: rgb(0.45, 0.45, 0.45) };
+      // not cut. Dashed, as the other place to trim: a tester trimmed her pages on this side too, through the diamonds, and
+      // asked for a line to show it (shift dress tester, Dec 6). Trimmed on both lines, the pages butt edge to edge.
+      const meetLine = { thickness: 0.8, color: rgb(0.45, 0.45, 0.45), dashArray: [6, 3] };
       if (has(r, c + 1)) page.drawLine({ start: { x: right, y: y0 }, end: { x: right, y: y1 }, ...meetLine });
       else page.drawLine({ start: { x: x1, y: y0 }, end: { x: x1, y: y1 }, ...edge });
       // Along the foot, above the footer: the footer's band sits under the overlap, below this line.
@@ -834,7 +835,7 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
   const { st, write, label, left, width } = flow(doc, paper, fonts);
   label('PAGE LAYOUT');
   write(
-    `Print page A2 first, at 100% (actual size), and measure its 10 cm test square; then print the other ${total - 1} pattern ${total === 2 ? 'page' : 'pages'} (page A1 has your pattern code). Cut each page along the solid line marked CUT on its left and top edges, then lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones (each diamond says whether its page goes OVER or UNDER the page named), and tape.${used.flat().some((u) => !u) ? " Pages with nothing on them aren't printed, so there are gaps in the numbers: leave a gap where a page is missing, as on the map below." : ''}`,
+    `Print page A2 first, at 100% (actual size), and measure its 10 cm test square; then print the other ${total - 1} pattern ${total === 2 ? 'page' : 'pages'} (page A1 has your pattern code). Cut each page along the solid line marked CUT on its left and top edges, then lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones (each diamond says whether its page goes OVER or UNDER the page named), and tape. Or, if you'd rather butt the pages edge to edge, trim the right and bottom edges as well, on the dashed line through the diamonds there, and tape the edges together so the half diamonds meet.${used.flat().some((u) => !u) ? " Pages with nothing on them aren't printed, so there are gaps in the numbers: leave a gap where a page is missing, as on the map below." : ''}`,
     9.5,
     fonts.body,
     0,
