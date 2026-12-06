@@ -57,6 +57,14 @@ html[data-ground='wall'] .main p {
   font-size: 1.1em;
   line-height: 1.5;
 }
+/* On the smallest phones (iPhone SE 1st, 454 px tall with Safari's bars) the bigger words would push Next off the
+   screen, so they keep their old size there. */
+@media (max-height: 500px) {
+  html[data-ground='wall'] .main p {
+    font-size: 1em;
+    line-height: 1.4;
+  }
+}
 html[data-ground='wall'] .main :is(a, .link, .how-link, .inline-link) {
   color: #ecdcb6;
 }
@@ -184,4 +192,9 @@ html[data-ground='wall'] .card.help {
 }
 .empty-saved p {
   margin: 0;
+}
+
+/* The account button's black square read as a hole in the wall: on the wall it is just its outline figure. */
+html[data-ground='wall'] header .avatar:not(.on) {
+  background: transparent;
 }
