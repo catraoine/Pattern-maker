@@ -4,11 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FC** (Dec 5, Cat's 3:41 pm "Ship"): shared links show a preview card with a share image; A0 sheets show
-their name large and bigger join words; "What are you sewing?" before measuring where more than womenswear can be picked;
-the owner's own view of hidden collections (server-checked, fails closed); kids neck and toddler crotch, home curtain
-maths (both hidden). Skirt length label fixes pulled (covered the hem dot on a phone). On top of FB. Rollback = release FB.
-Releases CW to FC went out Nov 17 to Dec 5;
+Live: **release FD** (Dec 5, Cat's 6:52 pm "Ship"): open tabs pick up new releases, including ones the saved app opened
+and iPhone tabs back from the page cache; skirts say Longest/Shortest and the length box says when a number is out of range;
+booklet piece names sit inside their pieces; bigger taping diamonds on Letter/A4; fuller hips not questioned; a bigger
+account title and tidier Your data; owner sign-in behind a preview flag; the Home window screen in the owner view. On top
+of FC. Rollback = release FC. Releases CW to FD went out Nov 17 to Dec 5;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
