@@ -222,3 +222,10 @@ html[data-ground='wall'] .make-grid .make-first {
 html[data-ground='wall'] {
   --disabled: #b3ada2;
 }
+
+/* The welcome's small lowercase line under DRAFTED TO YOU (Cat's F8) stays champagne, lifted to the links' light gold
+   and a touch heavier, so the fine letters hold on the wall (release walk, Dec 6). */
+html[data-ground='wall'] .welcome-card h1 .t-label {
+  color: #f1e3c0;
+  font-weight: 500;
+}
