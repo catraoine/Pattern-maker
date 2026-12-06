@@ -1130,7 +1130,11 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   // one, the side front's side seam bowed out below the arm and hooked in at the underarm, worse the fuller the bust
   // (a fit tester with 10 cm between full and high bust on the Ice Peplum, Nov 16). The underarm moves out instead, as a
   // full bust adjustment spreads the side out whole. Not a jacket's or coat's: see `outer`.
-  const flareMax = side.flareMax ?? (s.princess && s.princess !== 'none' && !s.outer ? PRINCESS_FLARE_MAX : FLARE_MAX);
+  // An oversized body has no darts and far more ease than any bust needs, so it takes no flare at all: flared out below
+  // the arm, its front side seam left the armhole at a slant the back's did not, the armhole kinked to a point at the
+  // seam and the side jutted out just under the arm when sewn (CLO, the Mini Shirt Dress, Dec 6). Its underarm sits at
+  // the bust's width instead, as the back's does.
+  const flareMax = side.flareMax ?? (s.fit === 'oversized' ? 0 : s.princess && s.princess !== 'none' && !s.outer ? PRINCESS_FLARE_MAX : FLARE_MAX);
   const sideAt = (fw: number, pinned = true, flare = flareMax) => {
     const bustX = frontW - fw;
     const frameX = Math.max((HB + be) / 4 + 0.5, AF / 2 + 3) - fw;
