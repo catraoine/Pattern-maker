@@ -63,19 +63,17 @@ function pic(g: Garment | MakeStart): Pic | null {
   return made.get(g)!;
 }
 
-export function MakePic({ garment }: { garment: Garment | MakeStart | 'other' }) {
-  // Something else: the plain dress's outline, still to be drawn, with a plus.
-  const p = pic(garment === 'other' ? 'dress' : garment);
+export function MakePic({ garment }: { garment: Garment | MakeStart }) {
+  const p = pic(garment);
   // A garment the engine draws no flat for (lingerie, behind its flag) keeps an empty space the same size, so its
   // name sits level with the others.
   if (!p) return <svg className="make-pic" viewBox="0 0 40 48" aria-hidden="true" focusable="false" />;
-  return <FlatPic p={p} className={garment === 'other' ? 'make-pic other' : 'make-pic'} plus={garment === 'other'} />;
+  return <FlatPic p={p} className="make-pic" />;
 }
 
-/** One flat drawn small: the outline, then its seams and darts kept inside it, or a plus where it is still to be drawn. */
-export function FlatPic({ p, className, plus = false }: { p: Pic; className: string; plus?: boolean }) {
+/** One flat drawn small: the outline, then its seams and darts kept inside it. */
+export function FlatPic({ p, className }: { p: Pic; className: string }) {
   const clip = `makepic${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const [x, y, w, h] = p.box.split(' ').map(Number);
   return (
     <svg className={className} viewBox={p.box} aria-hidden="true" focusable="false">
       {/* The seams and darts kept inside the outline: a side dart starts on the side seam, and at this size its end
@@ -90,15 +88,11 @@ export function FlatPic({ p, className, plus = false }: { p: Pic; className: str
       {p.edges.map((d, i) => (
         <path key={i} className="pic-edge" d={d} />
       ))}
-      {plus ? (
-        <path className="pic-plus" d={`M${x + w / 2},${y + h * 0.42}v${h * 0.2}M${x + w / 2 - h * 0.1},${y + h * 0.52}h${h * 0.2}`} />
-      ) : (
-        <g clipPath={`url(#${clip})`}>
-          {p.lines.map((l, i) => (
-            <path key={i} className={`pic-${l.kind}`} d={l.d} />
-          ))}
-        </g>
-      )}
+      <g clipPath={`url(#${clip})`}>
+        {p.lines.map((l, i) => (
+          <path key={i} className={`pic-${l.kind}`} d={l.d} />
+        ))}
+      </g>
     </svg>
   );
 }

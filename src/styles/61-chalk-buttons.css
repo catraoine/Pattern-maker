@@ -95,14 +95,20 @@ main button.make-start {
   stroke-width: 1.1;
 }
 @media (max-width: 420px) {
+  /* The picture a little smaller and the sides closer, so "Choose from the collection" keeps one line on a phone. */
   main button.make-start {
-    grid-template-columns: 64px minmax(0, 1fr) auto;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    column-gap: 10px;
+    padding: 10px 12px 10px 10px;
+  }
+  main button.make-start .make-start-name {
+    font-size: 16px;
   }
   .make-start-pic {
     grid-column: 1;
     grid-row: 1 / span 2;
-    width: 64px;
-    height: 64px;
+    width: 56px;
+    height: 56px;
   }
   .make-start-name,
   .make-start-what {
@@ -111,4 +117,35 @@ main button.make-start {
   .make-start-go {
     grid-column: 3;
   }
+}
+
+/* Upload a photo: the Blush Shift as a snapshot, its white border tipped on the chalk. */
+.make-start-pic.snapshot .make-pic {
+  padding: 3px;
+  background: #b7cad6;
+  border: 3px solid #f7f2e6;
+  transform: rotate(-6deg) scale(0.86);
+}
+/* Describe your vision: a page of handwriting and a pencil, in the drawings' ink. */
+.make-start-pic .note-pic {
+  padding: 2px;
+}
+.note-pic path {
+  stroke: #1d1a17;
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.note-pic .note-page {
+  fill: #f7f2e6;
+}
+.note-pic .note-line {
+  fill: none;
+  stroke-width: 0.8;
+}
+.note-pic .note-pencil {
+  fill: #b5683f;
+}
+.note-pic .note-tip {
+  fill: #e8d9b8;
 }

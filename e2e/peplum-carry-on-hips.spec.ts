@@ -16,7 +16,7 @@ test('a reload partway through the Ice Peplum carries on with it, hips and all',
     await measureMe(page);
     await fillStepPages(page);
     await main.getByRole('button', { name: 'Choose what to make' }).click();
-    await main.getByRole('button', { name: /^The collection/ }).click();
+    await main.getByRole('button', { name: /^Choose from the collection/ }).click();
     await main.getByRole('listitem').filter({ hasText: 'Ice Peplum Top' }).first().getByRole('button', { name: /^Make/ }).first().click();
     // On to the high bust, then the across back it asks for.
     const box = main.getByRole('textbox');

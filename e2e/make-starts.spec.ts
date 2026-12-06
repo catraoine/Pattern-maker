@@ -1,16 +1,17 @@
 import { expect, fillStepPages, measureMe, openFresh, test } from './fixtures';
 
-// What would you like to make? (Cat, Dec 5): The collection and Eras as two long buttons, one under the other, then
-// "Or, design from a block:" over the garments. Eras opens the collection on its Eras shelf.
-test('What to make has the collection and the eras as two long buttons over the blocks', async ({ page }) => {
+// What would you like to make? (Cat, Dec 5): Upload a photo, Describe your vision, the collection and an era piece as
+// long buttons, one under the other, then "Or, design from a block:" over the garments. Eras opens the collection on
+// its Eras shelf.
+test('What to make has photo, words, the collection and the eras as long buttons over the blocks', async ({ page }) => {
   const main = page.getByRole('main');
   await openFresh(page);
   await main.getByRole('button', { name: 'Begin' }).click();
   await measureMe(page);
   await fillStepPages(page);
   await main.getByRole('button', { name: 'Choose what to make' }).click();
-  const house = main.getByRole('button', { name: /^The collection/ });
-  const eras = main.getByRole('button', { name: /^Eras/ });
+  const house = main.getByRole('button', { name: /^Choose from the collection/ });
+  const eras = main.getByRole('button', { name: /^Choose an era piece/ });
   const line = main.getByText('Or, design from a block:');
   const [a, b, c, grid] = await Promise.all([house.boundingBox(), eras.boundingBox(), line.boundingBox(), main.locator('.make-grid').boundingBox()]);
   // Stacked, the same width as the garments below, and the line between them and the garments.
@@ -20,10 +21,13 @@ test('What to make has the collection and the eras as two long buttons over the 
   expect(c!.y).toBeGreaterThan(b!.y + b!.height);
   expect(grid!.y).toBeGreaterThan(c!.y + c!.height - 1);
   // Each name stays on one line.
-  for (const name of ['The collection', 'Eras']) {
+  for (const name of ['Upload a photo', 'Describe your vision', 'Choose from the collection', 'Choose an era piece']) {
     const h = await main.locator('.make-start-name', { hasText: name }).evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).fontSize));
     expect(h, name + ' on one line').toBeLessThan(2);
   }
+  // In that order, photo first.
+  const names = await main.locator('.make-start-name').allTextContents();
+  expect(names).toEqual(['Upload a photo', 'Describe your vision', 'Choose from the collection', 'Choose an era piece']);
   await eras.click();
   await expect(main.getByRole('heading', { name: 'The collection' })).toBeVisible();
   await expect(main.getByRole('group', { name: 'Collection' }).getByRole('button', { name: 'Eras' })).toHaveAttribute('aria-pressed', 'true');

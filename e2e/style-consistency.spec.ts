@@ -57,7 +57,7 @@ test('the garment drop-down offers a new garment, the collection, a photo and sa
   await expect(main.getByRole('heading', { name: 'Leopard Shirt Dress' })).toBeVisible();
   await page.goBack();
   await expectStyle(page, 'Skirt');
-  await expect(main.getByRole('button', { name: /^The collection/ })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /^Choose from the collection/ })).toHaveCount(0);
   await open();
   await drop.getByRole('menuitemradio', { name: 'Saved patterns ›' }).click();
   await expect(main.getByRole('heading', { name: 'Saved patterns' })).toBeVisible();

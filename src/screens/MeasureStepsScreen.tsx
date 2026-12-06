@@ -440,13 +440,34 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       // No form here, the question and the garments centred on the page (Cat's N2 No Form, Centred, 2026-10-25: the form
       // was too small to read above the list).
       <Shell title="What would you like to make?" centred>
-        {onLooks && (
-          // Two long buttons for the collection and the eras, then the blocks under their own line (Cat, Dec 5): the
-          // ready looks are easy to find without outweighing designing your own from a block.
+        {
+          // Four long buttons, then the blocks under their own line (Cat, Dec 5): a photo and words were hidden behind
+          // "Something else" and a button on its page, and the ready looks are easy to find without outweighing
+          // designing your own from a block.
           <div className="make-starts">
+            {onPhoto && (
+              <button type="button" className="make-start" onClick={onPhoto}>
+                <MakeStartPic door="photo" />
+                <span className="make-start-name">Upload a photo</span>
+                <span className="make-start-what">Start from a picture</span>
+                <span className="make-start-go" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            )}
+            <button type="button" className="make-start" onClick={() => setPage({ kind: 'describe' })}>
+              <MakeStartPic door="describe" />
+              <span className="make-start-name">Describe your vision</span>
+              <span className="make-start-what">Tell us in a few words</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
+            </button>
+            {onLooks && (
+              <>
             <button type="button" className="make-start" onClick={() => onLooks('house')}>
               <MakeStartPic door="house" />
-              <span className="make-start-name">The collection</span>
+              <span className="make-start-name">Choose from the collection</span>
               <span className="make-start-what">This season&rsquo;s house looks</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
@@ -454,22 +475,24 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             </button>
             <button type="button" className="make-start" onClick={() => onLooks('eras')}>
               <MakeStartPic door="eras" />
-              <span className="make-start-name">Eras</span>
+              <span className="make-start-name">Choose an era piece</span>
               <span className="make-start-what">Edwardian to the nineties</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
             </button>
+              </>
+            )}
             <p className="make-or">
               Or, design from a block:
             </p>
           </div>
-        )}
+        }
         <div className="make-grid" role="group" aria-labelledby="stitle">
-          {[...makeTiles(GARMENTS), 'other' as const].map((g) => (
+          {makeTiles(GARMENTS).map((g) => (
             <button key={g} type="button" aria-current={picked === g || undefined} className={picked === g ? 'on' : ''} onClick={() => tapToMake(g)}>
               <MakePic garment={g} />
-              <span className="make-name">{g === 'other' ? 'Something else' : cap(isMakeStart(g) ? MAKE_STARTS[g].name : GARMENT_NAME[g])}</span>
+              <span className="make-name">{cap(isMakeStart(g) ? MAKE_STARTS[g].name : GARMENT_NAME[g])}</span>
               {/* The simplest piece to sew: two pieces, darts and a zip. Eleven equal tiles gave a beginner nowhere to start. */}
               {g === 'skirt' && form !== 'menswear' && <span className="eyebrow make-first">Good first make</span>}
             </button>
@@ -484,7 +507,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   // blank space above them).
   if (page.kind === 'describe')
     return (
-      <Shell eyebrow="Something else" title="Tell us what you have in mind.">
+      <Shell eyebrow="Describe your vision" title="Tell us what you have in mind.">
         <div className="field plain ready">
           <label htmlFor="idea">Describe it</label>
           <textarea id="idea" rows={3} maxLength={MAX_IDEA_CHARS} value={idea} onChange={(e) => setIdea(e.target.value)} />

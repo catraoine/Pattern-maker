@@ -55,7 +55,7 @@ test('a dress made after the first measuring pages still draws in Saved patterns
   await measureMe(page);
   await fillStepPages(page);
   await main.getByRole('button', { name: 'Choose what to make' }).click();
-  await main.getByRole('button', { name: /^The collection/ }).click();
+  await main.getByRole('button', { name: /^Choose from the collection/ }).click();
   await main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Blush Shift', exact: true }) }).getByRole('button', { name: 'Make this look', exact: true }).click();
   // The dress asks for the upper body measurements it needs, as a tester is asked.
   await fillStepPages(page);

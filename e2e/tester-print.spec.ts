@@ -14,7 +14,7 @@ test("a fit tester's Print says how to sew it in calico, and offers no redraw", 
   await measureMe(page);
   await fillStepPages(page);
   await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-  await main(page).getByRole('button', { name: /^The collection/ }).click();
+  await main(page).getByRole('button', { name: /^Choose from the collection/ }).click();
   const card = main(page).locator('.set-piece, li').filter({ has: page.getByRole('heading', { name: 'Black Pleated Skirt', exact: true }) }).last();
   await card.getByRole('button', { name: /^Make (this look|the \w+)$/ }).click();
   const print = main(page).getByRole('button', { name: 'Print my pattern' });
