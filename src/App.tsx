@@ -1389,6 +1389,7 @@ export default function App() {
               profile={profile}
               garment={garment}
               onChooseGarment={chooseGarment}
+              onPhoto={() => setStep('photo')}
               unit={saved.unit}
               values={measured}
               checks={checks}

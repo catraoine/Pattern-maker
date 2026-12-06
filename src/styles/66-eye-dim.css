@@ -58,3 +58,11 @@ html[data-ground='wall'][data-dim='on'] body::before {
 html[data-ground='wall'][data-dim='on'] .topbar {
   background: rgba(30, 30, 30, 0.5);
 }
+
+/* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
+   bottom nothing sits behind the eye. The short pages (welcome, measuring) are left as they are, fitted to one screen. */
+html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
+  content: '';
+  display: block;
+  height: 64px;
+}

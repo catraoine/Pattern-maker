@@ -210,7 +210,15 @@ html[data-ground='wall'] .card.help {
 
 /* What to make on the wall: "Good first make" in the links' light gold and the wall's letter shadow, so the small
    words read as clearly as the headings around them. */
-html[data-ground='wall'] .make-first {
-  color: #ecdcb6;
+html[data-ground='wall'] .make-grid .make-first {
+  color: #f4e8c8;
+  font-weight: 500;
+  font-size: 12.5px;
   text-shadow: 0.5px 0 0 rgba(0, 0, 0, 0.45), -0.5px 0 0 rgba(0, 0, 0, 0.45), 0 0.5px 0 rgba(0, 0, 0, 0.45), 0 -0.5px 0 rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* A button that can't be pressed yet (Use code, Tell me) keeps the app's dark disabled grey on black; on the mid-grey
+   wall that grey vanished (release walk, Dec 6). Here it is a pale stone: still plainly dimmer than the live buttons. */
+html[data-ground='wall'] {
+  --disabled: #b3ada2;
 }
