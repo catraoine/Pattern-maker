@@ -13,7 +13,8 @@ import { MyFabric, withFabricEase } from './engine/fabrics';
 import { FormKind, Garment, MeasurementValues } from './measurements';
 import { DEFAULT_LINGERIE_CHOICES, describeLingerie } from './garments';
 import { BodiceChoices, DEFAULT_BODICE, DEFAULT_COAT_CHOICES, DEFAULT_JACKET_CHOICES, DEFAULT_TEE_CHOICES, DEFAULT_TROUSERS_CHOICES, OuterChoices, validDetails, DressChoices, PatternChoices, describeOuter, describeTee, describeTrousers, sleeveOf } from './garments';
-import { bodiceTitle } from './bodiceTitle';
+import { bodiceTitle, isShirtDress } from './bodiceTitle';
+import { topLabels } from './topWords';
 import { describe } from './skirtChoices';
 import { describePattern } from './screens/describe';
 import type { Piece } from './engine/piece';
@@ -172,7 +173,10 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     title: (s, values) => bodiceTitle(s.bodice, values),
     draft: (values, i, f) => {
       const style = bodiceStyleOf(i, f);
-      const bodice = draftBodice(values as BodiceMeasurements, style);
+      const drafted = draftBodice(values as BodiceMeasurements, style);
+      // Drawn with the top's own name on each piece, as it prints (topWords.ts); the pieces keep their drafting names.
+      const kind = isShirtDress(i.saved.bodice, values) ? 'Dress' : 'Top';
+      const bodice = { ...drafted, pieces: drafted.pieces.map((pc) => topLabels(pc, kind)) };
       return { bodice, sleeve: sleeveFor(bodice, style, values, i.form) };
     },
     piecesWith: (values, i, f) => draftBodice(values as BodiceMeasurements, { ...i.saved.bodice, fitting: shirtFitting(i, f) }).pieces,

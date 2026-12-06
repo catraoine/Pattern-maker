@@ -32,17 +32,17 @@ describe('the Ice Peplum below the waist on a full bust', () => {
       const { garment, ...saved } = lookPatch(look, values);
       const pieces = printedPattern({ garment, saved: saved as never }, values).made.pieces;
       const pc = (n: string) => pieces.find((x) => x.name === n)!;
-      for (const n of ['Bodice side front', 'Bodice side back']) {
+      for (const n of ['Top side front', 'Top side back']) {
         const { pts, tags } = pc(n).outline.taggedPoints(10);
         // Live before the fix: 2.3 cm on the tester's shape; straight, the waist's blend leaves a millimetre or two.
         expect(hookIn(pts, tags), n).toBeLessThan(0.5);
       }
       const len = (n: string, tag: string) => taggedLength(pc(n).outline, tag);
-      expect(Math.abs(len('Bodice centre front', 'princess') - len('Bodice side front', 'princess'))).toBeLessThan(0.1);
-      expect(Math.abs(len('Bodice centre back', 'princess') - len('Bodice side back', 'princess'))).toBeLessThan(0.1);
-      expect(Math.abs(len('Bodice side front', 'side') - len('Bodice side back', 'side'))).toBeLessThan(0.1);
-      expect(len('Bodice centre front', 'hem') + len('Bodice side front', 'hem')).toBeCloseTo(len('Peplum front', 'waist'), 1);
-      expect(len('Bodice centre back', 'hem') + len('Bodice side back', 'hem')).toBeCloseTo(len('Peplum back', 'waist'), 1);
+      expect(Math.abs(len('Top centre front', 'princess') - len('Top side front', 'princess'))).toBeLessThan(0.1);
+      expect(Math.abs(len('Top centre back', 'princess') - len('Top side back', 'princess'))).toBeLessThan(0.1);
+      expect(Math.abs(len('Top side front', 'side') - len('Top side back', 'side'))).toBeLessThan(0.1);
+      expect(len('Top centre front', 'hem') + len('Top side front', 'hem')).toBeCloseTo(len('Peplum front', 'waist'), 1);
+      expect(len('Top centre back', 'hem') + len('Top side back', 'hem')).toBeCloseTo(len('Peplum back', 'waist'), 1);
     });
   }
 });

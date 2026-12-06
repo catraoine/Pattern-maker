@@ -54,7 +54,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
   const p = made('ice-peplum', body);
 
   it('cuts the bodice edge and the sleeve edge with the seam allowance their steps sew, not the sheer hem', () => {
-    for (const name of ['Bodice centre front', 'Bodice side front', 'Bodice centre back', 'Bodice side back', 'Sleeve']) expect(piece(p.pieces, name).allowances.hem, name).toBe(1.5);
+    for (const name of ['Top centre front', 'Top side front', 'Top centre back', 'Top side back', 'Sleeve']) expect(piece(p.pieces, name).allowances.hem, name).toBe(1.5);
     expect(step(p, 'Attach the peplum')).toContain('Sew 1.5 cm from the edge');
     expect(step(p, 'Attach the sleeve bands')).toContain('sew 1.5 cm from the edge');
     // The peplum's own hem is the sheer's narrow one, and the first page says so.
@@ -65,7 +65,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
 
   it('asks for no more loops than fit down the back, and the same number everywhere', () => {
     const n = Number(/(\d+) small buttons and loops/.exec(p.notes.join(' '))![1]);
-    const back = taggedLength(piece(p.pieces, 'Bodice centre back').outline, 'centre');
+    const back = taggedLength(piece(p.pieces, 'Top centre back').outline, 'centre');
     // The first loop is 1 cm below the neck, the rest 2.5 cm apart, the last at least 1 cm above the peplum seam.
     expect(1 + (n - 1) * 2.5).toBeLessThanOrEqual(back - 1 + 1e-6);
     expect(step(p, 'Close the back with buttons and loops')).toContain(`mark ${n} points`);
@@ -83,7 +83,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
   });
 
   it('labels the centre back an opening, as the booklet sews it, never a seam (DX walk, Nov 22)', () => {
-    for (const name of ['Bodice centre back', 'Peplum back']) {
+    for (const name of ['Top centre back', 'Peplum back']) {
       const pc = p.pieces.find((x) => x.name.startsWith(name));
       expect(pc, name).toBeDefined();
       const words = edgeLabels(pc!).map((l) => l.text).join(' | ');
@@ -138,10 +138,10 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
       const waist = side.reduce((best, q) => (Math.abs(hem.y - q.y - 6) < Math.abs(hem.y - best.y - 6) ? q : best));
       return hem.x - waist.x;
     };
-    const front = drop('Bodice side front');
-    const back = drop('Bodice side back');
+    const front = drop('Top side front');
+    const back = drop('Top side back');
     expect(Math.abs(front - back)).toBeLessThan(0.5);
-    expect(taggedLength(piece(p.pieces, 'Bodice side front').outline, 'side')).toBeCloseTo(taggedLength(piece(p.pieces, 'Bodice side back').outline, 'side'), 1);
+    expect(taggedLength(piece(p.pieces, 'Top side front').outline, 'side')).toBeCloseTo(taggedLength(piece(p.pieces, 'Top side back').outline, 'side'), 1);
   });
 });
 
@@ -462,7 +462,7 @@ describe('a sewn-on edge', () => {
   });
   it('names the Ice Peplum bodice and sleeve edges as their seams', () => {
     const words = made('ice-peplum', BODIES.middle).pieces.flatMap((pc) => edgeLabels(pc).map((l) => `${pc.name}: ${l.text}`));
-    expect(words.filter((w) => /^Bodice .*: PEPLUM SEAM/.test(w)).length).toBeGreaterThan(0);
+    expect(words.filter((w) => /^Top .*: PEPLUM SEAM/.test(w)).length).toBeGreaterThan(0);
     expect(words.some((w) => /^Sleeve: BAND SEAM/.test(w))).toBe(true);
   });
 });
