@@ -262,6 +262,10 @@ const DETAILS: Record<ExplainSet, Record<string, Record<string, ReactNode>>> = {
       raglan: on(JACKET, 'M17 10L9.5 22M23 10L30.5 22'),
       none: on('M11 9L15 6L20 14L25 6L29 9Q27 16 30 21L31 38H9L10 21Q13 16 11 9z'),
     },
+    sleeveWidth: {
+      standard: on('M13 7Q20 2 27 7L27 44H13z', 'M13 44h14'),
+      wide: on('M10 8Q20 1 30 8L31 44H9z', 'M9 44h22'),
+    },
     pads: {
       soft: on(JACKET, 'M9.5 10.5Q12 7.5 15 6.5'),
       structured: on('M8 10L15 6L20 14L25 6L32 10L30.5 22L31 38H9L9.5 22z', 'M8 10L15 6M32 10L25 6M9.5 10.5h4.5v1.5h-4.5zM26 10.5h4.5v1.5H26z'),
