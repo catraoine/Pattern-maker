@@ -23,6 +23,9 @@ test('body scan: only testers see it, and it opens the scanner from a pass our s
   await expect(open).toHaveAttribute('target', '_blank');
   expect(sent).toBe('EXAMPLE-CODE');
   await expect(fold).toContainText('email just the numbers');
+  // The how-to sits above the link, so a tester knows to fill the outline before the scan will start.
+  await expect(fold).toContainText('head and feet touch the top and bottom of the outline');
+  await expect(fold.getByRole('link', { name: '2-minute guide' })).toHaveAttribute('href', /youtu\.be\//);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/body-scan-${info.project.name}.png` });
 });
 

@@ -63,7 +63,9 @@ const WAIST_TO_HIP: MeasurementField = {
   id: 'waist_to_hip',
   label: 'Waist to hip',
   hard: [10, 35],
-  typical: [15, 26],
+  // A fuller hip often sits low, and a tester with a 120 cm hip on a 97 cm waist was asked again about a waist to hip
+  // that was right (barrel tester, Dec 5): asked again only past 30 cm.
+  typical: [15, 30],
   tip: 'Down your side, from your waist to the fullest part of your hip.',
 };
 
@@ -581,7 +583,8 @@ export function checkMeasurements(v: MeasurementValues, unit: Unit, garment: Gar
     const { crotch_depth } = v;
     // A seat whose fullness sits low brings the two close: said only when the crotch depth is clearly the shorter
     // (a tester's real shape was flagged, Nov 18), and with a way to be sure.
-    if (crotch_depth && waist_to_hip && crotch_depth < waist_to_hip - 1) {
+    // Past 1 cm shorter it also asked a fuller-hipped tester whose numbers were right (Dec 5), so only past 3 cm.
+    if (crotch_depth && waist_to_hip && crotch_depth < waist_to_hip - 3) {
       out.push({ id: 'crotch_depth', level: 'warning', message: "Just checking your crotch depth against your waist to hip. If both are right, carry on; if not, measure it seated, from the side waist straight down to the chair." });
     }
     if (crotch_depth && waist_to_knee && crotch_depth >= waist_to_knee - 12) {

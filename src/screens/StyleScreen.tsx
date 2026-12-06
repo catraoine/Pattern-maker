@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { TestingTag } from '../ui/TestingTag';
 import { matchKind } from '../engine/prints';
 import { useMemo, useState } from 'react';
@@ -221,7 +222,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
       label="your skirt"
       garment="skirt"
       name={title}
-      metres={draft ? fabricMetres(draft) : undefined}
+      metres={draft ? fabricMetres(draft, cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -552,7 +553,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
         </Group>
         {draft && (
           <TabPanel tab={FABRIC}>
-            <FabricCard metres={fabricMetres(draft)} advice={skirtFabrics(choices)} look={currentLook(choices)} fabric={fabric}>
+            <FabricCard metres={fabricMetres(draft, cutSingle(fabric?.special))} advice={skirtFabrics(choices)} look={currentLook(choices)} fabric={fabric}>
               <FabricSwatches finish={finish} onFinish={onFinish} garment="skirt" details />
             </FabricCard>
           </TabPanel>
@@ -639,7 +640,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {draft && round && view === 'round' && (
@@ -696,7 +697,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
             </li>
           ))}
         </PiecesList>
-        {draft && <FabricSummary metres={fabricMetres(draft)} fabric={fabric} />}
+        {draft && <FabricSummary metres={fabricMetres(draft, cutSingle(fabric?.special))} fabric={fabric} />}
         <SummaryActions ready={!!draft} onNext={onNext} saveState={saveState} onSave={onSave} onAccount={onAccount} onEditMeasurements={onEditMeasurements} />
       </aside>
     </StyleLayout>

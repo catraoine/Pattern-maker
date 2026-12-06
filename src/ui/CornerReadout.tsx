@@ -16,6 +16,10 @@ interface ReadoutLine {
   ask?: LengthAsk;
 }
 
+/** The arrows as plain marks: an iPhone drew "↕" as a blue emoji button beside the length (barrel tester's screenshot,
+ *  Dec 5), and the brand has no emoji. The text-style selector after each keeps it a thin black arrow. */
+export const asText = (words: string) => words.replace(/([↕↔])\uFE0E?/g, '$1\uFE0E');
+
 export function CornerReadout({ svg, lines }: { svg: RefObject<SVGSVGElement | null>; lines: ReadoutLine[] }) {
   const open = useContext(TypeLength);
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -34,11 +38,11 @@ export function CornerReadout({ svg, lines }: { svg: RefObject<SVGSVGElement | n
       {lines.map((line, i) =>
         open && line.ask ? (
           <button key={i} type="button" className={line.caught ? 'len-type caught' : 'len-type'} aria-label={`Type the ${line.ask.name.toLowerCase()}`} onClick={() => open(line.ask!)}>
-            <span key={line.caught ?? ''}>{line.words.toUpperCase()}</span>
+            <span key={line.caught ?? ''}>{asText(line.words)}</span>
           </button>
         ) : (
           <span key={i} className={line.caught ? 'caught' : undefined}>
-            <span key={line.caught ?? ''}>{line.words.toUpperCase()}</span>
+            <span key={line.caught ?? ''}>{asText(line.words)}</span>
           </span>
         ),
       )}

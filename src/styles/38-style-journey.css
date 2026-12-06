@@ -123,14 +123,10 @@ section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true
 }
 
 /* All round loading (Cat, Dec 1): until the garment is sewn and fully drawn, the window shows only a quiet turning ring in
-   its middle, not the garment half drawn. The canvas keeps its place (and keeps drawing) under it, unseen, and the
-   finished garment fades in. */
-.all-round-canvas {
-  transition: opacity 0.25s ease-out;
-}
+   its middle, not the garment half drawn. The canvas keeps its place (and keeps drawing) under it, unseen. The garment
+   comes in at once as the ring goes: faded in, the window stood empty for a moment between the two (EW walk, Dec 1). */
 .all-round-canvas[data-waiting] {
   opacity: 0;
-  transition: none;
 }
 .all-round-loading {
   position: absolute;

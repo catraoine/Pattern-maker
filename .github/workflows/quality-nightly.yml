@@ -22,6 +22,11 @@ on:
         description: How many random bodies for the pattern geometry check
         default: '20'
 
+# Read-only: the checks only read the code, so a fault in a test tool or a borrowed action can't change the repo
+# (security review, Dec 3).
+permissions:
+  contents: read
+
 jobs:
   pattern:
     name: Pattern geometry on every option

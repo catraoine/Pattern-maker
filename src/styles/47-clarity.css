@@ -357,11 +357,29 @@ body .shopfab-text span,
   text-transform: none;
   white-space: nowrap;
 }
+/* The picked garment (Cat, Dec 3: "fill the garment with champagne (no box)"): no frame round the tile, the garment's
+   own drawing fills with champagne, its seams and darts drawn over in the page's black, its name in champagne. The
+   outline pick before it (Nov 22) and the gold tile before that both read as a box round a picture. */
 .make-grid > button.on {
   background: transparent;
-  border-color: var(--gild);
-  box-shadow: inset 0 0 0 1px var(--gild);
+  border-color: transparent;
+  box-shadow: none;
   color: var(--gild-glow);
+}
+.make-grid > button.on .make-pic,
+.make-grid > button.on .make-pic path {
+  stroke: var(--gild-glow);
+}
+.make-grid > button.on .make-pic .pic-edge {
+  fill: var(--gild);
+}
+.make-grid > button.on .make-pic :is(.pic-seam, .pic-dart, .pic-stitch, .pic-zip, .pic-plus) {
+  stroke: var(--paper);
+}
+/* Something else has no garment to fill: its dashed outline fills champagne all the same, its plus drawn in black. */
+.make-grid > button.on .make-pic.other .pic-edge {
+  fill: var(--gild);
+  stroke: var(--gild-glow);
 }
 
 /* Release walk (#7): Change beside "For me · Womenswear" is a 44px tall tap target, its words where they were. */

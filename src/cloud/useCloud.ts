@@ -16,7 +16,7 @@ import { cloud, cloudConfigured, type CloudUser } from './api';
 
 /** 'ask': waiting for the person signing in to say what to do with another account's work on this device.
  *  'offline': the account couldn't be reached. 'fault': it answered with an error, which was reported to us. */
-type CloudStatus = 'off' | 'checking' | 'out' | 'ask' | 'syncing' | 'saved' | 'offline' | 'fault';
+export type CloudStatus = 'off' | 'checking' | 'out' | 'ask' | 'syncing' | 'saved' | 'offline' | 'fault';
 
 /** What to do with work left on this device by another account: add it to this one, or start from this account only. */
 type DeviceAnswer = 'add' | 'account';

@@ -2,7 +2,8 @@ import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { DiagramColour } from '../ui/diagramColourContext';
 import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
@@ -38,6 +39,7 @@ import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
 import { cloud } from '../cloud/api';
+import { signinShown } from '../cloud/flag';
 import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
@@ -152,6 +154,8 @@ const printedDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric
 const FRACTION_WORDS: Record<string, string> = { '⅛': '1-8', '¼': '1-4', '⅜': '3-8', '½': '1-2', '⅝': '5-8', '¾': '3-4', '⅞': '7-8' };
 
 export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
+  // The booklet's sewing drawings take the garment's colour, as on screen (Cat's colour by side, Dec 5).
+  const colour = useContext(DiagramColour);
   const can = (t: ProTool) => shows(mode, t);
   // The paper starts on what was picked before, else on US Letter for a sewist measuring in inches or on a
   // North American browser (the tester walk, 2026-10-27: an inch tester printed A4 tiles on Letter paper). The pick
@@ -231,7 +235,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   );
 
   // What this pattern's PDF is made from, and the one already made from the same, shown from the first frame.
-  const key = useMemo(() => (sheet && guide ? pdfKey([sheet, paper, title, lookName, guide, summary, unit, home]) : undefined), [sheet, paper, title, lookName, guide, summary, unit, home]);
+  const key = useMemo(() => (sheet && guide ? pdfKey([sheet, paper, title, lookName, guide, summary, unit, home, colour]) : undefined), [sheet, paper, title, lookName, guide, summary, unit, home, colour]);
   const pdf = pdfMade && (pdfMade.key === key || !key) ? pdfMade.made : key && lastPdf?.key === key ? lastPdf.made : null;
   // Build the PDF ahead of time, so share and print run straight from the tap (phones require that).
   useEffect(() => {
@@ -249,7 +253,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
           isProjector(paper) ? toProjectorPdf(sheet, { dark: paper === 'projectorDark', title: lookName ?? (unit === 'in' ? inInches(title) : title) }) : toTiledPdf(sheet, paper, { title, name: lookName, unit, part: 'pattern' }),
           // On home paper: for a projector or the copy shop's A0, the sewist's own size, Letter for inches (an inch tester's
           // A0 booklet came on A4, EM walk, Nov 28).
-          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet' }),
+          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet', colour }),
         ]);
         const pages = await pdfPageCount(book);
         // A booklet with nothing in it isn't offered.
@@ -263,7 +267,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     return () => {
       live = false;
     };
-  }, [sheet, paper, title, lookName, guide, summary, unit, home, key]);
+  }, [sheet, paper, title, lookName, guide, summary, unit, home, colour, key]);
 
   // These hooks sit above the early return below so every render calls them in the same order.
   // Once the pattern has left the app (downloaded, shared or opened to print), the fit question comes up.
@@ -358,6 +362,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const emailable = !imported && !!(emailTo?.signedIn || emailTo?.testerCode);
   // Whether this is a phone (a touch screen) decides which of the Other ways it gets.
   const phone = onPhone();
+  /** Signed in on a phone, with the sign-in line showing: the account carries the work to the computer, so no link. */
+  const toAccount = phone && !imported && signinShown && !!emailTo?.signedIn;
 
   const openToPrint = () => {
     if (!ready) return;
@@ -578,7 +584,23 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 {/* Paper ways only: a projector file is never printed. */}
                 {!projector && <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />}
                 {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
-                {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
+                {/* From a phone to the computer that prints (Cat picked "sign-in + wording", Dec 3, after a tester measured on
+                    her phone, emailed herself a link that then ran out, and signed in on her laptop to print). Signed in,
+                    the work is already in the account, so there is nothing to send: sign in on the computer too. Until
+                    then the link carries it, with the sign-in way beside it once sign-in is on. */}
+                {sendLink && phone && !toAccount && <SendToDevice link={sendLink} className="way" />}
+                {phone && !imported && signinShown && (
+                  <p className="small muted to-computer">
+                    {emailTo?.signedIn ? (
+                      <>
+                        <b>Print from your computer:</b> sign in there with {emailTo.signedIn}, and your measurements and this pattern are there.
+                      </>
+                    ) : (
+                      'Or sign in under Your data, then on your computer with the same email, and your measurements and this pattern go with you.'
+                    )}{' '}
+                    Next time you can measure there too, start to finish.
+                  </p>
+                )}
               </div>
               {shareNote && <p className="msg small">{shareNote}</p>}
               {kept && (
@@ -930,7 +952,7 @@ function MakerPack({
         <p className="muted small">Opens your share menu with the files and a short note for the maker.</p>
         {note && <p className="msg small">{note}</p>}
         <FindAMaker title={title} />
-        <InterestCard offer="cutforme" pattern={title} inset>
+        <InterestCard offer="cutforme" pattern={title} inset quiet>
           <ol className="cutsteps small">
             <li>Post your fabric to the studio.</li>
             <li>They cut every piece from your pattern.</li>
@@ -948,7 +970,7 @@ function MakerPack({
           For a dressmaker or factory, send both files. The tech pack has the measurements, ease, piece list, fabric and sewing steps. The DXF opens
           in pattern software such as Gerber, Lectra, Optitex and CLO 3D.
         </p>
-        <div className="row wrap">
+        <div className="row wrap files">
           <button type="button" className="secondary" onClick={() => pack && download(pack, 'application/pdf', packName)} disabled={!pack}>
             Tech pack (PDF)
           </button>
@@ -965,7 +987,7 @@ function MakerPack({
               Your measurements, for drafting in other software: a file Seamly2D and Valentina open, and a table in cm and inches to enter into CLO 3D
               or Browzwear.{alterations.length > 0 && ' The alterations from your toile, for a pattern cutter to make on their own block, are in the tech pack and as a table.'}
             </p>
-            <div className="row wrap">
+            <div className="row wrap files">
               <button type="button" className="secondary" onClick={() => saveMeasurements(values, profile, fileBase, 'vit')}>
                 Measurements (Seamly2D)
               </button>
@@ -982,7 +1004,7 @@ function MakerPack({
               Your body in 3D: a dress form made from your measurements, the same form as in the app. CLO 3D and Browzwear open it as an avatar,
               so you can try the pattern on before you cut.
             </p>
-            <div className="row wrap">
+            <div className="row wrap files">
               <button type="button" className="secondary" onClick={() => saveBody(values, profile, fileBase)}>
                 3D body (OBJ)
               </button>
@@ -1021,6 +1043,8 @@ type Sent = 'idle' | 'sending' | 'sent' | 'failed';
 
 /** Sign-up for the dressmaker pilot: the email goes to Netlify Forms (the "find-a-maker" form in index.html). */
 function FindAMaker({ title }: { title: string }) {
+  // A quiet link until tapped, so Send to a dressmaker stays the card's one box (messy buttons sweep, Cat's apply, Dec 5).
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<Sent>('idle');
 
@@ -1045,13 +1069,19 @@ function FindAMaker({ title }: { title: string }) {
       ) : (
         <>
           <p className="muted">We're trying this with a few dressmakers in Vancouver. Leave your email and we'll introduce you to one.</p>
+          {!open ? (
+            <button type="button" className="later go" onClick={() => setOpen(true)}>
+              Find me a maker ›
+            </button>
+          ) : (
           <form className="row" onSubmit={submit}>
             <label htmlFor="maker-email" className="small">Email</label>
-            <input id="maker-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="maker-email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <button type="submit" className="secondary" disabled={state === 'sending'}>
               {state === 'sending' ? 'Sending…' : 'Find me a maker'}
             </button>
           </form>
+          )}
           {state === 'failed' && <p className="msg small">That didn't go through. Please try again in a moment.</p>}
         </>
       )}

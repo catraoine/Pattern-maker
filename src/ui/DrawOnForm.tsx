@@ -121,6 +121,8 @@ interface Props<C> {
   /** The garment as cloth from the front (its flat's front view), worn on the form as on the Style page, so you
    *  draw on the garment itself and see it change as each line lands (Cat's D1 Draw on the Dress, 2026-10-24). */
   cloth?: P[][];
+  /** Which of `cloth` pass round behind the neck (FormSketch's `behindNeck`). */
+  behindNeck?: boolean[];
   /** The garment's own lines from its flat (seams, darts, pleats, pockets, slits), pressed into the cloth as on the
    *  Style page, so a line that adds one of them shows on the garment as it lands. */
   flatLines?: P[][];
@@ -225,7 +227,7 @@ export function skirtForm(m: { waist: number; full_hip: number; waist_to_hip: nu
   return { width: side, top: -12, bottom: m.waist_to_hip + 8, waistY: 0 };
 }
 
-export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, onChoices, read, help: helpFor, backs = true, backKinds, arms, cloth, flatLines, backCloth, backFlatLines, sleeve, underarmY, sewn, allRound, onDone, onCancel }: Props<C>) {
+export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, onChoices, read, help: helpFor, backs = true, backKinds, arms, cloth, behindNeck, flatLines, backCloth, backFlatLines, sleeve, underarmY, sewn, allRound, onDone, onCancel }: Props<C>) {
   const svg = useRef<SVGSVGElement>(null);
   const [kind, setKind] = useState<FormLine>(kinds[0][0]);
   const [side, setSide] = useState<FormSide>('front');
@@ -589,7 +591,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
           >
             {clothOn ? (
               // The garment on the form exactly as on the Style page, to draw on.
-              <FormLayers body={body} m={m} legs={legs} cx={cx} top={frame.top} bottom={frame.bottom} arms={arms} lines={pressed ? { seam: pressed } : {}} worn={clothOn} folds={folds} sleeve={sleeve} />
+              <FormLayers body={body} m={m} legs={legs} cx={cx} top={frame.top} bottom={frame.bottom} arms={arms} lines={pressed ? { seam: pressed } : {}} worn={clothOn} behindNeck={clothOn === worn ? behindNeck : undefined} folds={folds} sleeve={sleeve} />
             ) : (
               <>
               {legPaths.filter((l) => l.edge).map((l, i) => (

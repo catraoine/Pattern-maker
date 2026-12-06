@@ -7,6 +7,11 @@ concurrency:
   group: tests-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+# Read-only: the checks only read the code, so a fault in a test tool or a borrowed action can't change the repo
+# (security review, Dec 3).
+permissions:
+  contents: read
+
 jobs:
   unit:
     name: Unit tests (vitest)

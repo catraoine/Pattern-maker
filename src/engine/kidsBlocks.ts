@@ -9,7 +9,7 @@
 // below, each with the reason, and get checked on the CLO bodies before anything is built on them.
 import { BodiceMeasurements, draftBodice } from './bodice';
 import { DressMeasurements, draftDress } from './dress';
-import { SkirtMeasurements, draftSkirt } from './skirt';
+import { Elastic, SkirtMeasurements, draftSkirt } from './skirt';
 import { SleeveMeasurements, draftSleeve } from './sleeve';
 import { TrousersMeasurements, draftTrousers } from './trousers';
 
@@ -36,6 +36,22 @@ export interface KidSize {
 }
 
 /**
+ * A child's elastic is cut KID_ELASTIC_LESS cm under the waist, not the adult 6: on a small waist 6 cm is a far bigger
+ * share (about 11% at age 6 against 8% on an adult), and a toddler's waist sits over a forward tummy, so a tight band
+ * climbs to the narrowest point above it (CLO, age 6 skirt, Dec 4). Never less than the elastic the hips need.
+ */
+export const KID_ELASTIC_LESS = 3;
+const kidElastic = (e: Elastic | undefined, waist: number): Elastic | undefined => {
+  if (!e) return e;
+  const finishedCm = Math.max(e.finishedCm, Math.round((waist - KID_ELASTIC_LESS) * 2) / 2);
+  return { ...e, finishedCm, cutCm: e.cutCm - e.finishedCm + finishedCm };
+};
+
+/** The kids neckline, in cm past the block's own neck (a crew already sits 1 below it, so this is 2.5 lower than a
+ *  crew at the front), 1 wider along each shoulder, 0.5 lower at the back, with a round curve (a scoop's fullness). */
+export const KID_NECK = { frontDepth: 3.5, width: 1, backDepth: 0.5, fullness: 0.6 };
+
+/**
  * What a child's body needs that an adult block takes from a measurement (all estimates until CLO checks them):
  * - kneeHeight: the floor to the knee as a share of height. A child's knee sits a little lower on the body than an
  *   adult's; about 0.27 of height from 2 to 10 (from memory of growth references, not checked).
@@ -43,13 +59,19 @@ export interface KidSize {
  *   shoulder-to-waist runs past the centre front neck-to-waist by that much.
  * - neckWidth: the neck's width across the shoulder line as a share of its girth, so the shoulder seam runs from there
  *   to the shoulder point.
- * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from; it goes
- *   on the chest line, nearly halfway down the front, and well apart, where it shapes nothing (the block has no darts).
+ * - chestDepth, chestSpread: a child has no bust point, but the block still needs one to hang its front from. It goes
+ *   well apart and 0.6 of the way down the front, where it shapes nothing (the block has no darts). Higher, the engine's
+ *   rule that a neckline stops 5 cm above the bust point held a small child's neck up (CLO, age 4, Dec 5).
+ * - toddlerHeight, toddlerCrotch: the toddler sizes 2 to 6 (CLO's table runs to 120.5 cm there, and its 7s start at
+ *   125.4) are cut this much shorter in crotch depth and round the crotch, so a toddler's trouser carries 1 cm of depth
+ *   and 2.5 cm round past the body, not the regular fit's 1.5 and 3 (CLO, age 4 still hung low, Dec 5). Ages 7 up hung
+ *   right at the regular fit (girl 8, boy 10) and keep it.
  */
-export const KID_BODY = { kneeHeight: 0.27, frontNeck: 1 / 6, neckWidth: 0.4, chestDepth: 0.45, chestSpread: 0.45 };
+export const KID_BODY = { kneeHeight: 0.27, frontNeck: 1 / 6, neckWidth: 0.4, chestDepth: 0.6, chestSpread: 0.45, toddlerHeight: 125, toddlerCrotch: 0.5 };
 
 /** A child's measurements in the shapes the engine's top, skirt, trouser and sleeve drafts take. */
 export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasurements & SleeveMeasurements {
+  const toddler = k.height < KID_BODY.toddlerHeight ? KID_BODY.toddlerCrotch : 0;
   const frontToWaist = k.cf_neck_to_waist + k.neck_base * KID_BODY.frontNeck;
   const top: BodiceMeasurements = {
     full_bust: k.chest,
@@ -74,9 +96,10 @@ export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasure
     waist_to_hip: k.waist_to_hip,
     waist_to_knee: k.waist_height - k.height * KID_BODY.kneeHeight,
     waist_to_floor: k.waist_height,
-    // The crotch sits where the inside leg ends, so the depth is the waist height less the inseam.
-    crotch_depth: k.waist_height - k.inseam,
-    crotch_length: k.total_rise,
+    // The crotch sits where the inside leg ends, so the depth is the waist height less the inseam (and a toddler's
+    // toddlerCrotch less).
+    crotch_depth: k.waist_height - k.inseam - toddler,
+    crotch_length: k.total_rise - toddler,
   };
   return { ...top, ...lower, arm_length: k.arm, upper_arm: k.bicep, wrist: k.wrist };
 }
@@ -96,15 +119,24 @@ export function kidMeasurements(k: KidSize): DressMeasurements & TrousersMeasure
  */
 export function kidBlocks(k: KidSize) {
   const m = kidMeasurements(k);
-  const top = { fit: 'relaxed', darts: 'none', neckline: 'crew', length: 'high_hip' } as const;
+  // Hip length, not high hip: on CLO's boy 10 (Dec 3) a high-hip top rode up to the waist with the arms out, and
+  // children lift their arms all day.
+  // The neck a little lower and wider than the block's own crew (KID_NECK): on CLO's age 4 and 6 bodies (Dec 4) the
+  // crew stood up close round the neck, and a child's neck wants room to turn and to get a head through. A flat front,
+  // as on the menswear form: no bust shaping, the little extra length left at the centre front.
+  const top = { fit: 'relaxed', darts: 'none', neckline: 'crew', neck: { ...KID_NECK }, length: 'hip', fitting: { flatFront: true } } as const;
   const body = draftBodice(m, top);
+  const skirt = draftSkirt(m, { fit: 'relaxed', silhouette: 'a_line', length: 'knee', waist: 'elastic' });
+  // Regular, not relaxed: the relaxed fit's 2.5 cm of crotch depth and 5 cm of crotch extension are an adult's, and
+  // on CLO's age 4 and 6 bodies (Dec 4) the crotch hung low. A pull-on waist still clears the hips.
+  const trouser = draftTrousers(m, { fit: 'regular', leg: 'straight', length: 'full', waist: 'elastic' });
   return {
     top: body,
     // A straight long sleeve: the plainest sleeve that sets into the block's armhole, so CLO shows the armhole and
     // the reach before any sleeve style is drawn on it.
     sleeve: draftSleeve(body, m, { length: 'long', shape: 'straight', fit: 'relaxed', seamAllowance: body.pieces[0].seamAllowance, armholeAllowance: body.pieces[0].allowances.armhole ?? 1, hemAllowance: 2.5 }),
-    skirt: draftSkirt(m, { fit: 'relaxed', silhouette: 'a_line', length: 'knee', waist: 'elastic' }),
-    trouser: draftTrousers(m, { fit: 'relaxed', leg: 'straight', length: 'full', waist: 'elastic' }),
+    skirt: { ...skirt, elastic: kidElastic(skirt.elastic, m.waist) },
+    trouser: { ...trouser, elastic: kidElastic(trouser.elastic, m.waist) },
     dress: draftDress(m, { ...top, length: 'waist' }, { fit: 'relaxed', silhouette: 'a_line', length: 'knee' }),
   };
 }

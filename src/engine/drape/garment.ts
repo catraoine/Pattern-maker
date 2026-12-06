@@ -34,6 +34,7 @@ import { flutterPlace } from './flutter';
 import { closeBalloonHem } from './balloonHem';
 import { droopShoulders } from './vestShoulder';
 import { topPeplumSeam } from './peplumSeam';
+import { fitWaist } from './waistFit';
 import { puffUnder } from './puffUnder';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeFold, capeForDrape, capeFromFront, capeRadius, seatCapeNeck } from './cape';
@@ -42,7 +43,6 @@ import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
 import { fullHemLevel } from './hemWidth';
 import { droppedFlareCut, selfGap } from './skirtApart';
-import { dartCaps } from './dartCap';
 import { madeUpSkirt } from '../skirtPockets';
 import { foldCorner } from './collarFold';
 
@@ -895,7 +895,6 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
     for (let i = 0; i + 1 < withP.length; i += 2) sew(seams, B.chain([withP[i]], 'princess', down), B.chain([withP[i + 1]], 'princess', down));
   }
   for (const p of [...front, ...back]) for (const [a, b] of dartLegs(p)) sew(seams, a, b);
-  for (const p of [...front, ...back]) for (const [a, b] of dartCaps(p)) sew(seams, a, b);
 
   // What hangs from the waist (a skirt, a peplum): placed down from its waist edge, sewn to the bodice's waist if there is one.
   if (extra.skirt?.length && !knob("__noPep")) {
@@ -6395,6 +6394,8 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
   // peplum, and took its hem up to 6 cm off the underskirt's hem it is sewn to, 2026-11-06: set back on it.)
   for (const p of outerB) if (underB.length) seatOn(p, 'balloon', 8);
   if (outerB.length && underB.length && !knob('__noBalloonClose')) closeBalloonHem(res, seams, outerB, underB);
+  // (A dress's waist seam drawn in to its cut length first: waistFit.ts.)
+  if (extra.skirt?.length) fitWaist(sp, B.panels, res);
   // (A dress's bodice under a full skirt: what the passes above leave stretched by the skirt's weight, eased back to
   // near its cut lengths, its seams held.)
   if (extra.skirt?.length && !knob('__noBodiceRelax'))

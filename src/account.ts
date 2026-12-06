@@ -192,7 +192,13 @@ export const savedLimitOf = (account: Account): number => ((account.plan && acco
 export function savePattern(account: Account, choices: PatternChoices, name: string, personId?: string): Account {
   const limit = savedLimitOf(account);
   if (account.patterns.length >= limit || isSavedFor(account, choices, personId)) return account;
-  return { ...account, patterns: [{ id: newId(), name, choices, savedAt: new Date().toISOString(), personId }, ...account.patterns] };
+  // Each change kept is a pattern of its own, and a look keeps its name: a fit tester had five shifts each called
+  // "Blush Shift" and couldn't tell them apart (Dec 2). A name already used is numbered: Blush Shift 2, Blush Shift 3.
+  const used = new Set(account.patterns.map((p) => p.name.toLowerCase()));
+  let n = 1;
+  while (used.has((n === 1 ? name : `${name} ${n}`).toLowerCase())) n++;
+  const named = n === 1 ? name : `${name} ${n}`;
+  return { ...account, patterns: [{ id: newId(), name: named, choices, savedAt: new Date().toISOString(), personId }, ...account.patterns] };
 }
 
 export function removePattern(account: Account, id: string): Account {

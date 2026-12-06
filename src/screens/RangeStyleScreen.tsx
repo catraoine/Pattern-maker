@@ -293,7 +293,7 @@ export function RangeStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           )}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={a.title} />
+              <TechFlatView flat={flat} title={a.title} tuck />
             </GarmentFabric>
           )}
           {sheet && view === 'pattern' && (

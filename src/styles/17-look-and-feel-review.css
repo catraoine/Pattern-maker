@@ -946,3 +946,29 @@ button.later.edit-measure {
     margin-top: 0;
   }
 }
+/* Save this pattern under Print, out of the folded summary (EY walk, Dec 3), with room before the garment's name. */
+.review-save:not(:empty) {
+  margin: 0 0 14px;
+}
+.review-save .keep-note {
+  margin-bottom: 0;
+}
+/* On a computer's last step, Save sits under Print in the step's own bar, on a line of its own at the right, without
+   its note, so the bar stays short (release walk, Dec 3). */
+.step-next {
+  flex-wrap: wrap;
+}
+.step-next > .review-save:not(:empty) {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+.step-next > .review-save .keep-note {
+  display: none;
+}
+.step-next > .review-save .msg,
+.step-next > .review-save .muted {
+  margin: 0;
+  text-align: right;
+}

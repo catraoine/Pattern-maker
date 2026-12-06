@@ -11,7 +11,7 @@ test('a look picked and left before its first measurement is carried on with', a
   await measureMe(page);
   await fillStepPages(page);
   await main.getByRole('button', { name: 'Choose what to make' }).click();
-  await main.getByRole('button', { name: /^The collection/ }).click();
+  await main.getByRole('button', { name: /^Browse the collection/ }).click();
   await main.getByRole('listitem').filter({ hasText: 'Ice Peplum Top' }).first().getByRole('button', { name: /^Make/ }).first().click();
   await expect(main.getByText(/^Top, 1 of \d+$/)).toBeVisible();
 

@@ -137,7 +137,7 @@ export async function asMan(page: Page, values: Record<string, number>) {
 /** Begin, then the quiet Skip link under the first measuring page's buttons. */
 export async function skipToExample(page: Page) {
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await main(page).getByRole('button', { name: 'Try it with an example body' }).click();
+  await main(page).getByRole('button', { name: 'Or look around first with an example body' }).click();
 }
 
 /** "Me" on the first measuring page, with the form to draft on beside it (Cat's F1 Form Joins In): womenswear unless given. */
@@ -145,7 +145,7 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
   // Begin goes straight to the waist (Cat, Nov 15); the quiet line over it says who and which form, and Change
   // opens the window that switches them.
   const line = main(page).locator('.who-line');
-  await expect(line).toContainText('For me');
+  await expect(line).toContainText('for me');
   // Case matters: "Womenswear" holds "menswear" but not "Menswear".
   if (!((await line.textContent()) ?? '').includes(form)) {
     await line.getByRole('button', { name: 'Change' }).click();
@@ -212,7 +212,7 @@ export async function changeLook(page: Page) {
 /** The garment drop-down on the Style title: pick another, measuring for it first when it needs more. */
 export async function switchGarment(page: Page, g: GarmentName) {
   // The title's drop-down starts a new garment from the list with pictures (Cat's four lines, Nov 12).
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await pickToMake(page, g);
   const style = heading(page, `Style your ${lower(g)}`);
   const measuring = main(page).getByRole('textbox');
@@ -318,10 +318,10 @@ async function fromGarmentDrop(page: Page, item: string) {
 }
 
 /** From a style screen, "The collection ›" in the garment's drop-down (its own link under the name went, Cat, Nov 29). */
-export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection ›');
+export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection');
 
 /** From a style screen, "Start from a photo" in the garment's drop-down: straight to the photo page. */
-export const openPhoto = (page: Page) => fromGarmentDrop(page, 'Start from a photo ›');
+export const openPhoto = (page: Page) => fromGarmentDrop(page, 'From a photo');
 
 /** On a phone the bar says "See the choices" until the step's questions have been in view (Cat's N3, 2026-11-06):
  *  tap it, so the bar turns into Next or Review. */

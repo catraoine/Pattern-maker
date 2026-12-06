@@ -58,7 +58,8 @@ test('a length out of range is asked again, not set', async ({ page }) => {
   await main.getByRole('button', { name: 'Type the skirt length' }).click();
   await page.getByRole('form').getByRole('textbox').fill('500');
   await page.getByRole('form').getByRole('button', { name: 'Set' }).click();
-  await expect(page.getByRole('alert')).toContainText('This one goes');
+  // It says which way it is out, so the note reads as an answer (release walk, Dec 4: a typed 150 looked ignored).
+  await expect(page.getByRole('alert')).toContainText('500 cm is too long. This one goes');
   await page.getByRole('form').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('form')).toBeHidden();
 });

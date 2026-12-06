@@ -64,7 +64,8 @@ Two freezes, not one (labelled Nov 22, rules review):
    only as much as the pattern does.
 6. Any drawing change is checked on all garments and views with a before/after sheet before "ship",
    and the How it works film is re-recorded after it ships (stills first).
-7. Form finish (Oct 30, PR #231): matte charcoal form and crisp plain cloth on the Style drawings.
+7. Form finish (Oct 30, PR #231; stone since Dec 1): matte stone form (was charcoal) and crisp plain cloth on the Style drawings; a
+   neckline's corners beside the neck are drawn round. The 3D All round form is stone too (Dec 2); the measuring films stay charcoal until next recorded.
    Measuring and welcome keep the line form; satin/finish only from Style on.
 8. **All round is quiet** (Oct 31, Q2): no seam dots or hem chart; the checks are one line ("Seams and
    hem checked") and the disclaimer is small text. With no fabric picked the garment turns in pale calico
@@ -419,9 +420,11 @@ Two freezes, not one (labelled Nov 22, rules review):
    the freeze ends (no launch piece uses the empire seam).
 60. **All round sews what the pattern sews** (Nov 25, weekly eye check; 3D view only, no pattern changes): a shoulder
    cut across two pieces (princess seams to the shoulder) is held as one shoulder, each piece's share along it, so the
-   pieces meet at their seam instead of standing as tabs at the shoulder tip. A dart's cap (a French dart's at the side
-   seam) is sewn closed on itself, so it folds into the dart instead of poking out past the hem corner. A skirt's
-   diagonal or high-low hem is smoothed along its edge like a top's hem, so a crisp trumpet's hem doesn't show saw-teeth.
+   pieces meet at their seam instead of standing as tabs at the shoulder tip. A dart's cap (the bulge cut past the
+   seam line at a dart's mouth, so the edge runs straight once the dart is sewn and pressed) is left out of the cloth,
+   as it folds inside the dart: meshed, a French dart's poked out past the hem corner, and a waist dart's at the hem
+   was a sliver that flew off and made the view zoom out to fit it (Dec 2). A skirt's diagonal or high-low hem is
+   smoothed along its edge like a top's hem, so a crisp trumpet's hem doesn't show saw-teeth.
 
 ## Menswear fit (fit audit, Nov 22)
 

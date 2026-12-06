@@ -118,8 +118,10 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const now = () => (performance.now() - t0) / 1000;
     const page = from.getBoundingClientRect();
     // The page's form: its middle and scale, as ContourForm's welcomeLayout draws it.
-    const s0 = Math.min(page.width * 0.82, page.height * 0.46);
-    const [px, py] = [page.left + page.width / 2, page.top + page.height / 2];
+    // The waitlist keeps the close crop; the welcome on the wall is framed higher (ContourForm's welcomeLayout).
+    const plain = document.documentElement.dataset.ground !== 'wall';
+    const s0 = plain ? Math.min(page.width * 0.82, page.height * 0.46) : Math.min(page.width * 0.6, page.height * 0.34);
+    const [px, py] = [page.left + page.width / 2, page.top + page.height * (plain ? 0.5 : 0.47)];
     // Measured untransformed (the effect can run again, as React's checks do in development).
     v.style.transform = '';
     const box = v.getBoundingClientRect();
@@ -170,10 +172,16 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     let gone = Infinity;
     const step = () => {
       t = now();
-      if (!handed.current && t >= OPENING_END) {
+      // A film that started a little late (a phone, a slow connection) is waited for on the black, up to 2 s, rather
+      // than sent forward: the jump stopped it to load again and skipped its music, so it seemed to start, then start
+      // again (Cat, Dec 1: "jumpy at the beginning like it starts and then restarts"). One that hasn't started at all is
+      // still sent to the moment, so it never plays the opening a second time; so is one the 2 s wait ran out on part way
+      // through its opening (the Dec 3 code review), which would otherwise show the rest of the opening again.
+      const late = v.currentTime > 0.2 && v.currentTime < OPENING_END - 0.1 && t < OPENING_END + 2;
+      if (!handed.current && t >= OPENING_END && !late) {
         handed.current = true;
         gone = now() + 0.5;
-        if (Math.abs(v.currentTime - OPENING_END) > 0.5) v.currentTime = OPENING_END;
+        if (v.currentTime < OPENING_END - 0.1 || v.currentTime > OPENING_END + 0.5) v.currentTime = OPENING_END;
         if (v.paused || v.readyState < 3) setWaiting(true);
         setArriving(false);
       }

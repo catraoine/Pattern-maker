@@ -362,6 +362,10 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       raglan: ['A seam from the neck to the underarm, the shoulder cut as part of the sleeve. Sporty and easy to move in.'],
       none: ['No sleeves: a tailored waistcoat, its armholes finished with the lining. No shoulder pads.'],
     },
+    sleeveWidth: {
+      standard: ['Room to move, narrowing a little to the wrist.', 'easy'],
+      wide: ['8 cm more round the arm, falling nearly straight to a roomy hem. On a dropped shoulder the armhole sits lower.'],
+    },
     pads: {
       soft: ['Thin pads that smooth the shoulder without changing its shape.'],
       structured: ['Firmer pads that give a sharp, squared shoulder.'],
@@ -552,6 +556,8 @@ const SHORT: Record<string, string> = {
   'collar.shawl': 'One smooth curve, no notch.',
   'lapel.classic': 'The usual width and roll.',
   'lapel.wide': 'Broader, bolder lapels.',
+  'sleeveWidth.standard': 'Narrows a little to the wrist.',
+  'sleeveWidth.wide': '8 cm more round the arm, near straight.',
   'lapel.plunge': 'Rolls down to one waist button.',
   'collar.hood': 'A two-piece hood.',
   'back.plain': 'High, close to the neck.',

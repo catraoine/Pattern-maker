@@ -157,11 +157,12 @@ main .card.extras .card {
 
 /* Account: the name is the page title at the size of the other pages' titles; tapped, it becomes a box to type in, in the
    same type, with a champagne line under it as the only sign (Cat, Nov 30: "taping name just turns on an edit
-   indicator"). */
+   indicator"). It had shrunk to 22px on a phone, barely above the 20px section headings under it (Cat, Dec 5: "Should
+   be bigger"), so it now matches the Style title on a phone (30px) and the base page title on a computer (36px). */
 .account-who #ptitle,
 .account-who .account-name-input {
   margin: 0;
-  font-size: clamp(22px, 5.6vw, 30px);
+  font-size: clamp(30px, 8vw, 36px);
 }
 .account-who .account-name-show {
   min-height: 44px;
@@ -258,6 +259,11 @@ main .card.extras .card {
    never runs under them. */
 .style-pin > section > .preview:has(> .corner-readout) svg.preview-svg.shape {
   margin-bottom: 34px;
+}
+/* Two lines (a skirt's length and width) stand twice as tall: at its longest the skirt's hem dot sat under "Length 103.5 cm,
+   Longest" on a phone and couldn't be dragged back up (release walk, Dec 5). */
+.style-pin > section > .preview:has(> .corner-readout > :nth-child(2)) svg.preview-svg.shape {
+  margin-bottom: 56px;
 }
 
 /* Measure steps (Cat, Nov 30: "This is chaotic", her pick A): the step count is a thin bar over the title, who it is for
@@ -359,4 +365,22 @@ main .card.extras .card {
   .style-pin > section:has(.pe-open-tool.on) > .preview {
     top: min(var(--pin-top, 0px), calc(100dvh - var(--style-bar-h, 0px) - var(--pv-h, 0px) - 8px));
   }
+}
+
+/* Your data: Download a backup and Restore as quiet links on one line under the one boxed button (Cat, Dec 5: "Are these
+   buttons messy?"). Restore is a file picker, so its label takes the link look in place of the file button's box. */
+.data-links {
+  column-gap: 24px;
+}
+.data-links .filebtn.link {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: var(--w-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

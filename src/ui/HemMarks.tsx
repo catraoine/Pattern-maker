@@ -6,6 +6,7 @@ import { PointerEvent, RefObject, useRef, useState } from 'react';
 import type { P } from '../engine/geometry';
 import { useSaid } from './LengthEntry';
 import { CornerReadout } from './CornerReadout';
+import { HANDLE_DOT, HANDLE_R } from './handleSize';
 
 export interface HemChoice {
   /** What the dot sets, read out, such as "Dress length". */
@@ -39,14 +40,20 @@ interface Props extends HemChoice {
 /** Room beside the skirt's drawing for its handles' names, in handle sizes, on each side so it stays centred. */
 export const MARGIN = 19;
 
-/** How far a hem moves for a finger's travel, in the drawing's units. On a phone the drawing is small, and a finger's
- *  30 px moved a hem 7 in (pretend tester, Nov 18): a finger's first 40 px move it half as far, for fine setting, and
- *  past them it moves as far as the finger, so one drag still runs from the shortest length to the longest. */
+/** How far a hem moves for a finger's travel, in the drawing's units (cm). On a phone the drawing is small, and a finger's
+ *  30 px moved a hem 7 in (pretend tester, Nov 18): a finger's first 40 px then moved it half as far, which was still
+ *  coarse, about 12 cm for 40 px on a phone where a laptop's mouse moved it 8.6 cm (EQ walk, Nov 29). Now a finger's first
+ *  FINE_PX move it at most FINE_CM a pixel, so a hem can be set to the centimetre; past them it moves as far as the
+ *  finger, so one drag still runs from the shortest length to the longest. */
+const FINE_PX = 120;
+const FINE_CM = 0.08;
 export function fingerTravel(d: number, touch: boolean, svg: SVGSVGElement | null): number {
   if (!touch) return d;
-  const fine = 40 / (svg?.getScreenCTM()?.d || 1);
+  const perPx = 1 / (svg?.getScreenCTM()?.d || 1);
+  const fine = FINE_PX * perPx;
+  const gain = Math.min(0.5, FINE_CM / perPx);
   const a = Math.abs(d);
-  return Math.sign(d) * (a <= fine ? a / 2 : fine / 2 + (a - fine));
+  return Math.sign(d) * (a <= fine ? a * gain : fine * gain + (a - fine));
 }
 
 /** The mark nearest a height on the drawing. */
@@ -62,17 +69,19 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
   // Where a drag began, finger and dot, and whether it is a finger (see fingerTravel). `loose` names a length the drag
   // began close to but not on: it doesn't catch until the dot has left it, or a typed 49.3 cm jumped to the knee's
   // 53 cm at a 6 px nudge (pretend tester DJ walk, Nov 19).
-  const grip = useRef<{ from: number; dot: number; touch: boolean; loose?: string }>();
+  // `shift` is how far the dot is drawn from the length it sets (a shift's curved hem is drawn a cm or two below its
+  // length): held for the whole drag, so the dot doesn't hop up to the length on the first pixel (EY walk, Dec 3).
+  const grip = useRef<{ from: number; dot: number; touch: boolean; loose?: string; shift: number }>();
   const named = marks.find((m) => m.id === value) ?? marks[marks.length - 1];
   if (!named) return null;
   const between = free?.cm !== undefined ? free.zero + free.cm : undefined;
   const on = held ? held.on : between === undefined ? named.id : undefined;
   const at = marks.find((m) => m.id === on);
-  const y = held ? held.y : hemAt ?? between ?? named.y;
+  const y = held ? held.y + (grip.current?.shift ?? 0) : hemAt ?? between ?? named.y;
   const cmAt = (yy: number) => Math.round((yy - free!.zero) * 2) / 2;
   // A length set between the named ones reads as set: the dot sits on the hem as drawn, which on a shift's curved hem
   // fell a cm or two lower, so the label said 52 cm for a typed 50 (pretend tester, Nov 17).
-  const setAt = held ? y : between ?? named.y;
+  const setAt = held ? held.y : between ?? named.y;
   // Set, to the millimetre as typed: rounded to the half cm and then the cm, a typed 36 in read 36¼ (pretend tester, Nov 18).
   // A named length says how long it is too, so the number is there before any drag: the shift read just "MINI" (pretend
   // tester, Nov 18). Caught while dragging, the name pops on its own. Spoken, it's one line: "Mini · 41 cm".
@@ -80,7 +89,10 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
   // 51 cm, read back as 20⅛ (pretend tester DN walk, Nov 20).
   const typedAt = free ? (held ? cmAt(setAt) : Math.round((setAt - free.zero) * 100) / 100) : 0;
   const cmNow = free ? `${held ? cmAt(setAt) : Math.round((setAt - free.zero) * 10) / 10} cm` : '';
-  const spoken = `${at ? (free && !held ? `${at.label}, ${cmNow}` : at.label) : cmNow}${held?.end ? `, ${held.end}` : ''}`;
+  // Caught while dragging, it says the number too: "Mini" alone read as stuck (EY walk, Dec 3).
+  // Let go at either end, it still says so: held, it read "Longest", then just "Length 110 cm" once let go (release walk, Dec 4).
+  const ended = held ? held.end : free?.cm === undefined ? undefined : free.cm >= free.max - 0.25 ? 'Longest' : free.cm <= free.min + 0.25 ? 'Shortest' : undefined;
+  const spoken = `${at ? (free ? `${at.label}, ${cmNow}` : at.label) : cmNow}${ended ? `, ${ended}` : ''}`;
   const toY = (e: PointerEvent) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse()).y;
   const follow = (yy: number) => {
     const near = nearest(marks, yy);
@@ -88,9 +100,13 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
     const v = Math.min(free.zero + free.max, Math.max(free.zero + free.min, yy));
     const end = yy > free.zero + free.max ? 'Longest' : yy < free.zero + free.min ? 'Shortest' : undefined;
     const catches = (m: HemChoice['marks'][number]) => Math.abs(m.y - v) < Math.min(CATCH * k, CATCH_SHARE * Math.min(...marks.filter((o) => o !== m).map((o) => Math.abs(o.y - m.y)), Infinity));
-    if (grip.current?.loose === near.id && catches(near)) return setHeld({ y: v, end });
+    // Held past the shortest or longest, it stays at that end of the range, and says so. It caught the named length
+    // nearest the end instead, so a trouser drawn down to 109.5 cm jumped back up to Full length's 108 when dragged on
+    // (release walk, Dec 3): longer and longer, then shorter.
+    if (grip.current?.loose === near.id && catches(near) && !end) return setHeld({ y: v });
     if (grip.current) grip.current.loose = undefined;
-    setHeld(catches(near) ? { y: near.y, on: near.id, end } : { y: v, end });
+    if (end) return setHeld(Math.abs(near.y - v) < 0.01 ? { y: near.y, on: near.id, end } : { y: v, end });
+    setHeld(catches(near) ? { y: near.y, on: near.id } : { y: v });
   };
   const end = () => {
     if (held?.on) {
@@ -98,7 +114,7 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
     } else if (held && free) free.onCm(cmAt(held.y));
     setHeld(undefined);
   };
-  const r = 2.4 * k;
+  const r = HANDLE_R * k;
   const c = 1.1 * k;
   const tip = r + 1.2 * k;
   const arrows = `M${cx - c} ${y - tip + c} L${cx} ${y - tip} L${cx + c} ${y - tip + c} M${cx - c} ${y + tip - c} L${cx} ${y + tip} L${cx + c} ${y + tip - c}`;
@@ -106,13 +122,13 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
   // A named length says how long it is too, so the number is there before any drag (see `spoken`). It is written in the
   // window's corner, off the garment (Cat, Nov 30: "I don't like the writing over the dress").
   const label = at ? at.label : cmNow;
-  const under = held?.end ?? (at && free && !held ? cmNow : undefined);
+  const under = ended ?? (at && free ? cmNow : undefined);
   const words = `↕ ${at ? '' : 'Length '}${label}${under ? `, ${under}` : ''}`;
   return (
     <g className="hem-marks">
       <g className={held ? 'handle on' : 'handle'}>
         <circle cx={dot.x} cy={dot.y} r={r} strokeWidth={0.22} />
-        <circle cx={dot.x} cy={dot.y} r={0.45 * k} className="dot" />
+        <circle cx={dot.x} cy={dot.y} r={HANDLE_DOT * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
         <circle
           cx={dot.x}
@@ -124,14 +140,17 @@ export function HemMarks({ name, marks, value, onPick, svg, cx, k, hemAt, free }
           aria-valuetext={said(spoken)}
           aria-valuemin={1}
           aria-valuemax={marks.length}
-          aria-valuenow={at ? marks.indexOf(at) + 1 : marks.indexOf(nearest(marks, y)) + 1}
+          aria-valuenow={at ? marks.indexOf(at) + 1 : marks.indexOf(nearest(marks, setAt)) + 1}
           tabIndex={0}
           onPointerDown={(e) => {
             e.stopPropagation();
             (e.target as Element).setPointerCapture?.(e.pointerId);
             // From the length as set, not the drawn hem below it, so a tap without a drag leaves the length alone.
             setHeld({ y: setAt, on });
-            grip.current = { from: toY(e), dot: setAt, touch: e.pointerType === 'touch', loose: on ? undefined : nearest(marks, setAt).id };
+            // The dot lets go of the named length it starts on, so it moves from the first pixel: a finger's catch held it
+            // still for about 50 px and then it jumped from Mini to 43 cm (EX walk, Dec 2), and a mouse's for 5 px (EY walk).
+            const touch = e.pointerType === 'touch';
+            grip.current = { from: toY(e), dot: setAt, touch, loose: nearest(marks, setAt).id, shift: (hemAt ?? between ?? named.y) - setAt };
           }}
           onPointerMove={(e) => held && grip.current && follow(grip.current.dot + fingerTravel(toY(e) - grip.current.from, grip.current.touch, svg.current))}
           onPointerUp={end}

@@ -41,7 +41,9 @@ interface SpecialInfo {
 /** A cloth cut single layer comes before a cutting step written for folded fabric. This says how to read that step, as
  *  two plain rules: it said "this takes the place of folding the fabric in the cutting step" before the reader
  *  had met that step (sewing instructions review, Nov 28). */
-const SINGLE_LAYER = 'Where the cutting step puts a piece on the fold, trace the piece out whole first and cut it once. Where it cuts a pair through both layers, cut the piece twice, turning the pattern over for the second.';
+// Said without "on the fold" or "both layers": the layout is drawn opened out for these cloths, and the step read as if
+// the fabric were folded after all (release walk, Dec 3).
+const SINGLE_LAYER = 'Trace each piece marked "on fold" out whole first, and cut it once. Cut a pair one piece at a time, turning the pattern over for the second.';
 
 export const SPECIALS: Record<Special, SpecialInfo> = {
   denim: {

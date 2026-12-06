@@ -5,6 +5,7 @@ import { DEFAULT_BODICE, DEFAULT_COAT_CHOICES, DEFAULT_JACKET_CHOICES, DEFAULT_L
 import { DEFAULT_HOODIE_CHOICES, DEFAULT_JUMPSUIT_CHOICES, DEFAULT_KNIT_DRESS_CHOICES } from '../garmentRange';
 import { INITIAL } from '../savedWork';
 import type { Flat } from '../engine/flat';
+import { MAKE_STARTS, isMakeStart, type MakeStart } from '../makeStarts';
 
 // The drawing on each tile of "What would you like to make?" is the garment's own technical flat, drafted by the
 // pattern engine on the example body (Cat's B House Flats, Nov 22). The hand-drawn icons before it looked like AI art
@@ -35,7 +36,7 @@ interface Pic {
 const path = (pts: { x: number; y: number }[], close = false) => pts.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('') + (close ? 'Z' : '');
 
 /** The front view of a flat, with a box fitted round it. */
-function picOf(flat: Flat): Pic {
+export function picOf(flat: Flat): Pic {
   const v = flat.views[0];
   const pts = v.shapes.flat();
   const xs = pts.map((q) => q.x);
@@ -53,25 +54,28 @@ function picOf(flat: Flat): Pic {
 }
 
 // Drafted once, the first time the list is shown, and kept: the example body never changes.
-const made = new Map<Garment, Pic | null>();
-function pic(g: Garment): Pic | null {
+const made = new Map<Garment | MakeStart, Pic | null>();
+function pic(g: Garment | MakeStart): Pic | null {
   if (!made.has(g)) {
-    const flat = choicesFlat(START[g], EXAMPLE_BODY);
+    const flat = choicesFlat(isMakeStart(g) ? MAKE_STARTS[g].choices : START[g], EXAMPLE_BODY);
     made.set(g, flat ? picOf(flat) : null);
   }
   return made.get(g)!;
 }
 
-export function MakePic({ garment }: { garment: Garment | 'other' }) {
-  // Something else: the plain dress's outline, still to be drawn, with a plus.
-  const p = pic(garment === 'other' ? 'dress' : garment);
-  const clip = `makepic${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+export function MakePic({ garment }: { garment: Garment | MakeStart }) {
+  const p = pic(garment);
   // A garment the engine draws no flat for (lingerie, behind its flag) keeps an empty space the same size, so its
   // name sits level with the others.
   if (!p) return <svg className="make-pic" viewBox="0 0 40 48" aria-hidden="true" focusable="false" />;
-  const [x, y, w, h] = p.box.split(' ').map(Number);
+  return <FlatPic p={p} className="make-pic" />;
+}
+
+/** One flat drawn small: the outline, then its seams and darts kept inside it. */
+export function FlatPic({ p, className }: { p: Pic; className: string }) {
+  const clip = `makepic${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
-    <svg className={garment === 'other' ? 'make-pic other' : 'make-pic'} viewBox={p.box} aria-hidden="true" focusable="false">
+    <svg className={className} viewBox={p.box} aria-hidden="true" focusable="false">
       {/* The seams and darts kept inside the outline: a side dart starts on the side seam, and at this size its end
           showed past the edge. */}
       <defs>
@@ -84,15 +88,11 @@ export function MakePic({ garment }: { garment: Garment | 'other' }) {
       {p.edges.map((d, i) => (
         <path key={i} className="pic-edge" d={d} />
       ))}
-      {garment === 'other' ? (
-        <path className="pic-plus" d={`M${x + w / 2},${y + h * 0.42}v${h * 0.2}M${x + w / 2 - h * 0.1},${y + h * 0.52}h${h * 0.2}`} />
-      ) : (
-        <g clipPath={`url(#${clip})`}>
-          {p.lines.map((l, i) => (
-            <path key={i} className={`pic-${l.kind}`} d={l.d} />
-          ))}
-        </g>
-      )}
+      <g clipPath={`url(#${clip})`}>
+        {p.lines.map((l, i) => (
+          <path key={i} className={`pic-${l.kind}`} d={l.d} />
+        ))}
+      </g>
     </svg>
   );
 }

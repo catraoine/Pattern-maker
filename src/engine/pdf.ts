@@ -22,6 +22,7 @@ import { inCm, inInches } from '../units';
 import { type Lay, hideSqFt, layWords } from './layplan';
 import type { Flat } from './flat';
 import { DIAGRAMS, type Diagram, DiagramId, keyFor } from './diagrams';
+import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
@@ -114,9 +115,13 @@ function drawSheet(
   view: { ox: number; oy: number; w: number; h: number; left: number; top: number; ph: number },
   ink: (grey: number) => number = (g) => g,
   thin = 1,
+  /** The page's own colour, for the patch under a piece's words: white paper, or a projector page's black. */
+  paper = 1,
 ) {
   const { ox, oy, w, h, left, top, ph } = view;
-  for (const pr of sheet.prims) {
+  // The lines first and the words over them, so a word's patch of paper (below) can clear the lines it crosses.
+  const ordered = [...sheet.prims.filter((pr) => pr.kind === 'poly'), ...sheet.prims.filter((pr) => pr.kind === 'text')];
+  for (const pr of ordered) {
     if (pr.kind === 'poly') {
       const st = STYLES[pr.style];
       // Skip shapes entirely outside this view.
@@ -155,6 +160,18 @@ function drawSheet(
       )
         continue;
       const at = (q: P) => ({ x: (q.x - ox + left) * CM, y: (ph - top - (q.y - oy)) * CM });
+      // A piece's words sit on a patch of paper, so a line under them stops short of the word instead of running through
+      // it: the Black Pleated Skirt's pleat lines ran through its name and piece line, too close together for the name to
+      // sit between them (EV walk, Dec 1). Just round the letters (from a little below the baseline to the top of the
+      // capitals), so lines beside a word are untouched.
+      if (pr.piece !== undefined) {
+        const n = { x: -u.y, y: u.x };
+        const pad = 0.12;
+        const along = [-from - pad, width - from + pad];
+        const across = [pr.size * 0.1, -pr.size * 0.74];
+        const box = [along[0], along[1], along[1], along[0]].map((k, i) => at({ x: pr.at.x + u.x * k + n.x * across[i < 2 ? 0 : 1], y: pr.at.y + u.y * k + n.y * across[i < 2 ? 0 : 1] }));
+        page.drawSvgPath(box.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(2)} ${(-q.y).toFixed(2)}`).join(' ') + ' Z', { x: 0, y: 0, color: rgb(paper, paper, paper) });
+      }
       drawText(page, own ? pr.inch! : pr.text, {
         worded: own,
         ...at(pr.at),
@@ -283,6 +300,8 @@ interface PdfExtras {
   /** Which file (Cat, Nov 15: the pattern is what you print, the instructions are a booklet of their own): `pattern` is
    *  only the pages that tape together, `booklet` is the cover, summary, page map, layouts and steps. Left out, one file holds all. */
   part?: 'pattern' | 'booklet';
+  /** The garment's colour, for the sewing drawings' right side (Cat's colour by side, Dec 5), as on screen. */
+  colour?: string;
 }
 
 interface HandPiece {
@@ -351,16 +370,20 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
   return false;
 }
 
+/** The room a taping label keeps clear of the pattern's lines, in page points: its capitals and 2.5 pt round them. With
+ *  1 pt either side, "UNDER B6" and "OVER A5" passed as clear while touching a solid cutting line (release walk, Dec 5). */
+export const labelRoom = (at: { x: number; y: number }, w: number, size: number) => ({ x: at.x - 2.5, y: at.y - 2.5, w: w + 5, h: 0.72 * size + 5 });
+
 /**
  * Diamonds that meet across a taped join: one half on each page once the top sheet is trimmed. The label tries
  * three places on its `side` in turn and takes the first clear of the pattern's lines: "OVER A1" printed across a cutting line
  * was hard to read (pretend tester, Nov 20). Where none is clear it takes the first, with a thin white edge round the
  * letters so they still read.
  */
-function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean) {
-  const r = 0.4 * CM;
+function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 9) {
+  // Larger with its words: three testers found the diamonds too small to pair up when taping (Dec 5).
+  const r = (size >= 12 ? 0.6 : 0.5) * CM;
   page.drawSvgPath(`M0 ${-r} L${r} 0 L0 ${r} L${-r} 0 Z`, { x, y, borderColor: rgb(0, 0, 0), borderWidth: 0.6, color: rgb(0.85, 0.85, 0.85) });
-  const size = 7;
   const w = font.widthOfTextAtSize(label, size);
   // Beside the diamond, then beside its upper or lower half (or left or right half).
   const k = r * 0.6;
@@ -381,10 +404,12 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const away = { above: [0, size + 3], below: [0, -size - 3], right: [0.5 * CM, 0], left: [-0.5 * CM, 0] }[side];
   const slide = (far: number, d: number) => ({ x: first.x + far * away[0] + (along ? d * CM : 0), y: first.y + far * away[1] + (along ? 0 : d * CM) });
   const shifts = [0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
-  const slid = [...shifts.map((d) => slide(0, d)), ...[0, ...shifts].map((d) => slide(1, d))];
+  // Two steps farther too: with room round its letters, "UNDER B6" beside a slanting cutting line found no place one step
+  // out (release walk, Dec 5).
+  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
   const tries = [...places[side], ...slid].filter((at, i) => i === 0 || inBand(at));
-  const box = (at: { x: number; y: number }) => ({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 });
-  const free = tries.find((at) => clear(box(at)));
+  // Clear with room round the letters if it can be; if not, at least not crossed (its letters' own box).
+  const free = tries.find((at) => clear(labelRoom(at, w, size))) ?? tries.find((at) => clear({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 }));
   const at = free ?? tries[0];
   // The edge twice as wide as it was, so the line stops well short of the letters ("UNDER B1" still read as crossed,
   // DS walk, Nov 21).
@@ -455,6 +480,10 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   const trim = OVERLAP / 2;
 
   const used = usedTiles(sheet, paper);
+  // A copy-shop sheet is spread out on the floor and read from standing, not held like a home page.
+  const big = paper === 'a0';
+  // On home paper too, a size up from 7 pt: the third tester to say the diamonds were too small taped Letter pages (Dec 5).
+  const mark = big ? 14 : 9;
   const has = (r: number, c: number) => !!used[r]?.[c];
   const total = used.flat().filter(Boolean).length;
   let number = 0;
@@ -470,11 +499,12 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // A large, faint page name underneath, so pages can be sorted at a glance.
       // On page 1 it goes in the space below the code card: across the middle it printed over "CHECK THE TEST SQUARE
       // FIRST" (pretend tester, Nov 20).
-      if (paper !== 'a0') {
-        const below = PAGE_MARGIN + CODE_CARD_BOTTOM - oy;
-        const middle = r === 0 && c === 0 && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
-        drawText(page, name, { x: (pw / 2) * CM, y: middle * CM - 30, size: 90, font: fonts.label, grey: 0.92, centre: true, tracking: 0.05 });
-      }
+      // On A0 too, larger: a copy-shop sheet said its name only in the small print at its foot, so the diamonds' "OVER A1"
+      // named a sheet the sewist couldn't find, and the labels read as not matching (barrel trouser tester, Dec 4).
+      const nameSize = big ? 280 : 90;
+      const below = PAGE_MARGIN + CODE_CARD_BOTTOM - oy;
+      const middle = r === 0 && c === 0 && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
+      drawText(page, name, { x: (pw / 2) * CM, y: middle * CM - nameSize / 3, size: nameSize, font: fonts.label, grey: 0.92, centre: true, tracking: 0.05 });
 
       // The strips cut away on the left and top are tinted pale grey under the pattern, so the cut line reads as the edge
       // of something to cut off, not as one more line like the page frame or the pattern's own cutting lines (pretend
@@ -558,12 +588,12 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       }
       for (const f of joinMarks('right', r)) {
         const y = (PAGE_MARGIN + th * (1 - f)) * CM;
-        if (cutLeft) diamond(page, left, y, `OVER ${pageName(r, c - 1)}`, 'right', fonts.label, clear);
-        if (has(r, c + 1)) diamond(page, right, y, `UNDER ${pageName(r, c + 1)}`, 'left', fonts.label, clear);
+        if (cutLeft) diamond(page, left, y, `OVER ${pageName(r, c - 1)}`, 'right', fonts.label, clear, mark);
+        if (has(r, c + 1)) diamond(page, right, y, `UNDER ${pageName(r, c + 1)}`, 'left', fonts.label, clear, mark);
       }
       // A join's diamonds are placed by the upper page's row, on both its pages (as printCheck reads them).
-      if (cutTop) for (const f of joinMarks('below', r - 1)) diamond(page, (PAGE_MARGIN + tw * f) * CM, top, `OVER ${pageName(r - 1, c)}`, 'below', fonts.label, clear);
-      if (has(r + 1, c)) for (const f of joinMarks('below', r)) diamond(page, (PAGE_MARGIN + tw * f) * CM, bottom, `UNDER ${pageName(r + 1, c)}`, 'above', fonts.label, clear);
+      if (cutTop) for (const f of joinMarks('below', r - 1)) diamond(page, (PAGE_MARGIN + tw * f) * CM, top, `OVER ${pageName(r - 1, c)}`, 'below', fonts.label, clear, mark);
+      if (has(r + 1, c)) for (const f of joinMarks('below', r)) diamond(page, (PAGE_MARGIN + tw * f) * CM, bottom, `UNDER ${pageName(r + 1, c)}`, 'above', fonts.label, clear, mark);
       drawText(page, `PAGE ${name}`, { x: footStart, y: FOOTER_Y * CM, size: 7, font: fonts.label, tracking: 0.2 });
       drawText(page, footerLine, {
         x: footerX,
@@ -580,7 +610,7 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   if (extras?.summary?.lays?.length) addLayPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.summary.lays);
   if (extras?.summary?.byHand?.length) addHandPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.byHand);
   if (extras?.summary?.drafting?.length) addDraftingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.drafting);
-  if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide);
+  if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide, extras.colour);
   const cover = extras?.summary;
   if (cover?.flat) addCoverPage(doc, fonts, paper === 'a0' ? 'a4' : paper, extras!.title, { ...cover, flat: cover.flat }, extras!.name);
   return doc.save();
@@ -600,6 +630,7 @@ export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title
     { ox: 0, oy: 0, w: sheet.width, h: sheet.height, left: 0, top: 0, ph: sheet.height },
     opts.dark ? (g) => 1 - g * 0.6 : (g) => g,
     0.6,
+    opts.dark ? 0 : 1,
   );
   return doc.save();
 }
@@ -940,17 +971,28 @@ function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lay
         }
         return lines.every((l) => wide(l, sz) <= roomW) && lines.length * sz * 1.2 <= roomH ? lines : undefined;
       };
+      // The name sits where its whole box is inside the piece: centred in the piece's box, a curved piece's edge ran
+      // through it (release walk, Dec 4: the opened peplum front's hem line through the "NT" of PEPLUM FRONT).
+      const poly = pl.pts.map((q) => ({ x: q.y * k, y: q.x * k }));
+      const placed = (ls: string[], sz: number) => labelSpot(poly, Math.max(...ls.map((l) => wide(l, sz))), ls.length * sz * 1.2, mid);
       let size = 6;
       let lines = fit(6);
-      if (!lines) lines = fit((size = 5));
+      let spot = lines && placed(lines, 6);
+      if (!spot) {
+        const small = fit(5);
+        const there = small && placed(small, 5);
+        if (there) [lines, size, spot] = [small, 5, there];
+        else if (!lines) lines = fit((size = 5));
+      }
       if (!lines) {
         key.push(name);
         size = 6;
         lines = [String(key.length)];
       }
       const shown = lines;
+      const c = spot ?? mid;
       shown.forEach((l, i) =>
-        drawText(st.page, l, { x: x0 + mid.x, y: y0 - mid.y - size / 3 + ((shown.length - 1) / 2 - i) * size * 1.2, size, font: fonts.label, tracking: 0.1, centre: true }),
+        drawText(st.page, l, { x: x0 + c.x, y: y0 - c.y - size / 3 + ((shown.length - 1) / 2 - i) * size * 1.2, size, font: fonts.label, tracking: 0.1, centre: true }),
       );
     }
     drawText(st.page, lay.folded ? 'FOLD' : 'SELVEDGE', { x: x0, y: y0 + 4, size: 6.5, font: fonts.label, tracking: 0.2, grey: 0.4 });
@@ -1082,7 +1124,10 @@ function wrapText(text: string, size: number, f: PDFFont, w: number) {
 }
 
 /** Sewing steps after the pattern pages, so the tiled pages keep their numbers. */
-function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, guide: SewingGuide) {
+function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, guide: SewingGuide, colour?: string) {
+  const sides = sideFills(colour);
+  const [sr, sg, sb] = [1, 3, 5].map((i) => parseInt(STITCH.slice(i, i + 2), 16) / 255);
+  const fillOf = (hex: string) => rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
   const { write, wrap, label, st, room } = flow(doc, paper, fonts);
   drawText(st.page, 'MAISON TRACÉ', { x: 2 * CM, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
   st.y -= 26;
@@ -1153,14 +1198,16 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
   function drawDiagramAt(dg: Diagram, x: number, y: number, k: number) {
     for (const pt of dg.parts) {
       const d = pt.pts.map((q, j) => `${j ? 'L' : 'M'}${(q.x * k).toFixed(2)} ${(q.y * k).toFixed(2)}`).join(' ') + (pt.closed ? ' Z' : '');
-      const fill = pt.kind === 'cloth' ? rgb(0.95, 0.95, 0.95) : pt.kind === 'fold' ? rgb(0.86, 0.86, 0.86) : undefined;
+      // Colour by side as on screen (Cat, Dec 5): a side's own fill, the stitching in thread red; the rest as before.
+      const fill = pt.side ? fillOf(pt.kind === 'fold' ? shadeOf(sides[pt.side]) : sides[pt.side]) : pt.kind === 'cloth' ? rgb(0.95, 0.95, 0.95) : pt.kind === 'fold' ? rgb(0.86, 0.86, 0.86) : undefined;
+      const stitch = pt.kind === 'machine' || pt.kind === 'thread';
       const dash = pt.kind === 'machine' ? [2, 1.2] : pt.kind === 'thread' ? [6, 3] : pt.kind === 'under' ? [1.5, 1.5] : pt.kind === 'chalk' ? [0, 1.8] : undefined;
       const grey = pt.kind === 'under' ? 0.55 : 0;
       st.page.drawSvgPath(d, {
         x,
         y,
         color: pt.closed ? fill : undefined,
-        borderColor: rgb(grey, grey, grey),
+        borderColor: stitch ? rgb(sr, sg, sb) : rgb(grey, grey, grey),
         borderWidth: pt.kind === 'hand' || pt.kind === 'thread' ? 0.9 : pt.kind === 'cloth' || pt.kind === 'fold' ? 0.6 : pt.kind === 'chalk' ? 0.9 : 0.7,
         borderDashArray: dash,
         // Chalk as round dots: a zero-length dash with a round end.
@@ -1209,4 +1256,44 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
     }
     if (lines.length) st.y -= 10;
   }
+}
+
+/** Whether a point is inside a closed outline (even-odd). */
+function inside(poly: { x: number; y: number }[], x: number, y: number): boolean {
+  let at = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if (a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) at = !at;
+  }
+  return at;
+}
+
+/** The centre nearest `mid` for a w by h label box that lies wholly inside the outline, with a little room round it;
+ *  undefined when none does. */
+export function labelSpot(poly: { x: number; y: number }[], w: number, h: number, mid: { x: number; y: number }): { x: number; y: number } | undefined {
+  const pad = 3;
+  const xs = poly.map((q) => q.x);
+  const ys = poly.map((q) => q.y);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const fits = (cx: number, cy: number) => {
+    const [l, r, t, b] = [cx - w / 2 - pad, cx + w / 2 + pad, cy - h / 2 - pad, cy + h / 2 + pad];
+    const n = Math.max(2, Math.ceil((r - l) / 2));
+    for (let i = 0; i <= n; i++) {
+      const x = l + ((r - l) * i) / n;
+      if (!inside(poly, x, t) || !inside(poly, x, b) || !inside(poly, x, (t + b) / 2)) return false;
+    }
+    return inside(poly, l, cy) && inside(poly, r, cy);
+  };
+  if (fits(mid.x, mid.y)) return mid;
+  let best: { x: number; y: number } | undefined;
+  let far = Infinity;
+  const STEPS = 24;
+  for (let i = 0; i <= STEPS; i++)
+    for (let j = 0; j <= STEPS; j++) {
+      const p = { x: x0 + ((x1 - x0) * i) / STEPS, y: y0 + ((y1 - y0) * j) / STEPS };
+      const d = Math.hypot(p.x - mid.x, p.y - mid.y);
+      if (d < far && fits(p.x, p.y)) [best, far] = [p, d];
+    }
+  return best;
 }

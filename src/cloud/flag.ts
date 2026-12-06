@@ -18,11 +18,26 @@ function signinPreview(search = typeof location === 'undefined' ? '' : location.
   }
 }
 
+/** Keeps sign-in shown on this device from now on, as ?signin=preview does: the owner view needs the owner signed in, and
+ *  a sign-in from an email link would otherwise leave sign-in hidden on the next visit, and the owner view with it. */
+export function keepSignin() {
+  try {
+    localStorage.setItem(KEY, '1');
+  } catch {
+    // Storage blocked: sign-in shows on this visit only.
+  }
+}
+
 /** A sign-in link from the email, which may open in a browser that never had ?signin=preview. */
 export const signinArriving = (hash = typeof location === 'undefined' ? '' : location.hash) => /(^#|&)(access_token|error_description)=/.test(hash);
 
+/** Whether this device asked for sign-in itself (?signin=preview, or an email link arriving), not only because sign-in is
+ *  on for everyone. The waitlist offers its owner sign-in only then (src/ui/Waitlist.tsx), so strangers never see a sign-in
+ *  that can't let them in. Read once, when the app loads. */
+export const signinAsked = signinPreview() || signinArriving();
+
 /** Whether Your account offers signing in. Read once, when the app loads, before it tidies the address. */
-export const signinShown = SIGNIN_ON || signinPreview() || signinArriving();
+export const signinShown = SIGNIN_ON || signinAsked;
 
 /** A sign-in that came back refused (Google's or an email link's), as the account service reports it in the address. */
 export const signinFailedIn = (search: string, hash: string) => /(^[?#]|&)error_description=/.test(search) || /(^[?#]|&)error_description=/.test(hash);

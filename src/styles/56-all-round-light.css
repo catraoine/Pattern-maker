@@ -1,0 +1,23 @@
+/* All round in the quiet house (Cat picked D4, Dec 2: "Which way should the 3D dress in All round get more
+   beautiful?"). The canvas no longer paints its flat chalk ground, so the same pool of light as the Front and Flat
+   windows falls round the dress (no dots: they would swim behind a turning garment), and the stone form stands in it.
+   No floor shadow: the form's legs run off the bottom of the window, and a shadow there read as a smudge. */
+section[aria-label='Preview'] > .preview:has(canvas.all-round-canvas) {
+  background-color: var(--chalk, #dcd5c7);
+  background-image: radial-gradient(ellipse 62% 58% at 50% 42%, #ebe6dc 0%, #dfd8cb 55%, #d4ccbd 100%);
+}
+
+/* The quiet type's misses (open finding B2, Dec 1): "Drag to turn" and the drawing's corner words (what a dot is set
+   to, bottom left) were still small spaced capitals. They read in the body font, in sentence case, as every other
+   label does since the quiet house. */
+main :is(.style-layout, .preview) .all-round-hint,
+main .preview > .corner-readout,
+main .preview > .corner-readout > button {
+  font-family: var(--sans) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 14px;
+}
+main .preview > .corner-readout {
+  font-weight: 500;
+}

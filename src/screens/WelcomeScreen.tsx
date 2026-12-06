@@ -33,7 +33,7 @@ interface Props {
   tester?: boolean;
 }
 
-// The welcome has one button (Cat, 2026-10-17): Begin. The tour plays from the dress form, a close crop of the
+// The welcome has one button (Cat, 2026-10-17): Begin, and nothing else under it: the line to look around on the example body first moved to What are you sewing? and the waist page (Cat, Dec 5: keep this one clean). The tour plays from the dress form, a close crop of the
 // form with no head (Cat went back to this from C1 Light Pass, 2026-10-20). Trying an example is the quiet Skip
 // link on the measuring pages.
 // The name is asked only when measuring someone else, on the first measuring page.
@@ -306,7 +306,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
       <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
         <div className="welcome-hero" ref={hero} style={fullForm ? ({ '--full-form-h': `${fullForm}px` } as CSSProperties) : undefined}>
-          <ContourForm start={formStart} kind={form} />
+          <ContourForm start={formStart} kind={form} plain={!!waitlist} />
           <button type="button" className="tour-play" onClick={() => setTouring(true)} aria-label={`Watch how it works, ${TOUR_LABEL}`}>
             {/* The label above the ring, off the waist lines and without the running time (Cat, 2026-10-25) */}
             <span className="tour-play-label">How it works</span>
@@ -391,8 +391,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
             </button>
           </p>
         ) : !resume && (
-          <p className="fineprint">
-            By continuing you agree to our{' '}
+          // One small line at the foot of the page (Cat's T2, Dec 5: the two lines under Begin cluttered the welcome).
+          <p className="fineprint whisper">
+            By beginning you agree to the{' '}
             <button type="button" className="inline-link" onClick={() => onLegal('terms')}>
               Terms
             </button>{' '}

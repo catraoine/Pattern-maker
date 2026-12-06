@@ -1,5 +1,6 @@
-import { Component, type ReactNode } from 'react';
+import { Component, useEffect, type ReactNode } from 'react';
 import { flushReports, reportCrash } from '../report/report';
+import { MakePic } from './MakePic';
 
 interface State {
   failed: boolean;
@@ -19,6 +20,20 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
 
   render() {
     return this.state.failed ? <CrashScreen /> : this.props.children;
+  }
+}
+
+/** The error page's drawing is drafted by the pattern engine, which may be what failed: if it fails too, the page goes
+ *  on without it rather than blank. */
+class QuietPic extends Component<{ children: ReactNode }, State> {
+  state: State = { failed: false };
+
+  static getDerivedStateFromError(): State {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
   }
 }
 
@@ -42,10 +57,19 @@ function resetDesigns() {
 }
 
 function CrashScreen() {
+  // The error page on Cat's cement wall (Dec 5), with the dress drawn in calico on a chalk sheet (colour list place 14, A).
+  useEffect(() => {
+    document.documentElement.dataset.ground = 'wall';
+  }, []);
   return (
     <div className="app">
       <main className="main">
         <section className="card crash" role="alert" aria-labelledby="crashtitle">
+          <QuietPic>
+            <div className="calico-sheet crash-pic" aria-hidden="true">
+              <MakePic garment="dress" />
+            </div>
+          </QuietPic>
           <p className="eyebrow">Maison Tracé</p>
           <h1 id="crashtitle">Something went wrong.</h1>
           <p className="lead">Your work is saved on this device. Reloading the app usually puts things right.</p>

@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { useMemo, useState } from 'react';
 import { layout } from '../engine/export';
 import { trousersSpec } from '../engine/spec';
@@ -195,10 +196,11 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
       onPrint={onNext}
       flat={flat}
       undo={undo}
-      label="your trousers"
+      // Shorts are named as shorts (Cat, Dec 5: the Shorts tile opened under "Your trousers").
+      label={choices.length === 'shorts' && choices.leg !== 'culotte' ? 'your shorts' : 'your trousers'}
       garment="trousers"
       name={title}
-      metres={draft ? trousersFabricMetres(draft) : undefined}
+      metres={draft ? trousersFabricMetres(draft, cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -313,7 +315,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
         {(flat || draft) && (
           <TabPanel tab={FABRIC}>
             {draft ? (
-              <FabricCard metres={trousersFabricMetres(draft)} advice={trousersFabrics(choices)} fabric={fabric}>
+              <FabricCard metres={trousersFabricMetres(draft, cutSingle(fabric?.special))} advice={trousersFabrics(choices)} fabric={fabric}>
                 {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="trousers" details />}
               </FabricCard>
             ) : (
@@ -351,7 +353,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {round && view === 'round' && <AllRound round={round} drape={drapeJob} m={values} fabric={fabric} fallback={sketch} label={`The ${title.toLowerCase()} on your form, turning, with its seams, darts and hem all the way round. Drag to turn it.`} />}
@@ -374,7 +376,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
             </li>
           )}
         </PiecesList>
-        {draft && <FabricSummary metres={trousersFabricMetres(draft)} fabric={fabric} />}
+        {draft && <FabricSummary metres={trousersFabricMetres(draft, cutSingle(fabric?.special))} fabric={fabric} />}
         <p className="muted small">
           The crotch is drafted to your own crotch depth and length, front and back curves together, so the trousers sit without pulling or
           bagging. {elastic ? 'A pull-on elastic waist, with no zip.' : choices.closure === 'fly' ? 'A fly front with its facing and shield.' : 'An invisible zip in the left side seam.'}

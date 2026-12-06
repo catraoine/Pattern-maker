@@ -16,6 +16,7 @@ import { skirtForm } from './DrawOnForm';
 import { FormLayers, SQUEEZE, formFrame, hemCorner, wornCloth, wornFolds, wornMapper } from './FormSketch';
 import { CATCH, CATCH_SHARE, MARGIN, fingerTravel } from './HemMarks';
 import { useLengthStep, useNarrow } from './StyleLayout';
+import { HANDLE_DOT, HANDLE_R } from './handleSize';
 
 export type Side = 'front' | 'back';
 
@@ -81,10 +82,14 @@ const silName = (id: Silhouette) => GROUPS[1].options.find((o) => o[0] === id)![
 /** A dragged (or typed) length. A drag is kept to the half cm; a typed length passes `exact`, so it is kept as typed:
  *  rounded to the half cm, a typed 21 3/4 in came back as 21⅞ on the skirt alone (pretend tester, Nov 18). */
 export function dragLength(m: SkirtMeasurements, c: Choices, cm: number, catchCm = 1.5, exact = false): Choices {
-  const v = lengthRange(m).clamp(cm);
+  const range = lengthRange(m);
+  const v = range.clamp(cm);
   const named = LENGTH_IDS.map((id) => ({ id, at: LENGTHS[id](m) })).sort((a, b) => Math.abs(a.at - v) - Math.abs(b.at - v))[0];
   const { look: _look, lengthCm: _l, kneeShare: _k, floorClear: _f, ...rest } = c;
-  return Math.abs(named.at - v) < catchCm ? { ...rest, length: named.id } : { ...rest, length: named.id, lengthCm: exact ? Math.round(v * 100) / 100 : Math.round(v * 2) / 2 };
+  // The half cm is kept inside the range, so a drag to either end lands on the end itself: rounded, the pleated skirt's
+  // longest drag stopped at 103.5 cm while the typed box said it went to 103.6 (release walk, Dec 5).
+  const kept = exact || v >= range.max - 0.25 || v <= range.min + 0.25 ? v : range.clamp(Math.round(v * 2) / 2);
+  return Math.abs(named.at - v) < catchCm ? { ...rest, length: named.id } : { ...rest, length: named.id, lengthCm: Math.round(kept * 100) / 100 };
 }
 
 /** A dragged flare: moves between pencil, straight and A-line, snapping to each one's own shape. */
@@ -195,7 +200,9 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     const low = Math.max(...pts.map((q) => q.y), m.waist_to_hip ?? 20);
     // On a phone's length step the figure still reaches the floor, so every length can be dragged to, but starts just
     // above the waist: with the head in, its labels were about 6 px and the drawing ran into Draw (pretend tester, Nov 22).
-    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32 } : frame;
+    // And it ends further below the floor, so the dot at the longest length, its whole touch area too, sits above the
+    // corner's words, not on them (release walks, Dec 5).
+    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 12 } : frame;
   }
   const shown = held.current as typeof frame & { left?: number; width?: number };
   // Handle and label size, in proportion to the sketch. Cropped on a phone the sketch is shorter, so they are scaled
@@ -241,8 +248,11 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     // A length set close to a named one, not on it, doesn't catch on it until the drag has left it: a typed 49.3 cm
     // jumped to the knee's 53 cm at a 6 px nudge (pretend tester DJ walk, Nov 19). `loose` is that named length.
     const near = marksAt.reduce((a, b) => (Math.abs(b - draft.lengthCm) < Math.abs(a - draft.lengthCm) ? b : a));
-    const loose = kind === 'hem' && (choices.lengthCm || choices.kneeShare || choices.floorClear) && Math.abs(near - draft.lengthCm) < catchCm ? near : undefined;
-    setDrag({ kind, start: toSvg(e), before: choices, base: unpin(choices, draft), length: draft.lengthCm, flare: draft.flareCm ?? 0, touch: e.pointerType === 'touch', loose });
+    // A finger lets go of the named length it starts on, too: its first moves are fine (fingerTravel), so the catch held the
+    // hem still for about 50 px and then let it jump 4 cm (EX walk, Dec 2: "ignores drags under about 50 px").
+    const touch = e.pointerType === 'touch';
+    const loose = kind === 'hem' && (touch || choices.lengthCm || choices.kneeShare || choices.floorClear) && Math.abs(near - draft.lengthCm) < catchCm ? near : undefined;
+    setDrag({ kind, start: toSvg(e), before: choices, base: unpin(choices, draft), length: draft.lengthCm, flare: draft.flareCm ?? 0, touch, loose });
   };
 
   const move = (e: PointerEvent) => {
@@ -281,18 +291,25 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
 
   // A named length says its length too, as the dress's and trousers' do ("Knee · 59 cm"): the skirt's "Knee" alone
   // read as a 9 cm jump with no number to check it by (pretend tester DI walk, Nov 19).
-  const lengthLabel = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  const lengthSet = choices.lengthCm || choices.kneeShare || choices.floorClear ? `${Math.round(draft.lengthCm * 10) / 10} cm` : `${lengthName(choices.length)}, ${Math.round(draft.lengthCm * 10) / 10} cm`;
+  // At either end of its range it says so, as the dress's and trousers' dots do: the skirt just stopped at 103.5 cm, with
+  // nothing to say why (release walk, Dec 4).
+  const reach = lengthRange(dm);
+  const ended = draft.lengthCm >= reach.max - 0.25 ? 'Longest' : draft.lengthCm <= reach.min + 0.25 ? 'Shortest' : undefined;
+  const lengthLabel = ended ? `${lengthSet}, ${ended}` : lengthSet;
   const flareLabel = choices.flareCm !== undefined ? `${choices.flareCm > 0 ? '+' : ''}${choices.flareCm} cm` : silName(choices.silhouette);
   const guide = (y: number, text: string) => (
     <g className="guide">
       <line x1={0} x2={2 * cx} y1={y} y2={y} strokeWidth={0.15} strokeDasharray={`${k} ${k}`} />
-      <text x={1} y={y - 0.8} fontSize={2.4 * k}>
+      {/* At the line's right end: at its left, FLOOR sat on the length's own words in the window's corner on a phone (EX
+          walk, Dec 2: "FLOOR" touching the length readout at 360 and 390). */}
+      <text x={2 * cx - 1} y={y - 0.8} fontSize={2.4 * k} textAnchor="end">
         {text}
       </text>
     </g>
   );
   const handle = (at: P, kind: Drag['kind'], text: string) => {
-    const r = 2.4 * k;
+    const r = HANDLE_R * k;
     const c = 1.1 * k;
     const arrows =
       kind === 'hem'
@@ -302,12 +319,12 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     return (
       <g className={active ? 'handle on' : 'handle'}>
         <circle cx={at.x} cy={at.y} r={r} strokeWidth={0.22} />
-        <circle cx={at.x} cy={at.y} r={0.45 * k} className="dot" />
+        <circle cx={at.x} cy={at.y} r={HANDLE_DOT * k} className="dot" />
         <path d={arrows} strokeWidth={0.22} fill="none" />
         <circle
           cx={at.x}
           cy={at.y}
-          r={Math.max(2.4 * k, Math.min(6.5 * k, apart / 2))}
+          r={Math.max(HANDLE_R * k, Math.min(6.5 * k, apart / 2))}
           className="hit"
           role="slider"
           aria-label={kind === 'hem' ? 'Skirt length' : 'Flare at the hem'}
@@ -357,7 +374,7 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
           svg={svg}
           lines={[
             {
-              words: lengthLabel.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
+              words: lengthSet.includes(', ') ? `↕ ${lengthLabel}` : `↕ Length ${lengthLabel}`,
               caught: drag?.kind === 'hem' && !choices.lengthCm ? choices.length : undefined,
               ask: {
                 name: 'Skirt length',

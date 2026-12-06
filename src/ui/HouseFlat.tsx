@@ -25,7 +25,7 @@ function edges(v: FlatView): [number, number] {
 export const widestView = (flat: Flat | undefined) => (flat ? Math.max(...flat.views.map((v) => edges(v)[1] - edges(v)[0])) : 0);
 
 /** One view of a flat on its own, moved to start at x = 0. */
-function alone(flat: Flat, k: number): Flat {
+export function alone(flat: Flat, k: number): Flat {
   const v = flat.views[k];
   const [left, right] = edges(v);
   const m = (q: { x: number; y: number }) => ({ x: q.x - left, y: q.y });

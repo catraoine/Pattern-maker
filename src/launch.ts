@@ -2,6 +2,7 @@
 // until the stage 1 fit gate passes). Every garment stays usable; the others carry a quiet "In testing" tag, so one
 // unproven garment can't hurt the launch garments' name. Move a garment here once sewists score it 4 of 5 or better.
 import type { Garment } from './measurements';
+import { ownerViewOn } from './ownerView';
 
 export const LAUNCH_GARMENTS: Garment[] = ['skirt', 'bodice', 'dress'];
 
@@ -78,9 +79,11 @@ export type TestingTool =
   | 'tank_tee'
   | 'boxy_tee'
   | 'flap_pockets'
+  | 'wide_sleeves'
   | 'chest_pocket'
   | 'pattern_tools'
   | 'describe_fit'
+  | 'read_aloud'
   | 'menswear';
 
 export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; proof: string }> = {
@@ -150,12 +153,15 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   tank_tee: { name: 'Tank', where: 'the None (tank) chip under Sleeves on the T-shirt', proof: 'two testers sew a tank and the armhole bands lie flat against the body with no gaping at the front or under the arm' },
   boxy_tee: { name: 'Boxy drop-shoulder T-shirt', where: 'the Dropped, boxy chip under Shoulder on the T-shirt', proof: 'two testers sew a boxy tee and the shoulder seam sits evenly down the arm, the sleeve going in with no puckers' },
   flap_pockets: { name: 'Flap pockets on jackets and coats', where: 'the Flap chip under Pockets on a jacket or coat', proof: 'two testers sew flap pockets and the jets are even, the flap lies flat over the opening and the corners are clean' },
+  wide_sleeves: { name: 'Wide sleeves on jackets and coats', where: 'the Wide chip under Sleeve width on a jacket or coat', proof: 'two testers sew wide sleeves and they hang straight and roomy from the shoulder, going into the armhole without puckers' },
   chest_pocket: { name: 'Chest welt pocket on jackets and coats', where: 'the Welt chip under Chest pocket on a jacket or coat', proof: 'two testers sew a chest pocket and it sits level with the slight rise toward the side, clear of the lapel, flat over the chest' },
   // Shown but not pickable while this fit round tests womenswear only (Cat, Nov 14); see menswearOpen below.
   menswear: { name: 'Menswear form', where: 'the form choice on the first measuring page and Your form', proof: 'a menswear fit round is run and two testers sew a menswear toile that fits' },
   pattern_tools: { name: 'Draw a line on the pattern', where: 'Style, Pattern, Move points: a line drawn across a piece to spread it, add fullness or make a new piece', proof: 'two testers spread or cut a piece with a drawn line and sew it as edited, and it hangs as the edited pattern shows' },
   // Cat, 2026-11-28: "Yes I want that", a box at the top of the fitting page that reads what someone sees on their toile.
   describe_fit: { name: 'Describe your toile', where: 'Cut it, I’ve tried on my toile, the box at the top of What do you see?; for fit testers, a name-only box under Tester on Your account', proof: 'five testers describe their toile in their own words and the problems it ticks are the ones a pattern cutter would pick' },
+  // Cat, Dec 5: "Yes" to voiceovers on the sewing steps, then "Devices voice".
+  read_aloud: { name: 'Read this step aloud', where: 'Sewing mode, top left', proof: 'five testers sew a step with it read aloud and say the voice is clear and reads the step as written' },
   belt_loops: { name: 'Belt loops on trousers', where: 'the Belt loops chips on trousers', proof: 'two testers sew the five loops and a belt sits level in them, the loops clear of the pockets and the fly' },
   // And for the flared lilac blazer from Cat's plaid-blazer picture (2026-10-31).
   flared_jacket: { name: 'Flared jacket and coat hem', where: 'the Flared chip below the waist on a jacket or coat', proof: 'two testers sew a flared jacket and it stays close at the waist, kicking out evenly over the hips with a level hem' },
@@ -194,6 +200,8 @@ export const oversizedInTesting = (group: string, id: string) => !!OVERSIZED_OPT
  *  browser that already drafts on it, so switching to womenswear and back never locks anyone out. */
 const MENSWEAR_KEY = 'maison-trace-menswear';
 export function menswearOpen() {
+  // The owner sees menswear open on their own signed-in devices (src/ownerView.ts).
+  if (ownerViewOn) return true;
   try {
     return localStorage.getItem(MENSWEAR_KEY) === 'on';
   } catch {
@@ -201,6 +209,8 @@ export function menswearOpen() {
   }
 }
 export function keepMenswear() {
+  // Not on the owner view: it opens menswear only while the owner is signed in, so nothing stays open after sign-out.
+  if (ownerViewOn) return;
   try {
     localStorage.setItem(MENSWEAR_KEY, 'on');
   } catch {

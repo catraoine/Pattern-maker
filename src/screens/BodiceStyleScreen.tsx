@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { TestingTag } from '../ui/TestingTag';
 import { matchKind } from '../engine/prints';
 import { optionInTesting, oversizedInTesting } from '../launch';
@@ -340,10 +341,11 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       onPrint={onNext}
       flat={flat}
       undo={undoer}
-      label={dressLength ? 'your shirt dress' : 'your top'}
+      // A collared button front is named as a shirt, as the Shirt tile on What to make starts it (Dec 5).
+      label={dressLength ? 'your shirt dress' : choices.collar === 'shirt' && choices.closure === 'front_buttons' ? 'your shirt' : 'your top'}
       garment="bodice"
       name={title}
-      metres={draft ? bodiceFabricMetres(draft, sleeve) : undefined}
+      metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -495,7 +497,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
         )}
         {draft && (
           <TabPanel tab={FABRIC}>
-            <FabricCard metres={bodiceFabricMetres(draft, sleeve)} advice={bodiceFabrics(valid)} fabric={fabric}>
+            <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} advice={bodiceFabrics(valid)} fabric={fabric}>
               <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details />
             </FabricCard>
           </TabPanel>
@@ -611,7 +613,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       <aside className="card" aria-labelledby="sum">
         <h2 id="sum">Summary</h2>
         <PiecesList pieces={pieces} />
-        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve)} fabric={fabric} />}
+        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} fabric={fabric} />}
         <p className="muted small">
           {detail.closure === 'front_buttons'
             ? `Buttons down the centre front${draft?.buttons ? ` (${draft.buttons.count})` : ''}, with front facings.`

@@ -8,6 +8,10 @@
 }
 .form-draw .form-said-box > .form-said {
   grid-area: 1 / 1;
+  /* The hint sits on the line kinds under it, so a short one (the reading after a line is drawn) leaves no empty gap
+     between its words and the buttons it is about (Cat's phone finds, Dec 1); the box's spare room falls under the
+     drawing instead, and the buttons still hold still. */
+  align-self: end;
 }
 .form-draw .form-said-box > .form-said-room {
   visibility: hidden;

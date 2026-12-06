@@ -1,0 +1,216 @@
+/* What to make as chalk sheets (Cat picked B Chalk sheets, Dec 5 2026, "but top 2 buttons should have coloured
+   garments"). Each block sits on a small chalk sheet like the collection's drawings (40-atelier-sheet.css), drawn in
+   calico with an ink outline: plain cloth, as a toile on the stand. The collection and Eras each carry one real piece in
+   its own cloth, so the two doors show what is behind them. Only the garment you are on is framed, in champagne. */
+.make-grid {
+  gap: 14px;
+}
+.make-grid > button,
+.make-grid > button:not(.make-looks) {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 0 10px;
+  border: 0;
+  color: var(--ink);
+}
+.make-grid > button .make-pic {
+  box-sizing: border-box;
+  width: 100%;
+  height: 104px;
+  padding: 12px 0;
+  background: #dcd5c7;
+}
+.make-grid > button .make-pic .pic-edge,
+.make-grid > button.on .make-pic .pic-edge {
+  fill: #efe6d2;
+  stroke: #1d1a17;
+  stroke-width: 1.1;
+}
+.make-grid > button .make-pic :is(.pic-seam, .pic-dart),
+.make-start-pic .make-pic :is(.pic-seam, .pic-dart) {
+  stroke: #2a2622;
+  stroke-width: 0.6;
+  opacity: 1;
+}
+.make-grid > button .make-pic :is(.pic-stitch, .pic-zip),
+.make-start-pic .make-pic :is(.pic-stitch, .pic-zip) {
+  stroke: #6b6152;
+}
+.make-grid > button .make-pic.other .pic-edge {
+  fill: none;
+  stroke: #2a2622;
+  stroke-width: 1;
+}
+.make-grid > button .make-pic .pic-plus {
+  stroke: #2a2622;
+}
+.make-grid > button:hover .make-pic {
+  outline: 1px solid var(--gild);
+  outline-offset: 3px;
+}
+.make-grid > button.on .make-pic {
+  outline: 2px solid var(--gild);
+  outline-offset: 3px;
+}
+.make-grid > button.on {
+  color: var(--gild-glow);
+}
+/* On a chalk sheet "Good first make" can't break a top line as it did on the outlined tile, so it sits under the name. */
+.make-grid > button .make-first {
+  position: static;
+  order: 5;
+  margin: -6px 0 0;
+  transform: none;
+  background: none;
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .make-grid > button .make-pic {
+    width: 100%;
+    height: 132px;
+  }
+}
+
+/* The four doors (Cat's picks, Dec 5): each picture sits on chalk filling the button's left end, top to bottom, like
+   the collection's drawings. Ink and calico as on the grid; the warm brown is the one colour on the camera and the
+   bubble, the vest is charcoal with calico lines so its seams show, and the era blouse is blush. */
+main button.make-start {
+  grid-template-columns: 64px auto minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 64px;
+  padding: 0 18px 0 0;
+  overflow: hidden;
+}
+.make-start-pic {
+  position: relative;
+  display: block;
+  align-self: stretch;
+  width: 64px;
+  min-height: 64px;
+  background: #dcd5c7;
+}
+.door-ink,
+.door-art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.door-ink .calico {
+  fill: #efe6d2;
+}
+.door-ink .ink {
+  fill: #1d1a17;
+}
+.door-ink .warm {
+  fill: #b5683f;
+}
+.door-ink .glint {
+  fill: #efe6d2;
+  opacity: 0.8;
+}
+.door-ink :is(.fine, .bold, .hair) {
+  stroke: #1d1a17;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.door-ink .fine {
+  stroke-width: 1.1;
+}
+.door-ink .bold {
+  stroke-width: 1.6;
+}
+.door-ink .hair {
+  stroke-width: 0.5;
+}
+.door-ink .words {
+  stroke: #efe6d2;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.door-house .door-art {
+  inset: 4% 14%;
+  width: auto;
+  height: auto;
+}
+.door-eras .door-art {
+  inset: 2% 4%;
+  width: auto;
+  height: auto;
+}
+.door-art .make-pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.make-start-pic .make-pic .pic-edge {
+  stroke: #1d1a17;
+  stroke-width: 1.5;
+}
+.door-house .make-pic .pic-edge {
+  fill: #2f2b28;
+}
+.door-eras .make-pic .pic-edge {
+  fill: #d8a7a0;
+}
+.make-start-pic .make-pic :is(.pic-seam, .pic-dart) {
+  stroke: #2a2622;
+  stroke-width: 0.6;
+  opacity: 1;
+}
+.make-start-pic .make-pic :is(.pic-stitch, .pic-zip) {
+  stroke: #6b6152;
+}
+/* The vest's seams, pockets, buttons and stitching in calico, so the drawing reads on the dark cloth (Cat, Dec 5). */
+.door-house .make-pic path:not(.pic-edge) {
+  stroke: #d9ccb0;
+}
+@media (max-width: 420px) {
+  /* The sides closer and the name 16 px, so "Browse the collection" keeps one line on a phone. The four buttons
+     sit tighter too, so the first row of garments shows on the first screen and says there is more. */
+  .make-starts {
+    gap: 8px;
+  }
+  main button.make-start {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 0;
+    padding: 8px 12px 8px 0;
+  }
+  main button.make-start .make-start-name {
+    font-size: 16px;
+  }
+  main button.make-start .make-start-what {
+    font-size: 14px;
+  }
+  .make-starts .make-or {
+    margin: 18px 0 4px;
+  }
+  .make-start-pic {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    margin: -8px 0;
+  }
+  .make-start-name,
+  .make-start-what {
+    grid-column: 2;
+  }
+  .make-start-go {
+    grid-column: 3;
+  }
+}
+/* On the narrowest phones (360 px, where the button is 292 px wide) the swatch narrows to 52 px and the name to 15 px
+   with its letters a touch closer, so "Browse the collection" still keeps one line. */
+@media (max-width: 380px) {
+  main button.make-start {
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 10px;
+  }
+  .make-start-pic {
+    width: 52px;
+  }
+  main button.make-start .make-start-name {
+    font-size: 15px;
+    letter-spacing: -0.01em;
+  }
+}

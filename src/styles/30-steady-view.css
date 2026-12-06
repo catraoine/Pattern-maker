@@ -5,6 +5,9 @@
    step under it never move when you switch. The tools in the corner (Enlarge, Draw) get their own room, so their words
    never sit on a drawing or on the pattern's how-to line. */
 
+/* (A flat in a chosen fabric sits inside .garment-fabric, a display: contents wrapper, so each rule names it too:
+   without, a flat in your fabric lost its room under Enlarge and its fit to the box (walk EX, Dec 2: Blush Shift).) */
+
 /* A phone: the box is the Front drawing's height. It no longer eases smaller as the page scrolls into the choices: it
    wobbled on questions just long enough to scroll, and half hid their heading (tester walk ER, Nov 29). */
 @media (max-width: 760px) {
@@ -17,12 +20,13 @@
     transition: height 0.25s ease;
   }
   /* Flat: the two drawings sit under the corner's tools, not behind them, and shrink to fit what's left. */
-  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .techflat) {
+  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .techflat, > .garment-fabric > .techflat) {
     padding-top: 76px;
   }
   /* Fitted by its own drawing box, not by max-height: Safari let the flat stand taller than the window, so it was
      cut at the top, its FRONT and BACK cut at the foot, and Enlarge sat on it (Cat's phone, Nov 29). */
-  .style-layout .style-pin > section:not(.live-big) > .preview > .techflat {
+  .style-layout .style-pin > section:not(.live-big) > .preview > .techflat,
+  .style-layout .style-pin > section:not(.live-big) > .preview > .garment-fabric > .techflat {
     width: 100%;
     height: 100%;
     max-height: none;
@@ -44,10 +48,11 @@
     box-sizing: border-box;
     align-items: center;
   }
-  .style-layout .style-pin > section:not(.live-big) > .preview > :is(.preview-svg, .techflat) {
+  .style-layout .style-pin > section:not(.live-big) > .preview > :is(.preview-svg, .techflat),
+  .style-layout .style-pin > section:not(.live-big) > .preview > .garment-fabric > .techflat {
     max-height: 100%;
   }
-  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .techflat) {
+  .style-layout .style-pin > section:not(.live-big) > .preview:has(> .techflat, > .garment-fabric > .techflat) {
     padding-top: 56px;
   }
 }
