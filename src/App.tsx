@@ -783,7 +783,8 @@ export default function App() {
   };
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, Your account and Help (Dec 5); What
   // to make joins once its chalk tiles are in. 63-cement-wall.css draws it.
-  const onWall = step === 'welcome' || step === 'category' || step === 'account' || step === 'help' || (step === 'steps' && stepsPage !== 'choose');
+  // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
+  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || (step === 'steps' && stepsPage !== 'choose');
   useEffect(() => {
     const root = document.documentElement;
     if (onWall) root.dataset.ground = 'wall';
@@ -996,7 +997,11 @@ export default function App() {
               </button>
               <span>Maison Tracé</span>
             </div>
-          ) : step === 'welcome' || step === 'link' || gated ? (
+          ) : gated ? (
+            <div className="brand">
+              <span>Maison Tracé</span>
+            </div>
+          ) : step === 'welcome' || step === 'link' ? (
             // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5).
             <div className="brand stamp">
               <span aria-label="Maison Tracé">

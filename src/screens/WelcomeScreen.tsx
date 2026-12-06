@@ -309,7 +309,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
       <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
         <div className="welcome-hero" ref={hero} style={fullForm ? ({ '--full-form-h': `${fullForm}px` } as CSSProperties) : undefined}>
-          <ContourForm start={formStart} kind={form} />
+          <ContourForm start={formStart} kind={form} plain={!!waitlist} />
           <button type="button" className="tour-play" onClick={() => setTouring(true)} aria-label={`Watch how it works, ${TOUR_LABEL}`}>
             {/* The label above the ring, off the waist lines and without the running time (Cat, 2026-10-25) */}
             <span className="tour-play-label">How it works</span>

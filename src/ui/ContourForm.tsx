@@ -248,8 +248,9 @@ const TAPE_PX = 26;
 /** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
  *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
  *  Menswear's straight form lost its shoulders altogether. */
-function welcomeLayout(w: number, h: number) {
-  const S = Math.min(w * 0.6, h * 0.34);
+function welcomeLayout(w: number, h: number, plain = false) {
+  // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
+  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.6, h * 0.34);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
@@ -257,7 +258,7 @@ function welcomeLayout(w: number, h: number) {
   const cx = w / 2;
   // On a computer the picture is wider than tall and the neck's top edge (YS starts at -1.66) ran off the top: there
   // the form sits lower, its top just inside the picture.
-  const wy = w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
+  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
 
@@ -345,6 +346,18 @@ function layOn(g: CanvasRenderingContext2D, alpha: number) {
   g.drawImage(layer, 0, 0);
   g.restore();
 }
+/** The waitlist's own welcome, as it was before the wall: champagne lines drawn down on black (Cat kept the waitlist page
+ *  as it is, Nov 29; the wall reaches it only if she says so). */
+function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
+  const t0 = drawn ? 0 : OUTLINE;
+  g.globalAlpha = 1;
+  g.fillStyle = ink.ground;
+  g.fillRect(0, 0, w, h);
+  const { S, cx, lw, Y } = welcomeLayout(w, h, true);
+  paintTorso(g, S, cx, Y, lw, EVEN, drawn ? 1 : inOut(seg(t, 0, OUTLINE - 100)), inOut(seg(t, t0, t0 + DOWN)));
+  fadeBottom(g, w, h);
+}
+
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
   const t0 = drawn ? 0 : OUTLINE;
   const k = inOut(seg(t, t0, t0 + DOWN));
@@ -433,7 +446,7 @@ function useCanvas(paintAt: (g: CanvasRenderingContext2D, w: number, h: number, 
 
 const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function ContourForm({ start: from = 'fresh', kind }: { start?: FormStart; kind?: FormKind }) {
+export function ContourForm({ start: from = 'fresh', kind, plain = false }: { start?: FormStart; kind?: FormKind; plain?: boolean }) {
   const begun = useRef(0);
   const ref = useCanvas(
     (g, w, h, now) => {
@@ -442,13 +455,13 @@ export function ContourForm({ start: from = 'fresh', kind }: { start?: FormStart
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
       pickForm(kind);
-      draw(g, w, h, t, drawn);
+      (plain ? drawPlain : draw)(g, w, h, t, drawn);
       return t < end;
     },
-    [from, kind],
+    [from, kind, plain],
     from === 'wait',
   );
-  useEffect(() => () => void (begun.current = 0), [from, kind]);
+  useEffect(() => () => void (begun.current = 0), [from, kind, plain]);
   return <canvas ref={ref} className="contour" aria-hidden="true" />;
 }
 
