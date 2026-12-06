@@ -3,13 +3,14 @@ import { COLLECTION, lookFabric, lookFlat, lookValues, type HouseLook } from '..
 import { ERA_PIECES } from '../eraLines';
 import { EXAMPLE_BODY } from '../measurements';
 import { GarmentFabric } from './FabricFill';
-import { FlatPic, picOf } from './MakePic';
+import { FlatPic, MakePic, picOf } from './MakePic';
 
 // The small chalk sheet on The collection and Eras (Cat picked B Chalk sheets, Dec 5 2026, "but top 2 buttons should
 // have coloured garments"): one real piece from each, drafted on the example body and drawn in its own cloth, so the
 // doors show what is behind them while the blocks under them stay plain calico. Upload a photo and Describe your
-// vision joined them (Cat, Dec 5: the photo and the describe page were too hidden): a snapshot of a look, and a page
-// of handwriting with a pencil.
+// vision joined them (Cat, Dec 5: the photo and the describe page were too hidden): a snapshot of a look, and the dress
+// block with a pencil. Each sits on a pinked cut of coloured cloth filling the button's left end (Cat's pick of five,
+// 3 Cloth swatch cards).
 
 type Door = 'photo' | 'describe' | 'house' | 'eras';
 
@@ -20,14 +21,24 @@ const PIECE: Record<Exclude<Door, 'describe'>, () => HouseLook | undefined> = {
   eras: () => ERA_PIECES.find((l) => l.id === '40-dress') ?? ERA_PIECES[0],
 };
 
-/** Describe your vision: a page of handwriting with a pencil across it, in the same ink. */
-function Notebook() {
+/** A cut of cloth with pinked edges, 64 units square, that fills the button's left end (Cat's 3 Cloth swatch cards). */
+function pinked(w: number, h: number, t: number) {
+  const p: [number, number][] = [];
+  const nx = Math.round(w / t), ny = Math.round(h / t), dx = w / nx, dy = h / ny, a = t * 0.45;
+  for (let i = 0; i < nx; i++) p.push([i * dx, a], [(i + 0.5) * dx, 0]);
+  for (let i = 0; i < ny; i++) p.push([w - a, i * dy], [w, (i + 0.5) * dy]);
+  for (let i = nx; i > 0; i--) p.push([i * dx, h - a], [(i - 0.5) * dx, h]);
+  for (let i = ny; i > 0; i--) p.push([a, i * dy], [0, (i - 0.5) * dy]);
+  return 'M' + p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
+}
+const SWATCH = pinked(64, 64, 6);
+
+/** Describe your vision: a pencil across the dress block, as if sketching it. */
+function Pencil() {
   return (
-    <svg className="make-pic note-pic" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <path className="note-page" d="M11 7h22l4 4v30H11z" />
-      <path className="note-line" d="M15 15c3-1 6 1 9 0s5-1 8 0M15 21c4-1 7 1 11 0M15 27c3-1 5 1 8 0s4-1 6 0M15 33c2-1 4 1 6 0" />
-      <path className="note-pencil" d="M28 39l13-17 3 2.4-13 17-4 1.4z" />
-      <path className="note-tip" d="M27 43.8l4-1.4-3-2.4z" />
+    <svg className="door-pencil" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M10 54l40-46 7 6-40 46-10 4z" />
+      <path className="tip" d="M7 64l3-10 7 6z" />
     </svg>
   );
 }
@@ -39,18 +50,25 @@ export function MakeStartPic({ door }: { door: Door }) {
     const flat = lookFlat(look, lookValues(look, EXAMPLE_BODY).values);
     return flat ? picOf(flat) : null;
   }, [look]);
-  if (door === 'describe')
-    return (
-      <span className="make-start-pic" aria-hidden="true">
-        <Notebook />
-      </span>
-    );
   return (
-    <span className={door === 'photo' ? 'make-start-pic snapshot' : 'make-start-pic'} aria-hidden="true">
-      {look && p && (
-        <GarmentFabric fabric={lookFabric(look.fabric)}>
-          <FlatPic p={p} className="make-pic in-cloth" />
-        </GarmentFabric>
+    <span className={`make-start-pic door-${door}`} aria-hidden="true">
+      <svg className="door-swatch" viewBox="0 0 64 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+        <path d={SWATCH} />
+      </svg>
+      {door === 'describe' ? (
+        <span className="door-art">
+          <MakePic garment="dress" />
+          <Pencil />
+        </span>
+      ) : (
+        look &&
+        p && (
+          <span className="door-art">
+            <GarmentFabric fabric={lookFabric(look.fabric)}>
+              <FlatPic p={p} className="make-pic in-cloth" />
+            </GarmentFabric>
+          </span>
+        )
       )}
     </span>
   );

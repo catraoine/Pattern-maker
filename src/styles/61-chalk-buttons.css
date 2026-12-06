@@ -70,41 +70,105 @@
   }
 }
 
-/* The two doors: a chalk sheet at the left with the piece in its cloth. */
+/* The four doors (Cat's pick of five, 3 Cloth swatch cards): a pinked cut of coloured cloth fills each button's left
+   end, top to bottom, with the piece on it. The colours are the cloths' own, never words on screen. */
 main button.make-start {
-  grid-template-columns: 48px auto minmax(0, 1fr) auto;
+  grid-template-columns: 64px auto minmax(0, 1fr) auto;
   align-items: center;
-  padding: 10px 18px 10px 10px;
+  min-height: 64px;
+  padding: 0 18px 0 0;
+  overflow: hidden;
 }
 .make-start-pic {
+  position: relative;
   display: block;
-  width: 48px;
-  height: 48px;
-  background: #dcd5c7;
+  align-self: stretch;
+  width: 64px;
+  min-height: 64px;
 }
-.make-start-pic .make-pic {
+.door-swatch {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.door-photo .door-swatch path {
+  fill: #9db7c9;
+}
+.door-describe .door-swatch path {
+  fill: #e4d3a6;
+}
+.door-house .door-swatch path {
+  fill: #d8a7a0;
+}
+.door-eras .door-swatch path {
+  fill: #e9dfc9;
+}
+.door-art {
+  position: absolute;
+  inset: 8% 10%;
+  display: block;
+}
+.door-art .garment-fabric,
+.door-art .make-pic {
   display: block;
   width: 100%;
   height: 100%;
-  padding: 4px;
-  box-sizing: border-box;
 }
 .make-start-pic .make-pic .pic-edge {
-  fill: var(--garment, #efe6d2);
+  fill: var(--garment, #fbf7ee);
   stroke: #1d1a17;
-  stroke-width: 1.1;
+  stroke-width: 1.5;
+}
+.make-start-pic .make-pic :is(.pic-seam, .pic-dart) {
+  stroke: #2a2622;
+  stroke-width: 0.6;
+  opacity: 1;
+}
+.make-start-pic .make-pic :is(.pic-stitch, .pic-zip) {
+  stroke: #6b6152;
+}
+/* Upload a photo: the Blush Shift as a snapshot, its white border tipped on the cloth. */
+.door-photo .door-art {
+  inset: 14% 18% 12%;
+  background: #dfe8ee;
+  border: 4px solid #fbf7ee;
+  transform: rotate(-6deg);
+}
+/* Describe your vision: the dress block in plain cloth with a pencil across it. */
+.door-describe .door-art {
+  inset: 10% 26% 10% 14%;
+}
+.door-pencil {
+  position: absolute;
+  left: 70%;
+  top: 40%;
+  width: 66%;
+  height: 66%;
+}
+.door-pencil path {
+  fill: #b5683f;
+  stroke: #1d1a17;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.door-pencil .tip {
+  fill: #e8d9b8;
 }
 @media (max-width: 420px) {
-  /* The picture a little smaller and the sides closer, so "Choose from the collection" keeps one line on a phone. The
-     four buttons sit tighter too, so the first row of garments shows on the first screen and says there is more. */
+  /* The sides closer and the name 16 px, so "Choose from the collection" keeps one line on a phone. The four buttons
+     sit tighter too, so the first row of garments shows on the first screen and says there is more. */
   .make-starts {
     gap: 8px;
   }
   main button.make-start {
-    grid-template-columns: 56px minmax(0, 1fr) auto;
-    column-gap: 10px;
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    column-gap: 12px;
     row-gap: 0;
-    padding: 6px 12px 6px 6px;
+    padding: 8px 12px 8px 0;
+  }
+  main button.make-start .make-start-name {
+    font-size: 16px;
   }
   main button.make-start .make-start-what {
     font-size: 14px;
@@ -112,14 +176,10 @@ main button.make-start {
   .make-starts .make-or {
     margin: 18px 0 4px;
   }
-  main button.make-start .make-start-name {
-    font-size: 16px;
-  }
   .make-start-pic {
     grid-column: 1;
     grid-row: 1 / span 2;
-    width: 56px;
-    height: 56px;
+    margin: -8px 0;
   }
   .make-start-name,
   .make-start-what {
@@ -129,51 +189,18 @@ main button.make-start {
     grid-column: 3;
   }
 }
-
-/* Upload a photo: the Blush Shift as a snapshot, its white border tipped on the chalk. */
-.make-start-pic.snapshot .make-pic {
-  padding: 3px;
-  background: #b7cad6;
-  border: 3px solid #f7f2e6;
-  transform: rotate(-6deg) scale(0.86);
-}
-/* Describe your vision: a page of handwriting and a pencil, in the drawings' ink. */
-.make-start-pic .note-pic {
-  padding: 2px;
-}
-.note-pic path {
-  stroke: #1d1a17;
-  stroke-width: 1.1;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.note-pic .note-page {
-  fill: #f7f2e6;
-}
-.note-pic .note-line {
-  fill: none;
-  stroke-width: 0.8;
-}
-.note-pic .note-pencil {
-  fill: #b5683f;
-}
-.note-pic .note-tip {
-  fill: #e8d9b8;
-}
-
-/* On the narrowest phones (360 px, where the button is 292 px wide) the picture drops to 44 px and the name to 15 px
+/* On the narrowest phones (360 px, where the button is 292 px wide) the swatch narrows to 52 px and the name to 15 px
    with its letters a touch closer, so "Choose from the collection" still keeps one line. */
 @media (max-width: 380px) {
   main button.make-start {
-    grid-template-columns: 44px minmax(0, 1fr) auto;
-    column-gap: 8px;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    column-gap: 10px;
+  }
+  .make-start-pic {
+    width: 52px;
   }
   main button.make-start .make-start-name {
     font-size: 15px;
     letter-spacing: -0.01em;
-  }
-  .make-start-pic {
-    width: 44px;
-    height: 44px;
   }
 }
