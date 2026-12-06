@@ -3,7 +3,7 @@ import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, typ
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
-import { carryCamera, FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
+import { FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import { estimateOne } from '../estimate';
 import { Title } from '../ui/Title';
@@ -878,27 +878,55 @@ export function Shell({
     if (!w || !h) return;
     const to = nextAnchor(w, h);
     const box = canvas.getBoundingClientRect();
-    const dx = from.x - (box.left + to.x);
-    const dy = from.y - (box.top + to.y);
-    if (Math.abs(from.S / to.S - 1) < 0.02 && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
-    // The size, and as much of the drop as the picture has room for, the picture draws itself: its camera starts where
-    // the form was and glides home (carryCamera). What is left, across on a computer or further than the picture is
-    // tall, the picture is slid by and eases back, by a transform only, so the page itself is laid out at its own size
-    // from the first frame: Next is in view and a number box never moves while it eases (steady pages, fold checks).
-    const inside = Math.max(-h / 4, Math.min(h / 4, dy));
-    carryCamera(from.S, inside);
-    const sx = dx, sy = dy - inside;
-    if (Math.abs(sx) < 2 && Math.abs(sy) < 2) return;
+    const k = to.S / from.S;
+    const dx = box.left + to.x - from.x;
+    const dy = box.top + to.y - from.y;
+    if (Math.abs(k - 1) < 0.02 && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    // A still of the whole form as it was rides over the page, from where it was to where this picture draws it, and
+    // fades as the picture comes up under it. The pictures frame the form differently (the welcome shows it to the hip,
+    // the waist page a band round the waist), so re-cropping the form itself as it moved cut it off and stretched it
+    // (release FG walk). The still is seen through a window that closes from the old picture's frame to this one's, so
+    // it never sits over this page's words for longer than the move. The page is laid out at its own size from the
+    // first frame: Next is in view and a number box never moves (steady pages, fold checks).
+    const ease = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    const move = 700;
+    const win = document.createElement('div');
+    win.setAttribute('aria-hidden', 'true');
+    const at = (b: { left: number; top: number; width: number; height: number }) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+    Object.assign(win.style, { position: 'fixed', overflow: 'hidden', pointerEvents: 'none', zIndex: '3', ...at(from.box) });
+    const ghost = from.img;
+    Object.assign(ghost.style, {
+      position: 'absolute',
+      left: '0px',
+      top: '0px',
+      width: `${from.box.width}px`,
+      height: `${from.box.height}px`,
+      transformOrigin: `${from.x - from.box.left}px ${from.y - from.box.top}px`,
+      transition: 'none',
+      transform: 'none',
+      opacity: '1',
+    });
+    win.appendChild(ghost);
+    document.body.appendChild(win);
+    canvas.style.opacity = '0';
+    void win.offsetHeight;
+    const slide = (props: string[]) => props.map((p) => `${p} ${move}ms ${ease}`).join(', ');
+    win.style.transition = slide(['left', 'top', 'width', 'height']);
+    Object.assign(win.style, at(box));
+    // The still keeps its place on screen while its window moves, then goes where this picture draws the form.
+    ghost.style.transition = `${slide(['left', 'top', 'transform'])}, opacity 250ms ease-in ${move - 250}ms`;
+    ghost.style.left = `${from.box.left - box.left}px`;
+    ghost.style.top = `${from.box.top - box.top}px`;
+    ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+    ghost.style.opacity = '0';
+    canvas.style.transition = `opacity 250ms ease-out ${move - 300}ms`;
+    canvas.style.opacity = '1';
     const clear = () => {
-      // The transition off first, or taking the transform off would itself ease.
+      win.remove();
       canvas.style.transition = '';
-      canvas.style.transform = '';
+      canvas.style.opacity = '';
     };
-    canvas.style.transform = `translate(${sx}px, ${sy}px)`;
-    void canvas.offsetHeight;
-    canvas.style.transition = 'transform 1000ms cubic-bezier(0.4, 0, 0.2, 1)';
-    canvas.style.transform = 'none';
-    const done = window.setTimeout(clear, 1060);
+    const done = window.setTimeout(clear, 800);
     return () => {
       window.clearTimeout(done);
       clear();

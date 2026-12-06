@@ -1109,7 +1109,7 @@ export const tapeView = (id: MeasurementId) => {
 // The first page starts from the welcome's framing: its scale, the waist in the middle (Cat, 2026-10-21).
 /** Where the camera looks (the body level in the middle of the picture) and the stretch of body it frames, top and
  *  bottom in form units; with none it is as close as the welcome. */
-type Cam = { y: number; view?: [number, number]; S?: number; off?: number };
+type Cam = { y: number; view?: [number, number] };
 /** The welcome's scale on this canvas, never wider than the welcome lets the body be. */
 const pageOne = (w: number, h: number) => Math.min(pageOneScale ?? Math.min(w * 0.82, h * 0.46), w * 0.82);
 /** The camera for a measure. The girths stay as close as the welcome, the camera moving up or down the body to each;
@@ -1130,13 +1130,20 @@ let lastCam: Cam | undefined;
  *  own pixels: the next page's form starts from there (Cat's M3 Form carries through). By the form itself, not the
  *  picture's box, since the welcome frames the form differently from the measuring pages. */
 let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number } | undefined;
-/** The form's waist level and scale on screen now, from the last form drawn, for the page opening next to start from. */
-export function formAnchor(): FormAnchor | undefined {
-  if (!anchor?.canvas.isConnected) return undefined;
-  const b = anchor.canvas.getBoundingClientRect();
-  const k = anchor.canvas.offsetWidth ? b.width / anchor.canvas.offsetWidth : 1;
-  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k };
+/** The form as it is on screen now, from the last form drawn, for the page opening next to carry over: a still of it,
+ *  where that still sits, and its waist level and scale (all in screen pixels). */
+export function formAnchor(): FormCarry | undefined {
+  if (!anchor?.canvas.isConnected || !anchor.canvas.width || !anchor.canvas.height) return undefined;
+  const c = anchor.canvas;
+  const b = c.getBoundingClientRect();
+  const k = c.offsetWidth ? b.width / c.offsetWidth : 1;
+  const img = document.createElement('canvas');
+  img.width = c.width;
+  img.height = c.height;
+  img.getContext('2d')?.drawImage(c, 0, 0);
+  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k, img, box: { left: b.left, top: b.top, width: b.width, height: b.height } };
 }
+export type FormCarry = FormAnchor & { img: HTMLCanvasElement; box: { left: number; top: number; width: number; height: number } };
 export type FormAnchor = { S: number; x: number; y: number };
 /** Where a measuring picture this size will first draw the form's waist level, and at what scale, in its own pixels:
  *  it starts from the camera the page before left (TapeDemo). */
@@ -1144,14 +1151,6 @@ export function nextAnchor(w: number, h: number): FormAnchor {
   const from = lastCam ?? { y: 0.1 };
   const S = scaleOf(from, w, h);
   return { S, x: w / 2, y: h / 2 - (from.y - 0.1) * S };
-}
-/** The camera the next measuring picture starts from, carried in from the page before: the form drawn at the size it
- *  was there and `off` pixels lower, the picture's own camera then gliding to its place. Drawn on the canvas, not by
- *  stretching it, so the shoulders and hem that were in view stay drawn as the picture's box changes. */
-let carriedCam: Cam | undefined;
-export function carryCamera(S: number, off: number) {
-  const at = lastCam ?? { y: 0.1 };
-  carriedCam = { ...at, S, off };
 }
 let lastTurn = 0;
 // Cat's speed pick (2026-10-20): the first five pages play in full; after that the camera and tape go about
@@ -1311,11 +1310,11 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   g.lineJoin = 'round';
   const e = inOut(z);
   // The zoom eases evenly in and out (by ratio), the camera gliding up or down the body with it.
-  const S0 = from.S ?? scaleOf(from, w, h), S1 = to.S ?? scaleOf(to, w, h);
+  const S0 = scaleOf(from, w, h), S1 = scaleOf(to, w, h);
   const S = S0 * (S1 / S0) ** e;
   const cy = from.y + (to.y - from.y) * e;
   const cx = w / 2;
-  const wy = h / 2 - (cy - 0.1) * S + (from.off ?? 0) * (1 - e);
+  const wy = h / 2 - (cy - 0.1) * S;
   const Y = (y: number) => wy + (y - 0.1) * S;
   camera = { canvas: g.canvas, Y, x: (y: number) => cx - R(y) * S, names: [] };
   anchor = { canvas: g.canvas, S, x: cx, y: wy };
@@ -1496,11 +1495,9 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
         const fast = played.size >= 5 && !played.has(id);
         played.add(id);
         const to = camFor(t);
-        const from = carriedCam ?? lastCam ?? { y: 0.1 };
-        const carried = !!carriedCam;
-        carriedCam = undefined;
+        const from = lastCam ?? { y: 0.1 };
         const turnTo = t && isBack(t) ? Math.PI : 0;
-        const same = !carried && Math.abs(from.y - to.y) < 1e-3 && from.view?.[0] === to.view?.[0] && from.view?.[1] === to.view?.[1] && lastTurn === turnTo;
+        const same = Math.abs(from.y - to.y) < 1e-3 && from.view?.[0] === to.view?.[0] && from.view?.[1] === to.view?.[1] && lastTurn === turnTo;
         // Carried down from the page before, the tape arrives already level across the body and only wraps.
         run.current = { start: now, from, to, turn: [lastTurn, turnTo], zoom: same ? 0 : fast ? ZOOM / 2 : ZOOM, hold: 0, play: fast ? PLAY / 2 : PLAY };
         lastCam = to;

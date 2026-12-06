@@ -1,4 +1,4 @@
-import type { FormAnchor } from './ui/ContourForm';
+import type { FormCarry } from './ui/ContourForm';
 // What someone sews for, picked before measuring (Cat picked E Big type, Dec 5 2026): each one measures something
 // different, the women's form, the men's form, a child or a window, so it comes before the first tape. Swim and
 // lingerie draft on the women's form with the same measurements, so they sit inside Womenswear, not as doors of their own.
@@ -45,10 +45,10 @@ export function pickerShown(rows: CategoryRow[], owner = false): boolean {
 // was, and eases to the new page's, so the form moves rather than jumps. The waist page's words rise in under it after a
 // pick. Only the next page does it: every other page opens as it always has.
 let arriving = false;
-let carried: FormAnchor | undefined;
+let carried: FormCarry | undefined;
 /** Called as the page changes: where the form is on screen now (formAnchor), and whether a pick on What are you
  *  sewing? did it. */
-export function carryForm(from: FormAnchor | undefined, picked = false) {
+export function carryForm(from: FormCarry | undefined, picked = false) {
   carried = from && from.S > 0 ? from : undefined;
   arriving = picked;
 }
