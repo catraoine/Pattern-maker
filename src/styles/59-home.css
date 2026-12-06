@@ -16,9 +16,6 @@
   .home-measure {
     grid-template-columns: 1fr;
   }
-  .home-drawing {
-    max-height: 240px;
-  }
 }
 .home-drawing {
   width: 100%;
@@ -51,8 +48,8 @@
   font-weight: 600;
 }
 .home-ask input {
-  max-width: 160px;
-  font-size: 16px;
+  max-width: 200px;
+  font-size: 20px;
 }
 .home-problems {
   list-style: none;
@@ -77,4 +74,64 @@
   padding: 4px 14px 4px 0;
   text-align: left;
   border-bottom: 1px solid var(--guide);
+}
+.home-lit {
+  stroke: var(--gild);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+/* One number at a time: the drawing kept small so the question, its box and Next sit on one phone screen. */
+.home-step {
+  max-width: 560px;
+}
+.home-step .home-drawing {
+  max-height: 220px;
+  margin: 8px 0 16px;
+}
+.home-step .home-ask-label {
+  margin: 0;
+}
+.home-step-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.home-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.home-numbers dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.home-numbers dd {
+  margin: 0;
+}
+.home-fabric {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  margin: 8px 0 16px;
+}
+.home-fabric-width input {
+  width: 80px;
+  margin: 0 6px;
+}
+/* While one edge is lit, the top line steps back so only the edge being measured is champagne. */
+.home-top.quiet {
+  stroke: var(--guide);
+  stroke-width: 1;
+}
+/* On a phone the outline stays small, so the numbers and the plan come up without a long scroll (Cat, Dec 5). */
+@media (max-width: 720px) {
+  .home-drawing,
+  .home-step .home-drawing {
+    max-height: 180px;
+  }
+  .home-numbers {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
 }
