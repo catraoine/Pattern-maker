@@ -1,44 +1,49 @@
 import { useEffect } from 'react';
 import type { CategoryRow } from '../categories';
 import type { FormKind } from '../measurements';
+import { TapeDemo } from '../ui/ContourForm';
+import { CategoryPic } from '../ui/CategoryPic';
+import { Shell } from './MeasureStepsScreen';
 
 interface Props {
   rows: CategoryRow[];
+  /** The form the person is on, drawn above the question as the waist page will draw it. */
+  form?: FormKind;
   /** The form picked, then on to the first measurement. */
   onPick: (form: FormKind) => void;
 }
 
 /**
- * What are you sewing? (Cat picked E Big type, Dec 5 2026): the names as big headings, one to a ruled line, nothing
- * else. One not built yet steps back in a darker tone, its reason at the right, and can't be picked.
+ * What are you sewing? (Cat picked E Big type, Dec 5 2026): the names as headings, one to a ruled line, each beside a
+ * small chalk window of its garment (Cat's 7 Chalk thumbnails). One not built yet steps back in a darker tone, its
+ * reason at the right, and can't be picked. Laid out as the waist page is, the form glides in from the welcome to the
+ * waist and waits there, so picking only changes the words and wraps the tape (Cat's M3 Form carries through, Dec 5).
  */
-export function CategoryScreen({ rows, onPick }: Props) {
+export function CategoryScreen({ rows, form, onPick }: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
   return (
-    <section className="category-pick" aria-labelledby="category-q">
-      <h1 id="category-q" className="category-q">
-        What are you sewing?
-      </h1>
-      <ul className="category-list">
-        {rows.map((r) => (
-          <li key={r.id}>
-            <button type="button" className={r.form ? 'category-row' : 'category-row off'} disabled={!r.form} onClick={() => r.form && onPick(r.form)}>
-              <span className="category-name">
-                <span className="category-word">{r.name}</span>
-                {r.also && (
-                  <span className="category-also">
-                    {r.also}
-                    {r.alsoTag && <span className="category-also-tag"> {r.alsoTag}</span>}
-                  </span>
-                )}
-              </span>
-              {r.tag ? <span className="category-tag">{r.tag}</span> : <span className="category-go" aria-hidden="true">›</span>}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <Shell className="category-pick" title="What are you sewing?" hero={<TapeDemo id="waist" mode="ready" kind={form} />}>
+        <ul className="category-list">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <button type="button" className={r.form ? 'category-row' : 'category-row off'} disabled={!r.form} onClick={() => r.form && onPick(r.form)}>
+                <CategoryPic id={r.id} />
+                <span className="category-name">
+                  <span className="category-word">{r.name}</span>
+                  {r.also && (
+                    <span className="category-also">
+                      {r.also}
+                      {r.alsoTag && <span className="category-also-tag"> {r.alsoTag}</span>}
+                    </span>
+                  )}
+                </span>
+                {r.tag ? <span className="category-tag">{r.tag}</span> : <span className="category-go" aria-hidden="true">›</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+    </Shell>
   );
 }

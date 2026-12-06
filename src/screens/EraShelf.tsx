@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { HouseLook, lookFabric, lookFlat, lookValues } from '../collection';
 import { ERAS } from '../engine/eras';
-import { eraLine } from '../eraLines';
+import { ERA_PIECES, eraLine } from '../eraLines';
 import type { MeasurementValues } from '../measurements';
 import { describePattern } from './describe';
 import { GarmentFabric } from '../ui/FabricFill';
-import { TechFlatView } from '../ui/TechFlatView';
+import { HouseFlat, widestView } from '../ui/HouseFlat';
+import { darkCloth } from '../ui/clothTone';
 
 interface Props {
   values: MeasurementValues;
@@ -25,6 +26,9 @@ export function EraShelf({ values, onMake }: Props) {
       }),
     [era.id, values],
   );
+  // Every era's pieces at one scale, as the house looks are (Cat, Dec 5: "Scale discrepancy needs fixing across app"):
+  // set by the widest view in all the eras, so switching era keeps a centimetre the same size.
+  const widest = useMemo(() => Math.max(...ERA_PIECES.map((look) => widestView(lookFlat(look, lookValues(look, values).values)))), [values]);
   return (
     <>
       <div className="chips era-chips" role="group" aria-label="Era">
@@ -41,7 +45,7 @@ export function EraShelf({ values, onMake }: Props) {
         {pieces.map(({ look, flat }) => (
           <li key={look.id} className="house-look">
             <p className="eyebrow">{era.name}</p>
-            <div className="house-flat">{flat ? <GarmentFabric fabric={lookFabric(look.fabric)}><TechFlatView flat={flat} title={describePattern(look.choices).toLowerCase()} /></GarmentFabric> : <p className="muted small">The drawing for this look isn&rsquo;t showing just now.</p>}</div>
+            <div className={darkCloth(lookFabric(look.fabric)) ? 'house-flat dark-cloth' : 'house-flat'}>{flat ? <GarmentFabric fabric={lookFabric(look.fabric)}><HouseFlat flat={flat} title={describePattern(look.choices).toLowerCase()} widest={widest} /></GarmentFabric> : <p className="muted small">The drawing for this look isn&rsquo;t showing just now.</p>}</div>
             <h2>{look.name}</h2>
             <p className="muted">{look.line}</p>
             <p className="muted small">Try: {look.fabric[0].toLowerCase() + look.fabric.slice(1)}.</p>

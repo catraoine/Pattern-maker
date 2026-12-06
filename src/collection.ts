@@ -39,7 +39,10 @@ import { HOUSE_COLOURS } from './engine/houseColours';
 
 /** The house's own prints, photographed from the real cloth: the words that name one in a look's fabric, its tile in
  * src/prints (see fabricPhoto.ts) and how wide one tile shows on the garment, in cm. */
-const HOUSE_PRINTS: [string, { id: string; size: number }][] = [['leopard python', { id: 'house-leopard-python', size: 26 }]];
+const HOUSE_PRINTS: [string, { id: string; size: number }][] = [
+  ['leopard python', { id: 'house-leopard-python', size: 26 }],
+  ['army camo', { id: 'house-army-camo', size: 40 }],
+];
 
 /** The fabric a look is named for, read from its words, so its thumbnail draws in that cloth. */
 export function lookFabric(words: string): MyFabric {

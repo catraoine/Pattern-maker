@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, type MeasurementId, type MeasurementValues, type Unit } from '../measurements';
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
@@ -16,6 +16,7 @@ import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
 import { testerHeaders } from '../ui/testerHeaders';
+import { carriedHeight, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
@@ -781,8 +782,11 @@ export function Shell({
   dots,
   aside,
   labels,
+  className,
   children,
 }: {
+  /** Another class on the page, for a screen laid out as a measuring page (What are you sewing?). */
+  className?: string;
   /** A small line above the title, only where it tells you something (which step, which garment). */
   eyebrow?: string;
   title: string;
@@ -807,14 +811,47 @@ export function Shell({
   labels?: ReactNode;
   children: ReactNode;
 }) {
+  // The first page after What are you sewing? lets its words rise in under the form that stayed (Cat's M3).
+  const [arrive] = useState(isArrival);
+  useEffect(doneArrival, []);
+  // The form picture starts at the height it had on the page before and eases to its own (src/categories.ts).
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [from] = useState(carriedHeight);
+  useEffect(doneCarry, []);
+  useLayoutEffect(() => {
+    const el = heroRef.current;
+    if (!from || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = el.getBoundingClientRect().height;
+    if (Math.abs(to - from) < 4) return;
+    const clear = () => {
+      el.style.height = '';
+      el.style.minHeight = '';
+      el.style.maxHeight = '';
+      el.style.transition = '';
+      el.style.flex = '';
+    };
+    // (Held to its height while it eases: as a flex item it would otherwise take its share of the page.)
+    el.style.flex = 'none';
+    el.style.minHeight = '0';
+    el.style.maxHeight = 'none';
+    el.style.height = `${from}px`;
+    void el.offsetHeight;
+    el.style.transition = 'height 700ms cubic-bezier(0.4, 0, 0.2, 1)';
+    el.style.height = `${to}px`;
+    const done = window.setTimeout(clear, 760);
+    return () => {
+      window.clearTimeout(done);
+      clear();
+    };
+  }, [from]);
   // On a phone the words follow the form in one column. On a computer the page is three columns: the list, the
   // form in the middle, and the question on the right; with no list the form takes the first two.
   return (
     <div className="welcome">
-      <section className={['card welcome-card measure-step', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
+      <section className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
         {aside && <aside className="step-list">{aside}</aside>}
         {hero && (
-          <div className="welcome-hero">
+          <div className="welcome-hero" ref={heroRef}>
             {hero}
             {labels}
             <div className="welcome-top">

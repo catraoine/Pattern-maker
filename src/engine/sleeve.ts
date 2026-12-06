@@ -48,6 +48,8 @@ export interface SleeveStyle {
   /** A jacket or coat sleeve, worn over other clothes: more room at the bicep and the hem, a little
    * longer, and the crown ease a tailor works into a wool armhole. */
   outer?: 'jacket' | 'coat';
+  /** A jacket or coat sleeve cut wide (Sleeve width: Wide): more room round the arm, and near straight down to a roomy hem. */
+  wide?: boolean;
   /** A jacket or coat with no shoulder pad: its crown takes no more ease than an unpadded sleeve head can hold. */
   unpadded?: boolean;
   /** A cuff at the hem: a shirt cuff, elastic, or a tie band (see cuffs.ts). */
@@ -74,6 +76,11 @@ const OUTER_SLEEVE_EASE: Record<'jacket' | 'coat', Record<BodiceFit, { bicep: nu
 /** The most crown ease a jacket or coat sleeve takes with no shoulder pad. The 3 to 3.5 cm in the table above is what a
  * pad holds out; without one the extra crumples over the top of the arm (CLO, jacket and coat blocks, Nov 12). */
 const UNPADDED_CROWN = 2;
+
+/** A wide jacket or coat sleeve's extra room round the bicep, on top of its fit's, and how much of the bicep width it
+ * keeps down to the hem, against 0.85 for a standard one. Cat asked for a slightly wider sleeve on a boxy coat (Dec 5):
+ * 8 cm reads as a clear step up without the sleeve looking borrowed from a cape. */
+const WIDE = { bicep: 8, hem: 0.97 };
 
 /** Ease round the upper arm, and the crown ease eased into the armhole, by fit. */
 export const SLEEVE_EASE: Record<BodiceFit, { bicep: number; crown: number }> = {
@@ -273,7 +280,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const front = armholeOf(bf);
   const back = armholeOf(bb);
   const depth = (front.depth + back.depth) / 2;
-  const outerEase = s.outer ? OUTER_SLEEVE_EASE[s.outer][s.fit] : undefined;
+  const outerFit = s.outer ? OUTER_SLEEVE_EASE[s.outer][s.fit] : undefined;
+  const wide = !!s.outer && !!s.wide;
+  const outerEase = outerFit && wide ? { ...outerFit, bicep: outerFit.bicep + WIDE.bicep } : outerFit;
   const ease0 = s.ease ?? (outerEase ? (s.unpadded ? { ...outerEase, crown: Math.min(outerEase.crown, UNPADDED_CROWN) } : outerEase) : SLEEVE_EASE[s.fit]);
   // A dropped shoulder or raglan sleeve sews in with next to no ease; a dropped shoulder's sleeve starts
   // past the shoulder point, so it is that much shorter.
@@ -386,7 +395,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     // A full bishop on a full arm and a small wrist came to nearly seven times its cuff, too much to gather in evenly
     // (Fable cut review, 2026-11-11): its hem is at most FULL_BISHOP_GATHER times what it is gathered into.
     if (shape === 'bishop') return full ? Math.min(w * 2.3, Math.max(w * 1.5, FULL_BISHOP_GATHER * (cuff && cuff.kind !== 'ruffle' ? cuff.round : hand + 1))) : w * 1.5;
-    if (s.outer && length === 'long') return shape === 'fitted' ? Math.max(wrist + (s.outer === 'coat' ? 14 : 11), hand + 5) : Math.max(w * 0.85, hand + 8);
+    if (s.outer && length === 'long') return shape === 'fitted' ? Math.max(wrist + (s.outer === 'coat' ? 14 : 11), hand + 5) : Math.max(w * (wide ? WIDE.hem : 0.85), hand + 8);
     if (shape === 'fitted') {
       // A fitted long sleeve is woven (a knit tee's sleeve is drafted straight), so without an
       // opening the hand would have to pass through the hem as cut. It gets a vent at the back of the

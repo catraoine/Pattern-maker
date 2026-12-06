@@ -94,7 +94,7 @@ import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
 import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
-import { categoryRows, pickerShown } from './categories';
+import { carryForm, categoryRows, formHeight, pickerShown } from './categories';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
@@ -1125,6 +1125,8 @@ export default function App() {
                 setAccount({ ...account, onboarded: true, mode });
                 // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
                 // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
+                // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
+                carryForm(formHeight());
                 setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
               }}
               tester={!!account.testerCode && !account.onboarded}
@@ -1174,8 +1176,10 @@ export default function App() {
           {step === 'category' && (
             <CategoryScreen
               rows={categories}
+              form={form}
               onPick={(f) => {
                 setAccount(updatePerson(account, person.id, { form: f }));
+                carryForm(formHeight(), true);
                 // A fresh start on the waist, so a second pick after Back never reopens pages built for the other form.
                 openSteps();
               }}

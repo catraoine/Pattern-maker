@@ -221,3 +221,25 @@ describe('jackets and coats', () => {
     expect(failures.slice(0, 10)).toEqual([]);
   });
 });
+
+describe('wide sleeves', () => {
+  // Cat asked for a slightly wider sleeve on the boxy camo coat (Dec 5): the armhole goes lower so the crown can carry it.
+  it('cuts a wide straight sleeve about 8 cm fuller at the bicep, near straight to the hem, set-in or dropped', () => {
+    for (const style of [{ kind: 'coat', sleeve: 'straight' }, { kind: 'jacket', sleeve: 'straight' }, { kind: 'coat', sleeve: 'straight', fit: 'oversized', shaping: 'boxy', pads: 'none', easeCm: 30 }] as const) {
+      const standard = draftOuter(m, style);
+      const wide = draftOuter(m, { ...style, sleeveWidth: 'wide' });
+      expect(wide.sleeve.bicep - standard.sleeve.bicep).toBeGreaterThan(6.5);
+      expect(wide.sleeve.bicep - standard.sleeve.bicep).toBeLessThan(9.5);
+      expect(wide.sleeve.hemCm / wide.sleeve.bicep).toBeGreaterThan(0.95);
+      // The crown still eases into the armhole, a little and not gathered, and the pieces still check out.
+      for (const e of [wide.sleeve.crownEase.front, wide.sleeve.crownEase.back]) expect(Math.abs(e)).toBeLessThan(3);
+      expect(checkPattern(wide.pieces.filter((pc) => !pc.kind || pc.kind === 'collar')).filter((c) => !c.ok)).toEqual([]);
+    }
+  });
+
+  it('leaves a tailored sleeve, and saves without a width, as they were', () => {
+    const tailored = draftOuter(m, { kind: 'coat', sleeve: 'tailored' });
+    expect(draftOuter(m, { kind: 'coat', sleeve: 'tailored', sleeveWidth: 'wide' }).sleeve.bicep).toBe(tailored.sleeve.bicep);
+    expect(draftOuter(m, { kind: 'coat', sleeve: 'straight', sleeveWidth: 'standard' }).sleeve.bicep).toBe(draftOuter(m, { kind: 'coat', sleeve: 'straight' }).sleeve.bicep);
+  });
+});
