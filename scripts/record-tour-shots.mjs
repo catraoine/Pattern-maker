@@ -25,7 +25,7 @@ const main = p.getByRole('main');
 const wait = (ms) => p.waitForTimeout(ms);
 
 // The photo the film starts from (a dress on a hanger), read as the app would read it. The reading is stubbed, so
-// nothing is sent anywhere and the film doesn't use up the tester allowance (as record-demos.mjs does for its clip).
+// nothing is sent anywhere and the film doesn't use up the tester allowance (as record-info-clips.mjs does for its clips).
 // Cat's own python silk dress (Nov 17: the film's dress is drawn from it), and a close photo of its cloth, which goes in
 // as the fabric through the app's own Your photo, so the print on the form is hers.
 const PHOTO_FILE = resolve('scripts/tour/photo-python-dress.jpg');

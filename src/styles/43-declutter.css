@@ -13,11 +13,6 @@
 .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel:not(.open) {
   display: none;
 }
-.style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel.open {
-  z-index: 5;
-  background: var(--chalk, #dcd5c7);
-  padding: 6px;
-}
 
 /* B · On a computer the window's tools are one row along its top, as on a phone: Enlarge and Draw on the left, Demo
    in the far corner (it stood across from "Step 1 of 5" in the question panel). The row lets taps through to the
