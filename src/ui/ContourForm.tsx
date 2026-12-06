@@ -323,6 +323,8 @@ const DOWN = 1300;
 let layer: HTMLCanvasElement | undefined;
 /** A clear layer the size of `g`'s canvas, drawn to in the same units. */
 function onLayer(g: CanvasRenderingContext2D) {
+  // A canvas not laid out yet (a reload mid-measuring) is 0 by 0, and Safari throws on drawing a 0 by 0 layer.
+  if (!g.canvas.width || !g.canvas.height) return null;
   layer ??= document.createElement('canvas');
   if (layer.width !== g.canvas.width || layer.height !== g.canvas.height) {
     layer.width = g.canvas.width;
@@ -339,7 +341,7 @@ function onLayer(g: CanvasRenderingContext2D) {
 }
 /** The layer laid on `g` whole, at `alpha`. */
 function layOn(g: CanvasRenderingContext2D, alpha: number) {
-  if (!layer) return;
+  if (!layer?.width || !layer.height) return;
   g.save();
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalAlpha = alpha;

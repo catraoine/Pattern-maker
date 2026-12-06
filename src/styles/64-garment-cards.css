@@ -81,3 +81,19 @@
 .drop.garment-drop.cards .drop-list button::after {
   display: none;
 }
+
+/* On a phone's Style the title row is one line of 36 px: the card shrinks to fit it, and the example note takes its own
+   line under the name, as it does for a long name, so neither runs over the drawing. */
+@media (max-width: 760px) {
+  .style-layout .screen-head .drop.garment-drop.cards .drop-button {
+    gap: 10px;
+  }
+  .style-layout .screen-head .drop.garment-drop.cards .drop-button > .chalk-card {
+    width: 32px;
+    height: 36px;
+    padding: 4px;
+  }
+  .main:has(.style-layout) .style-layout:has(.garment-drop.cards) > .example-tag {
+    margin-top: 0;
+  }
+}
