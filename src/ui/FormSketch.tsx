@@ -18,6 +18,7 @@ import { HemChoice, HemMarks } from './HemMarks';
 import { useEnlarged } from './EnlargeSketch';
 import { SHADOW } from './palette';
 import { useLengthStep, useNarrow } from './StyleLayout';
+import { FormBands } from './FormBands';
 import { ClothDefs, ClothOverlay, SheerEdges, laceMask, throughOpacity, borderHems, useFabricLook } from './ClothLook';
 
 type Measures = { full_bust?: number; waist: number; full_hip?: number; waist_to_hip?: number; waist_to_knee?: number; waist_to_floor?: number };
@@ -1087,6 +1088,8 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   // Plain cloth is drawn crisp (Cat's C1 Clean Edge): lighter shade, no fold bands, sharp edges and seams.
   const crisp = !look?.special;
   const hems = look?.border ? borderHems(onForm) : [];
+  /** The sleeve a piece of onForm is, for a trim band across it (FormBands). */
+  const sleeveAt = (i: number): P[] | undefined => (worn && i >= (sleevesOver ? worn.length : 0) ? sleeves[i - (sleevesOver ? worn.length : 0)] : undefined);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const shade = `shade${uid}`;
   const clip = `clip${uid}`;
@@ -1103,11 +1106,12 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   const seamPaths = look?.special === 'sheer' ? Object.values(drawn).flatMap((runs) => (runs ?? []).map(at)) : [];
   /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. A lace's cloth is
    *  drawn through its net and motifs (laceMask), so the form shows between them. */
-  const piece = (d: string, i: number, key: string) => (
+  const piece = (d: string, i: number, key: string, sl = sleeveAt(i)) => (
     <g key={key}>
       <g mask={laceMask(look, uid)}>
         <path d={d} className="cloth-fill" strokeWidth={0.3} strokeLinejoin="round" fillOpacity={throughOpacity(look)} />
         <ClothOverlay d={d} uid={uid} k={key} look={look} hemY={hems[i]} />
+        {sl && look?.band && <FormBands band={look.band} sleeves={[sl]} at={at} />}
         <path d={d} fill={`url(#${shade})`} stroke="none" opacity={look?.faint ? 0.9 : look?.sheer ? 0.6 : undefined} />
         <path d={d} fill={`url(#${through[i] ? 'downon' : 'down'}${uid})`} stroke="none" />
         {body.head && (
@@ -1363,7 +1367,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
           <g clipPath={`url(#sleeveonbody${uid})`}>
             {overSleeves.map((sl, i) => (
               <g key={`over${i}`} className="cloth" filter={`url(#sleevecast${uid}${sl.reduce((t, q) => t + q.x, 0) > 0 ? 'r' : 'l'})`}>
-                {piece(`${at(sl)} Z`, i, `overpiece${i}`)}
+                {piece(`${at(sl)} Z`, i, `overpiece${i}`, sl)}
               </g>
             ))}
             {marks.map((pts, i) => (
