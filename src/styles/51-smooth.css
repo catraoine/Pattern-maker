@@ -70,3 +70,11 @@
   flex: 0 1 256px;
   width: 256px;
 }
+/* A long next step widens the button rather than wrapping: at 1440 the Ice Peplum's "Next: Sleeve fullness ›" took two
+   lines in its 256 px (FE walk, Dec 6). It still gives way at the panel's edge. */
+.step-next .step-go {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 256px;
+  max-width: 100%;
+}
