@@ -196,7 +196,8 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
       onPrint={onNext}
       flat={flat}
       undo={undo}
-      label="your trousers"
+      // Shorts are named as shorts (Cat, Dec 5: the Shorts tile opened under "Your trousers").
+      label={choices.length === 'shorts' && choices.leg !== 'culotte' ? 'your shorts' : 'your trousers'}
       garment="trousers"
       name={title}
       metres={draft ? trousersFabricMetres(draft, cutSingle(fabric?.special)) : undefined}

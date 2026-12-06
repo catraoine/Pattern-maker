@@ -14,10 +14,14 @@ interface Props {
   children?: ReactNode;
   /** A tick box sent with the sign-up as `cut`, such as "Cut it for me too". */
   choice?: { label: string; hint: string };
+  /** A quiet link until tapped, then the email line: for a sign-up beside a card's real action, so that action stays
+   *  the one box (messy buttons sweep, Cat's apply, Dec 5). */
+  quiet?: boolean;
 }
 
 /** A paid extra that isn't open yet, with an email sign-up to hear when it opens. */
-export function InterestCard({ offer, pattern, city, inset, children, choice }: Props) {
+export function InterestCard({ offer, pattern, city, inset, children, choice, quiet }: Props) {
+  const [open, setOpen] = useState(!quiet);
   const o = OFFERS[offer];
   const [email, setEmail] = useState('');
   // Left empty by people; bots fill in every box.
@@ -64,6 +68,13 @@ export function InterestCard({ offer, pattern, city, inset, children, choice }: 
         </>
       ) : state === 'sent' ? (
         <p className="msg">{o.thanks}</p>
+      ) : !open ? (
+        <>
+          <button type="button" className="later go" onClick={() => setOpen(true)}>
+            {o.button} ›
+          </button>
+          {o.fine && <p className="muted small">{o.fine}</p>}
+        </>
       ) : (
         <>
           {choice && (
@@ -79,7 +90,7 @@ export function InterestCard({ offer, pattern, city, inset, children, choice }: 
             Your email
           </label>
           <form className="row" onSubmit={submit}>
-            <input id={`${id}-email`} type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id={`${id}-email`} type="email" required autoFocus={quiet} autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} />
             <button type="submit" className="secondary" disabled={state === 'sending'}>
               {state === 'sending' ? 'Sending…' : o.button}

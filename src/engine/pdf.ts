@@ -22,6 +22,7 @@ import { inCm, inInches } from '../units';
 import { type Lay, hideSqFt, layWords } from './layplan';
 import type { Flat } from './flat';
 import { DIAGRAMS, type Diagram, DiagramId, keyFor } from './diagrams';
+import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
@@ -299,6 +300,8 @@ interface PdfExtras {
   /** Which file (Cat, Nov 15: the pattern is what you print, the instructions are a booklet of their own): `pattern` is
    *  only the pages that tape together, `booklet` is the cover, summary, page map, layouts and steps. Left out, one file holds all. */
   part?: 'pattern' | 'booklet';
+  /** The garment's colour, for the sewing drawings' right side (Cat's colour by side, Dec 5), as on screen. */
+  colour?: string;
 }
 
 interface HandPiece {
@@ -367,6 +370,10 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
   return false;
 }
 
+/** The room a taping label keeps clear of the pattern's lines, in page points: its capitals and 2.5 pt round them. With
+ *  1 pt either side, "UNDER B6" and "OVER A5" passed as clear while touching a solid cutting line (release walk, Dec 5). */
+export const labelRoom = (at: { x: number; y: number }, w: number, size: number) => ({ x: at.x - 2.5, y: at.y - 2.5, w: w + 5, h: 0.72 * size + 5 });
+
 /**
  * Diamonds that meet across a taped join: one half on each page once the top sheet is trimmed. The label tries
  * three places on its `side` in turn and takes the first clear of the pattern's lines: "OVER A1" printed across a cutting line
@@ -397,10 +404,12 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const away = { above: [0, size + 3], below: [0, -size - 3], right: [0.5 * CM, 0], left: [-0.5 * CM, 0] }[side];
   const slide = (far: number, d: number) => ({ x: first.x + far * away[0] + (along ? d * CM : 0), y: first.y + far * away[1] + (along ? 0 : d * CM) });
   const shifts = [0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
-  const slid = [...shifts.map((d) => slide(0, d)), ...[0, ...shifts].map((d) => slide(1, d))];
+  // Two steps farther too: with room round its letters, "UNDER B6" beside a slanting cutting line found no place one step
+  // out (release walk, Dec 5).
+  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
   const tries = [...places[side], ...slid].filter((at, i) => i === 0 || inBand(at));
-  const box = (at: { x: number; y: number }) => ({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 });
-  const free = tries.find((at) => clear(box(at)));
+  // Clear with room round the letters if it can be; if not, at least not crossed (its letters' own box).
+  const free = tries.find((at) => clear(labelRoom(at, w, size))) ?? tries.find((at) => clear({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 }));
   const at = free ?? tries[0];
   // The edge twice as wide as it was, so the line stops well short of the letters ("UNDER B1" still read as crossed,
   // DS walk, Nov 21).
@@ -601,7 +610,7 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   if (extras?.summary?.lays?.length) addLayPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.summary.lays);
   if (extras?.summary?.byHand?.length) addHandPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.byHand);
   if (extras?.summary?.drafting?.length) addDraftingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.drafting);
-  if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide);
+  if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide, extras.colour);
   const cover = extras?.summary;
   if (cover?.flat) addCoverPage(doc, fonts, paper === 'a0' ? 'a4' : paper, extras!.title, { ...cover, flat: cover.flat }, extras!.name);
   return doc.save();
@@ -1115,7 +1124,10 @@ function wrapText(text: string, size: number, f: PDFFont, w: number) {
 }
 
 /** Sewing steps after the pattern pages, so the tiled pages keep their numbers. */
-function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, guide: SewingGuide) {
+function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, guide: SewingGuide, colour?: string) {
+  const sides = sideFills(colour);
+  const [sr, sg, sb] = [1, 3, 5].map((i) => parseInt(STITCH.slice(i, i + 2), 16) / 255);
+  const fillOf = (hex: string) => rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
   const { write, wrap, label, st, room } = flow(doc, paper, fonts);
   drawText(st.page, 'MAISON TRACÉ', { x: 2 * CM, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
   st.y -= 26;
@@ -1186,14 +1198,16 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
   function drawDiagramAt(dg: Diagram, x: number, y: number, k: number) {
     for (const pt of dg.parts) {
       const d = pt.pts.map((q, j) => `${j ? 'L' : 'M'}${(q.x * k).toFixed(2)} ${(q.y * k).toFixed(2)}`).join(' ') + (pt.closed ? ' Z' : '');
-      const fill = pt.kind === 'cloth' ? rgb(0.95, 0.95, 0.95) : pt.kind === 'fold' ? rgb(0.86, 0.86, 0.86) : undefined;
+      // Colour by side as on screen (Cat, Dec 5): a side's own fill, the stitching in thread red; the rest as before.
+      const fill = pt.side ? fillOf(pt.kind === 'fold' ? shadeOf(sides[pt.side]) : sides[pt.side]) : pt.kind === 'cloth' ? rgb(0.95, 0.95, 0.95) : pt.kind === 'fold' ? rgb(0.86, 0.86, 0.86) : undefined;
+      const stitch = pt.kind === 'machine' || pt.kind === 'thread';
       const dash = pt.kind === 'machine' ? [2, 1.2] : pt.kind === 'thread' ? [6, 3] : pt.kind === 'under' ? [1.5, 1.5] : pt.kind === 'chalk' ? [0, 1.8] : undefined;
       const grey = pt.kind === 'under' ? 0.55 : 0;
       st.page.drawSvgPath(d, {
         x,
         y,
         color: pt.closed ? fill : undefined,
-        borderColor: rgb(grey, grey, grey),
+        borderColor: stitch ? rgb(sr, sg, sb) : rgb(grey, grey, grey),
         borderWidth: pt.kind === 'hand' || pt.kind === 'thread' ? 0.9 : pt.kind === 'cloth' || pt.kind === 'fold' ? 0.6 : pt.kind === 'chalk' ? 0.9 : 0.7,
         borderDashArray: dash,
         // Chalk as round dots: a zero-length dash with a round end.
