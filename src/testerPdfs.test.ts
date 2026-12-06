@@ -309,3 +309,35 @@ describe('the page map names the pieces', () => {
     return (Math.max(...ps.map((q) => q.x)) - Math.min(...ps.map((q) => q.x))) * (Math.max(...ps.map((q) => q.y)) - Math.min(...ps.map((q) => q.y)));
   };
 });
+
+// The page map names each piece where it lies, and the Ice Peplum's TOP CENTRE BACK ran into TOP SIDE BACK beside it,
+// once its pieces said Top (FH walk, Dec 6): no two names on the map overlap, on any tester piece.
+describe('the page map', () => {
+  afterEach(() => vi.restoreAllMocks());
+  for (const id of IDS)
+    it(`names ${id}'s pieces without one running into another`, async () => {
+      for (const body of Object.values(BODIES)) {
+        const { look, print } = made(id, body);
+        const sheet = layout(print.pieces, `Maison Tracé: ${look.name}`, print.notes, { pattern: look.name, madeFor: 'Tester' });
+        const names = new Set(print.pieces.map((pc) => pc.name.toUpperCase()));
+        const words = new Set(print.pieces.flatMap((pc) => pc.name.toUpperCase().split(' ')));
+        for (const paper of ['letter', 'a4'] as const) {
+          const boxes: { page: PDFPage; text: string; x0: number; x1: number; y0: number; y1: number }[] = [];
+          const real = PDFPage.prototype.drawText;
+          vi.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function (this: PDFPage, text: string, o?: { font?: PDFFont; x?: number; y?: number; size?: number }) {
+            // A piece's name on the map, or a line of one broken in two.
+            if (o?.font && o.size && (names.has(text) || text.split(' ').every((w) => words.has(w)))) {
+              // With the map's letter spacing (0.08 of the size), set apart from the text.
+              const w = o.font.widthOfTextAtSize(text, o.size) + 0.08 * o.size * (text.length - 1);
+              boxes.push({ page: this, text, x0: o.x ?? 0, x1: (o.x ?? 0) + w, y0: o.y ?? 0, y1: (o.y ?? 0) + o.size * 0.8 });
+            }
+            return real.call(this, text, o as never);
+          });
+          await toTiledPdf(sheet, paper, { title: look.name, guide: print.guide, summary: { rows: [], checks: [], flat: print.flat, fabric: print.guide.fabric, lays: print.lays }, unit: 'cm', part: 'booklet' });
+          vi.restoreAllMocks();
+          const hits = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => b.page === a.page && a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5).map((b) => `${a.text} / ${b.text}`));
+          expect(hits, `${id}, ${paper}`).toEqual([]);
+        }
+      }
+    });
+});
