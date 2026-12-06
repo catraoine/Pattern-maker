@@ -12,6 +12,7 @@ import { keepMenswear, menswearOpen, testingNote } from '../launch';
 import { TestingTag } from '../ui/TestingTag';
 import { MakePic } from '../ui/MakePic';
 import { MakeStartPic } from '../ui/MakeStartPic';
+import { MAKE_STARTS, isMakeStart, makeTiles, type MakeStart } from '../makeStarts';
 import { ideaChoices, ideaRows, pieceGarment } from '../photo/idea';
 import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
@@ -37,7 +38,8 @@ interface Props {
   weight?: number;
   onWeight?: (kg: number | undefined) => void;
   /** Measured for this garment: on to styling it, or back to Print or Sew when they asked for the measurements. */
-  onDone: (garment: Garment, then?: AfterMeasuring) => void;
+  /** Measuring done: style the garment, or start it with the choices a tile set (Shorts, Shirt). */
+  onDone: (garment: Garment, then?: AfterMeasuring, choices?: PatternChoices) => void;
   /** Where to open. By default the start (or the check, once the base set is in). "choose" opens the list of what
    * to make; a garment opens on the first measurement it still needs; "redo" opens one measurement and comes back. */
   start?: StepsStart;
@@ -90,7 +92,7 @@ type Page =
   | { kind: 'weight'; back?: 'check' }
   | { kind: 'check' }
   | { kind: 'choose' }
-  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[] }
+  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[]; as?: MakeStart }
   | { kind: 'saved' }
   | { kind: 'describe' }
   | { kind: 'idea'; idea: IdeaReading };
@@ -104,7 +106,7 @@ const IDEA_ERROR: Partial<Record<PhotoError, string>> = {
 };
 
 /** On the list of what to make: the garments, then "Something else", which is described in words. */
-type Pick = Garment | 'other';
+type Pick = Garment | MakeStart | 'other';
 
 const toDisplay = (cm: number | undefined, unit: Unit) =>
   cm === undefined ? '' : String(unit === 'cm' ? cm : measureInches(cm));
@@ -254,11 +256,14 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     const ids = fullSetMissing(values, form).map((f) => f.id);
     setPage(ids.length ? { kind: 'extra', garment: 'other', ids, at: 0 } : { kind: 'saved' });
   };
-  const go = (g: Pick) => {
-    if (g === 'other') return setPage({ kind: 'describe' });
+  const go = (pick: Pick) => {
+    if (pick === 'other') return setPage({ kind: 'describe' });
+    // Shorts and Shirt measure as the garment they start, and carry their choices to the end.
+    const as = isMakeStart(pick) ? pick : undefined;
+    const g = as ? MAKE_STARTS[as].garment : (pick as Garment);
     const ids = neededFor(g, values, form).map((f) => f.id).filter((id) => !unused(g).includes(id));
-    if (ids.length) setPage(piecePage(g, ids));
-    else onDone(g);
+    if (ids.length) setPage({ ...piecePage(g, ids), ...(as ? { as } : {}) });
+    else onDone(g, undefined, as && MAKE_STARTS[as].choices);
   };
   // On "What would you like to make?" a tap is the choice: the tile lights for a blink, so the tap reads as
   // taken, then the next page opens. No button underneath (Cat, 2026-11-08). A second tap in that blink is ignored.
@@ -428,6 +433,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       </Shell>
     );
 
+  // Shorts are trousers, so they share trousers' place in the testing note.
+  const tileNames = (g: Garment) => [GARMENT_NAME[g], ...makeTiles([g]).slice(1).map((m) => MAKE_STARTS[m as MakeStart].name)].join(', ');
   if (page.kind === 'choose')
     return (
       // No form here, the question and the garments centred on the page (Cat's N2 No Form, Centred, 2026-10-25: the form
@@ -459,16 +466,16 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
           </div>
         )}
         <div className="make-grid" role="group" aria-labelledby="stitle">
-          {[...GARMENTS, 'other' as const].map((g) => (
+          {[...makeTiles(GARMENTS), 'other' as const].map((g) => (
             <button key={g} type="button" aria-current={picked === g || undefined} className={picked === g ? 'on' : ''} onClick={() => tapToMake(g)}>
               <MakePic garment={g} />
-              <span className="make-name">{g === 'other' ? 'Something else' : cap(GARMENT_NAME[g])}</span>
+              <span className="make-name">{g === 'other' ? 'Something else' : cap(isMakeStart(g) ? MAKE_STARTS[g].name : GARMENT_NAME[g])}</span>
               {/* The simplest piece to sew: two pieces, darts and a zip. Eleven equal tiles gave a beginner nowhere to start. */}
               {g === 'skirt' && form !== 'menswear' && <span className="eyebrow make-first">Good first make</span>}
             </button>
           ))}
         </div>
-        {testingNote((g) => GARMENT_NAME[g], GARMENTS) && <p className="muted small testing-note">{testingNote((g) => GARMENT_NAME[g], GARMENTS)}</p>}
+        {testingNote(tileNames, GARMENTS) && <p className="muted small testing-note">{testingNote(tileNames, GARMENTS)}</p>}
       </Shell>
     );
 
@@ -593,14 +600,16 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const at = page.at;
   const id = ids[at];
   const g = page.kind === 'extra' ? page.garment : null;
+  // Shorts and Shirt keep their own name on their pages ("Shorts, 1 of 2", "Next: style your shorts").
+  const called = page.kind === 'extra' && page.as ? MAKE_STARTS[page.as].name : g && g !== 'other' ? named(g) : '';
   // What has been typed can ask for more: a top asks a broad upper body (high bust at or over the bust) for its across
   // back and armhole (Cat, Nov 24), and the high bust is taken on these same pages. They come straight after the page
   // that asked for them, with a line saying why: added at the end, the count jumped with no reason given (EG walk, #4).
   const more = page.kind === 'extra' && !page.redo && g !== 'other' ? neededFor(g!, values, form).map((f) => f.id).filter((m) => !ids.includes(m) && !unused(g!).includes(m)) : [];
   const last = at === ids.length - 1 && !more.length;
-  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(named(g!))}, `}${at + 1} of ${ids.length}`;
+  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(called)}, `}${at + 1} of ${ids.length}`;
   const label =
-    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${named(g!)}`) : 'Next';
+    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${called}`) : 'Next';
   const next = () => {
     // A redo from the check returns to it, the same as going back.
     if (page.kind === 'base' && page.back === 'check' && canGoBack()) goBack();
@@ -610,7 +619,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     else if (more.length) setPage({ ...page, ids: [...ids.slice(0, at + 1), ...more, ...ids.slice(at + 1)], at: at + 1, added: more });
     else if (last) {
       if (page.garment === 'other') setPage({ kind: 'saved' });
-      else onDone(page.garment, page.then);
+      else onDone(page.garment, page.then, page.as && MAKE_STARTS[page.as].choices);
     }
     else setPage({ ...page, at: at + 1 });
   };
@@ -761,7 +770,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       later={onLater && !(page.kind === 'base' && page.back) && !(page.kind === 'extra' && page.redo) ? onLater : undefined}
       canEstimate={page.kind === 'extra' && !BASE.includes(id)}
       ids={ids}
-      listTitle={page.kind === 'base' ? (helper ? 'Their measurements' : 'Your measurements') : g === 'other' ? 'Full set' : cap(named(g!))}
+      listTitle={page.kind === 'base' ? (helper ? 'Their measurements' : 'Your measurements') : g === 'other' ? 'Full set' : cap(called)}
     />
   );
 }

@@ -5,6 +5,7 @@ import { DEFAULT_BODICE, DEFAULT_COAT_CHOICES, DEFAULT_JACKET_CHOICES, DEFAULT_L
 import { DEFAULT_HOODIE_CHOICES, DEFAULT_JUMPSUIT_CHOICES, DEFAULT_KNIT_DRESS_CHOICES } from '../garmentRange';
 import { INITIAL } from '../savedWork';
 import type { Flat } from '../engine/flat';
+import { MAKE_STARTS, isMakeStart, type MakeStart } from '../makeStarts';
 
 // The drawing on each tile of "What would you like to make?" is the garment's own technical flat, drafted by the
 // pattern engine on the example body (Cat's B House Flats, Nov 22). The hand-drawn icons before it looked like AI art
@@ -53,16 +54,16 @@ export function picOf(flat: Flat): Pic {
 }
 
 // Drafted once, the first time the list is shown, and kept: the example body never changes.
-const made = new Map<Garment, Pic | null>();
-function pic(g: Garment): Pic | null {
+const made = new Map<Garment | MakeStart, Pic | null>();
+function pic(g: Garment | MakeStart): Pic | null {
   if (!made.has(g)) {
-    const flat = choicesFlat(START[g], EXAMPLE_BODY);
+    const flat = choicesFlat(isMakeStart(g) ? MAKE_STARTS[g].choices : START[g], EXAMPLE_BODY);
     made.set(g, flat ? picOf(flat) : null);
   }
   return made.get(g)!;
 }
 
-export function MakePic({ garment }: { garment: Garment | 'other' }) {
+export function MakePic({ garment }: { garment: Garment | MakeStart | 'other' }) {
   // Something else: the plain dress's outline, still to be drawn, with a plus.
   const p = pic(garment === 'other' ? 'dress' : garment);
   // A garment the engine draws no flat for (lingerie, behind its flag) keeps an empty space the same size, so its
