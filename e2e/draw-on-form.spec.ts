@@ -46,7 +46,7 @@ test('draws princess seams and a neckline on the form', async ({ page }) => {
   await main.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(main.getByRole('heading', { name: 'Style your top' })).toBeVisible();
   await openReview(page);
-  await expect(main.getByText(/Bodice side front/).first()).toBeVisible();
+  await expect(main.getByText(/Top side front/).first()).toBeVisible();
 });
 
 test('back asks first, then leaves the bodice as it was', async ({ page }) => {
@@ -69,7 +69,7 @@ test('back asks first, then leaves the bodice as it was', async ({ page }) => {
   await back.click();
   await ask.getByRole('button', { name: 'Leave without them' }).click();
   await expect(main.getByRole('heading', { name: 'Style your top' })).toBeVisible();
-  await expect(main.getByText(/Bodice side front/)).toHaveCount(0);
+  await expect(main.getByText(/Top side front/)).toHaveCount(0);
   // With nothing drawn, ← just goes back to the style screen, and the next ← carries on from there.
   await (await drawTool(page)).click();
   await back.click();
@@ -90,7 +90,7 @@ test('Done keeps the lines, and the back button then leaves the style screen', a
   await main.getByRole('button', { name: 'Done', exact: true }).click();
   await expect(main.getByRole('heading', { name: 'Style your top' })).toBeVisible();
   const opened = await openReview(page);
-  await expect(main.getByText(/Bodice side front/).first()).toBeVisible();
+  await expect(main.getByText(/Top side front/).first()).toBeVisible();
   // The drawing left nothing behind in the history: ← goes from Review to the style screen, then straight on.
   // On a computer the summary is beside the choices, so there's no Review page to step back from.
   if (opened) {
