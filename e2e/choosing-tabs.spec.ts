@@ -26,14 +26,14 @@ test('the header tabs, while still choosing what to make', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Choose what to make first');
   await expect(main.getByRole('heading', { name: 'What would you like to make?' })).toBeVisible();
 
-  await main.getByRole('button', { name: 'The collection ›' }).click();
+  await main.getByRole('button', { name: /^The collection/ }).click();
   await expect(main.getByRole('heading', { name: 'The collection' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Style', exact: true }).click();
   await expect(page.getByRole('status')).toContainText('Choose what to make first');
   await expect(main.getByRole('heading', { name: 'What would you like to make?' })).toBeVisible();
 
-  await main.getByRole('button', { name: 'The collection ›' }).click();
+  await main.getByRole('button', { name: /^The collection/ }).click();
   await page.getByRole('button', { name: 'Measure', exact: true }).click();
   await expect(main.getByRole('heading', { name: 'Do these look right?' })).toBeVisible();
   await expect(main).toContainText('Bust');

@@ -1,0 +1,62 @@
+/* What would you like to make? (Cat, Dec 5 2026): two long outlined buttons, one under the other, for the collection
+   and the eras, then "Or, design from a block:" in clear type over the garments. The ready looks are easy to find
+   but stay a quiet row each, so designing your own keeps the page. */
+.make-starts {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 8px;
+}
+main button.make-start {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 18px;
+  border: 1px solid var(--gild);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 17px;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+}
+main button.make-start:hover {
+  background: rgb(207 185 142 / 0.08);
+}
+.make-start-name {
+  font-weight: 600;
+  color: var(--gild-glow);
+}
+.make-start-what {
+  color: var(--muted);
+  font-size: 15px;
+}
+.make-start-go {
+  color: var(--gild);
+}
+/* On a narrow phone the line under the name drops below it, so neither wraps mid-phrase. */
+@media (max-width: 420px) {
+  main button.make-start {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+  .make-start-what {
+    grid-row: 2;
+  }
+  .make-start-go {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: center;
+  }
+}
+.make-starts .make-or {
+  margin: 26px 0 6px;
+  font-size: 19px;
+  font-weight: 500;
+  color: var(--gild-glow);
+  text-align: left;
+}

@@ -19,6 +19,8 @@ import { ERA_PIECES } from '../eraLines';
 interface Props {
   values: MeasurementValues;
   onMake: (look: HouseLook) => void;
+  /** The shelf it opens on: What to make has a button for the house looks and one for the eras (Cat, Dec 5). */
+  start?: Shelf;
 }
 
 type Shelf = 'house' | 'eras' | 'archive';
@@ -163,8 +165,8 @@ function sets<T extends { look: HouseLook }>(looks: T[]): T[][] {
 }
 
 /** The Maison collection, laid out like a lookbook: each house look drawn flat to the sewist's measurements. */
-export function CollectionScreen({ values, onMake }: Props) {
-  const [shelf, setShelf] = useState<Shelf>('house');
+export function CollectionScreen({ values, onMake, start = 'house' }: Props) {
+  const [shelf, setShelf] = useState<Shelf>(start);
   const looks = useMemo(
     () =>
       COLLECTION.map((look) => {

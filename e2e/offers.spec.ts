@@ -79,8 +79,11 @@ test('offers: hold a deadstock length, cut too, and ask for cutting', async ({ p
   await expect(cut).toContainText('Post your fabric to the studio');
   await expect(cut).toContainText('posting address go only to the cutting studio');
   await cut.screenshot({ path: info.outputPath('cutforme.png') });
+  // A quiet link until tapped, so Send to a dressmaker stays the card's one box (messy buttons sweep, Dec 5).
+  await expect(cut.getByRole('textbox', { name: 'Your email' })).toHaveCount(0);
+  await cut.getByRole('button', { name: 'Tell me when it opens ›' }).click();
   await cut.getByRole('textbox', { name: 'Your email' }).fill('ada@example.com');
-  await cut.getByRole('button', { name: 'Tell me when it opens' }).click();
+  await cut.getByRole('button', { name: 'Tell me when it opens', exact: true }).click();
   await expect(cut).toContainText('when cutting opens');
   expect(sent[1]).toMatchObject({ kind: 'interest', offer: 'cutforme' });
 

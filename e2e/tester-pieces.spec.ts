@@ -19,7 +19,7 @@ for (const name of PIECES)
     await measureMe(page);
     await fillStepPages(page);
     await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-    await main(page).getByRole('button', { name: 'The collection ›' }).click();
+    await main(page).getByRole('button', { name: /^The collection/ }).click();
     const card = main(page).locator('.set-piece, li').filter({ has: page.getByRole('heading', { name, exact: true }) }).last();
     await card.getByRole('button', { name: /^Make (this look|the \w+)$/ }).click();
     // The pages it still needs, then the look itself, ready to print.
