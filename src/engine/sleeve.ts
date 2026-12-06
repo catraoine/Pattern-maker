@@ -79,8 +79,10 @@ const UNPADDED_CROWN = 2;
 
 /** A wide jacket or coat sleeve's extra room round the bicep, on top of its fit's, and how much of the bicep width it
  * keeps down to the hem, against 0.85 for a standard one. Cat asked for a slightly wider sleeve on a boxy coat (Dec 5):
- * 8 cm reads as a clear step up without the sleeve looking borrowed from a cape. */
-const WIDE = { bicep: 8, hem: 0.97 };
+ * 8 cm reads as a clear step up without the sleeve looking borrowed from a cape. On a set-in sleeve the crown comes down
+ * no more than `crown` cm from the standard sleeve's, so it doesn't pull across the upper back (CLO, regular coat, Dec 5:
+ * a 5.6 cm flatter crown folded the back); the sleeve then widens only as far as that crown allows. */
+const WIDE = { bicep: 8, hem: 0.97, crown: 2 };
 
 /** Ease round the upper arm, and the crown ease eased into the armhole, by fit. */
 export const SLEEVE_EASE: Record<BodiceFit, { bicep: number; crown: number }> = {
@@ -348,11 +350,22 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     return { h, cx, c: cap(width, h, cx, ...dirs) };
   };
 
+  const wideFrom = w;
   const fitCrown = () => {
     if (shape === 'puff') {
       // A puff sleeve's crown is raised for the fullness and gathered in.
       const base = solve(m.upper_arm! + ease.bicep);
       return solve(w, Math.min(depth * 1.05, base.h + (full ? 7 : 4)));
+    }
+    if (wide && !sleeveCut) {
+      // (From the widths as first set: fitCrown runs again once the hem is known, after w has been narrowed here.)
+      const standard = solve(wideFrom - WIDE.bicep);
+      const floor = standard.h - WIDE.crown;
+      if (solve(wideFrom).h < floor) {
+        w = bisect(wideFrom - WIDE.bicep, wideFrom, (v) => totalOf(cap(v, floor, standard.cx, ...dirs)) < target);
+        return solve(w, floor);
+      }
+      w = wideFrom;
     }
     const fit = solve(w);
     const total = totalOf(fit.c);
