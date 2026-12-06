@@ -12,7 +12,7 @@ test('the Blush Shift names its front bust and back waist darts', async ({ page 
   await expect(main.getByText('Bust (front)')).toHaveCount(0);
   await expect(main.getByText('Bust only')).toHaveCount(0);
   // And, opened, the line under it says the back keeps its waist darts, the phone's short line too (DS walk, Nov 21).
-  if (info.project.name === 'phone') for (const next of ['Next: Cut', 'Next: Darts']) await main.getByRole('button', { name: next }).click();
+  if (info.project.name === 'phone') for (const next of ['Next: Silhouette', 'Next: Darts']) await main.getByRole('button', { name: next }).click();
   else await main.locator('.fold-head').filter({ hasText: 'Darts' }).first().click();
   await expect(main.locator('.explain-full:visible, .explain-short:visible').filter({ hasText: 'the back keeps its two waist darts' }).first()).toBeVisible();
   if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/shift-darts-${info.project.name}.png` });

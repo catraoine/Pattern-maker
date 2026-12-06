@@ -112,10 +112,10 @@ const noSeamLines = (draft: DressDraft, side: 'front' | 'back') => {
  * bodice with its darts running on through the waist seam.
  */
 /** The dress's skirt choices on one tab of their own. */
-// Named Length & hem as on every other garment (Cat, 2026-10-31); the Cut (waist seam, sheath or shift) is on Shape,
-// with the waist seam's height under it, so the seam is asked about once.
+// Named Length & hem as on every other garment (Cat, 2026-10-31); the Silhouette (waist seam, sheath, shift or bias
+// slip) is on Shape, with the waist seam's height under it, so the seam is asked about once.
 const LEN = 'Length & hem';
-const DRESS_SECTIONS: Record<string, string> = { Cut: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
+const DRESS_SECTIONS: Record<string, string> = { Silhouette: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
 
 
 /** A sheath's sides: plain, or ruched below the hip. */
@@ -174,7 +174,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
 
   const groups: Option[] = [
     DRESS_FIT_GROUP,
-    { id: 'noSeam', label: 'Cut', options: DRESS_CUTS },
+    // Silhouette, not Cut: a step called Cut read as the Cut it part on Print (FH walk; Cat's pick, Dec 6).
+    { id: 'noSeam', label: 'Silhouette', options: DRESS_CUTS },
     ...(noSeam ? [] : [WAIST_SEAM_GROUP]),
     ...BODICE_GROUPS.filter(
       (g) =>

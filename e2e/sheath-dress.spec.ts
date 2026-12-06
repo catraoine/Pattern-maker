@@ -7,7 +7,7 @@ test('sheath and shift: a dress with no waist seam', async ({ page }, info) => {
   const main = page.getByRole('main');
   await switchGarment(page, 'Dress');
 
-  await chooseChip(page, 'Cut', 'Sheath');
+  await chooseChip(page, 'Silhouette', 'Sheath');
   await expect(main.getByText(/sheath dress with/i).first()).toBeAttached();
   // Cut in one, the dress has no skirt shape to pick, and can't take princess seams or a strapless top.
   await expect(main.getByRole('group', { name: 'Skirt shape', exact: true })).toHaveCount(0);
@@ -17,8 +17,8 @@ test('sheath and shift: a dress with no waist seam', async ({ page }, info) => {
   await main.getByRole('button', { name: 'Flat', exact: true }).click();
   await page.screenshot({ path: info.outputPath('sheath-drawing.png'), fullPage: true });
 
-  await chooseChip(page, 'Cut', 'Shift');
+  await chooseChip(page, 'Silhouette', 'Shift');
   await expect(main.getByText(/shift dress with/i).first()).toBeAttached();
-  await chooseChip(page, 'Cut', 'Waist seam');
+  await chooseChip(page, 'Silhouette', 'Waist seam');
   await expect((await openGroup(page, 'Skirt shape')).getByRole('button', { name: 'Full circle', exact: true })).toBeVisible();
 });
