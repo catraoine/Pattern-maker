@@ -11,6 +11,7 @@ import type { PatternChoices } from '../garments';
 import { keepMenswear, menswearOpen, testingNote } from '../launch';
 import { TestingTag } from '../ui/TestingTag';
 import { MakePic } from '../ui/MakePic';
+import { MakeStartPic } from '../ui/MakeStartPic';
 import { ideaChoices, ideaRows, pieceGarment } from '../photo/idea';
 import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
@@ -437,6 +438,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
           // ready looks are easy to find without outweighing designing your own from a block.
           <div className="make-starts">
             <button type="button" className="make-start" onClick={() => onLooks('house')}>
+              <MakeStartPic door="house" />
               <span className="make-start-name">The collection</span>
               <span className="make-start-what">This season&rsquo;s house looks</span>
               <span className="make-start-go" aria-hidden="true">
@@ -444,6 +446,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
               </span>
             </button>
             <button type="button" className="make-start" onClick={() => onLooks('eras')}>
+              <MakeStartPic door="eras" />
               <span className="make-start-name">Eras</span>
               <span className="make-start-what">Edwardian to the nineties</span>
               <span className="make-start-go" aria-hidden="true">

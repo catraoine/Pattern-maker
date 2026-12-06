@@ -35,7 +35,7 @@ interface Pic {
 const path = (pts: { x: number; y: number }[], close = false) => pts.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('') + (close ? 'Z' : '');
 
 /** The front view of a flat, with a box fitted round it. */
-function picOf(flat: Flat): Pic {
+export function picOf(flat: Flat): Pic {
   const v = flat.views[0];
   const pts = v.shapes.flat();
   const xs = pts.map((q) => q.x);
@@ -65,13 +65,18 @@ function pic(g: Garment): Pic | null {
 export function MakePic({ garment }: { garment: Garment | 'other' }) {
   // Something else: the plain dress's outline, still to be drawn, with a plus.
   const p = pic(garment === 'other' ? 'dress' : garment);
-  const clip = `makepic${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   // A garment the engine draws no flat for (lingerie, behind its flag) keeps an empty space the same size, so its
   // name sits level with the others.
   if (!p) return <svg className="make-pic" viewBox="0 0 40 48" aria-hidden="true" focusable="false" />;
+  return <FlatPic p={p} className={garment === 'other' ? 'make-pic other' : 'make-pic'} plus={garment === 'other'} />;
+}
+
+/** One flat drawn small: the outline, then its seams and darts kept inside it, or a plus where it is still to be drawn. */
+export function FlatPic({ p, className, plus = false }: { p: Pic; className: string; plus?: boolean }) {
+  const clip = `makepic${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const [x, y, w, h] = p.box.split(' ').map(Number);
   return (
-    <svg className={garment === 'other' ? 'make-pic other' : 'make-pic'} viewBox={p.box} aria-hidden="true" focusable="false">
+    <svg className={className} viewBox={p.box} aria-hidden="true" focusable="false">
       {/* The seams and darts kept inside the outline: a side dart starts on the side seam, and at this size its end
           showed past the edge. */}
       <defs>
@@ -84,7 +89,7 @@ export function MakePic({ garment }: { garment: Garment | 'other' }) {
       {p.edges.map((d, i) => (
         <path key={i} className="pic-edge" d={d} />
       ))}
-      {garment === 'other' ? (
+      {plus ? (
         <path className="pic-plus" d={`M${x + w / 2},${y + h * 0.42}v${h * 0.2}M${x + w / 2 - h * 0.1},${y + h * 0.52}h${h * 0.2}`} />
       ) : (
         <g clipPath={`url(#${clip})`}>

@@ -1,0 +1,114 @@
+/* What to make as chalk sheets (Cat picked B Chalk sheets, Dec 5 2026, "but top 2 buttons should have coloured
+   garments"). Each block sits on a small chalk sheet like the collection's drawings (40-atelier-sheet.css), drawn in
+   calico with an ink outline: plain cloth, as a toile on the stand. The collection and Eras each carry one real piece in
+   its own cloth, so the two doors show what is behind them. Only the garment you are on is framed, in champagne. */
+.make-grid {
+  gap: 14px;
+}
+.make-grid > button,
+.make-grid > button:not(.make-looks) {
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 0 10px;
+  border: 0;
+  color: var(--ink);
+}
+.make-grid > button .make-pic {
+  box-sizing: border-box;
+  width: 100%;
+  height: 104px;
+  padding: 12px 0;
+  background: #dcd5c7;
+}
+.make-pic .pic-edge,
+.make-grid > button.on .make-pic .pic-edge {
+  fill: #efe6d2;
+  stroke: #1d1a17;
+  stroke-width: 1.1;
+}
+.make-grid > button .make-pic :is(.pic-seam, .pic-dart),
+.make-start-pic .make-pic :is(.pic-seam, .pic-dart) {
+  stroke: #2a2622;
+  stroke-width: 0.6;
+  opacity: 1;
+}
+.make-grid > button .make-pic :is(.pic-stitch, .pic-zip),
+.make-start-pic .make-pic :is(.pic-stitch, .pic-zip) {
+  stroke: #6b6152;
+}
+.make-grid > button .make-pic.other .pic-edge {
+  fill: none;
+  stroke: #2a2622;
+  stroke-width: 1;
+}
+.make-grid > button .make-pic .pic-plus {
+  stroke: #2a2622;
+}
+.make-grid > button:hover .make-pic {
+  outline: 1px solid var(--gild);
+  outline-offset: 3px;
+}
+.make-grid > button.on .make-pic {
+  outline: 2px solid var(--gild);
+  outline-offset: 3px;
+}
+.make-grid > button.on {
+  color: var(--gild-glow);
+}
+/* On a chalk sheet "Good first make" can't break a top line as it did on the outlined tile, so it sits under the name. */
+.make-grid > button .make-first {
+  position: static;
+  order: 5;
+  margin: -6px 0 0;
+  transform: none;
+  background: none;
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .make-grid > button .make-pic {
+    width: 100%;
+    height: 132px;
+  }
+}
+
+/* The two doors: a chalk sheet at the left with the piece in its cloth. */
+main button.make-start {
+  grid-template-columns: 48px auto minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 10px 18px 10px 10px;
+}
+.make-start-pic {
+  display: block;
+  width: 48px;
+  height: 48px;
+  background: #dcd5c7;
+}
+.make-start-pic .make-pic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 4px;
+  box-sizing: border-box;
+}
+.make-start-pic .make-pic .pic-edge {
+  fill: var(--garment, #efe6d2);
+  stroke: #1d1a17;
+  stroke-width: 1.1;
+}
+@media (max-width: 420px) {
+  main button.make-start {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+  }
+  .make-start-pic {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 64px;
+    height: 64px;
+  }
+  .make-start-name,
+  .make-start-what {
+    grid-column: 2;
+  }
+  .make-start-go {
+    grid-column: 3;
+  }
+}
