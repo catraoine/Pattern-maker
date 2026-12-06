@@ -60,9 +60,23 @@ html[data-ground='wall'][data-dim='on'] .topbar {
 }
 
 /* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
-   bottom nothing sits behind the eye. The short pages (welcome, measuring) are left as they are, fitted to one screen. */
+   bottom nothing sits behind the eye. */
 html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
   content: '';
   display: block;
   height: 64px;
+}
+/* On a phone the welcome is fitted to one screen with its terms line at the very foot, where the eye sat over its
+   first words (release walk, Dec 6): the eye waits for the next page. The darker wall, once chosen, still holds here. */
+@media (max-width: 760px) {
+  body:has(.welcome-card) .eye-dim {
+    display: none;
+  }
+}
+/* While typing on a phone the keyboard lifts the page's foot to just above it, where the eye would cover the corner
+   of Next: it steps away until the typing is done. */
+@media (pointer: coarse) {
+  body:has(.main :is(input, textarea):focus) .eye-dim {
+    display: none;
+  }
 }
