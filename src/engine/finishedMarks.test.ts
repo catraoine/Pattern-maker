@@ -62,7 +62,7 @@ describe('a low-rise waist mark', () => {
     const marks = withFinishedMarks(home(low.pieces), spec).flatMap((pc) => pc.finished ?? []);
     const w = marks.find((x) => x.title.startsWith('FINISHED WAIST '))!;
     expect(low.lowRise).toBeGreaterThan(0);
-    expect(w.note).toMatch(new RegExp(`^YOU [\\d.]+ CM, ${Math.round(low.lowRise! * 10) / 10} CM BELOW YOUR WAIST · EASE `));
+    expect(w.note).toMatch(new RegExp(`^YOU [\\d.]+ CM, ${Math.round(low.lowRise! * 10) / 10} CM BELOW YOUR WAIST, EASE `));
     expect(labelCollisions(layout(withFinishedMarks(home(low.pieces), spec), 'low skirt', [], INFO))).toEqual([]);
   });
 });

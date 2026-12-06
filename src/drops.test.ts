@@ -33,7 +33,7 @@ describe('numbered drops', () => {
 
   it('numbers each copy for the title block', () => {
     expect(editionLabel(live, 127)).toBe('No. 0127/600');
-    expect(editionLine(live, 7)).toBe('Drop 01 · No. 0007/600');
+    expect(editionLine(live, 7)).toBe('Drop 01, No. 0007/600');
   });
 
   it('draws a live drop like a house look', () => {
@@ -51,7 +51,7 @@ describe('the edition and credit on the printed pattern', () => {
     const sheet = layout(d.pieces, 'Maison Tracé: skirt', ['A note'], { pattern: 'skirt', madeFor: 'Cat', edition: editionLine(live, 127), credit: 'From the collection of a museum.' });
     const texts = sheet.prims.flatMap((pr) => (pr.kind === 'text' ? [pr.text] : []));
     const main = d.pieces.filter((pc) => !pc.kind).length;
-    expect(texts.filter((t) => t.includes('DROP 01 · NO. 0127/600')).length).toBe(1 + main);
+    expect(texts.filter((t) => t.includes('DROP 01, NO. 0127/600')).length).toBe(1 + main);
     expect(texts).toContain('From the collection of a museum.');
     expect(texts.indexOf('From the collection of a museum.')).toBeLessThan(texts.indexOf('A note'));
   });

@@ -47,17 +47,17 @@ const outer = (kind: 'jacket' | 'coat') => draftOuter(EXAMPLE_VALUES as never, {
 
 describe('the information line', () => {
   it('stays on one line when it fits, and breaks at its separators when it does not', () => {
-    const line = 'PIECE 3 OF 11 · CUT 2 (1 PAIR) · SELF FABRIC';
+    const line = 'PIECE 3 OF 11   CUT 2 (1 PAIR)   SELF FABRIC';
     expect(wrapInfo(line, 0.5, 0.12, 30)).toEqual([line]);
-    expect(wrapInfo(line, 0.5, 0.12, 10)).toEqual(['PIECE 3 OF 11 · CUT 2 (1 PAIR)', 'SELF FABRIC']);
+    expect(wrapInfo(line, 0.5, 0.12, 10)).toEqual(['PIECE 3 OF 11   CUT 2 (1 PAIR)', 'SELF FABRIC']);
   });
 
   it('shortens its words before dropping the fabric, and keeps the number and cutting at the least', () => {
-    const line = 'PIECE 5/11 · CUT 2 ON FOLD · UPPER AND UNDER COLLAR IN SELF + INTERFACING';
-    expect(wrapInfo(line, 0.42, 0.12, 10.5)).toEqual(['PIECE 5/11 · CUT 2 ON FOLD', 'UPPER AND UNDER COLLAR IN SELF + INTERF.']);
+    const line = 'PIECE 5/11   CUT 2 ON FOLD   UPPER AND UNDER COLLAR IN SELF + INTERFACING';
+    expect(wrapInfo(line, 0.42, 0.12, 10.5)).toEqual(['PIECE 5/11   CUT 2 ON FOLD', 'UPPER AND UNDER COLLAR IN SELF + INTERF.']);
     expect(wrapInfo(line, 0.42, 0.12, 6)).toEqual(['PIECE 5/11', 'CUT 2 ON FOLD']);
     expect(fitRow(line, 0.42, 0.12, 30)).toBe(line);
-    expect(fitRow(line, 0.42, 0.12, 8)).toBe('PIECE 5/11 · CUT 2 ON FOLD');
+    expect(fitRow(line, 0.42, 0.12, 8)).toBe('PIECE 5/11   CUT 2 ON FOLD');
     expect(fitRow(line, 0.42, 0.12, 1)).toBe('CUT 2 ON FOLD');
   });
 });

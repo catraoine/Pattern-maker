@@ -46,7 +46,7 @@ export const isDartMove = (e: unknown): e is DartEdit => !!e && typeof e === 'ob
 export const START_BY: Record<Exclude<CutKind, 'piece'>, number> = { spread: 6, fullness: 8 };
 
 /** The words added to a piece that has been cut, for the printed pattern. */
-export const EDITED = 'EDITED BY YOU · IN TESTING';
+export const EDITED = 'EDITED BY YOU, IN TESTING';
 
 /** Edges that are left free (nothing is sewn to them), so extra width there needs no gathers. */
 const FREE = ['hem'];

@@ -5,7 +5,7 @@ describe('inches', () => {
   // A pattern code ending in a digit and M printed as yards in an inch file (pretend tester DN walk, Nov 20).
   it('leaves a pattern code alone, whatever it ends in', () => {
     for (const code of ['276F-97-90-0-3G3M', '276F-97-90-0-A23M', '276F-97-90-0-AB2M', '276F-97-90-0-23CM', '276F-97-90-0-22IN', '276F-97-90-0-A2YD', '276F-97-90-0-A2MM', 'DEV-105-100-93-2345'])
-      expect(inInches(`CODE ${code} · 1.5 CM ALLOWANCE · 2 M`), code).toBe(`CODE ${code} · ⅝ IN ALLOWANCE · 2¼ YD`);
+      expect(inInches(`CODE ${code}    1.5 CM ALLOWANCE    2 M`), code).toBe(`CODE ${code}    ⅝ IN ALLOWANCE    2¼ YD`);
   });
   it('rounds to the nearest eighth', () => {
     expect(toInches(2.54)).toBe('1 in');
@@ -37,10 +37,10 @@ describe('inches', () => {
     expect(inInches('Press a 1.5 cm hem, then cut a 30 × 20 cm pocket bag from 1.6 m of cloth.')).toBe('Press a ⅝ in hem, then cut an 11¾ × 7⅞ in pocket bag from 1¾ yd of cloth.');
     expect(inInches('Measure the test square: it should be exactly 10 cm.')).toBe('Measure the test square: it should be exactly 10 cm (3.94 in).');
     expect(inInches('measure the 10 cm test square on page A2')).toBe('measure the 10 cm (3.94 in) test square on page A2');
-    expect(inInches('10 CM')).toBe('10 CM · 3.94 IN');
+    expect(inInches('10 CM')).toBe('10 CM / 3.94 IN');
     // Seam labels on the pieces are in capitals (Nov 17: they stayed in cm in an inch PDF).
-    expect(inInches('SHOULDER · 1.5 CM ALLOWANCE')).toBe('SHOULDER · ⅝ IN ALLOWANCE');
-    expect(inInches('HEM · 4 CM ALLOWANCE')).toBe('HEM · 1⅝ IN ALLOWANCE');
+    expect(inInches('SHOULDER    1.5 CM ALLOWANCE')).toBe('SHOULDER    ⅝ IN ALLOWANCE');
+    expect(inInches('HEM    4 CM ALLOWANCE')).toBe('HEM    1⅝ IN ALLOWANCE');
     // A bracket that isn't the length's own inches doesn't stop it ("neckline 19.5 cm (half)" stayed in cm), and the
     // cover's capital metres turn into yards.
     expect(inInches('collar 18 cm, neckline 19.5 cm (half), identical')).toBe('collar 7⅛ in, neckline 7⅝ in (half), identical');
@@ -127,7 +127,7 @@ describe('typedLength', () => {
 
 describe('the finished measurement marks in inches (pretend tester, Nov 17)', () => {
   it('rewrites the note under each mark, not only its title', () => {
-    expect(inInches('YOU 99.1 CM · EASE +2.5 CM')).toBe('YOU 39 IN · EASE +1 IN');
+    expect(inInches('YOU 99.1 CM, EASE +2.5 CM')).toBe('YOU 39 IN, EASE +1 IN');
   });
   it('keeps a typed inch length when it is kept to the hundredth of a cm', () => {
     expect(toInches(Math.round(typedLength('20', 'in') * 100) / 100)).toBe('20 in');

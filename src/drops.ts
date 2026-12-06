@@ -55,7 +55,7 @@ export const dropNo = (d: Drop) => `Drop ${two(d.number)}`;
 export const editionLabel = (d: Drop, no: number) => `No. ${String(no).padStart(4, '0')}/${d.editions}`;
 
 /** The line for the pattern's title block and piece labels. */
-export const editionLine = (d: Drop, no: number) => `${dropNo(d)} · ${editionLabel(d, no)}`;
+export const editionLine = (d: Drop, no: number) => `${dropNo(d)}, ${editionLabel(d, no)}`;
 
 /** The drop as a look, so it is drawn and made like one of the house's. */
 export function dropLook(d: Drop): HouseLook | undefined {

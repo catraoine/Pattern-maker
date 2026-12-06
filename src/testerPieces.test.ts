@@ -444,19 +444,19 @@ describe('a sewn-on edge', () => {
       for (const pc of p.pieces.filter((q) => q.kind === 'lining' && q.allowances.hem !== undefined)) {
         const words = edgeLabels(pc).map((l) => l.text);
         expect(words.filter((t) => t.startsWith('HEM')), `${pc.name}, ${body}`).toEqual([]);
-        expect(words, `${pc.name}, ${body}`).toContain(`JOINS THE HEM ALLOWANCE · SEW ${sews} CM FROM THE EDGE`);
+        expect(words, `${pc.name}, ${body}`).toContain(`JOINS THE HEM ALLOWANCE    SEW ${sews} CM FROM THE EDGE`);
       }
     }
   });
   it('labels the seams the steps sew, with the allowance the steps use', () => {
     const words = (id: string) => made(id, BODIES.middle).pieces.flatMap((pc) => edgeLabels(pc).map((l) => `${pc.name}: ${l.text}`));
     const vest = words('black-vest');
-    expect(vest).toContain('Vest front: CHEST SEAM · 1 CM ALLOWANCE');
-    expect(vest).toContain('Vest front yoke: CHEST SEAM · 1 CM ALLOWANCE');
+    expect(vest).toContain('Vest front: CHEST SEAM    1 CM ALLOWANCE');
+    expect(vest).toContain('Vest front yoke: CHEST SEAM    1 CM ALLOWANCE');
     const trousers = words('chocolate-barrel');
     for (const side of ['front', 'back']) {
-      expect(trousers).toContain(`Trousers ${side}: CROTCH SEAM · 1 CM ALLOWANCE`);
-      expect(trousers).toContain(`Trousers ${side}: INSIDE LEG SEAM · 1.5 CM ALLOWANCE`);
+      expect(trousers).toContain(`Trousers ${side}: CROTCH SEAM    1 CM ALLOWANCE`);
+      expect(trousers).toContain(`Trousers ${side}: INSIDE LEG SEAM    1.5 CM ALLOWANCE`);
     }
     expect(trousers.filter((w) => w.startsWith('Pocket facing: SIDE SEAM'))).toHaveLength(1);
   });

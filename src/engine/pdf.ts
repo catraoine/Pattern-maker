@@ -258,7 +258,7 @@ function addCoverPage(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', ti
   const foot = m + pad + 8;
   const who = [s.madeFor && `DRAFTED TO ${s.madeFor === 'Me' ? 'YOU' : s.madeFor.toUpperCase()}`, s.lays?.[0] && !s.lays[0].hide ? `${s.lays[0].metres} M OF ${s.lays[0].width} CM FABRIC` : undefined]
     .filter(Boolean)
-    .join('   ·   ');
+    .join('      ');
   if (who) drawText(page, who, { x: left, y: foot, size: 8, font: fonts.label, tracking: 0.3, grey: 0.4 });
   let y = foot + 22;
   for (const l of [...lines].reverse()) {
@@ -525,7 +525,7 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // footer, so nothing is lost. On a last-row page the strip may be the only copy of what's drawn there, so it's
       // left alone.
       const footWidth = (t: string) => fonts.label.widthOfTextAtSize(t, 7) + 0.15 * 7 * (t.length - 1);
-      let footerLine = `${number} OF ${total}   ·   ROW ${String.fromCharCode(65 + r)}, COLUMN ${c + 1}   ·   PRINT AT 100% / ACTUAL SIZE`;
+      let footerLine = `${number} OF ${total}      ROW ${String.fromCharCode(65 + r)}, COLUMN ${c + 1}      PRINT AT 100% / ACTUAL SIZE`;
       // On a page cut on the left, the footer starts past the cut line: the line ran through "PAGE A2" (pretend tester, Nov 20).
       const footStart = cutLeft ? (PAGE_MARGIN + trim + 0.2) * CM : PAGE_MARGIN * CM;
       let footerX = footStart + 2.2 * CM;
@@ -539,7 +539,7 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
           footerX = first + clear;
           // Keeping "/ ACTUAL SIZE" longest, the words most print boxes use: closer set, then without the page count,
           // before it goes (A4 pages lost it, DS walk, Nov 21).
-          const shorter = [`${number} OF ${total}   ·   PRINT AT 100% / ACTUAL SIZE`, `${number} OF ${total} · PRINT AT 100% / ACTUAL SIZE`, 'PRINT AT 100% / ACTUAL SIZE', `${number} OF ${total}   ·   PRINT AT 100%`];
+          const shorter = [`${number} OF ${total}      PRINT AT 100% / ACTUAL SIZE`, `${number} OF ${total}   PRINT AT 100% / ACTUAL SIZE`, 'PRINT AT 100% / ACTUAL SIZE', `${number} OF ${total}      PRINT AT 100%`];
           footerLine = shorter.find((t) => footerX + footWidth(t) < second - clear) ?? `${number} OF ${total}`;
         }
         // From the cut line (the print area's edge where nothing is cut), so the grey strip isn't notched (DR walk, Nov
@@ -652,7 +652,7 @@ export async function toLabelSheetPdf(name: string, code: string, opts: { paper?
   const gridW = cols * LABEL_SIZE.w + (cols - 1) * gap;
   const left = (pw - gridW) / 2, top = 4;
   // The heading reads the right way round even on a mirrored page, so it sits outside the flip.
-  drawText(page, 'MAISON TRACÉ   ·   LABELS', { x: (pw / 2) * CM, y: (ph - 2) * CM, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4, centre: true });
+  drawText(page, 'MAISON TRACÉ      LABELS', { x: (pw / 2) * CM, y: (ph - 2) * CM, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4, centre: true });
   drawText(page, opts.mirror ? 'Mirrored for iron-on transfer paper. Cut along the grey lines.' : 'Print at 100%. Cut along the grey lines, then sew on or iron on.', {
     x: (pw / 2) * CM, y: (ph - 2.6) * CM, size: 8, font: fonts.body, grey: 0.4, centre: true,
   });
@@ -664,7 +664,7 @@ export async function toLabelSheetPdf(name: string, code: string, opts: { paper?
       page.drawRectangle({ x, y: yTop - LABEL_SIZE.h * CM, width: LABEL_SIZE.w * CM, height: LABEL_SIZE.h * CM, borderColor: rgb(0.7, 0.7, 0.7), borderWidth: 0.4 });
       const cx = x + (LABEL_SIZE.w / 2) * CM;
       drawText(page, `DRAFTED FOR ${name}`, { x: cx, y: yTop - 0.85 * CM, size: name.length > 12 ? 7 : 8.5, font: fonts.bodyMedium, tracking: 0.12, centre: true });
-      drawText(page, `MAISON TRACÉ   ·   ${code}`, { x: cx, y: yTop - 1.45 * CM, size: 5.5, font: fonts.label, tracking: 0.25, grey: 0.25, centre: true });
+      drawText(page, `MAISON TRACÉ      ${code}`, { x: cx, y: yTop - 1.45 * CM, size: 5.5, font: fonts.label, tracking: 0.25, grey: 0.25, centre: true });
     }
   if (opts.mirror) page.pushOperators(popGraphicsState());
   return doc.save();
@@ -740,7 +740,7 @@ function addSummaryPage(
   const headLines: string[] = [];
   for (const part of headParts) {
     const last = headLines.length - 1;
-    if (last >= 0 && headWidth(`${headLines[last]}   ·   ${part}`) <= width) headLines[last] += `   ·   ${part}`;
+    if (last >= 0 && headWidth(`${headLines[last]}      ${part}`) <= width) headLines[last] += `      ${part}`;
     else headLines.push(part);
   }
   headLines.forEach((t, i) => drawText(st.page, t, { x: left, y: st.y - i * 12, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 }));
@@ -930,7 +930,7 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
 /** The cutting layouts: the fabric drawn lengthwise across the page, each piece where it is cut. */
 function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lays: Lay[]) {
   const { write, label, st, room, left, width } = flow(doc, paper, fonts);
-  drawText(st.page, 'MAISON TRACÉ   ·   CUTTING LAYOUT', { x: left, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
+  drawText(st.page, 'MAISON TRACÉ      CUTTING LAYOUT', { x: left, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
   st.y -= 26;
   write('Cutting layout', 20, fonts.bodyMedium, 0, 8);
   for (const lay of lays) {
@@ -1008,7 +1008,7 @@ function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lay
 /** The atelier view in print: how each piece was drafted, point by point, matching the numbers on the pattern. */
 function addDraftingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, drafting: NonNullable<Summary['drafting']>) {
   const { write, label, st, room, left } = flow(doc, paper, fonts);
-  drawText(st.page, 'MAISON TRACÉ   ·   ATELIER VIEW', { x: 2 * CM, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
+  drawText(st.page, 'MAISON TRACÉ      ATELIER VIEW', { x: 2 * CM, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
   st.y -= 26;
   write(`How your ${title} was drafted`, 20, fonts.bodyMedium, 0, 8);
   write(
@@ -1035,7 +1035,7 @@ function addDraftingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter'
  */
 function addHandPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, pieces: HandPiece[]) {
   const { write, label, st, room, left, width } = flow(doc, paper, fonts);
-  drawText(st.page, 'MAISON TRACÉ   ·   DRAFT IT BY HAND', { x: 2 * CM, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
+  drawText(st.page, 'MAISON TRACÉ      DRAFT IT BY HAND', { x: 2 * CM, y: st.y, size: 7.5, font: fonts.label, tracking: 0.3, grey: 0.4 });
   st.y -= 26;
   write(`Draft your ${title} by hand`, 20, fonts.bodyMedium, 0, 8);
   write(

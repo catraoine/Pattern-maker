@@ -492,6 +492,11 @@ const FABRIC_NOTES: [RegExp, string][] = [
   [/^Upper collar in self, under collar in self on the bias \+ interfacing$/i, 'Upper and under collar in self + interfacing'],
 ];
 
+/** The gap between the parts of a piece's information line (number, cutting, fabric): a wide space where a middle dot
+ *  was, as none go anywhere (Cat, Nov 22; still on the PDFs, Print clip, Dec 6). The cutting words can hold a comma
+ *  ("CUT 1 ON FOLD, STRETCH ALONG IT"), so a comma can't part them. */
+const PART = '   ';
+
 /**
  * The information line broken at its separators to fit `free` cm: a piece's number and cutting
  * together, the fabric on a line of its own, then shorter words, and the fabric dropped altogether
@@ -505,12 +510,12 @@ export function wrapInfo(line: string, size: number, tracking: number, free: num
     const out: string[] = [];
     for (const part of parts) {
       const last = out[out.length - 1];
-      if (last !== undefined && fits(`${last} · ${part}`)) out[out.length - 1] = `${last} · ${part}`;
+      if (last !== undefined && fits(`${last}${PART}${part}`)) out[out.length - 1] = `${last}${PART}${part}`;
       else out.push(part);
     }
     return out;
   };
-  let parts = line.split(' · ');
+  let parts = line.split(PART);
   let lines = pack(parts);
   if (lines.every(fits)) return lines;
   parts = parts.map(abbreviate);
@@ -529,9 +534,9 @@ export function wrapInfo(line: string, size: number, tracking: number, free: num
  * then in shorter words, then without the fabric, and at the least the cutting alone.
  */
 export function fitRow(line: string, size: number, tracking: number, avail: number): string {
-  const parts = line.split(' · ');
+  const parts = line.split(PART);
   const abbreviate = (t: string) => ABBREVIATIONS.reduce((s, [re, to]) => s.replace(re, to), t);
-  const tries = [line, abbreviate(line), parts.slice(0, 2).join(' · '), abbreviate(parts.slice(0, 2).join(' · ')), parts[1] ?? parts[0], abbreviate(parts[1] ?? parts[0])];
+  const tries = [line, abbreviate(line), parts.slice(0, 2).join(PART), abbreviate(parts.slice(0, 2).join(PART)), parts[1] ?? parts[0], abbreviate(parts[1] ?? parts[0])];
   return tries.find((t) => textWidth(t, size, tracking) <= avail) ?? tries[tries.length - 1];
 }
 
@@ -935,7 +940,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           nameLines = [words.slice(0, split).join(' '), words.slice(split).join(' ')];
         }
         while (tight && width(nameLines, nameSize) > free && nameSize > 0.5) nameSize = Math.max(0.5, nameSize - 0.05);
-        const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
+        const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`}${PART}${cutWords.toUpperCase()}${PART}${fabric}`;
         const extras = [
           ...(pc.alternate ? [`TRIM YOUR ${pc.alternate.label.split(' ')[0]} SIDE TO THE ${pc.alternate.label} LINE`] : []),
           ...(pc.kind
@@ -943,7 +948,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
             : // The look's own name where it has one: the whole description ("Ruffled crew neck princess top with long
               // bishop sleeves…") made the block too big for its piece, and it ran into the cut strip (DS walk, Nov 21).
               // The cover and the booklet keep the description.
-              [(info.name ?? info.pattern).toUpperCase(), [info.madeFor && madeForWords(info.madeFor), info.date, info.edition].filter(Boolean).join(' · ').toUpperCase()]),
+              [(info.name ?? info.pattern).toUpperCase(), [info.madeFor && madeForWords(info.madeFor), info.date, info.edition].filter(Boolean).join(', ').toUpperCase()]),
         ].filter(Boolean);
         const trace = pc.meta.threadTrace ? 'THREAD-TRACE THE STITCHING LINE' : '';
         // The name block keeps off the diamonds themselves only: kept off their words as well, the skirt's side front
@@ -968,8 +973,8 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           row = '';
           const infoLines = wrapInfo(infoLine, size, 0.12, wrapTo);
           // Wrapped tight, the information line gives up its fabric: it goes on in words instead.
-          const parts = infoLine.split(' · ');
-          if (infoLines.flatMap((x) => x.split(' · ')).length < parts.length)
+          const parts = infoLine.split(PART);
+          if (infoLines.flatMap((x) => x.split(PART)).length < parts.length)
             infoLines.push(...wrapWords(ABBREVIATIONS.reduce((s, [re, to]) => s.replace(re, to), parts[parts.length - 1]), size, 0.12, wrapTo));
           lines = [...infoLines, ...extras.flatMap((e) => wrapWords(e, size, 0.12, wrapTo))];
           // The lines' baselines down from the name's, and the block's extent across the text.
@@ -1138,7 +1143,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
   // Who and when, made smaller to stay on the card (and on page 1); a name too long even then keeps only itself.
   const whoParts = info ? [info.madeFor && madeForWords(info.madeFor), info.date].filter(Boolean).map((w) => String(w).toUpperCase()) : [];
   const whoFits = (t: string) => [0.4, 0.33, 0.28].find((sz) => textWidth(t, sz, 0.2) <= CODE_W - 2);
-  const who = whoParts.join('   ·   ');
+  const who = whoParts.join('      ');
   const whoShown = whoFits(who) ? who : whoParts[0] ?? '';
   if (whoShown) text(add(cc, p(1, 5.3)), whoShown, whoFits(whoShown) ?? 0.28, 0, 'start', { face: 'label', tracking: 0.2, grey: 0.35 });
   if (info?.code) text(add(cc, p(1, 6.9)), `CODE ${info.code}`, 0.6, 0, 'start', { face: 'label', tracking: 0.1 });
@@ -1157,7 +1162,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
   poly([p(tx, MARGIN), p(tx + TITLE_W, MARGIN), p(tx + TITLE_W, MARGIN + 10), p(tx, MARGIN + 10)], 'mark', true);
   poly([p(tx, MARGIN + 4.4), p(tx + TITLE_W, MARGIN + 4.4)], 'fine');
   // Who it is for and the code are on the code card; the title card names the edition.
-  text(p(tx + 1.2, MARGIN + 1.5), ['MAISON TRACÉ', info?.edition].filter(Boolean).join('   ·   ').toUpperCase(), 0.5, 0, 'start', { face: 'label', tracking: 0.3, grey: 0.35 });
+  text(p(tx + 1.2, MARGIN + 1.5), ['MAISON TRACÉ', info?.edition].filter(Boolean).join('      ').toUpperCase(), 0.5, 0, 'start', { face: 'label', tracking: 0.3, grey: 0.35 });
   for (const t of titleCard(title.replace(/^Maison Tracé:\s*/, ''), info?.name)) text(p(tx + 1.2, MARGIN + t.y), t.text, t.size, 0, 'start', t.grey ? { face: 'body', grey: t.grey } : { face: 'bodyMedium' });
   // The notes wrap inside the card: unwrapped, a long one ran on past its edge, over the sheet where pieces lie. They
   // take the largest size whose lines all end above the card's foot.
@@ -1228,7 +1233,7 @@ export function toSvg(sheet: Sheet): string {
       const g = Math.round((pr.grey ?? 0) * 255).toString(16).padStart(2, '0');
       const track = pr.tracking ? ` letter-spacing="${(pr.tracking * pr.size).toFixed(3)}"` : '';
       out.push(
-        `<text x="${pr.at.x.toFixed(3)}" y="${pr.at.y.toFixed(3)}" font-family="${FONT_FAMILY[face]}" font-weight="${weight}" font-size="${pr.size}" fill="#${g}${g}${g}" text-anchor="${pr.anchor}"${track}${tr}>${esc(pr.text)}</text>`,
+        `<text x="${pr.at.x.toFixed(3)}" y="${pr.at.y.toFixed(3)}" font-family="${FONT_FAMILY[face]}" font-weight="${weight}" font-size="${pr.size}" fill="#${g}${g}${g}" text-anchor="${pr.anchor}" xml:space="preserve"${track}${tr}>${esc(pr.text)}</text>`,
       );
     }
   }

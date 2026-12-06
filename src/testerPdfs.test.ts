@@ -87,7 +87,7 @@ describe('the tester pieces print cleanly', () => {
             expect(headless, where).toEqual([]);
             expect(drawn, where).not.toMatch(/NaN|undefined|Infinity|\[object/);
             expect(drawn, where).not.toMatch(/\(3\.94 in\)\s*\(3\.94 in\)/);
-            const square = /10 CM · 3\.94 IN|10 cm \(3\.94 in\)/g;
+            const square = /10 CM \/ 3\.94 IN|10 cm \(3\.94 in\)/g;
             if (unit === 'in') {
               expect(drawn.replace(square, ''), where).not.toMatch(/\d\s*(cm|CM|mm|m|M)\b/);
               expect(drawn, where).not.toMatch(/\d \d\/\d| in in\b/);

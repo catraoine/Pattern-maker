@@ -116,7 +116,7 @@ export function inCm(text: string): string {
 }
 
 export function inInches(text: string): string {
-  if (SQUARE_LABEL.test(text)) return '10 CM · 3.94 IN';
+  if (SQUARE_LABEL.test(text)) return '10 CM / 3.94 IN';
   return articles(inInchesOnly(text));
 }
 

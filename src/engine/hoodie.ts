@@ -276,7 +276,7 @@ function zipFacing(neckTop: number): Piece {
     grain: [p(W * 0.6, 2), p(W * 0.6, L - 2)],
     fold: [p(0, 1), p(0, L - 1)],
     notches: [[p(0, HALF_ZIP_CM), p(-1, 0)]],
-    labels: [{ at: p(W * 0.55, L * 0.5), text: 'ZIP FACING · Cut 1 on fold', size: 0.5, rotate: 90 }],
+    labels: [{ at: p(W * 0.55, L * 0.5), text: 'ZIP FACING, Cut 1 on fold', size: 0.5, rotate: 90 }],
     cut: 'Cut 1 on fold',
     seamAllowance: KNIT_SEAM,
     allowances: { fold: 0 },

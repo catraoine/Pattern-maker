@@ -3,6 +3,11 @@
 import { P, add, len, lerp, mul, p, sub, unit } from './geometry';
 import { Piece } from './piece';
 
+/** The gap between a seam's name and its allowance ("SHOULDER    1.5 CM ALLOWANCE"): a wide space where a middle dot
+ *  was, as none go anywhere (Cat, Nov 22; still on the PDFs, Print clip, Dec 6). About
+ *  as wide as the dot and its spaces, so the labels keep their places on the pieces. */
+const WORD_GAP = '    ';
+
 /** How deep a notch is cut into the seam allowance, the industry 6 mm. */
 const NOTCH_DEPTH = 0.6;
 /** Drill holes sit 1 cm short of a dart point, inside the dart, so they never show on the garment. */
@@ -173,7 +178,7 @@ export function edgeLabels(pc: Piece): EdgeLabel[] {
       const sa = here === 'fold' || here === 'facing' ? 0 : (pc.allowances[here] ?? pc.seamAllowance);
       // A lining bagged to the hem is sewn nearer its edge than it is cut, for the jump hem, so it says where to sew.
       const sew = here === 'hem' ? (pc.meta.hemSewCm as number | undefined) : undefined;
-      out.push({ edge: pts.slice(a, b + 2), at: add(mid, mul(n, 1.1)), text: sew ? `${names[tag]} · SEW ${fmt(sew)} CM FROM THE EDGE` : sa ? `${names[tag]} · ${fmt(sa)} CM ALLOWANCE` : names[tag], rotate });
+      out.push({ edge: pts.slice(a, b + 2), at: add(mid, mul(n, 1.1)), text: sew ? `${names[tag]}${WORD_GAP}SEW ${fmt(sew)} CM FROM THE EDGE` : sa ? `${names[tag]}${WORD_GAP}${fmt(sa)} CM ALLOWANCE` : names[tag], rotate });
       break;
     }
   }
