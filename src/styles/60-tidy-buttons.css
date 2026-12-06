@@ -45,3 +45,26 @@
     white-space: nowrap;
   }
 }
+
+/* Look calls from the sweep (Cat's apply, Dec 5). Find me a maker and Cut for me are quiet links until tapped, so
+   Send to a dressmaker is the card's one box; the links sit on the text's left edge like the card's other words. */
+:is(.makerform, .offer) > button.later.go {
+  display: block;
+  padding-left: 0;
+  padding-right: 0;
+}
+/* On a computer's last step, Save this pattern under Print is a quiet link rather than a second box, so only Print is
+   framed. */
+.step-next > .review-save button.secondary {
+  min-height: 40px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--gild);
+  font: var(--w-strong) var(--caps-size)/1 var(--mono);
+  letter-spacing: var(--caps-track);
+  text-transform: uppercase;
+}
+.step-next > .review-save button.secondary:hover {
+  color: var(--ink);
+}

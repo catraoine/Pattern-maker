@@ -1,4 +1,4 @@
-import { expect, goPrint, startWithExample, stepTabs, switchGarment, test } from './fixtures';
+import { expect, goPrint, openAccount, startWithExample, stepTabs, switchGarment, test } from './fixtures';
 
 // Messy buttons sweep (Cat, Dec 6): on the narrowest phone a sign-up's button keeps its words on one line, Print's
 // download boxes are one even grid, and Style's Next keeps a long step name on one line.
@@ -28,7 +28,10 @@ test('buttons keep to one line and download rows are even on a narrow phone', as
   await main.getByText('More for this pattern').click();
   await main.locator('summary', { hasText: "Dressmaker's pack" }).click();
   await main.getByRole('heading', { name: 'More files' }).click();
+  // The sign-ups open from their quiet links; open each to check the button inside.
   for (const name of ['Find me a maker', 'Tell me when it opens']) {
+    const link = main.getByRole('button', { name: name + ' ›', exact: true }).first();
+    if (await link.count()) await link.click();
     const b = main.getByRole('button', { name, exact: true }).first();
     await expect(b).toBeAttached();
     expect(await b.evaluate(oneLine), name + ' on one line').toBe(true);
@@ -36,4 +39,11 @@ test('buttons keep to one line and download rows are even on a narrow phone', as
   const files = main.locator('.row.files').first().getByRole('button');
   const widths = await files.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().width)));
   expect(new Set(widths).size, `download boxes all one width (${widths.join(', ')})`).toBe(1);
+
+  // Coming soon in the account: one email line and a tick for each offer, not six forms (Cat's apply, Dec 5).
+  await openAccount(page);
+  await main.locator('summary', { hasText: 'Coming soon' }).click();
+  const soon = main.locator('details', { has: page.locator('summary', { hasText: 'Coming soon' }) });
+  await expect(soon.getByRole('textbox')).toHaveCount(1);
+  await expect(soon.getByRole('group', { name: 'Hear when these open' }).getByRole('checkbox')).toHaveCount(6);
 });

@@ -949,7 +949,7 @@ function MakerPack({
         <p className="muted small">Opens your share menu with the files and a short note for the maker.</p>
         {note && <p className="msg small">{note}</p>}
         <FindAMaker title={title} />
-        <InterestCard offer="cutforme" pattern={title} inset>
+        <InterestCard offer="cutforme" pattern={title} inset quiet>
           <ol className="cutsteps small">
             <li>Post your fabric to the studio.</li>
             <li>They cut every piece from your pattern.</li>
@@ -1040,6 +1040,8 @@ type Sent = 'idle' | 'sending' | 'sent' | 'failed';
 
 /** Sign-up for the dressmaker pilot: the email goes to Netlify Forms (the "find-a-maker" form in index.html). */
 function FindAMaker({ title }: { title: string }) {
+  // A quiet link until tapped, so Send to a dressmaker stays the card's one box (messy buttons sweep, Cat's apply, Dec 5).
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<Sent>('idle');
 
@@ -1064,13 +1066,19 @@ function FindAMaker({ title }: { title: string }) {
       ) : (
         <>
           <p className="muted">We're trying this with a few dressmakers in Vancouver. Leave your email and we'll introduce you to one.</p>
+          {!open ? (
+            <button type="button" className="later go" onClick={() => setOpen(true)}>
+              Find me a maker ›
+            </button>
+          ) : (
           <form className="row" onSubmit={submit}>
             <label htmlFor="maker-email" className="small">Email</label>
-            <input id="maker-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="maker-email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <button type="submit" className="secondary" disabled={state === 'sending'}>
               {state === 'sending' ? 'Sending…' : 'Find me a maker'}
             </button>
           </form>
+          )}
           {state === 'failed' && <p className="msg small">That didn't go through. Please try again in a moment.</p>}
         </>
       )}
