@@ -366,6 +366,7 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
   const { S, cx, lw, Y } = welcomeLayout(w, h);
+  anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
   g.lineCap = 'round';
   g.lineJoin = 'round';
   if (k > 0) {
@@ -415,7 +416,11 @@ function useCanvas(paintAt: (g: CanvasRenderingContext2D, w: number, h: number, 
     let size = { w: 0, h: 0 };
     let last = 0;
     const fit = () => {
-      const r = canvas.getBoundingClientRect();
+      // Its laid-out size, not what a transform shows: the form carried in from the page before eases from a scale
+      // (Cat's M3), and measured mid-ease the form was drawn for the bigger box, then sat small once the ease ended
+      // (Cat, Dec 5: "Did the tie at the waist screen get shorter?"). The fractional box when nothing is scaling it.
+      const b = canvas.getBoundingClientRect();
+      const r = Math.abs(b.width - canvas.offsetWidth) > 1 || Math.abs(b.height - canvas.offsetHeight) > 1 ? { width: canvas.offsetWidth, height: canvas.offsetHeight } : b;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       size = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
@@ -1029,7 +1034,7 @@ export const tapeView = (id: MeasurementId) => {
 // The first page starts from the welcome's framing: its scale, the waist in the middle (Cat, 2026-10-21).
 /** Where the camera looks (the body level in the middle of the picture) and the stretch of body it frames, top and
  *  bottom in form units; with none it is as close as the welcome. */
-type Cam = { y: number; view?: [number, number] };
+type Cam = { y: number; view?: [number, number]; S?: number; off?: number };
 /** The welcome's scale on this canvas, never wider than the welcome lets the body be. */
 const pageOne = (w: number, h: number) => Math.min(pageOneScale ?? Math.min(w * 0.82, h * 0.46), w * 0.82);
 /** The camera for a measure. The girths stay as close as the welcome, the camera moving up or down the body to each;
@@ -1046,6 +1051,33 @@ function scaleOf(c: Cam, w: number, h: number) {
   return Math.min((h - 2 * pad) / (c.view[1] - c.view[0]), w * 0.42);
 }
 let lastCam: Cam | undefined;
+/** Where the form last drawn on the welcome or a measuring picture has its waist level, and its scale, in its canvas's
+ *  own pixels: the next page's form starts from there (Cat's M3 Form carries through). By the form itself, not the
+ *  picture's box, since the welcome frames the form differently from the measuring pages. */
+let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number } | undefined;
+/** The form's waist level and scale on screen now, from the last form drawn, for the page opening next to start from. */
+export function formAnchor(): FormAnchor | undefined {
+  if (!anchor?.canvas.isConnected) return undefined;
+  const b = anchor.canvas.getBoundingClientRect();
+  const k = anchor.canvas.offsetWidth ? b.width / anchor.canvas.offsetWidth : 1;
+  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k };
+}
+export type FormAnchor = { S: number; x: number; y: number };
+/** Where a measuring picture this size will first draw the form's waist level, and at what scale, in its own pixels:
+ *  it starts from the camera the page before left (TapeDemo). */
+export function nextAnchor(w: number, h: number): FormAnchor {
+  const from = lastCam ?? { y: 0.1 };
+  const S = scaleOf(from, w, h);
+  return { S, x: w / 2, y: h / 2 - (from.y - 0.1) * S };
+}
+/** The camera the next measuring picture starts from, carried in from the page before: the form drawn at the size it
+ *  was there and `off` pixels lower, the picture's own camera then gliding to its place. Drawn on the canvas, not by
+ *  stretching it, so the shoulders and hem that were in view stay drawn as the picture's box changes. */
+let carriedCam: Cam | undefined;
+export function carryCamera(S: number, off: number) {
+  const at = lastCam ?? { y: 0.1 };
+  carriedCam = { ...at, S, off };
+}
 let lastTurn = 0;
 // Cat's speed pick (2026-10-20): the first five pages play in full; after that the camera and tape go about
 // twice as fast, since by then the tape needs less showing.
@@ -1204,13 +1236,14 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   g.lineJoin = 'round';
   const e = inOut(z);
   // The zoom eases evenly in and out (by ratio), the camera gliding up or down the body with it.
-  const S0 = scaleOf(from, w, h), S1 = scaleOf(to, w, h);
+  const S0 = from.S ?? scaleOf(from, w, h), S1 = to.S ?? scaleOf(to, w, h);
   const S = S0 * (S1 / S0) ** e;
   const cy = from.y + (to.y - from.y) * e;
   const cx = w / 2;
-  const wy = h / 2 - (cy - 0.1) * S;
+  const wy = h / 2 - (cy - 0.1) * S + (from.off ?? 0) * (1 - e);
   const Y = (y: number) => wy + (y - 0.1) * S;
   camera = { canvas: g.canvas, Y, x: (y: number) => cx - R(y) * S };
+  anchor = { canvas: g.canvas, S, x: cx, y: wy };
   const lw = lineFor(S);
   const spin = turn[0] + (turn[1] - turn[0]) * e;
   const arms = t?.kind === 'arm';
@@ -1390,9 +1423,11 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
         const fast = played.size >= 5 && !played.has(id);
         played.add(id);
         const to = camFor(t);
-        const from = lastCam ?? { y: 0.1 };
+        const from = carriedCam ?? lastCam ?? { y: 0.1 };
+        const carried = !!carriedCam;
+        carriedCam = undefined;
         const turnTo = t && isBack(t) ? Math.PI : 0;
-        const same = Math.abs(from.y - to.y) < 1e-3 && from.view?.[0] === to.view?.[0] && from.view?.[1] === to.view?.[1] && lastTurn === turnTo;
+        const same = !carried && Math.abs(from.y - to.y) < 1e-3 && from.view?.[0] === to.view?.[0] && from.view?.[1] === to.view?.[1] && lastTurn === turnTo;
         // Carried down from the page before, the tape arrives already level across the body and only wraps.
         run.current = { start: now, from, to, turn: [lastTurn, turnTo], zoom: same ? 0 : fast ? ZOOM / 2 : ZOOM, hold: 0, play: fast ? PLAY / 2 : PLAY };
         lastCam = to;
