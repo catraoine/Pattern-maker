@@ -3,6 +3,7 @@ import type { Flat } from '../engine/flat';
 import { SHADE_STOPS } from './FormSketch';
 import { ClothDefs, ClothOverlay, SheerEdges, laceMask, throughOpacity, borderHems, useFabricLook } from './ClothLook';
 import { useEnlarged } from './EnlargeSketch';
+import { FlatBands } from './FlatBands';
 import { useMedia } from './StyleLayout';
 
 const d = (pts: { x: number; y: number }[], close = false) =>
@@ -117,6 +118,7 @@ export function TechFlatView({ flat, title, labelCm, style, part, tuck }: { flat
                 <SheerEdges d={d(s, true)} uid={`${uid}${k}`} k={`s${i}`} look={look} />
               </g>
             ))}
+            {look?.band && v.sleeves?.length ? <FlatBands band={look.band} shapes={v.shapes} sleeves={v.sleeves} d={d} /> : null}
             {v.lines.map((l, i) => (
               <path key={i} d={d(l.pts)} className={`flat-${l.kind}`} />
             ))}

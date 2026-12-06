@@ -1,8 +1,8 @@
 // A trim band on the Front view (trimBands.ts): drawn across each sleeve as it hangs on the form, at its height above
 // the sleeve's hem, following the hem's curve and cut to the sleeve's outline. Each row of the band is a stroke along
-// the curve as wide as the row is deep: a row of stitches is a white line; the open strip between them is left as
-// the cloth. The same rows as All round's picture (bandTile.ts); at the
-// Front drawing's size a photo's stitches would not show, so the band is always drawn here.
+// the curve as wide as the row is deep: a row of stitches is a white line; the open strip between them a pale wash.
+// The same rows as All round's picture (bandTile.ts); at the Front drawing's size a photo's stitches would not show, so
+// the band is always drawn here.
 import { useId, useMemo } from 'react';
 import type { P } from '../engine/geometry';
 import { BAND_ROWS, type TrimBand, hemLine } from '../engine/trimBands';
@@ -10,14 +10,7 @@ import { BAND_ROWS, type TrimBand, hemLine } from '../engine/trimBands';
 /** The band across each sleeve. `sleeves` are the sleeves as worn, in the form's cm; `at` draws a line of them. */
 export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][]; at: (pts: P[]) => string }) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
-  const rows = useMemo(() => {
-    let up = band.above;
-    return BAND_ROWS[band.kind].rows.map((r) => {
-      const mid = up + r.cm / 2;
-      up += r.cm;
-      return { ...r, mid };
-    });
-  }, [band]);
+  const rows = useMemo(() => bandRows(band), [band]);
   const drawn = useMemo(
     () => (band.place === 'sleeve' ? sleeves.map((s) => ({ outline: `${at(s)} Z`, rows: rows.map((r) => ({ ...r, d: at(along(s, r.mid)) })) })) : []),
     [sleeves, rows, at, band.place],
@@ -25,27 +18,47 @@ export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][
   return (
     <g className="trim-band" pointerEvents="none">
       {drawn.map((sl, i) => (
-        <g key={i} clipPath={`url(#bandclip${uid}${i})`}>
-          <defs>
-            <clipPath id={`bandclip${uid}${i}`}>
-              <path d={sl.outline} />
-            </clipPath>
-          </defs>
-          {sl.rows.map((r, j) =>
-            // The open strip between the rows is left as the cloth: drawn dark, the band read as a grey stripe on white
-            // linen (the From above film's recording, Dec 6). Each row of stitches is a white line with a fine shadow under
-            // it, so it shows on a white cloth: at this size single stitches are under a pixel and blur to grey. The shadow
-            // is a fine edge on both sides as well as below: only below, it was under a pixel on a phone, and white rows on
-            // white linen read as one faint line (Dec 6).
-            r.kind === 'open' ? null : (
-              <g key={j}>
-                <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.45} strokeWidth={r.cm * 0.8 + 0.3} transform="translate(0 0.1)" />
-                <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeWidth={r.cm * 0.8} />
-              </g>
-            ),
-          )}
-        </g>
+        <BandStrip key={i} clip={`bandclip${uid}${i}`} outline={sl.outline} rows={sl.rows} />
       ))}
+    </g>
+  );
+}
+
+/** Each row of a band at its height above the hem, from its lower edge up, with `mid` the middle of the row. */
+export function bandRows(band: TrimBand): { kind: 'stitch' | 'open'; cm: number; mid: number }[] {
+  let up = band.above;
+  return BAND_ROWS[band.kind].rows.map((r) => {
+    const mid = up + r.cm / 2;
+    up += r.cm;
+    return { ...r, mid };
+  });
+}
+
+/** One band on one sleeve: each row a stroke along its line `d`, cut to the sleeve's `outline`. Shared by Front and the
+ *  flats (FlatBands.tsx). */
+export function BandStrip({ clip, outline, rows }: { clip: string; outline: string; rows: { kind: 'stitch' | 'open'; cm: number; d: string }[] }) {
+  return (
+    <g clipPath={`url(#${clip})`}>
+      <defs>
+        <clipPath id={clip}>
+          <path d={outline} />
+        </clipPath>
+      </defs>
+      {rows.map((r, j) =>
+        // Each row of stitches is a white line with a fine shadow edge on both sides, so it shows on a white cloth: at
+        // this size single stitches are under a pixel and blur to grey (only a shadow below was under a pixel on a phone).
+        // The open strip between them is a pale wash, lighter than the cloth as the drawn threads let the light through:
+        // drawn dark, the band read as a grey stripe on white linen, and left as the cloth, at phone size the band read
+        // as two fine pale lines rather than one band (the From above film's recordings, Dec 6).
+        r.kind === 'open' ? (
+          <path key={j} d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeOpacity={0.55} strokeWidth={r.cm} />
+        ) : (
+          <g key={j}>
+            <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.45} strokeWidth={r.cm * 0.8 + 0.3} transform="translate(0 0.1)" />
+            <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeWidth={r.cm * 0.8} />
+          </g>
+        ),
+      )}
     </g>
   );
 }
