@@ -737,6 +737,13 @@ export default function App() {
   );
   /** "Choose another garment": the same list as when measuring. */
   const chooseGarment = () => openSteps({ kind: 'choose' });
+  /** The collection, from the garment drop-down on Measure or Style. */
+  const openCollectionFromTitle = () => {
+    setLookFrom('style');
+    setLookShelf('house');
+    setStep('collection');
+    window.scrollTo(0, 0);
+  };
   /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
   const toPrintOrSew = () => setStep(fabricReturning() ? 'sew' : 'export');
 
@@ -1342,7 +1349,12 @@ export default function App() {
               }}
             />
           )}
+          {/* Measure's garment drop-down offers what Style's does: the collection, Saved patterns, and a new garment that keeps
+              this one in Saved patterns first. On Measure it held only "Start a new garment", which left the current piece
+              unsaved, and Cat asked whether it was broken (Dec 5). */}
           {step === 'measure' && (
+            <CollectionLink.Provider value={openCollectionFromTitle}>
+            <GarmentPick.Provider value={{ garment, onNew: startNew, onSaved: () => setStep('account') }}>
             <MeasureScreen
               key={person.id}
               account={account}
@@ -1372,6 +1384,8 @@ export default function App() {
                 setStep('style');
               }}
             />
+            </GarmentPick.Provider>
+            </CollectionLink.Provider>
           )}
           {step === 'collection' && (
             <CollectionScreen
@@ -1408,7 +1422,7 @@ export default function App() {
           <ExampleTag.Provider value={step === 'style' ? exampleTag : undefined}>
           <LookName.Provider value={step === 'style' ? lookName : undefined}>
           <TesterLook.Provider value={testerLook && { name: testerLook.name, open: () => makeLook(testerLook, true, true), lengthStays: lookDropsLength(testerLook, current, GARMENT_DRAFTING[garment].choices({ ...saved, ...firstVisit(garment) })) }}>
-          <CollectionLink.Provider value={step === 'style' ? () => { setLookFrom('style'); setLookShelf('house'); setStep('collection'); window.scrollTo(0, 0); } : undefined}>
+          <CollectionLink.Provider value={step === 'style' ? openCollectionFromTitle : undefined}>
           {/* Switched in place from the title's drop-down: no new step in history, so ← still leaves the style screen. */}
           <GarmentPick.Provider value={step === 'style' ? { garment, onNew: startNew, onSaved: () => setStep('account') } : undefined}>
           {step === 'style' && photoSource && photoFor === garment && (
