@@ -1226,12 +1226,14 @@ export default function App() {
               helped={person.helped}
               weight={person.weight}
               onWeight={(weight) => setAccount(updatePerson(account, person.id, { weight }))}
-              onDone={(g, then) => {
+              onDone={(g, then, choices) => {
                 countStep('measured', g);
                 const fresh = freshStart ? keepThenFresh(g) : undefined;
                 setFreshStart(false);
                 if (fresh && fresh.account !== account) setAccount(fresh.account);
-                switchGarment(g, fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {}), then ?? 'style');
+                // Shorts and Shirt start their garment with its choices made (makeStarts.ts).
+                const start = choices ? choicesPatch(choices)[1] : {};
+                switchGarment(g, { ...(fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {})), ...start }, then ?? 'style');
               }}
               onIdea={(c) => styleChoices(c)}
               onPhoto={() => setStep('photo')}

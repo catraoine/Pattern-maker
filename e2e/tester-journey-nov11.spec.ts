@@ -22,7 +22,7 @@ test('What would you like to make? opens the collection first', async ({ page })
   await measureMe(page);
   await fillStepPages(page);
   await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-  await main(page).getByRole('button', { name: /^The collection/ }).click();
+  await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
   await expect(main(page).getByRole('heading', { name: 'The collection' })).toBeVisible();
   // Back returns to the list it came from: the header's arrow, the one way back (a second Back link in the page did
   // the same thing until Cat's apply, Nov 21).
@@ -65,7 +65,7 @@ test('a collection top below the waist asks for the hip first, so Style drafts i
   await measureMe(page);
   await fillStepPages(page);
   await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-  await main(page).getByRole('button', { name: /^The collection/ }).click();
+  await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
   await main(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Ice Peplum Top', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
   // The pages it takes, then the look itself, ready to print; Change a detail goes on to Style.
   const made = main(page).getByRole('button', { name: 'Change a detail' });
@@ -96,7 +96,7 @@ test('the Black Vest is called a vest throughout and asks for no arm measurement
   await measureMe(page);
   await fillStepPages(page);
   await m.getByRole('button', { name: 'Choose what to make' }).click();
-  await m.getByRole('button', { name: /^The collection/ }).click();
+  await m.getByRole('button', { name: /^Browse the collection/ }).click();
   await m.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Black Vest Set', exact: true }) }).getByRole('button', { name: 'Make the vest', exact: true }).click();
   // Any pages it still needs are the vest's, and none is an arm.
   await expect(m.getByRole('textbox').first().or(m.getByRole('button', { name: 'Change a detail' }))).toBeVisible({ timeout: 30_000 });
