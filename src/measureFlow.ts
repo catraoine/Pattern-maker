@@ -117,7 +117,12 @@ const TIP: Partial<Record<MeasurementId, [string, string]>> = {
   waist: ['Round the narrowest part of your middle.', 'Stand in front of them. Wrap the narrowest part of their middle and check the tape is level at the back.'],
   full_hip: ['Round the fullest part of your seat, keeping the tape level.', 'Round the fullest part of their seat. Look from the side to check the tape is level.'],
   waist_to_floor: ['Down your side, standing barefoot.', 'Ask them to stand barefoot. Hold the tape at their waist and let it fall down their side.'],
-  shoulder_width: ['Across your back, shoulder point to shoulder point, arms relaxed at your sides.', 'Across their back, shoulder point to shoulder point, their arms relaxed at their sides.'],
+  // How to find the shoulder point is on the page itself, as the neck bone is for Back length: a tester's helper
+  // couldn't find it when it was only behind How to do it (fit tester, Dec 5).
+  shoulder_width: [
+    'Across your back, shoulder point to shoulder point, arms relaxed. Lift an arm to find each point: the dip at the end of your shoulder bone.',
+    'Across their back, shoulder point to shoulder point, their arms relaxed. Ask them to lift an arm to find each point: the dip at the end of their shoulder bone.',
+  ],
   waist_to_hip: ['Down your side to the fullest part of your hip.', 'Hold the tape at their waist and measure down their side to the fullest part of their hip.'],
   nape_to_waist: [
     'Straight down your spine, from the bone at the back of your neck to your waist. Bow your head to find the bone, then look straight ahead again before you measure.',
