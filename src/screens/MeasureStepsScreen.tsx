@@ -1007,12 +1007,16 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
   }, [ids, at]);
   return (
     <ol ref={ref} className="form-labels" aria-hidden="true">
-      {ids.map((i, n) => (
-        <li key={i} data-y={labelLevel(i, form)} className={n === at ? 'on' : undefined}>
-          {labelOf(i, form)}
-          {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
-        </li>
-      ))}
+      {/* Only the page's own name (Cat's A, Dec 6): the others floated beside plain calico with nothing to point at,
+          and confused a fit tester. Its tape's ends are named on the form itself. */}
+      {ids.map((i, n) =>
+        n === at ? (
+          <li key={i} data-y={labelLevel(i, form)} className="on">
+            {labelOf(i, form)}
+            {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
+          </li>
+        ) : null,
+      )}
     </ol>
   );
 }
