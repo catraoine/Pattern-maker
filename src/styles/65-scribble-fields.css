@@ -18,3 +18,9 @@
   font-family: 'Scribble', var(--sans);
   letter-spacing: 0.02em;
 }
+/* The feet and inches boxes take the width of a hidden copy of their number (13-wide-and-tape.css): the copy is
+   written in the same hand, or the wider scribble runs past its box on a wide screen. */
+.main .ft-in-size::after {
+  font-family: 'Scribble', var(--sans);
+  letter-spacing: 0.02em;
+}
