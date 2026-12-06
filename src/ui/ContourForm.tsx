@@ -69,8 +69,15 @@ const R_MENSWEAR = spline([
 // Every drawing below reads the form through R. Each paint picks the person's form first (JS paints one canvas
 // at a time, so two forms on one screen each draw their own).
 let R = R_WOMENSWEAR;
+// SCRATCH: only the welcome's own form is widened, set while it paints.
+let zzWide = false;
 const pickForm = (kind: FormKind = 'womenswear') => {
   R = kind === 'menswear' ? R_MENSWEAR : R_WOMENSWEAR;
+  const zf = zzWide ? zzForm() : undefined;
+  if (zf?.wide) {
+    const base = R;
+    R = (y: number) => base(y) * (1 + zf.wide * Math.min(1, Math.abs(y - 0.1) / 0.45));
+  }
   armOff = kind === 'menswear' ? 0.15 : 0;
 };
 // The form's own neck starts at -1.66: short and full, like a dressmaker's form.
@@ -248,9 +255,20 @@ const TAPE_PX = 26;
 /** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
  *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
  *  Menswear's straight form lost its shoulders altogether. */
+// SCRATCH (welcome screen mocks, Dec 6): a bigger welcome form. s scales it, wide fills out the shoulders, bust and hips
+// (the waist stays), top is the body level at the picture's top edge on a phone.
+const zzForm = (): { s: number; wide: number; top: number } | undefined => {
+  try {
+    const v = localStorage.getItem('zz-wf');
+    return v ? JSON.parse(v) : undefined;
+  } catch {
+    return undefined;
+  }
+};
 function welcomeLayout(w: number, h: number, plain = false) {
   // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
-  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.6, h * 0.34);
+  const zf = plain ? undefined : zzForm();
+  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.6, h * 0.34) * (zf?.s ?? 1);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
@@ -258,7 +276,7 @@ function welcomeLayout(w: number, h: number, plain = false) {
   const cx = w / 2;
   // On a computer the picture is wider than tall and the neck's top edge (YS starts at -1.66) ran off the top: there
   // the form sits lower, its top just inside the picture.
-  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
+  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : zf ? (0.1 - zf.top) * S : h * 0.47;
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
 
@@ -405,15 +423,19 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
 /** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
  *  it: the scale, the centre line, the height of each body level and the form's half-width there. */
 export function welcomeForm(w: number, h: number, kind?: FormKind) {
+  zzWide = true;
   pickForm(kind);
+  zzWide = false;
   const { S, cx, Y, lw } = welcomeLayout(w, h);
-  return { S, cx, Y, lw, side: (y: number) => (pickForm(kind), calicoSide(y)) };
+  return { S, cx, Y, lw, side: (y: number) => { zzWide = true; pickForm(kind); zzWide = false; const v = calicoSide(y); pickForm(kind); return v; } };
 }
 
 /** The welcome's finished calico form, painted whole and not yet faded into the wall: the loading screen lays it over its
  *  own paper as the two become one, so the hand-over to the welcome changes nothing on screen. `spin` turns it. */
 export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind?: FormKind, spin = 0) {
+  zzWide = true;
   pickForm(kind);
+  zzWide = false;
   const { S, cx, lw, Y } = welcomeLayout(w, h);
   const was = ink;
   ink = CALICO_FORM;
@@ -485,7 +507,9 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
       const end = (drawn ? 0 : OUTLINE) + DOWN + 300;
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
+      zzWide = !plain;
       pickForm(kind);
+      zzWide = false;
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
       return t < end;
     },
