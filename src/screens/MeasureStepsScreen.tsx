@@ -982,6 +982,11 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
         const y = Number(li.dataset.y);
         return { li, top: c.top - box.top + cam.Y(y), right: box.right - (c.left + cam.x(y)) + 18 };
       });
+      // Clear of the names at the ends of the tape on the form's left (Shoulder point at the shoulder width's own
+      // level): a name beside the form that would sit on one drops just under it.
+      const cx = c.width / 2;
+      for (const p of spots)
+        for (const [l, , t, b] of cam.names) if (l < cx && c.top - box.top + t - 12 < p.top && p.top < c.top - box.top + b + 12) p.top = c.top - box.top + b + 14;
       // In body order, pushed apart where they would touch and kept inside the picture.
       const order = [...spots].sort((a, b) => a.top - b.top);
       order.forEach((p, i) => (p.top = Math.max(p.top, i ? order[i - 1].top + GAP : 12)));
@@ -1008,12 +1013,16 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
   }, [ids, at]);
   return (
     <ol ref={ref} className="form-labels" aria-hidden="true">
-      {ids.map((i, n) => (
-        <li key={i} data-y={labelLevel(i, form)} className={n === at ? 'on' : undefined}>
-          {labelOf(i, form)}
-          {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
-        </li>
-      ))}
+      {/* Only the page's own name (Cat's A, Dec 6): the others floated beside plain calico with nothing to point at,
+          and confused a fit tester. Its tape's ends are named on the form itself. */}
+      {ids.map((i, n) =>
+        n === at ? (
+          <li key={i} data-y={labelLevel(i, form)} className="on">
+            {labelOf(i, form)}
+            {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
+          </li>
+        ) : null,
+      )}
     </ol>
   );
 }
