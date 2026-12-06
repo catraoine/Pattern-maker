@@ -361,3 +361,21 @@ main .card.extras .card {
     top: min(var(--pin-top, 0px), calc(100dvh - var(--style-bar-h, 0px) - var(--pv-h, 0px) - 8px));
   }
 }
+
+/* Your data: Download a backup and Restore as quiet links on one line under the one boxed button (Cat, Dec 5: "Are these
+   buttons messy?"). Restore is a file picker, so its label takes the link look in place of the file button's box. */
+.data-links {
+  column-gap: 24px;
+}
+.data-links .filebtn.link {
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: var(--w-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
