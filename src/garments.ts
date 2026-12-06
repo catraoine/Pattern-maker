@@ -137,7 +137,7 @@ export const DRESS_FIT_GROUP = {
 /** The dress's waist seam, from just under the bust down to low on the hip. */
 export const WAIST_SEAM_GROUP = {
   id: 'waistSeam',
-  // "Waist height", not "Waist seam": the Cut question before it has a choice called Waist seam (copy review, Nov 14).
+  // "Waist height", not "Waist seam": the Silhouette question before it has a choice called Waist seam (copy review, Nov 14).
   label: 'Waist height',
   options: [
     ['empire', 'Empire'],
