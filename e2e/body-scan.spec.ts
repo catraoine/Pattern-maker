@@ -57,10 +57,13 @@ test('body scan: a code the server no longer knows says so, not just "couldn\'t 
   await expect(fold).toContainText("isn't recognised any more");
 });
 
-test('body scan: opened from the home screen, it copies the scanner link for Safari instead of opening it there', async ({ page, context }) => {
+test('body scan: opened from the home screen, it copies the scanner link for Safari instead of opening it there', async ({ page }) => {
   // The home-screen app opens links in a small built-in browser where the camera may not start (Dec 4-6 testers).
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+  // The clipboard is stubbed, since Safari's test browser has no clipboard permission to grant.
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t: string) => ((window as Window & { copied?: string }).copied = t, Promise.resolve()) } });
+  });
   await page.route('**/.netlify/functions/tester', (route) => route.fulfill({ json: { ok: true, tester: true } }));
   await page.route('**/.netlify/functions/body-scan', (route) => route.fulfill({ json: { ok: true, url: 'https://platform.bodygram.com/en/org_example/scan?token=example&system=metric' } }));
   await startWithExample(page);
@@ -73,5 +76,5 @@ test('body scan: opened from the home screen, it copies the scanner link for Saf
   await expect(fold).toContainText('open Safari or Chrome');
   await fold.getByRole('button', { name: 'Copy the scanner link' }).click();
   await expect(fold.getByRole('button', { name: 'Link copied' })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('platform.bodygram.com/en/org_example/scan?token=example');
+  expect(await page.evaluate(() => (window as Window & { copied?: string }).copied)).toContain('platform.bodygram.com/en/org_example/scan?token=example');
 });
