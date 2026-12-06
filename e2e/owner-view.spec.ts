@@ -40,7 +40,7 @@ async function intoApp(page: Page) {
 }
 
 async function expectHiddenShown(page: Page, shown: boolean) {
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await expect(makeList(page).getByRole('button', { name: /^T-shirt\b/ })).toBeVisible();
   await expect(makeList(page).getByRole('button', { name: /^Lingerie\b/ })).toHaveCount(shown ? 1 : 0);
   await page.keyboard.press('Escape');

@@ -5,6 +5,7 @@ import { ErrorBoundary } from './ui/ErrorBoundary';
 import { startReports } from './report/report';
 import { keepUpToDate } from './swUpdate';
 // The typefaces ship with the app, so no visitor's browser has to ask Google for them.
+import '@fontsource/chakra-petch/300.css';
 import '@fontsource/chakra-petch/400.css';
 import '@fontsource/chakra-petch/500.css';
 // Instrument Sans for reading (Cat's pick A, Nov 11): it has no 300, so light text shows at 400.

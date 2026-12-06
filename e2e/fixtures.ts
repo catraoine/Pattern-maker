@@ -212,7 +212,7 @@ export async function changeLook(page: Page) {
 /** The garment drop-down on the Style title: pick another, measuring for it first when it needs more. */
 export async function switchGarment(page: Page, g: GarmentName) {
   // The title's drop-down starts a new garment from the list with pictures (Cat's four lines, Nov 12).
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await pickToMake(page, g);
   const style = heading(page, `Style your ${lower(g)}`);
   const measuring = main(page).getByRole('textbox');
@@ -318,10 +318,10 @@ async function fromGarmentDrop(page: Page, item: string) {
 }
 
 /** From a style screen, "The collection ›" in the garment's drop-down (its own link under the name went, Cat, Nov 29). */
-export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection ›');
+export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection');
 
 /** From a style screen, "Start from a photo" in the garment's drop-down: straight to the photo page. */
-export const openPhoto = (page: Page) => fromGarmentDrop(page, 'Start from a photo ›');
+export const openPhoto = (page: Page) => fromGarmentDrop(page, 'From a photo');
 
 /** On a phone the bar says "See the choices" until the step's questions have been in view (Cat's N3, 2026-11-06):
  *  tap it, so the bar turns into Next or Review. */

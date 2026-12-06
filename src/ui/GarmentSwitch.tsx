@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from 'react';
 import type { Garment } from '../measurements';
 import { DropMenu } from './DropMenu';
+import { GarmentCard, WAY_PICS } from './GarmentCards';
 
 /** Opens the Maison collection; given on the style screens, so their Looks tab can offer it. */
 export const CollectionLink = createContext<(() => void) | undefined>(undefined);
@@ -27,19 +28,22 @@ export const TesterLook = createContext<{ name: string; open: () => boolean; len
  *  collection left it in the declutter (Nov 21) and came back on Nov 22: Cat went to this menu to find it, and the open
  *  menu covers its own link under the name, so it is in both places. Without the app's context, a new garment opens
  *  the full list with pictures. */
-export function GarmentDrop({ label, onChoose, onPhoto }: { label?: string; onChoose: () => void; onPhoto?: () => void }) {
+export function GarmentDrop({ label, onChoose, onPhoto, garment }: { label?: string; onChoose: () => void; onPhoto?: () => void; garment?: Garment }) {
   const pick = useContext(GarmentPick);
   const openCollection = useContext(CollectionLink);
+  const drawn = garment ?? pick?.garment;
+  // Drawing cards (Cat, Dec 5): the garment on a chalk card beside its name, and the ways on as cards, two by two.
   return (
     <DropMenu
       name="Garment"
-      className="garment-drop"
+      className="garment-drop cards"
       value={label}
+      lead={drawn && <GarmentCard garment={drawn} />}
       items={[
-        { id: 'new', text: 'Start a new garment ›' },
-        ...(openCollection ? [{ id: 'collection', text: 'The collection ›' }] : []),
-        ...(onPhoto ? [{ id: 'photo', text: 'Start from a photo ›' }] : []),
-        ...(pick ? [{ id: 'saved', text: 'Saved patterns ›' }] : []),
+        { id: 'new', text: 'A new garment', pic: WAY_PICS.new },
+        ...(openCollection ? [{ id: 'collection', text: 'The collection', pic: WAY_PICS.collection }] : []),
+        ...(onPhoto ? [{ id: 'photo', text: 'From a photo', pic: WAY_PICS.photo }] : []),
+        ...(pick ? [{ id: 'saved', text: 'Saved patterns', pic: WAY_PICS.saved }] : []),
       ]}
       onPick={(id) => (id === 'collection' ? openCollection?.() : id === 'photo' ? onPhoto?.() : id === 'saved' ? pick?.onSaved() : pick ? pick.onNew() : onChoose())}
     />

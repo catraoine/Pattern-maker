@@ -9,7 +9,7 @@ test("Measure's garment drop-down offers what Style's does", async ({ page }) =>
   const drop = main.locator('.measure-head .garment-drop');
   await expect(drop).toContainText(/your skirt/i);
   await drop.getByRole('button').first().click();
-  for (const item of ['Start a new garment', 'The collection', 'Saved patterns']) await expect(drop.getByText(new RegExp(`^${item}`))).toBeVisible();
+  for (const item of ['A new garment', 'The collection', 'Saved patterns']) await expect(drop.getByText(new RegExp(`^${item}`))).toBeVisible();
   await drop.getByText(/^The collection/).click();
   await expect(main.getByRole('button', { name: /^Make the skirt/i }).first()).toBeVisible();
   // Back from the collection is Measure again, where it was opened.
