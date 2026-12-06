@@ -318,7 +318,11 @@ function useCanvas(paintAt: (g: CanvasRenderingContext2D, w: number, h: number, 
     let size = { w: 0, h: 0 };
     let last = 0;
     const fit = () => {
-      const r = canvas.getBoundingClientRect();
+      // Its laid-out size, not what a transform shows: the form carried in from the page before eases from a scale
+      // (Cat's M3), and measured mid-ease the form was drawn for the bigger box, then sat small once the ease ended
+      // (Cat, Dec 5: "Did the tie at the waist screen get shorter?"). The fractional box when nothing is scaling it.
+      const b = canvas.getBoundingClientRect();
+      const r = Math.abs(b.width - canvas.offsetWidth) > 1 || Math.abs(b.height - canvas.offsetHeight) > 1 ? { width: canvas.offsetWidth, height: canvas.offsetHeight } : b;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       size = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
