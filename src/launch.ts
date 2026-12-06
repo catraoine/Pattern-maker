@@ -82,6 +82,7 @@ export type TestingTool =
   | 'chest_pocket'
   | 'pattern_tools'
   | 'describe_fit'
+  | 'read_aloud'
   | 'menswear';
 
 export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; proof: string }> = {
@@ -157,6 +158,8 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   pattern_tools: { name: 'Draw a line on the pattern', where: 'Style, Pattern, Move points: a line drawn across a piece to spread it, add fullness or make a new piece', proof: 'two testers spread or cut a piece with a drawn line and sew it as edited, and it hangs as the edited pattern shows' },
   // Cat, 2026-11-28: "Yes I want that", a box at the top of the fitting page that reads what someone sees on their toile.
   describe_fit: { name: 'Describe your toile', where: 'Cut it, I’ve tried on my toile, the box at the top of What do you see?; for fit testers, a name-only box under Tester on Your account', proof: 'five testers describe their toile in their own words and the problems it ticks are the ones a pattern cutter would pick' },
+  // Cat, Dec 5: "Yes" to voiceovers on the sewing steps, then "Devices voice".
+  read_aloud: { name: 'Read this step aloud', where: 'Sewing mode, top left', proof: 'five testers sew a step with it read aloud and say the voice is clear and reads the step as written' },
   belt_loops: { name: 'Belt loops on trousers', where: 'the Belt loops chips on trousers', proof: 'two testers sew the five loops and a belt sits level in them, the loops clear of the pockets and the fly' },
   // And for the flared lilac blazer from Cat's plaid-blazer picture (2026-10-31).
   flared_jacket: { name: 'Flared jacket and coat hem', where: 'the Flared chip below the waist on a jacket or coat', proof: 'two testers sew a flared jacket and it stays close at the waist, kicking out evenly over the hips with a level hem' },
