@@ -1168,7 +1168,7 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
 /** How far below the front neck a shirt's first button has to sit for the collar to be drawn worn open down to it, in cm. */
 const OPEN_COLLAR_CM = 7;
 /** How wide an open collar's leaf lies, square to its roll line, in cm. */
-const LEAF_CM = 5.5;
+const LEAF_CM = 8;
 /** Where a shirt worn open parts: just above its first button, which lies at `button` (the view's y). */
 const openNeckY = (button: number) => button - 1.3;
 
