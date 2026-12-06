@@ -117,7 +117,7 @@ describe('the Ice Peplum finished marks', () => {
     it(`${name}: the inch ease is the finished size less the body, as the booklet works it`, () => {
       const bust = marks.find((f) => f.title.startsWith('FINISHED BUST '))!;
       const [, fin] = /^FINISHED BUST (.+)$/.exec(bust.inch!.title)!;
-      const [, you, sign, ease] = /^YOU (.+) · EASE ([+-])(.+)$/.exec(bust.inch!.note)!;
+      const [, you, sign, ease] = /^YOU (.+), EASE ([+-])(.+)$/.exec(bust.inch!.note)!;
       expect((sign === '-' ? -1 : 1) * eighths(ease)).toBe(eighths(fin) - eighths(you));
     });
     it(`${name}: no finished waist on the peplum`, () => {

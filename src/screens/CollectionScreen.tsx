@@ -93,7 +93,7 @@ function DropSlot({ values, onMake }: Pick<Props, 'values' | 'onMake'>) {
         <dl className="title-block">
           <div>
             <dt>Piece</dt>
-            <dd>Front · cut 1 on fold</dd>
+            <dd>Front, cut 1 on fold</dd>
           </div>
           <div className="ed">
             <dt>Edition</dt>

@@ -58,7 +58,7 @@ export function LabelCard({ name, code, pattern, onKeep }: Props) {
       <h2 id="labeltitle">Sign what you made</h2>
       <div className="woven" aria-label={`Label reading Drafted for ${who}, Maison Tracé${code ? `, ${code}` : ''}`}>
         <span className="woven-name">DRAFTED FOR {who}</span>
-        <span className="woven-house">MAISON TRACÉ{code ? ` · ${code}` : ''}</span>
+        <span className="woven-house">MAISON TRACÉ{code ? `\u2002\u2002${code}` : ''}</span>
       </div>
       {code ? (
         <>
