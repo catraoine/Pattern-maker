@@ -792,10 +792,10 @@ export default function App() {
     setMeasureNote(note);
     setStep('measure');
   };
-  // Cat's cement wall behind the welcome, the category choice, the measuring pages, Your account and Help (Dec 5); What
-  // to make joins once its chalk tiles are in. 63-cement-wall.css draws it.
+  // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
+  // (Dec 5). 63-cement-wall.css draws it.
   // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
-  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || (step === 'steps' && stepsPage !== 'choose');
+  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps';
   useEffect(() => {
     const root = document.documentElement;
     if (onWall) root.dataset.ground = 'wall';

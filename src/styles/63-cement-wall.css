@@ -16,20 +16,33 @@
   }
 }
 
-html[data-ground='wall'],
-html[data-ground='wall'] body,
+html[data-ground='wall'] {
+  background: var(--wall-grey);
+}
+html[data-ground='wall'] body {
+  background: transparent;
+}
+/* The wall itself is a layer fixed to the screen, so a long page (What to make) scrolls over it and it never runs out.
+   A fixed layer, not a fixed background: iPhone Safari draws fixed backgrounds at the full page height. */
+html[data-ground='wall'] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wall) center / cover no-repeat;
+  pointer-events: none;
+}
 .loading {
-  background: var(--wall-grey) var(--wall) center / cover no-repeat fixed;
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
 }
-/* iPhone Safari draws fixed backgrounds at the full page height, so on a phone the wall scrolls with the page. */
-@media (hover: none) {
-  html[data-ground='wall'],
-  html[data-ground='wall'] body,
-  .loading {
-    background-attachment: scroll;
-  }
+/* The bar at the top stays put while a long page scrolls under it: frosted, so the words passing under it soften
+   into the wall instead of running through MEASURE STYLE PRINT SEW. */
+html[data-ground='wall'] .topbar {
+  background: rgba(88, 88, 88, 0.42);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
-html[data-ground='wall'] :is(.app, .topbar, .main, .card, .welcome-card, .measure-step) {
+html[data-ground='wall'] :is(.app, .main, .card, .welcome-card, .measure-step) {
   background-color: transparent;
 }
 
@@ -192,4 +205,11 @@ html[data-ground='wall'] .card.help {
 }
 .empty-saved p {
   margin: 0;
+}
+
+/* What to make on the wall: "Good first make" in the links' light gold and the wall's letter shadow, so the small
+   words read as clearly as the headings around them. */
+html[data-ground='wall'] .make-first {
+  color: #ecdcb6;
+  text-shadow: 0.5px 0 0 rgba(0, 0, 0, 0.45), -0.5px 0 0 rgba(0, 0, 0, 0.45), 0 0.5px 0 rgba(0, 0, 0, 0.45), 0 -0.5px 0 rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.5);
 }
