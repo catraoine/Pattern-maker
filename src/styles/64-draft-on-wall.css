@@ -79,7 +79,13 @@ section[aria-label='Preview'] > .preview .draft-caption.on-wall {
   text-shadow: var(--draft-hairline);
 }
 section[aria-label='Preview'] > .preview .draft-caption.on-wall .muted {
-  color: rgba(241, 236, 227, 0.8);
+  color: var(--draft-chalk);
+}
+/* A computer's window is three times a phone's, so the words come up with it (walk at 1366 and 1440, Dec 5). */
+@media (min-width: 900px) {
+  section[aria-label='Preview'] > .preview .draft-caption.on-wall {
+    font-size: 32px;
+  }
 }
 /* Clear of the pieces' lowest line, above Pause and Move points. */
 section[aria-label='Preview'] > .preview:has(.watch-draft) .draft-caption.on-wall {
