@@ -125,10 +125,12 @@ test('the shift dot stays whole in the drawing at its longest', async ({ page })
 
 // At its longest on a 360 phone, the skirt's length words in the corner ("Length 103.5 cm, Longest") sat over the hem
 // dot, which then couldn't be dragged back up (release walk, Dec 5): the dot stays clear of the words.
-test.describe('on a 360 phone', () => {
-  test.use({ viewport: { width: 360, height: 740 } });
-  test('the skirt dot at its longest is clear of the corner words', async ({ page }, info) => {
+// Let go at Longest, the dot's ring still sat on the top of "Longest" at 360, and its touch area covered the end of the
+// words (release walk, Dec 5): the whole touch area now stays above them, at 360 and on an iPhone.
+for (const size of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
+  test(`the skirt dot at its longest is clear of the corner words at ${size.width}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'phone');
+    await page.setViewportSize(size);
     const main = page.getByRole('main');
     await startWithExample(page);
     await openCollection(page);
@@ -140,9 +142,9 @@ test.describe('on a 360 phone', () => {
     await dot.focus();
     for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowDown');
     await expect(dot).toHaveAttribute('aria-valuetext', /Longest$/);
+    await dot.blur();
     const d = (await dot.boundingBox())!;
     const words = (await main.locator('.corner-readout').boundingBox())!;
-    // The dot's ring (its centre and a little round it) is above the words, so a finger on it takes the dot.
-    expect(d.y + d.height / 2 + 8).toBeLessThanOrEqual(words.y);
+    expect(d.y + d.height).toBeLessThanOrEqual(words.y);
   });
-});
+}
