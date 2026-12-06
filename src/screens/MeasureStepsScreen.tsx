@@ -976,6 +976,11 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
         const y = Number(li.dataset.y);
         return { li, top: c.top - box.top + cam.Y(y), right: box.right - (c.left + cam.x(y)) + 18 };
       });
+      // Clear of the names at the ends of the tape on the form's left (Shoulder point at the shoulder width's own
+      // level): a name beside the form that would sit on one drops just under it.
+      const cx = c.width / 2;
+      for (const p of spots)
+        for (const [l, , t, b] of cam.names) if (l < cx && c.top - box.top + t - 12 < p.top && p.top < c.top - box.top + b + 12) p.top = c.top - box.top + b + 14;
       // In body order, pushed apart where they would touch and kept inside the picture.
       const order = [...spots].sort((a, b) => a.top - b.top);
       order.forEach((p, i) => (p.top = Math.max(p.top, i ? order[i - 1].top + GAP : 12)));

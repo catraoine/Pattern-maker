@@ -91,15 +91,9 @@ html[data-ground='wall'] .topbar .step {
   html[data-ground='wall'] .measure-step .form-labels li {
     color: #ddd5c4;
   }
-  html[data-ground='wall'] .measure-step .form-labels li::after {
-    border-color: #ddd5c4;
-  }
   html[data-ground='wall'] .measure-step .form-labels li b,
   html[data-ground='wall'] .measure-step .form-labels li.on {
     color: #f3ecdc;
-  }
-  html[data-ground='wall'] .measure-step .form-labels li.on::after {
-    border-color: #f3ecdc;
   }
 }
 
