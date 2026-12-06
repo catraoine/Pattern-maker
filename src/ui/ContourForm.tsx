@@ -940,23 +940,30 @@ function paintWaistString(g: CanvasRenderingContext2D, S: number, cx: number, Y:
 const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, Math.PI - 0.12];
 
 /** The form in calico from the neck to the floor: one filled shape for the body and both legs, the ink outline round it,
- *  and its seams following the body as it turns. The head and arms are painted after, in the same calico. */
+ *  and its seams following the body as it turns. The head and arms are painted after, in the same calico.
+ *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
+ *  runs from the hip to the knee in one long curve, the thighs nearly meet under a rounded crotch, and the princess seams
+ *  carry on down the middle of each leg, the way a full-length form's cover is sewn. */
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
-  const blend = (y: number) => {
-    const q = inOut(clamp((y - 1.2) / 0.3, 0, 1));
-    return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.3)));
+  const smooth = (u: number) => inOut(clamp(u, 0, 1));
+  // From the widest hip (0.82) the side eases into the thigh in one curve, so there is no corner where the leg starts.
+  const outer = (y: number) => {
+    const q = smooth((y - 0.82) / 0.9);
+    return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
   };
-  const top = YS.filter((y) => y < LEG_DOWN[0]);
-  const inner = LEG_DOWN.filter((y) => y >= CROTCH + 0.02);
-  const side = (sx: number, y: number) => cx + sx * (y < LEG_DOWN[0] ? R(y) : blend(y)) * S;
-  const innerX = (sx: number, y: number) => cx + sx * LEG_X * S - sx * LEG(y) * S;
-  // Down the left side and leg, up between the legs, down the right leg and up the right side.
+  // The inner edge's distance from the centre: a slim gap opening under the crotch, then the leg's own inner side.
+  const gap = (y: number) => Math.max(LEG_X - LEG(y), 0.03 * smooth((y - CROTCH) / 0.18));
+  const ys = YS.filter((y) => y < 0.82);
+  const down = Array.from({ length: Math.round((FLOOR - 0.82) / 0.02) + 1 }, (_, i) => 0.82 + i * 0.02);
+  const inner = down.filter((y) => y > CROTCH);
+  const sideX = (sx: number, y: number) => cx + sx * (y < 0.82 ? R(y) : outer(y)) * S;
+  const innerX = (sx: number, y: number) => cx + sx * gap(y) * S;
   const outline: Pt[] = [
-    ...[...top, ...LEG_DOWN].map((y): Pt => [side(-1, y), Y(y)]),
+    ...[...ys, ...down].map((y): Pt => [sideX(-1, y), Y(y)]),
     ...[...inner].reverse().map((y): Pt => [innerX(-1, y), Y(y)]),
     [cx, Y(CROTCH)],
     ...inner.map((y): Pt => [innerX(1, y), Y(y)]),
-    ...[...top, ...LEG_DOWN].reverse().map((y): Pt => [side(1, y), Y(y)]),
+    ...[...ys, ...down].reverse().map((y): Pt => [sideX(1, y), Y(y)]),
   ];
   g.globalAlpha = 1;
   g.fillStyle = ink.ground;
@@ -967,21 +974,53 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   g.strokeStyle = ink.gild;
   g.lineWidth = Math.max(1.1, lw * 0.95);
   for (const sx of [-1, 1]) {
-    path(g, [...top, ...LEG_DOWN].map((y): Pt => [side(sx, y), Y(y)]));
+    path(g, [...ys, ...down].map((y): Pt => [sideX(sx, y), Y(y)]));
+    // The inner leg, from the round of the crotch down to the floor.
     path(g, [[cx, Y(CROTCH)], ...inner.map((y): Pt => [innerX(sx, y), Y(y)])]);
-    const c0 = cx + sx * LEG_X * S;
-    stroke(g, [c0 - LEG(FLOOR) * S, Y(FLOOR)], [c0 + LEG(FLOOR) * S, Y(FLOOR)]);
+    // The foot: a short level line across the bottom of the leg.
+    stroke(g, [sideX(sx, FLOOR), Y(FLOOR)], [innerX(sx, FLOOR), Y(FLOOR)]);
   }
   g.strokeStyle = FORM_SEAM;
-  g.globalAlpha = 0.75;
   g.lineWidth = 0.75;
   for (const a of SEAM_ANGLES) {
     const th = a - spin;
     if (Math.sin(th) <= 1e-6) continue;
     const u = Math.cos(th);
-    path(g, YS.filter((y) => y < 1.25).map((y): Pt => [cx + u * R(y) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH]));
+    const onBody = (y: number): Pt => [cx + u * R(y) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH];
+    const centre = Math.abs(u) < 0.05;
+    const princess = !centre && Math.abs(u) < 0.75;
+    if (princess) {
+      // The princess seam leaves the hip for the middle of its thigh and fades out there, so the leg reads as part of
+      // the same cover.
+      const sx = Math.sign(u);
+      const legMid = (y: number) => (outer(y) + gap(y)) / 2;
+      const pts = [...ys, ...down.filter((y) => y < 2.1)].map((y): Pt => {
+        const [x0, y0] = onBody(Math.min(y, 1.3));
+        const q = smooth((y - 0.7) / 0.8);
+        return [x0 + (cx + sx * legMid(y) * S - x0) * q, y < 1.3 ? y0 : Y(y)];
+      });
+      const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= 1.5);
+      g.globalAlpha = 0.7;
+      path(g, pts.slice(0, fadeFrom + 1));
+      for (let i = fadeFrom; i < pts.length - 1; i++) {
+        g.globalAlpha = 0.7 * (1 - (i - fadeFrom) / (pts.length - 1 - fadeFrom));
+        stroke(g, pts[i], pts[i + 1]);
+      }
+    } else {
+      // The centre front ends at the crotch; the lines at the sides fade out over the hip.
+      const to = centre ? CROTCH - 0.02 : 1.15;
+      const pts = ys.concat(down).filter((y) => y < to).map(onBody);
+      const fadeFrom = centre ? pts.length : Math.floor(pts.length * 0.8);
+      g.globalAlpha = 0.7;
+      path(g, pts.slice(0, fadeFrom));
+      for (let i = fadeFrom; i < pts.length - 1; i++) {
+        g.globalAlpha = 0.7 * (1 - (i - fadeFrom) / (pts.length - fadeFrom));
+        stroke(g, pts[i], pts[i + 1]);
+      }
+    }
   }
   // The neckline of the cover, round the front at the base of the neck.
+  g.globalAlpha = 0.7;
   g.beginPath();
   g.ellipse(cx, Y(-1.47), R(-1.47) * S, R(-1.47) * S * DEPTH, 0, 0, Math.PI);
   g.stroke();
