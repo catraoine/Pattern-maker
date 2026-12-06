@@ -291,7 +291,8 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
   useFabricPhoto(fabric?.photo?.id);
   const paint = fabricPaint(fabric, import.meta.env.BASE_URL);
   const ready = useTileLoaded(paint?.drawn ? undefined : paint?.href);
-  if (!paint) return <>{children}</>;
+  // A band picked with no cloth yet is still drawn, on the garment's plain cloth.
+  if (!paint) return fabric?.band ? <FabricLookContext.Provider value={{ sheer: false, band: fabric.band }}>{children}</FabricLookContext.Provider> : <>{children}</>;
   // (Named afresh once the tile has loaded, so the drawings that use it paint again: see useTileLoaded.)
   const body = `fab${uid}${ready ? 'l' : ''}`;
   const band = `fabband${uid}${ready ? 'l' : ''}`;

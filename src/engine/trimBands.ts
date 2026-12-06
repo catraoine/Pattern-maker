@@ -80,7 +80,9 @@ function bandLines(outline: P[], band: TrimBand, steps = 24): { lower: P[]; uppe
       const x = x0 + ((x1 - x0) * i) / steps;
       pts.push({ x, y: hem(x) - up });
     }
-    return pts.filter((q) => inside(outline, q));
+    // Tested a little above itself: a band set right on the hem lies on the outline's edge, and a point on an edge
+    // reads as outside it, so every mark was dropped.
+    return pts.filter((q) => inside(outline, { x: q.x, y: q.y - 0.3 }));
   };
   return { lower: line(band.above), upper: line(band.above + bandDepth(band.kind)) };
 }
@@ -100,10 +102,16 @@ function inside(poly: P[], q: P): boolean {
  * lined up with them on the fabric. On a finished edge (a sheet's hem) the hem line is that edge: the piece takes no hem
  * allowance (left to the draft: `hemAllowance` 0) and says so.
  */
-export function markBand<T extends { name: string; outline: { points(): P[] }; balance?: { pts: P[]; label: string }[]; labels: { at: P; text: string; size: number }[] }>(pc: T, band: TrimBand): T {
+export function markBand<T extends { name: string; outline: { points(): P[] }; allowances?: { hem?: number }; balance?: { pts: P[]; label: string }[]; labels: { at: P; text: string; size: number }[] }>(pc: T, band: TrimBand): T {
   if (pc.name !== 'Sleeve') return pc;
   const { lower, upper } = bandLines(pc.outline.points(), band);
   if (lower.length < 2 || upper.length < 2) return pc;
-  const cut = band.onEdge ? [{ at: { x: (lower[0].x + lower[lower.length - 1].x) / 2, y: lower[0].y + Math.max(1.2, band.above / 2) }, text: 'HEM ON THE FABRIC’S FINISHED EDGE', size: 0.45 }] : [];
+  // Only a hem that really takes no allowance goes on the finished edge: a gathered sleeve's hem is sewn to its band and
+  // a flutter's is narrow-hemmed, so they keep theirs and are not cut on the edge.
+  const onEdge = band.onEdge && !pc.allowances?.hem;
+  // Between the band and the hem when there is room, otherwise just above the band.
+  const mid = (pts: P[]) => pts[Math.floor(pts.length / 2)];
+  const at = band.above >= 2.4 ? { x: mid(lower).x, y: mid(lower).y + band.above / 2 } : { x: mid(upper).x, y: mid(upper).y - 1.2 };
+  const cut = onEdge ? [{ at, text: 'HEM ON THE FABRIC’S FINISHED EDGE', size: 0.45 }] : [];
   return { ...pc, balance: [...(pc.balance ?? []), { pts: upper, label: 'BAND TOP' }, { pts: lower, label: 'BAND BOTTOM' }], labels: [...pc.labels, ...cut] };
 }
