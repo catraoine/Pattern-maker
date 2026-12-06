@@ -230,9 +230,14 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
     if (!playing) return {};
     const k = at(pr);
     if (k < 0) return {};
-    return { className: pr.kind === 'poly' && pr.style !== 'stitch' ? 'drawn' : 'faded', style: { animationDelay: `${k * STEP_MS}ms` } };
+    // The step drafting now is marked, so on the wall its lines show in colour until the next step starts.
+    const kind = pr.kind === 'poly' && pr.style !== 'stitch' ? 'drawn' : 'faded';
+    return { className: k === now ? `${kind} now` : kind, style: { animationDelay: `${k * STEP_MS}ms` } };
   };
   const current = now !== undefined && now < steps.length ? steps[now] : undefined;
+  // While it drafts on the style screens, it draws in white on Cat's cement wall, and the paper comes back when it ends
+  // (Cat, Dec 5: "I could draft white lines on the cement wall and also have some colour line"; she picked E).
+  const onWall = paper && playing;
   // On paper (the style screens) the drawing is cropped to the pieces: the print sheet's corner holds the test square
   // and the title card, empty here, and with its margins took a fifth of the box, so the pieces sat small in the middle
   // (Cat's film notes, Nov 18).
@@ -275,7 +280,7 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
                 key={i}
                 points={pts(pr.pts)}
                 className={a.className}
-                pathLength={a.className === 'drawn' ? 1 : undefined}
+                pathLength={a.className?.startsWith('drawn') ? 1 : undefined}
                 style={{ fill: pr.style === 'cut' && !playing ? 'var(--paper)' : 'none', stroke, ...a.style }}
                 strokeWidth={width}
                 strokeDasharray={pr.style === 'stitch' ? '0.5 0.3' : undefined}
@@ -307,14 +312,14 @@ export function PatternPreview({ sheet, label, play = 0, names = [], paper = fal
   return (
     <>
       {paper ? (
-        <div className="paper-sheet" ref={holder}>
+        <div className={onWall ? 'paper-sheet on-wall' : 'paper-sheet'} ref={holder}>
           {drawing}
         </div>
       ) : (
         drawing
       )}
       {playing && (
-        <p className="draft-caption" role="status">
+        <p className={onWall ? 'draft-caption on-wall' : 'draft-caption'} role="status">
           {current ? (
             <>
               <span className="muted">
