@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { FADE_FROM, formOutline } from './ContourForm';
+import { FADE_FROM, formOutline, paintWelcomeForm, welcomeForm } from './ContourForm';
+import { paintPaper, rowsOf, wholeFront, type Stage } from './paperToForm';
 import type { FormKind } from '../measurements';
 import { CALICO_FORM, GLOW as PALE, INK, WALL_INK } from './palette';
 
@@ -77,7 +78,8 @@ export function resample(pts: Pt[], n: number): Pt[] {
 
 /** Where the welcome's form is on screen, so the bodice can land on it. */
 /** Where the welcome's form is, and which form it draws. */
-type FormBox = { x: number; y: number; w: number; h: number; kind?: FormKind };
+/** `cut` is where the welcome's frame crops the form from below, when it does (a phone). */
+type FormBox = { x: number; y: number; w: number; h: number; kind?: FormKind; cut?: number };
 
 function polyTo(g: CanvasRenderingContext2D, pts: Pt[], frac: number): Pt {
   const n = Math.floor((pts.length - 1) * clamp(frac, 0, 1));
@@ -123,6 +125,91 @@ function findName(): NameSpot | null {
   return { x: r.left, y: r.top, w: r.width, h: r.height, font: `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, tracking: cs.letterSpacing };
 }
 
+// SCRATCH (welcome sequence mocks): which opening plays. A the paper opens on its fold, B the same with a turn, C drafted whole.
+const zz = (() => { try { return localStorage.getItem('zz-ws') ?? ''; } catch { return ''; } })();
+type Times = { pen: [number, number]; fill: [number, number]; open: [number, number]; dart: [number, number]; body: [number, number] };
+const TIMES: Record<string, Times> = {
+  A: { pen: [1100, 2700], fill: [2700, 3050], open: [3150, 3950], dart: [3900, 4300], body: [4250, 5250] },
+  B: { pen: [1100, 2700], fill: [2700, 3050], open: [3150, 3950], dart: [3900, 4300], body: [4250, 5450] },
+  C: { pen: [1100, 3000], fill: [3000, 3350], open: [0, 0], dart: [3500, 3950], body: [3900, 4900] },
+};
+const PLAN = TIMES[zz];
+let ROWS_OF: ReturnType<typeof rowsOf> | undefined;
+let formLayer: HTMLCanvasElement | undefined;
+
+/** The opening on the welcome: the pen drafts the paper piece, and the paper becomes the form (paperToForm.ts). */
+function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number, box0: FormBox) {
+  const box = centred(box0, w);
+  const whole = zz === 'C';
+  const f = welcomeForm(box.w, box.h, box.kind);
+  const body = { S: f.S, cx: box.x + f.cx, Y: (y: number) => box.y + f.Y(y), side: f.side };
+  const lw = Math.max(1.1, f.lw * 0.95);
+  const bh = Math.min(f.S * 1.5, (w * 0.4) / ASPECT), bw = bh * ASPECT;
+  // A little below where the form's own top half will be, so the piece sits in the middle of the wall while it is drafted.
+  const y0 = body.Y(0.1) - bh + f.S * 0.35;
+  const open = whole ? 1 : seg(t, PLAN.open[0], PLAN.open[1]);
+  const paper = { hx: whole ? w / 2 : w / 2 - bw * 0.49 * (1 - inOut(open)), y0, bw, bh };
+  const b = seg(t, PLAN.body[0], PLAN.body[1]);
+  // B: the form turns to face you as the paper wraps it.
+  const spin = zz === 'B' ? -2.3 * Math.pow(1 - b, 1.7) : 0;
+  g.save();
+  if (b > 0) {
+    g.beginPath();
+    g.rect(0, box.y * inOut(b), w, h);
+    g.clip();
+  }
+  g.lineWidth = lw;
+  if (t < PLAN.pen[1]) {
+    const pts: Pt[] = (whole ? wholeFront(BODICE) : BODICE).map(([x, y]) => [paper.hx + x * bw, y0 + y * bh]);
+    const k = inOut(seg(t, PLAN.pen[0], PLAN.pen[1]));
+    const tip = polyTo(g, pts, k);
+    if (k > 0 && k < 1) pen(g, tip, lw * 1.6);
+  } else {
+    ROWS_OF ??= rowsOf(BODICE);
+    const fill = seg(t, PLAN.fill[0], PLAN.fill[1]);
+    const st: Stage = { open, dart: seg(t, PLAN.dart[0], PLAN.dart[1]), body: b, fill, ink: fill, spin, marks: fill * (1 - seg(t, (whole ? PLAN.dart[0] : PLAN.open[0]) - 150, (whole ? PLAN.dart[0] : PLAN.open[0]) + 100)) };
+    paintPaper(g, ROWS_OF, paper, body, st, lw);
+    // The welcome's own form is laid over the paper as the two become one shape, so the hand-over changes nothing.
+    const q = seg(b, 0.72, 1);
+    if (q > 0) {
+      const dpr = g.getTransform().a;
+      formLayer ??= document.createElement('canvas');
+      const lwid = Math.round(box.w * dpr), lhei = Math.round(box.h * dpr);
+      if (lwid && lhei) {
+        if (formLayer.width !== lwid || formLayer.height !== lhei) { formLayer.width = lwid; formLayer.height = lhei; }
+        const l = formLayer.getContext('2d');
+        if (l) {
+          l.setTransform(1, 0, 0, 1, 0, 0);
+          l.clearRect(0, 0, lwid, lhei);
+          l.setTransform(dpr, 0, 0, dpr, 0, 0);
+          l.lineCap = 'round';
+          l.lineJoin = 'round';
+          paintWelcomeForm(l, box.w, box.h, box.kind, spin);
+          g.globalAlpha = q;
+          g.drawImage(formLayer, box.x, box.y, box.w, box.h);
+          g.globalAlpha = 1;
+        }
+      }
+    }
+    if (b > 0) {
+      // The hem fades into the wall as the hips draw down, the way the welcome shows the form.
+      // The welcome's frame fades the last 18% of its height (50-full-form.css) where it crops the form; elsewhere the
+      // form fades over the foot of its own picture.
+      const fadeEnd = box.cut ?? box.y + box.h;
+      const fadeTop = box.cut ? box.y + (box.cut - box.y) * 0.82 : box.y + box.h * FADE_FROM;
+      const k = clamp(b * 2.4, 0, 1);
+      const fade = g.createLinearGradient(0, fadeTop, 0, fadeEnd);
+      fade.addColorStop(0, 'rgba(0,0,0,0)');
+      fade.addColorStop(1, `rgba(0,0,0,${k})`);
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = fade;
+      g.fillRect(0, fadeTop, w, h - fadeTop);
+      g.globalCompositeOperation = 'source-over';
+    }
+  }
+  g.restore();
+}
+
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box: FormBox | null, spot: NameSpot | null) {
   g.globalAlpha = 1;
   // The canvas is left clear: the wall behind it is the .loading box's own background.
@@ -151,6 +238,11 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box:
     lw = Math.max(1, bw / 200);
   }
 
+  if (PLAN && box) {
+    drawPaper(g, w, h, t, box);
+    drawName(g, w, h, t, spot);
+    return;
+  }
   const bodice: Pt[] = BODICE.map(([x, y]) => [x0 + x * bw, y0 + y * bh]);
   const m = box ? inOut(seg(t, HOLD, MORPH)) : 0;
   // Once the pen has closed the block, it fills with calico (colour list place 14, Cat's B), and the fill gives way as
@@ -175,6 +267,10 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, box:
     if (f > 0 && f < 1) pen(g, tip, lw * 1.6);
   }
 
+  drawName(g, w, h, t, spot);
+}
+
+function drawName(g: CanvasRenderingContext2D, w: number, h: number, t: number, spot: NameSpot | null) {
   // The name: it appears in the middle, then rises to its place in the header
   const r = inOut(seg(t, RISE[0], RISE[1]));
   const to = spot ? { x: spot.x + spot.w / 2, y: spot.y + spot.h / 2 } : { x: w / 2, y: 40 };
@@ -327,9 +423,9 @@ export function LoadingScreen({ onDone, findForm, onHandoff }: Props) {
       }
       box = find.current?.() ?? null;
       spot = findName();
-      if (box) end = MORPH;
+      if (box) end = PLAN ? PLAN.body[1] : MORPH;
       frame = requestAnimationFrame(tick);
-      leave(box ? MORPH : HOLD, !!box);
+      leave(box ? end : HOLD, !!box);
     };
     // Wait briefly for the name's font so it isn't drawn in a fallback face.
     if (document.fonts?.ready) document.fonts.ready.then(go, go);

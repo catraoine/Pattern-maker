@@ -360,9 +360,11 @@ function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   fadeBottom(g, w, h);
 }
 
+// SCRATCH (welcome sequence mocks): which opening is playing.
+const zzPaper = () => { try { return !!localStorage.getItem('zz-ws'); } catch { return false; } };
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
   const t0 = drawn ? 0 : OUTLINE;
-  const k = inOut(seg(t, t0, t0 + DOWN));
+  const k = drawn && zzPaper() ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
   const { S, cx, lw, Y } = welcomeLayout(w, h);
@@ -398,6 +400,28 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
     }
   }
   fadeToWall(g, w, h);
+}
+
+/** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
+ *  it: the scale, the centre line, the height of each body level and the form's half-width there. */
+export function welcomeForm(w: number, h: number, kind?: FormKind) {
+  pickForm(kind);
+  const { S, cx, Y, lw } = welcomeLayout(w, h);
+  return { S, cx, Y, lw, side: (y: number) => (pickForm(kind), calicoSide(y)) };
+}
+
+/** The welcome's finished calico form, painted whole and not yet faded into the wall: the loading screen lays it over its
+ *  own paper as the two become one, so the hand-over to the welcome changes nothing on screen. `spin` turns it. */
+export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind?: FormKind, spin = 0) {
+  pickForm(kind);
+  const { S, cx, lw, Y } = welcomeLayout(w, h);
+  const was = ink;
+  ink = CALICO_FORM;
+  try {
+    paintCalicoFigure(g, S, cx, Y, lw, spin);
+  } finally {
+    ink = was;
+  }
 }
 
 // When the app opens on the welcome screen, the loading screen reshapes its bodice into this form's outline.
@@ -1126,13 +1150,16 @@ const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, 
  *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
  *  runs from the hip to the knee in one long curve, the thighs nearly meet under a rounded crotch, and the princess seams
  *  carry on down the middle of each leg, the way a full-length form's cover is sewn. */
+/** The calico form's side, as a half-width at each height. From the widest hip (0.82) the side eases into the thigh in one
+ *  curve, so there is no corner where the leg starts. */
+function calicoSide(y: number) {
+  const q = inOut(clamp((y - 0.82) / 0.9, 0, 1));
+  return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
+}
+
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
-  // From the widest hip (0.82) the side eases into the thigh in one curve, so there is no corner where the leg starts.
-  const outer = (y: number) => {
-    const q = smooth((y - 0.82) / 0.9);
-    return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
-  };
+  const outer = calicoSide;
   // The inner edge's distance from the centre: a slim gap opening under the crotch, then the leg's own inner side.
   const gap = (y: number) => Math.max(LEG_X - LEG(y), 0.03 * smooth((y - CROTCH) / 0.18));
   const ys = YS.filter((y) => y < 0.82);
