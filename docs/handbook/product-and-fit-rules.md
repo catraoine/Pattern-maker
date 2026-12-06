@@ -387,7 +387,7 @@ Two freezes, not one (labelled Nov 22, rules review):
    fins with it. All 33 trouser options pass in silk, satin, viscose, heavy wool and denim.
 
 57. **The house shirt cut, and a look in the real cloth** (Nov 10, Design: Leopard shirt dress, Cat's B recut "on par
-   with high end designer"): Look 08, the Leopard Shirt Dress, is the oversized shirt carried to a mini (47 cm below
+   with high end designer"): Look 08, the Mini Shirt Dress (the Leopard Shirt Dress until Dec 6), is the oversized shirt carried to a mini (47 cm below
    the waist) with the house shirt cut, which a look sets and no chip does (`shirtCut: 'house'`): the shirt collar
    is cut 5.5 cm deep at the back with points of about 10 cm (`LONG_POINT` in `engine/collar.ts`), and a shirttail
    hem may hang up to 6 cm below a hem that is itself past the hip (`bodiceHem.ts`; without the cut a shaped hem

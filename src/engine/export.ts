@@ -44,7 +44,7 @@ export interface Sheet {
 /** Who and what the pattern is for, printed in each piece's information block. */
 interface SheetInfo {
   pattern: string;
-  /** A short name for the title card, e.g. the collection look's ("Leopard Shirt Dress"). */
+  /** A short name for the title card, e.g. the collection look's ("Mini Shirt Dress"). */
   name?: string;
   madeFor?: string;
   date?: string;

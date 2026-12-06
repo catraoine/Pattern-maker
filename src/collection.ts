@@ -217,7 +217,7 @@ export const COLLECTION: HouseLook[] = [
     // Cat's own Japanese leopard and python cotton, and the house shirt cut (2026-11-10).
     id: 'leopard-shirt-dress',
     number: 7,
-    name: 'Leopard Shirt Dress',
+    name: 'Mini Shirt Dress',
     line: 'A big shirt cut down to a mini: a long-point collar, a back yoke with a box pleat, wide sleeves to the elbow, and a shirttail hem that hangs longer at the back.',
     fabric: 'Ivory leopard python cotton',
     garment: 'bodice',
@@ -400,7 +400,7 @@ function lengthless(garment: Garment, c: PatternChoices): unknown {
  *  questions (testers, Nov 18), so Style points a tester on the plain garment to the look itself. */
 export const TESTER_LOOK: Partial<Record<Garment, string>> = { dress: 'blush-shift', bodice: 'ice-peplum', skirt: 'black-pleated-skirt', trousers: 'chocolate-barrel', jacket: 'black-vest' };
 
-/** The collection look these choices still are, for the print's title card ("Leopard Shirt Dress" over the long
+/** The collection look these choices still are, for the print's title card ("Mini Shirt Dress" over the long
  *  description; Cat, Nov 12). Undefined once any option is changed, but not the length: a Blush Shift tester who
  *  dragged her hem to above the knee saw "Your dress" where "Blush Shift" had been (testers, Nov 17). */
 export function lookNameOf(garment: Garment, current: PatternChoices, values: MeasurementValues): string | undefined {
