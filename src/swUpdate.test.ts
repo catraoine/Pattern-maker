@@ -100,14 +100,15 @@ describe('an app with no service worker picks up a new release from the site', (
     const doc = new EventTarget() as EventTarget & { visibilityState: string; querySelectorAll: () => { getAttribute: () => string }[] };
     doc.visibilityState = 'visible';
     doc.querySelectorAll = () => [{ getAttribute: () => '/assets/index-OLD123.js' }];
-    const counts = { reloads: 0, fetches: 0 };
+    const counts = { reloads: 0, fetches: 0, updates: 0 };
     const store = new Map<string, string>();
-    vi.stubGlobal('navigator', controlled ? { serviceWorker: Object.assign(new EventTarget(), { controller: {}, getRegistration: () => Promise.resolve(undefined) }) } : {});
+    vi.stubGlobal('navigator', controlled ? { serviceWorker: Object.assign(new EventTarget(), { controller: {}, getRegistration: () => Promise.resolve({ update: () => (counts.updates++, Promise.resolve()) }) }) } : {});
     vi.stubGlobal('document', doc);
-    vi.stubGlobal('window', { location: { reload: () => counts.reloads++ } });
+    const win = Object.assign(new EventTarget(), { location: { reload: () => counts.reloads++ } });
+    vi.stubGlobal('window', win);
     vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
     vi.stubGlobal('fetch', () => (counts.fetches++, Promise.resolve({ ok: true, text: () => Promise.resolve(`<script type="module" src="${live}"></script>`) })));
-    return { doc, counts, store };
+    return { doc, counts, store, win };
   }
 
   it('shows a newer release at the next screen a reload reopens', async () => {
@@ -165,18 +166,41 @@ describe('an app with no service worker picks up a new release from the site', (
     }
   });
 
-  it('leaves a page its service worker looks after to the worker', async () => {
+  // An iPhone Safari tab left open among many showed a measuring page six releases old (Cat, Dec 5): the worker alone
+  // hadn't brought them. A page a worker looks after asks the site too, has the worker fetch the new release, and shows
+  // it at the next screen a reload reopens, once.
+  it('a page its service worker opened from an old copy asks the site too, and has the worker fetch the new one', async () => {
     vi.useFakeTimers();
     try {
       const { counts } = bare('/assets/index-NEW456.js', true);
       const { keepUpToDate, atNewScreen } = await import('./swUpdate');
       keepUpToDate();
-      await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
-      atNewScreen(true);
       await vi.advanceTimersByTimeAsync(0);
-      expect(counts.fetches).toBe(0);
+      expect(counts.fetches).toBe(1);
+      expect(counts.updates).toBe(1);
+      expect(counts.reloads).toBe(0);
+      atNewScreen(true);
+      expect(counts.reloads).toBe(1);
     } finally {
       vi.useRealTimers();
     }
   });
+
+  it('an iPhone tab shown again from its page cache asks, with no visibility change', async () => {
+    vi.useFakeTimers();
+    try {
+      const { counts, win } = bare('/assets/index-NEW456.js');
+      const { keepUpToDate, atNewScreen } = await import('./swUpdate');
+      keepUpToDate();
+      await vi.advanceTimersByTimeAsync(60 * 1000);
+      win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(counts.fetches).toBe(1);
+      atNewScreen(true);
+      expect(counts.reloads).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
 });
