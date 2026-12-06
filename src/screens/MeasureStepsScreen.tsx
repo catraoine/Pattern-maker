@@ -914,12 +914,14 @@ export function Shell({
     win.style.transition = slide(['left', 'top', 'width', 'height']);
     Object.assign(win.style, at(box));
     // The still keeps its place on screen while its window moves, then goes where this picture draws the form.
-    ghost.style.transition = `${slide(['left', 'top', 'transform'])}, opacity 250ms ease-in ${move - 250}ms`;
+    // The picture comes up under the still while the still is solid, and only then does the still go: fading both at
+    // once showed two outlines over the title for a moment (release FH walk).
+    ghost.style.transition = `${slide(['left', 'top', 'transform'])}, opacity 120ms ease-in ${move - 120}ms`;
     ghost.style.left = `${from.box.left - box.left}px`;
     ghost.style.top = `${from.box.top - box.top}px`;
     ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
     ghost.style.opacity = '0';
-    canvas.style.transition = `opacity 250ms ease-out ${move - 300}ms`;
+    canvas.style.transition = `opacity 150ms ease-out ${move - 300}ms`;
     canvas.style.opacity = '1';
     const clear = () => {
       win.remove();
