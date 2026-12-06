@@ -373,8 +373,9 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
  * was hard to read (pretend tester, Nov 20). Where none is clear it takes the first, with a thin white edge round the
  * letters so they still read.
  */
-function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 7) {
-  const r = 0.4 * CM;
+function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 9) {
+  // Larger with its words: three testers found the diamonds too small to pair up when taping (Dec 5).
+  const r = (size >= 12 ? 0.6 : 0.5) * CM;
   page.drawSvgPath(`M0 ${-r} L${r} 0 L0 ${r} L${-r} 0 Z`, { x, y, borderColor: rgb(0, 0, 0), borderWidth: 0.6, color: rgb(0.85, 0.85, 0.85) });
   const w = font.widthOfTextAtSize(label, size);
   // Beside the diamond, then beside its upper or lower half (or left or right half).
@@ -472,7 +473,8 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   const used = usedTiles(sheet, paper);
   // A copy-shop sheet is spread out on the floor and read from standing, not held like a home page.
   const big = paper === 'a0';
-  const mark = big ? 14 : 7;
+  // On home paper too, a size up from 7 pt: the third tester to say the diamonds were too small taped Letter pages (Dec 5).
+  const mark = big ? 14 : 9;
   const has = (r: number, c: number) => !!used[r]?.[c];
   const total = used.flat().filter(Boolean).length;
   let number = 0;
