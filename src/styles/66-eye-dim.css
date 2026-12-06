@@ -1,0 +1,68 @@
+/* The eye in the bottom-left corner of the wall's screens (Cat, Dec 6, G2): a chalk square with a green eye; tapped,
+   the wall darkens and the square turns black with the eye shut in white. The wall itself stays the same flat photo,
+   only shaded, so it never reads as a different wall. */
+.eye-dim {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-shadow: none;
+}
+.eye-dim svg {
+  display: block;
+}
+.eye-dim .eye-sq {
+  fill: #dcd5c7;
+  stroke: #1d1a17;
+}
+.eye-dim .eye-white {
+  fill: #f4efe4;
+  stroke: #1d1a17;
+}
+.eye-dim .eye-iris {
+  fill: #3f7a52;
+  stroke: #1d1a17;
+}
+.eye-dim .eye-pupil {
+  fill: #1d1a17;
+}
+.eye-dim .eye-ink {
+  stroke: #1d1a17;
+}
+.eye-dim.on .eye-sq {
+  fill: #050505;
+  /* No white edge round the black square (Cat, Dec 6). */
+  stroke: #050505;
+}
+.eye-dim.on .eye-ink {
+  stroke: #f4efe4;
+}
+.eye-dim:focus-visible {
+  outline: 2px solid #cfb98e;
+  outline-offset: 2px;
+}
+
+/* Darker: half black over the wall, and a darker frosted bar. */
+html[data-ground='wall'][data-dim='on'] body::before {
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+    var(--wall) center / cover no-repeat;
+}
+html[data-ground='wall'][data-dim='on'] .topbar {
+  background: rgba(30, 30, 30, 0.5);
+}
+
+/* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
+   bottom nothing sits behind the eye. The short pages (welcome, measuring) are left as they are, fitted to one screen. */
+html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
+  content: '';
+  display: block;
+  height: 64px;
+}
