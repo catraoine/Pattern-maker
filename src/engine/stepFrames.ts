@@ -310,8 +310,8 @@ const LINING: Frame[] = [
   },
   {
     match: /^Sew the neckline\b|\bshoulders are still open\b/i,
-    dg: dg('The neckline and each armhole sewn, every line stopping short of the open shoulders.', [...as('lining', ...top()), ...lined()], [
-      { at: p(20, 18), text: 'STOP SHORT OF THE SHOULDERS', mid: true },
+    dg: dg('The neckline and each armhole sewn, every line stopping before the open shoulders.', [...as('lining', ...top()), ...lined()], [
+      { at: p(20, 18), text: 'STOP BEFORE THE SHOULDERS', mid: true },
     ]),
   },
   {
