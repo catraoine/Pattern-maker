@@ -53,6 +53,15 @@ export const fabricLabel = (f: MyFabric | undefined): string | undefined =>
 
 const withFabric = (finish: Finish, fabric: MyFabric): Finish => ({ ...finish, fabric, cloth: clothFor(fabric, finish.cloth) });
 
+/** The fabric with its photo taken off. A house print's photo is its print, so its one-way print and its repeat go with
+ *  it: left behind, the Leopard Shirt Dress stayed a grey one-way print whatever cloth and colour were picked after
+ *  (From above film walk, Dec 6). The maker's own photo leaves the print they picked. */
+export const photoOff = (fabric: MyFabric): MyFabric => {
+  if (!isHousePhoto(fabric.photo?.id)) return { ...fabric, photo: undefined };
+  const { photo: _photo, print: _print, motif: _motif, ...rest } = fabric;
+  return rest;
+};
+
 /** A swatch tapped on the style screen, as the finish to keep. Tapping the chosen one again clears it, as None does.
  * A plain swatch leaves any shop fabric behind. A knit (the T-shirt's swatches) brings the fibre, weight and drape it
  * usually comes in, so the fabric check can speak to it. */
@@ -680,7 +689,7 @@ function PhotoSize({ finish, onFinish, named }: { finish: Finish; onFinish: (f: 
       <p className="muted small">
         {named ? 'Lay it flat in daylight and fill the frame for the truest match.' : 'Tap what it is made of above, so the advice and the cutting suit it.'} Your photo stays on this device and is never sent.
       </p>
-      <button type="button" className="later" onClick={() => onFinish(withFabric(finish, { ...finish.fabric, photo: undefined }))}>
+      <button type="button" className="later" onClick={() => onFinish(withFabric(finish, photoOff(finish.fabric ?? {})))}>
         Take the photo off
       </button>
     </div>
