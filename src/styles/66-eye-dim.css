@@ -38,7 +38,8 @@
 }
 .eye-dim.on .eye-sq {
   fill: #050505;
-  stroke: #f4efe4;
+  /* No white edge round the black square (Cat, Dec 6). */
+  stroke: #050505;
 }
 .eye-dim.on .eye-ink {
   stroke: #f4efe4;
