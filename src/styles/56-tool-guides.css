@@ -34,6 +34,10 @@ button.demo-play.info-i {
 button.enlarge:not([aria-pressed='true']) {
   display: inline-grid;
   place-items: center;
+  /* Corner rules elsewhere make it a flex row that starts at the left, which put the arrows in the square's left side
+     (Cat, Dec 5: "Not centred"); centred either way. */
+  justify-content: center !important;
+  align-items: center !important;
   box-sizing: border-box;
   width: 36px !important;
   height: 36px !important;
