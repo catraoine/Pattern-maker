@@ -1245,7 +1245,12 @@ export default function App() {
                 switchGarment(g, { ...(fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {})), ...start }, then ?? 'style');
               }}
               onIdea={(c) => styleChoices(c)}
-              onPhoto={() => setStep('photo')}
+              onPhoto={() => {
+                // Back from the photo lands on the list again, as from the collection: reached by Next from "Do these look
+                // right?", back went to that check (FG walk, Dec 6).
+                setStepsStart({ at: stepsStart.at + 1, start: { kind: 'choose' } });
+                setStep('photo');
+              }}
               onLooks={(shelf = 'house') => {
                 setLookShelf(shelf);
                 // Back from the collection lands on the list again.
