@@ -1112,7 +1112,7 @@ function ruffleHalf(neck: P[], front: boolean): { parts: { a: P[]; b: P[] }[]; f
 
 /** The collar as seen on the flat, half of it from the centre: a band standing up from the neck, a
  * Peter Pan lying on the body, or a shirt collar's points over its stand. */
-function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean): { a: P[]; b: P[] }[] {
+function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, openTo?: number): { a: P[]; b: P[] }[] {
   // A cape is drawn on its own, over the sleeves (see capeHalf).
   if (kind === 'none' || kind === 'cape' || neck.length < 2) return [];
   const up = (h: number) => neck.map((q) => p(q.x, q.y - h));
@@ -1153,6 +1153,7 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean): { a
     return parts;
   }
   // Shirt: the stand, and the collar falling from its top edge over it, to a point at the front.
+  if (front && openTo !== undefined) return openShirtLeaf(neck, openTo);
   const stand = up(2.6);
   const fall = offsetRun(neck, () => (front ? 3.2 : 4.5), p(0, -100));
   // At the front the fall runs down to its point beside the centre front. The run's own first few points lay inside
@@ -1162,6 +1163,40 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean): { a
   if (!front) return [{ a: neck, b: stand }, { a: stand, b: fall }];
   const tip = add(neck[0], p(2.4, 6));
   return [{ a: neck, b: stand }, { a: stand, b: [tip, ...fall.slice(1).filter((q) => q.x > tip.x + 1.2)] }];
+}
+
+/** How far below the front neck a shirt's first button has to sit for the collar to be drawn worn open down to it, in cm. */
+const OPEN_COLLAR_CM = 7;
+/** How wide an open collar's leaf lies, square to its roll line, in cm. */
+const LEAF_CM = 5.5;
+/** Where a shirt worn open parts: just above its first button, which lies at `button` (the view's y). */
+const openNeckY = (button: number) => button - 1.3;
+
+/** A shirt front worn open: its neckline as a V from the neck point down to just above the first button. */
+function openNeck(neck: P[], button: number): P[] {
+  const hp = neck[neck.length - 1];
+  const v = openNeckY(button);
+  return quad(p(0, v + 0.2), p(0.78 * hp.x, hp.y + 0.34 * (v - hp.y)), hp, neck.length - 1);
+}
+
+/**
+ * A shirt collar worn open, half of it from the front: the leaf turned back along its roll from the neck down to the
+ * V where the shirt parts, its point out from the centre. A shirt whose first button sits well below the neck is worn
+ * this way (a shirt buttoned at a crew neck, its first button 6 cm down, keeps its stand and points), and a short
+ * stand with two narrow points under the chin read as a stand-up collar on a buttoned-up shirt (Cat, Dec 6, drawing
+ * the collar she expected on the Leopard Shirt Dress: long leaves from the neck down to the first button).
+ */
+function openShirtLeaf(neck: P[], button: number): { a: P[]; b: P[] }[] {
+  const hp = neck[neck.length - 1];
+  const w = hp.x;
+  const v = openNeckY(button);
+  const top = p(hp.x - 0.2, hp.y - 0.4);
+  const roll = quad(p(0, v), p(0.74 * w, hp.y + 0.33 * (v - hp.y)), top, 16);
+  // The leaf lies as a band of even width beside the roll, narrowing only where it turns round behind the neck: wide
+  // up there, the form's drawing pinched it at the shoulder's height into a notch.
+  const edge = offsetRun(roll, (i) => LEAF_CM * Math.min(1, ((16 - i) / 9) ** 0.7 + 0.1), p(0, hp.y));
+  edge[0] = add(edge[0], p(0.4, 0.6));
+  return [{ a: roll, b: edge }];
 }
 
 /**
@@ -1412,8 +1447,14 @@ function bodiceViews(d: BodiceDraft, edges: BodiceEdges, sleeve: SleeveDraft | u
     const wrapped = i === 0 && d.wrap ? wrapEdges(d.wrap, h) : undefined;
     const uneven = i === 0 && d.drape?.kind === 'uneven' ? unevenEdge(d) : wrapped?.neck;
     const fromNeck = uneven ? h.run.slice(h.tags.indexOf('shoulder')) : [];
-    const shape = uneven ? [...fromNeck, ...mirror([...fromNeck].reverse()).slice(1), ...uneven.slice(1, -1)] : whole(h.run);
-    const frontNeckY = uneven ? centreCrossing(uneven) : front.run[0].y;
+    // A shirt worn open (see openShirtLeaf): the front's neckline cut down to its V, the back neck showing through it.
+    const button = i === 0 && d.collar === 'shirt' && d.closure === 'front_buttons' && d.buttons?.at.length ? h.move(p(0, d.buttons.at[0])).y : undefined;
+    const iNeck = h.tags.indexOf('neck');
+    const openTo = button !== undefined && !uneven && iNeck === 0 && button - h.run[0].y > OPEN_COLLAR_CM ? button : undefined;
+    const nNeck = openTo === undefined ? 0 : h.tags.findIndex((t) => t !== 'neck');
+    const run = openTo === undefined ? h.run : [...openNeck(h.run.slice(0, nNeck + 1), openTo), ...h.run.slice(nNeck + 1)];
+    const shape = uneven ? [...fromNeck, ...mirror([...fromNeck].reverse()).slice(1), ...uneven.slice(1, -1)] : whole(run);
+    const frontNeckY = uneven ? centreCrossing(uneven) : openTo !== undefined ? openNeckY(openTo) : front.run[0].y;
     const lines: FlatView['lines'] = h.darts.flatMap((dt) => both(dt).map((pts) => ({ pts, kind: 'dart' as const })));
     for (const sl of (i === 0 ? style?.front : style?.back) ?? []) lines.push(...both(sl.pts.map(h.move)).map((pts) => ({ pts, kind: sl.kind })));
     // A shoulder panel's seam from where it leaves any strip down the V and slants out to the armhole: the stretch the
@@ -1490,7 +1531,7 @@ function bodiceViews(d: BodiceDraft, edges: BodiceEdges, sleeve: SleeveDraft | u
     }
     if (i === 0 && d.closure === 'front_buttons' && d.buttons) {
       // The right front laps over the left (the left over the right for menswear): its edge, and the buttons on the centre front.
-      const top = h.run[0].y;
+      const top = openTo !== undefined ? openNeckY(openTo) : h.run[0].y;
       const foot = h.run[h.run.length - 1].y;
       const edge = d.lapsLeft ? 1.5 : -1.5;
       lines.push({ pts: [p(edge, top), p(edge, foot)], kind: 'seam' });
@@ -1530,7 +1571,7 @@ function bodiceViews(d: BodiceDraft, edges: BodiceEdges, sleeve: SleeveDraft | u
     if (st) shapes.push(...both(strap([h.move(st[0]), h.move(st[1])], d.top?.ties ? 2 : 0.7)));
     const neckRun = uneven ? undefined : along(h, 'neck')[0];
     const ruffle = ruffleUp && neckRun ? ruffleHalf(neckRun, i === 0) : undefined;
-    const collar = ruffle ? ruffle.parts : neckRun ? collarHalf(neckRun, d.collar, i === 0) : [];
+    const collar = ruffle ? ruffle.parts : neckRun ? collarHalf(neckRun, d.collar, i === 0, openTo) : [];
     const sleeves: number[] = [];
     if (sleeve?.cut === 'kimono') {
       for (const run of along(h, 'sleeve-hem')) for (const pts of [run, mirror(run)]) for (const r of inset(pts, 2, shape)) lines.push({ pts: r, kind: 'stitch' });
