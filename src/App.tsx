@@ -74,8 +74,9 @@ import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, l
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
+import { EasierReading } from './ui/EasierReading';
 import { LoadingScreen } from './ui/LoadingScreen';
-import type { FormStart } from './ui/ContourForm';
+import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
 import { garmentEase } from './engine/easeMap';
 import { PatternEdit, applyPatternEdits } from './engine/pieceEdit';
@@ -94,7 +95,7 @@ import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
 import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
-import { carryForm, categoryRows, formHeight, pickerShown } from './categories';
+import { carryForm, categoryRows, pickerShown } from './categories';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { menswearOpen } from './launch';
@@ -1084,6 +1085,8 @@ export default function App() {
               <PinNotes view={step} garment={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} hide={namesToHide([account.name, account.studio?.name, ...(account.people ?? []).map((p) => p.name)])} />
             </Suspense>
           )}
+          {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
+          {onWall && <EasierReading />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
@@ -1160,7 +1163,7 @@ export default function App() {
                 // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
                 // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
                 // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
-                carryForm(formHeight());
+                carryForm(formAnchor());
                 setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
               }}
               tester={!!account.testerCode && !account.onboarded}
@@ -1212,7 +1215,7 @@ export default function App() {
               form={form}
               onPick={(f) => {
                 setAccount(updatePerson(account, person.id, { form: f }));
-                carryForm(formHeight(), true);
+                carryForm(formAnchor(), true);
                 // A fresh start on the waist, so a second pick after Back never reopens pages built for the other form.
                 openSteps();
               }}
@@ -1386,6 +1389,7 @@ export default function App() {
               profile={profile}
               garment={garment}
               onChooseGarment={chooseGarment}
+              onPhoto={() => setStep('photo')}
               unit={saved.unit}
               values={measured}
               checks={checks}

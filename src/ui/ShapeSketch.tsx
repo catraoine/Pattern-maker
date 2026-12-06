@@ -202,7 +202,10 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     // above the waist: with the head in, its labels were about 6 px and the drawing ran into Draw (pretend tester, Nov 22).
     // And it ends further below the floor, so the dot at the longest length, its whole touch area too, sits above the
     // corner's words, not on them (release walks, Dec 5).
-    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 12 } : frame;
+    // Cropped on a phone, it ends far enough below the hem for the dot's whole touch area (6.5 sizes round it): let go at
+    // the longest on the first Style page, the dot's touch area reached 18 px into the corner's words (FE walk, Dec 6).
+    const below = narrow && !big ? { room: 17, floor: frame.bottom + 14 } : { room: 9, floor: frame.bottom };
+    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(below.floor, low + below.room) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 12 } : frame;
   }
   const shown = held.current as typeof frame & { left?: number; width?: number };
   // Handle and label size, in proportion to the sketch. Cropped on a phone the sketch is shorter, so they are scaled

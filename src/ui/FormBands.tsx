@@ -1,0 +1,64 @@
+// A trim band on the Front view (trimBands.ts): drawn across each sleeve as it hangs on the form, at its height above
+// the sleeve's hem, following the hem's curve and cut to the sleeve's outline. Each row of the band is a stroke along
+// the curve as wide as the row is deep: a row of stitches is a white line; the open strip between them is left as
+// the cloth. The same rows as All round's picture (bandTile.ts); at the
+// Front drawing's size a photo's stitches would not show, so the band is always drawn here.
+import { useId, useMemo } from 'react';
+import type { P } from '../engine/geometry';
+import { BAND_ROWS, type TrimBand, hemLine } from '../engine/trimBands';
+
+/** The band across each sleeve. `sleeves` are the sleeves as worn, in the form's cm; `at` draws a line of them. */
+export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][]; at: (pts: P[]) => string }) {
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const rows = useMemo(() => {
+    let up = band.above;
+    return BAND_ROWS[band.kind].rows.map((r) => {
+      const mid = up + r.cm / 2;
+      up += r.cm;
+      return { ...r, mid };
+    });
+  }, [band]);
+  const drawn = useMemo(
+    () => (band.place === 'sleeve' ? sleeves.map((s) => ({ outline: `${at(s)} Z`, rows: rows.map((r) => ({ ...r, d: at(along(s, r.mid)) })) })) : []),
+    [sleeves, rows, at, band.place],
+  );
+  return (
+    <g className="trim-band" pointerEvents="none">
+      {drawn.map((sl, i) => (
+        <g key={i} clipPath={`url(#bandclip${uid}${i})`}>
+          <defs>
+            <clipPath id={`bandclip${uid}${i}`}>
+              <path d={sl.outline} />
+            </clipPath>
+          </defs>
+          {sl.rows.map((r, j) =>
+            // The open strip between the rows is left as the cloth: drawn dark, the band read as a grey stripe on white
+            // linen (the From above film's recording, Dec 6). Each row of stitches is a white line with a fine shadow under
+            // it, so it shows on a white cloth: at this size single stitches are under a pixel and blur to grey.
+            r.kind === 'open' ? null : (
+              <g key={j}>
+                <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.6} strokeWidth={r.cm * 0.8} transform="translate(0 0.12)" />
+                <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeWidth={r.cm * 0.8} />
+              </g>
+            ),
+          )}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+/** A line across the sleeve `up` cm above its hem, following the hem, a little past each side (the clip trims it). */
+function along(outline: P[], up: number): P[] {
+  const hem = hemOf(outline);
+  const xs = outline.map((q) => q.x);
+  const x0 = Math.min(...xs) - 1;
+  const x1 = Math.max(...xs) + 1;
+  return Array.from({ length: 25 }, (_, i) => {
+    const x = x0 + ((x1 - x0) * i) / 24;
+    return { x, y: hem(x) - up };
+  });
+}
+
+/** The sleeve's hem as worn: its lowest point at each x, along the outline's lower edge. */
+const hemOf = (outline: P[]) => hemLine(outline, 1.5);

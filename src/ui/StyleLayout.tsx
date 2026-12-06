@@ -144,6 +144,8 @@ const SECTIONS: Record<string, string> = {
   Sleeves: NECK,
   'Sleeve shape': NECK,
   'Sleeve cut': NECK,
+  // A jacket's or coat's Sleeve width with its sleeves: on a step of its own it came after Lapels (release walk FF).
+  'Sleeve width': NECK,
   Cuffs: NECK,
   'Shoulder pads': NECK,
   Shoulder: NECK,
@@ -791,6 +793,18 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The numbered steps: every tab but Pro (the pro tools, at the end).
   const steps = tabs.filter((t) => t !== PRO);
   const strip_ = tabs;
+  // The way-on button's words: every step's sit stacked in one cell with only this one seen, so the button is as wide
+  // as the longest and keeps its size and place from step to step (tester walk ER, Nov 29), while a long name still fits
+  // on one line (FE walk, Dec 6: "Next: Sleeve fullness" took two lines in 256 px). The › is kept to the last word.
+  const goWords = (shown: string) => (
+    <span className="step-go-words">
+      {[...steps.slice(1).map((t) => `Next: ${t}`), fromPrint ? 'Back to Sew' : 'Print my pattern'].map((w) => (
+        <span key={w} aria-hidden={w !== shown || undefined} className={w === shown ? undefined : 'step-go-ghost'}>
+          {w}{'\u00a0'}›
+        </span>
+      ))}
+    </span>
+  );
   const choose = (t: string) => {
     setActive(t);
     setJump(false);
@@ -1353,19 +1367,19 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                 // Names the next step, as the phone's Next does (clarity review A10, Nov 22).
                 <button type="button" className="step-go primary" aria-label={`Next: ${steps[at + 1]}`} onClick={() => goStep(steps[at + 1])}>
                   {/* (The › kept to the last word: at 360 "Next: Sleeve fullness" wrapped and left it alone on a line, cold read EI.) */}
-                  Next: {steps[at + 1]}{'\u00a0'}›
+                  {goWords(`Next: ${steps[at + 1]}`)}
                 </button>
               )}
               {/* Back from the fabric to Sew's Cut it, which sent you here (Cat, Nov 21; Cut it moved to Sew, Nov 28). */}
               {!steps[at + 1] && fromPrint && toPrint && (
                 <button type="button" className="step-go primary" disabled={!ready} onClick={toPrint}>
-                  Back to Sew ›
+                  {goWords('Back to Sew')}
                 </button>
               )}
               {/* After the last step the way on is Print, as the screen's one filled button (clarity review B1, Nov 22). */}
               {!steps[at + 1] && !fromPrint && toPrint && (
                 <button type="button" className="step-go primary" disabled={!ready} onClick={toPrint}>
-                  Print my pattern ›
+                  {goWords('Print my pattern')}
                 </button>
               )}
               {/* On the last step Save goes under its Print, in the bar that stays on screen: in the side, it fell below

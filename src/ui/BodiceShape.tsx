@@ -408,7 +408,7 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
           r={6.5 * k}
           className="hit"
           role="slider"
-          aria-label={kind === 'hem' ? 'Bodice length below the waist' : 'Ease at the bust'}
+          aria-label={kind === 'hem' ? 'Length below the waist' : 'Ease at the bust'}
           aria-valuetext={said(text)}
           aria-valuenow={kind === 'hem' ? draft.drop : bodiceEase(choices).bust}
           tabIndex={0}

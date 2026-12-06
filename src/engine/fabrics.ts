@@ -6,6 +6,7 @@
 import { rucheAllowed } from './ruche';
 import { colourWords } from './houseColours';
 import { skirtFitOf, type Fit, type Length, type NoSeam, type Silhouette, type SkirtFitting } from './skirt';
+import type { TrimBand } from './trimBands';
 import type { AsymHem } from './asymHem';
 import type { BodiceDarts, BodiceFit, BodiceFitting, BodiceLength, Neckline } from './bodice';
 import type { Leg } from './trousers';
@@ -57,6 +58,8 @@ export interface MyFabric {
   /** The maker's own photo of it, kept on this device only (fabricPhoto.ts): the tile's id in the photo store and how
    * wide one tile shows on the garment, in cm. The drawings show it over the fabric type picked. */
   photo?: { id: string; size: number };
+  /** An embroidery or trim band on the garment, and where it goes (trimBands.ts). None unless one is placed. */
+  band?: TrimBand;
 }
 
 export interface FabricPick {

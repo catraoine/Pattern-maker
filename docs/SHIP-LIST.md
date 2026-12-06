@@ -60,6 +60,7 @@ testing". A tag comes off by hand, once its proof is in: delete the entry and th
 | Exact colour | under Any colour | the first custom-dyed order delivered and matched |
 | Fabric feel | Feel, under All round | five testers set the Feel to their own cloth and say All round hangs as it does |
 | Your own fabric, photographed | Your photo on the Fabric tab | five testers photograph their own fabric and say the drawing looks like their cloth |
+| Embroidery band | Embroidery band on the Fabric tab | a sleeve cut with its hem on a sheet's hem is sewn and its band sits where the pattern marks it |
 | Pro files (DXF, measurement files, tech pack, 3D body) | More files on Print | one factory or dressmaker cuts from the pack |
 | Size run | Print, For production | a graded run sewn in two sizes |
 | Check any pattern file | Account | five outside files walked with no false alarm |

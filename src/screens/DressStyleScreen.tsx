@@ -733,10 +733,10 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])], cutSingle(fabric?.special))}
             advice={dressFabrics({ fit: choices.fit, neckline: choices.bodice.neckline, silhouette: choices.skirt.silhouette, length: choices.skirt.length, lengthCm: choices.skirt.lengthCm, structure: valid.structure, asymHem: choices.skirt.asymHem, pleats: choices.skirt.pleats, godets: choices.skirt.godets, flounce: choices.skirt.flounce, noSeam: cutOk ? choices.skirt.noSeam : undefined })}
             fabric={fabric}>
-                {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />}
+                {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details sleeved={sleeveOf(choices.bodice).length !== 'none'} />}
               </FabricCard>
             ) : (
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details sleeved={sleeveOf(choices.bodice).length !== 'none'} />
             )}
           </TabPanel>
         )}

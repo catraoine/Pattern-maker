@@ -1,3 +1,4 @@
+import type { FormAnchor } from './ui/ContourForm';
 // What someone sews for, picked before measuring (Cat picked E Big type, Dec 5 2026): each one measures something
 // different, the women's form, the men's form, a child or a window, so it comes before the first tape. Swim and
 // lingerie draft on the women's form with the same measurements, so they sit inside Womenswear, not as doors of their own.
@@ -40,21 +41,20 @@ export function pickerShown(rows: CategoryRow[], owner = false): boolean {
 }
 
 // The form carries from page to page on the way into measuring (Cat's M3 Form carries through, Dec 5): from the welcome
-// to What are you sewing?, and from a pick to the waist page, its picture starts at the size it was and eases to the
-// new page's, the waist kept in the middle, so the form moves rather than jumps. The waist page's words rise in under
-// it after a pick. Only the next page does it: every other page opens as it always has.
+// to What are you sewing?, and from a pick to the waist page, its form starts where it was on screen, at the size it
+// was, and eases to the new page's, so the form moves rather than jumps. The waist page's words rise in under it after a
+// pick. Only the next page does it: every other page opens as it always has.
 let arriving = false;
-let carried: number | undefined;
-/** Called as the page changes: the form picture's height now, and whether a pick on What are you sewing? did it. */
-export function carryForm(height: number | undefined, picked = false) {
-  carried = height && height > 0 ? height : undefined;
+let carried: FormAnchor | undefined;
+/** Called as the page changes: where the form is on screen now (formAnchor), and whether a pick on What are you
+ *  sewing? did it. */
+export function carryForm(from: FormAnchor | undefined, picked = false) {
+  carried = from && from.S > 0 ? from : undefined;
   arriving = picked;
 }
 /** Whether the page opening now is the one after a pick. Read once as a page mounts; cleared by doneArrival after. */
 export const isArrival = () => arriving;
 export const doneArrival = () => void (arriving = false);
-/** The height the form picture is coming from: the page opening now eases from there, then clears it. */
-export const carriedHeight = () => carried;
+/** Where the form is coming from: the page opening now eases from there, then clears it. */
+export const carriedForm = () => carried;
 export const doneCarry = () => void (carried = undefined);
-/** The form picture's height on screen now: the measuring pages' picture, or the welcome's form. */
-export const formHeight = () => (document.querySelector('.measure-step .welcome-hero') ?? document.querySelector('main canvas'))?.getBoundingClientRect().height;
