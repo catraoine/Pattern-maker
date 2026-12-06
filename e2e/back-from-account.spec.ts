@@ -12,7 +12,7 @@ test('back from Your account returns to the look', async ({ page }) => {
   await measureMe(page);
   await fillStepPages(page);
   await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-  await main(page).getByRole('button', { name: /^Choose from the collection/ }).click();
+  await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
   const card = main(page).locator('.set-piece, li').filter({ has: page.getByRole('heading', { name: 'Chocolate Barrel Trouser', exact: true }) }).last();
   await card.getByRole('button', { name: /^Make (this look|the \w+)$/ }).click();
   const made = main(page).getByRole('button', { name: 'Change a detail' });

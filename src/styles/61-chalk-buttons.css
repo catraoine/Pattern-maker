@@ -156,7 +156,7 @@ main button.make-start {
   fill: #e8d9b8;
 }
 @media (max-width: 420px) {
-  /* The sides closer and the name 16 px, so "Choose from the collection" keeps one line on a phone. The four buttons
+  /* The sides closer and the name 16 px, so "Browse the collection" keeps one line on a phone. The four buttons
      sit tighter too, so the first row of garments shows on the first screen and says there is more. */
   .make-starts {
     gap: 8px;
@@ -190,7 +190,7 @@ main button.make-start {
   }
 }
 /* On the narrowest phones (360 px, where the button is 292 px wide) the swatch narrows to 52 px and the name to 15 px
-   with its letters a touch closer, so "Choose from the collection" still keeps one line. */
+   with its letters a touch closer, so "Browse the collection" still keeps one line. */
 @media (max-width: 380px) {
   main button.make-start {
     grid-template-columns: 52px minmax(0, 1fr) auto;

@@ -467,15 +467,15 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
               <>
             <button type="button" className="make-start" onClick={() => onLooks('house')}>
               <MakeStartPic door="house" />
-              <span className="make-start-name">Choose from the collection</span>
-              <span className="make-start-what">This season&rsquo;s house looks</span>
+              <span className="make-start-name">Browse the collection</span>
+              <span className="make-start-what">Seasonal house looks</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
             </button>
             <button type="button" className="make-start" onClick={() => onLooks('eras')}>
               <MakeStartPic door="eras" />
-              <span className="make-start-name">Choose an era piece</span>
+              <span className="make-start-name">Browse era pieces</span>
               <span className="make-start-what">Edwardian to the nineties</span>
               <span className="make-start-go" aria-hidden="true">
                 ›

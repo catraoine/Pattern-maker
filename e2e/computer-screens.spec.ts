@@ -24,7 +24,7 @@ for (const [w, h] of [[1024, 768], [1280, 720], [1280, 800], [1366, 768], [1440,
     // Every garment in the list has its picture (desktop review, Nov 21: a page of words in boxes).
     const makes = main(page).locator('.make-grid button:not(.make-looks)');
     await expect(makes.locator('svg.make-pic')).toHaveCount(await makes.count());
-    await main(page).getByRole('button', { name: /^Choose from the collection/ }).click();
+    await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
     await expect(main(page).getByRole('heading', { name: 'The collection' })).toBeVisible();
     await shot('collection');
     // Four looks across, a set taking two places, in their numbered order: each row starts where the one above did,
