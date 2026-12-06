@@ -70,9 +70,10 @@ html[data-ground='wall'] .main p {
   font-size: 1.1em;
   line-height: 1.5;
 }
-/* On the smallest phones (iPhone SE 1st, 454 px tall with Safari's bars) the bigger words would push Next off the
-   screen, so they keep their old size there. */
-@media (max-height: 500px) {
+/* On the smaller phones (iPhone SE 1st to 3rd, 454 and 553 px tall with Safari's bars) the bigger words would push
+   Next off the screen, now that the waist page also carries the two-line example body link, so they keep their old
+   size there. */
+@media (max-height: 560px) {
   html[data-ground='wall'] .main p {
     font-size: 1em;
     line-height: 1.4;
