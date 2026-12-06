@@ -820,24 +820,25 @@ export function Shell({
   useEffect(doneCarry, []);
   useLayoutEffect(() => {
     const el = heroRef.current;
-    if (!from || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const pic = el?.firstElementChild as HTMLElement | null | undefined;
+    if (!from || !el || !pic || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const to = el.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 4) return;
+    if (Math.abs(to - from) < 4 || to <= 0) return;
+    // The picture eases from the size it had on the page before, by a transform only: the page itself is laid out at
+    // its own size from the first frame, so Next is in view and a number box never moves while it eases (steady pages,
+    // fold checks).
     const clear = () => {
-      el.style.height = '';
-      el.style.minHeight = '';
-      el.style.maxHeight = '';
-      el.style.transition = '';
-      el.style.flex = '';
+      pic.style.transform = '';
+      pic.style.transformOrigin = '';
+      pic.style.transition = '';
+      el.style.overflow = '';
     };
-    // (Held to its height while it eases: as a flex item it would otherwise take its share of the page.)
-    el.style.flex = 'none';
-    el.style.minHeight = '0';
-    el.style.maxHeight = 'none';
-    el.style.height = `${from}px`;
-    void el.offsetHeight;
-    el.style.transition = 'height 700ms cubic-bezier(0.4, 0, 0.2, 1)';
-    el.style.height = `${to}px`;
+    el.style.overflow = 'hidden';
+    pic.style.transformOrigin = '50% 0';
+    pic.style.transform = `scale(${from / to})`;
+    void pic.offsetHeight;
+    pic.style.transition = 'transform 700ms cubic-bezier(0.4, 0, 0.2, 1)';
+    pic.style.transform = 'none';
     const done = window.setTimeout(clear, 760);
     return () => {
       window.clearTimeout(done);
