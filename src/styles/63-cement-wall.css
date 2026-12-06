@@ -114,9 +114,11 @@ html[data-ground='wall'] .card.help {
     background-image:
       linear-gradient(112deg, rgba(255, 246, 220, 0) 18%, rgba(255, 246, 220, 0.45) 44%, rgba(255, 246, 220, 0) 58%, rgba(40, 28, 10, 0.15) 88%),
       url('/wall/snakeskin-gold.jpg');
+    /* The skin at this scale breaks the thin strokes into a soft mottle; finer, it read as gold dots. Thin letters
+       can't show the scales themselves: they would need regular weight letters. */
     background-size:
       100% 100%,
-      150px 150px;
+      260px 260px;
     -webkit-background-clip: text;
     background-clip: text;
   }

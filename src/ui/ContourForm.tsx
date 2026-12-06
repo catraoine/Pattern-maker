@@ -255,7 +255,9 @@ function welcomeLayout(w: number, h: number) {
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
-  const wy = h * 0.47;
+  // On a computer the picture is wider than tall and the neck's top edge (YS starts at -1.66) ran off the top: there
+  // the form sits lower, its top just inside the picture.
+  const wy = w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
 
