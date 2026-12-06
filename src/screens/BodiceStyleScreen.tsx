@@ -497,7 +497,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
         {draft && (
           <TabPanel tab={FABRIC}>
             <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} advice={bodiceFabrics(valid)} fabric={fabric}>
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details />
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details sleeved={sleeveOf(choices).length !== 'none'} />
             </FabricCard>
           </TabPanel>
         )}
