@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { FormKind, MeasurementId } from '../measurements';
-import { DARK, INK, type Tone } from './palette';
+import { CALICO_FORM, CHALK, DARK, FORM_SEAM, GILD, INK, type Tone } from './palette';
 import { LEG, LEG_FLOOR, LEG_KNEE, LEG_X } from '../engine/form';
 import { lightOf } from './allRoundCloth';
 
@@ -18,6 +18,11 @@ let ink: Tone = DARK;
 /** The tape's own colours, as the first page's strip draws it (--tape and --tape-ink in styles.css), so the tape
  *  round the body is the same tape that was pulled across the top (Cat, 2026-10-24). */
 const TAPE = '#e3d3ad';
+/** The tape as it is being painted: the ivory strip on black, champagne round the calico form, where ivory would vanish
+ *  into the cloth. Set only for the length of one painting, like `ink`. */
+let tapeFill = TAPE;
+/** The quiet marks on the measuring picture (the floor, "Seen from the back"), drawn on the chalk sheet. */
+let noteInk = '';
 const TAPE_INK = '#2b2418';
 /** The app's text colour, for names drawn on a canvas. */
 const TAPE_HOOK = '#b8a274';
@@ -646,7 +651,7 @@ function paintLegsTurned(g: CanvasRenderingContext2D, S: number, cx: number, Y: 
 function tape(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1) {
   if (pts.length < 2 || alpha <= 0) return;
   g.globalAlpha = alpha;
-  g.strokeStyle = TAPE;
+  g.strokeStyle = tapeFill;
   g.lineWidth = tw;
   g.lineCap = 'butt';
   g.lineJoin = 'round';
@@ -677,7 +682,7 @@ function tape(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1) {
 function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, marks = true) {
   if (pts.length < 2 || alpha <= 0) return;
   g.globalAlpha = alpha;
-  g.fillStyle = TAPE;
+  g.fillStyle = tapeFill;
   g.beginPath();
   pts.forEach(([x, y], i) => (i ? g.lineTo(x, y - tw / 2) : g.moveTo(x, y - tw / 2)));
   for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1] + tw / 2);
@@ -930,10 +935,79 @@ function paintWaistString(g: CanvasRenderingContext2D, S: number, cx: number, Y:
   g.restore();
 }
 
-/** One frame of a measuring page: `z` is how far the camera has come (0 to 1), `p` how far the tape has played. */
-function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam, to: Cam, turn: [number, number], z: number, p: number, t: Tape | undefined) {
+/** The long lines that stay on the calico form, as angles round it: the centre front and two princess seams, like the
+ *  seams of a real dress form's cover, and a line near each side to show it is round. */
+const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, Math.PI - 0.12];
+
+/** The form in calico from the neck to the floor: one filled shape for the body and both legs, the ink outline round it,
+ *  and its seams following the body as it turns. The head and arms are painted after, in the same calico. */
+function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
+  const blend = (y: number) => {
+    const q = inOut(clamp((y - 1.2) / 0.3, 0, 1));
+    return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.3)));
+  };
+  const top = YS.filter((y) => y < LEG_DOWN[0]);
+  const inner = LEG_DOWN.filter((y) => y >= CROTCH + 0.02);
+  const side = (sx: number, y: number) => cx + sx * (y < LEG_DOWN[0] ? R(y) : blend(y)) * S;
+  const innerX = (sx: number, y: number) => cx + sx * LEG_X * S - sx * LEG(y) * S;
+  // Down the left side and leg, up between the legs, down the right leg and up the right side.
+  const outline: Pt[] = [
+    ...[...top, ...LEG_DOWN].map((y): Pt => [side(-1, y), Y(y)]),
+    ...[...inner].reverse().map((y): Pt => [innerX(-1, y), Y(y)]),
+    [cx, Y(CROTCH)],
+    ...inner.map((y): Pt => [innerX(1, y), Y(y)]),
+    ...[...top, ...LEG_DOWN].reverse().map((y): Pt => [side(1, y), Y(y)]),
+  ];
   g.globalAlpha = 1;
   g.fillStyle = ink.ground;
+  g.beginPath();
+  outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  g.closePath();
+  g.fill();
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1.1, lw * 0.95);
+  for (const sx of [-1, 1]) {
+    path(g, [...top, ...LEG_DOWN].map((y): Pt => [side(sx, y), Y(y)]));
+    path(g, [[cx, Y(CROTCH)], ...inner.map((y): Pt => [innerX(sx, y), Y(y)])]);
+    const c0 = cx + sx * LEG_X * S;
+    stroke(g, [c0 - LEG(FLOOR) * S, Y(FLOOR)], [c0 + LEG(FLOOR) * S, Y(FLOOR)]);
+  }
+  g.strokeStyle = FORM_SEAM;
+  g.globalAlpha = 0.75;
+  g.lineWidth = 0.75;
+  for (const a of SEAM_ANGLES) {
+    const th = a - spin;
+    if (Math.sin(th) <= 1e-6) continue;
+    const u = Math.cos(th);
+    path(g, YS.filter((y) => y < 1.25).map((y): Pt => [cx + u * R(y) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH]));
+  }
+  // The neckline of the cover, round the front at the base of the neck.
+  g.beginPath();
+  g.ellipse(cx, Y(-1.47), R(-1.47) * S, R(-1.47) * S * DEPTH, 0, 0, Math.PI);
+  g.stroke();
+  g.globalAlpha = 1;
+}
+
+/** One frame of a measuring page: `z` is how far the camera has come (0 to 1), `p` how far the tape has played. The
+ *  form is calico on a chalk sheet, the tape champagne (colour list place 9, Dec 2026), so the measuring pages draw the way the
+ *  Style window and What to make do. */
+function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam, to: Cam, turn: [number, number], z: number, p: number, t: Tape | undefined) {
+  const was = ink;
+  ink = CALICO_FORM;
+  tapeFill = GILD;
+  noteInk = CALICO_FORM.gild;
+  try {
+    paintTapeOn(g, w, h, from, to, turn, z, p, t);
+  } finally {
+    ink = was;
+    tapeFill = TAPE;
+    noteInk = '';
+  }
+}
+
+function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Cam, to: Cam, turn: [number, number], z: number, p: number, t: Tape | undefined) {
+  g.globalAlpha = 1;
+  g.fillStyle = CHALK.ground;
   g.fillRect(0, 0, w, h);
   if (!w || !h) return;
   g.lineCap = 'round';
@@ -951,10 +1025,10 @@ function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam,
   const spin = turn[0] + (turn[1] - turn[0]) * e;
   const arms = t?.kind === 'arm';
 
-  paintTorso(g, S, cx, Y, lw, EVEN, 1, 1, spin);
-  paintLegs(g, S, cx, Y, lw);
+  paintCalicoFigure(g, S, cx, Y, lw, spin);
   if (arms) paintArms(g, S, cx, lw, Y);
-  paintHead(g, S, cx, Y, lw, EVEN, spin);
+  // The head plain calico with its outline: no lines across it, as the body has none.
+  paintHead(g, S, cx, Y, lw, () => 0, spin);
   if (t && startsAtWaist(t)) paintWaistString(g, S, cx, Y, lw);
   // The floor, faint and dashed, when the measure goes down to it.
   // The same for the chair seat crotch depth is taken sitting on, and the ruler held level across the front at
@@ -962,7 +1036,7 @@ function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam,
   const level = !t ? undefined : t.kind === 'height' || (t.kind === 'side' && t.to > 4) ? FLOOR : t.kind === 'side' && t.to === CROTCH ? CROTCH : t.kind === 'front' ? t.to : undefined;
   if (level !== undefined) {
     g.save();
-    g.strokeStyle = ink.gild;
+    g.strokeStyle = noteInk || ink.gild;
     g.globalAlpha = 0.4;
     g.lineWidth = 1;
     g.setLineDash([3, 4]);
@@ -973,7 +1047,7 @@ function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam,
   if (t && isBack(t)) {
     g.save();
     g.globalAlpha = turn[0] === turn[1] ? 1 : seg(e, 0.8, 1);
-    g.fillStyle = ink.gild;
+    g.fillStyle = noteInk || ink.gild;
     g.font = "500 9px 'Chakra Petch', sans-serif";
     try {
       (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = '2px';

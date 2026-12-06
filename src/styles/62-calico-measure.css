@@ -1,0 +1,18 @@
+/* The measuring pages' form is calico on a chalk sheet (colour list place 9, Dec 2026). On a computer the names beside it
+   sit on that chalk, so they turn to the ink the drawing uses: muted for the others, full ink for the one being taken,
+   where champagne on chalk could not be read. */
+@media (min-width: 1100px) {
+  .measure-step .form-labels li {
+    color: #6c6250;
+  }
+  .measure-step .form-labels li::after {
+    border-color: #6c6250;
+  }
+  .measure-step .form-labels li b,
+  .measure-step .form-labels li.on {
+    color: #1d1a17;
+  }
+  .measure-step .form-labels li.on::after {
+    border-color: #1d1a17;
+  }
+}

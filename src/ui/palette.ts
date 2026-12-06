@@ -19,3 +19,9 @@ export const DARK: Tone = { ground: GROUND, groundRgb: GROUND_RGB, gild: GILD, g
 /** The style screen's picture windows (Cat's B, Nov 11; C1 warm stone depth): chalk inside the window, the lines in dark ink so they
  *  still show. Match --chalk and the window's colours in src/styles/34-chalk-windows.css. */
 export const CHALK: Tone = { ground: '#dcd5c7', groundRgb: '220,213,199', gild: '#2a2622', glow: '#1d1a17', muted: '#6c6250' };
+/** The measuring pages' dress form in the colour drawing style (colour list place 9, Dec 2026): a calico form with an ink outline,
+ *  standing on a chalk sheet like the Style window's. `ground` is the calico, which fills the form and the head; the
+ *  sheet behind is CHALK's ground. */
+export const CALICO_FORM: Tone = { ground: '#efe6d2', groundRgb: '239,230,210', gild: '#1d1a17', glow: '#1d1a17', muted: '#6c6250' };
+/** The seams on the calico form, a shade lighter than its outline. */
+export const FORM_SEAM = '#2a2622';
