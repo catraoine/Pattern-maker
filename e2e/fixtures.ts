@@ -145,7 +145,7 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
   // Begin goes straight to the waist (Cat, Nov 15); the quiet line over it says who and which form, and Change
   // opens the window that switches them.
   const line = main(page).locator('.who-line');
-  await expect(line).toContainText('For me');
+  await expect(line).toContainText('for me');
   // Case matters: "Womenswear" holds "menswear" but not "Menswear".
   if (!((await line.textContent()) ?? '').includes(form)) {
     await line.getByRole('button', { name: 'Change' }).click();
