@@ -223,3 +223,12 @@ html[data-ground='wall'] .welcome-card h1 .t-label {
   color: #f1e3c0;
   font-weight: 500;
 }
+
+/* Your account sits on the wall as a dark card, as Help does (fit tester, Dec 6: the small words and gold links read
+   too faint on the mid-grey wall, about 2.5 to 4.5 to 1). On the card they read at 8 to 13 to 1; the wall round it
+   stays as it is. */
+html[data-ground='wall'] .main > .account {
+  background: rgba(10, 10, 10, 0.82);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  padding: 20px 18px;
+}
