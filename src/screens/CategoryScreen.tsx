@@ -14,6 +14,8 @@ interface Props {
   onPick: (form: FormKind) => void;
   /** A screen of its own, for one that measures no body (Home). */
   onOpen: (view: View) => void;
+  /** Opens Style on the example body, to look around before measuring: the line moved here off the welcome (Cat, Dec 5). */
+  onExample?: () => void;
 }
 
 /**
@@ -22,12 +24,12 @@ interface Props {
  * reason at the right, and can't be picked. Laid out as the waist page is, the form glides in from the welcome to the
  * waist and waits there, so picking only changes the words and wraps the tape (Cat's M3 Form carries through, Dec 5).
  */
-export function CategoryScreen({ rows, form, onPick, onOpen }: Props) {
+export function CategoryScreen({ rows, form, onPick, onOpen, onExample }: Props) {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
   return (
-    <Shell className="category-pick" title="What are you sewing?" hero={<TapeDemo id="waist" mode="ready" kind={form} />}>
+    <Shell className="category-pick" title="What are you sewing?" hero={<TapeDemo id="waist" mode="ready" kind={form} />} skip={onExample}>
         <ul className="category-list">
           {rows.map((r) => (
             <li key={r.id}>

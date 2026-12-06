@@ -870,8 +870,10 @@ export function Shell({
           {skip ? (
             // Drawn as Finish later is, which takes its place once a number is typed: a different gap under Next made
             // the form and the whole page nudge down as the first number went in (jumpiness sweep, Nov 29).
-            <button type="button" className="later skip-link" onClick={skip}>
-              Try it with an example body
+            // In the welcome's words and champagne, as the welcome had it before the line moved here and under What are
+            // you sewing? (Cat, Dec 5: keep the welcome clean; a Dec 2 tester missed the old grey "Try it" line here).
+            <button type="button" className="later go skip-link" onClick={skip}>
+              Or look around first with an example{'\u00a0'}body{'\u00a0'}<span aria-hidden="true">›</span>
             </button>
           ) : (
             later && (
