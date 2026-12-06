@@ -11,7 +11,7 @@ import { bodiceTitle } from '../bodiceTitle';
 // says the length the pattern is cut to.
 const look = COLLECTION.find((l) => l.id === 'leopard-shirt-dress')!;
 
-describe('Leopard Shirt Dress length words', () => {
+describe('Mini Shirt Dress length words', () => {
   it('says the drafted drop below the waist, not the look\'s asked one', () => {
     if (!isBodice(look.choices)) throw new Error('the leopard shirt dress is a top carried to a mini');
     const choices = validDetails(look.choices);
