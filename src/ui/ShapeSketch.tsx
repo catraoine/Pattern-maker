@@ -82,10 +82,14 @@ const silName = (id: Silhouette) => GROUPS[1].options.find((o) => o[0] === id)![
 /** A dragged (or typed) length. A drag is kept to the half cm; a typed length passes `exact`, so it is kept as typed:
  *  rounded to the half cm, a typed 21 3/4 in came back as 21⅞ on the skirt alone (pretend tester, Nov 18). */
 export function dragLength(m: SkirtMeasurements, c: Choices, cm: number, catchCm = 1.5, exact = false): Choices {
-  const v = lengthRange(m).clamp(cm);
+  const range = lengthRange(m);
+  const v = range.clamp(cm);
   const named = LENGTH_IDS.map((id) => ({ id, at: LENGTHS[id](m) })).sort((a, b) => Math.abs(a.at - v) - Math.abs(b.at - v))[0];
   const { look: _look, lengthCm: _l, kneeShare: _k, floorClear: _f, ...rest } = c;
-  return Math.abs(named.at - v) < catchCm ? { ...rest, length: named.id } : { ...rest, length: named.id, lengthCm: exact ? Math.round(v * 100) / 100 : Math.round(v * 2) / 2 };
+  // The half cm is kept inside the range, so a drag to either end lands on the end itself: rounded, the pleated skirt's
+  // longest drag stopped at 103.5 cm while the typed box said it went to 103.6 (release walk, Dec 5).
+  const kept = exact || v >= range.max - 0.25 || v <= range.min + 0.25 ? v : range.clamp(Math.round(v * 2) / 2);
+  return Math.abs(named.at - v) < catchCm ? { ...rest, length: named.id } : { ...rest, length: named.id, lengthCm: Math.round(kept * 100) / 100 };
 }
 
 /** A dragged flare: moves between pencil, straight and A-line, snapping to each one's own shape. */
@@ -196,9 +200,9 @@ export function ShapeSketch({ draft, m, choices, side, drawing, label, onLive, o
     const low = Math.max(...pts.map((q) => q.y), m.waist_to_hip ?? 20);
     // On a phone's length step the figure still reaches the floor, so every length can be dragged to, but starts just
     // above the waist: with the head in, its labels were about 6 px and the drawing ran into Draw (pretend tester, Nov 22).
-    // And it ends a little further below the floor, so the dot at the longest length sits above the corner's words, not
-    // under them (release walk, Dec 5).
-    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 6 } : frame;
+    // And it ends further below the floor, so the dot at the longest length, its whole touch area too, sits above the
+    // corner's words, not on them (release walks, Dec 5).
+    held.current = crop ? { half: frame.half, left: cx - wide, width: 2 * wide, top: -16, bottom: Math.min(frame.bottom, low + 9) } as typeof frame : narrow && !big ? { ...frame, top: -32, bottom: frame.bottom + 12 } : frame;
   }
   const shown = held.current as typeof frame & { left?: number; width?: number };
   // Handle and label size, in proportion to the sketch. Cropped on a phone the sketch is shorter, so they are scaled
