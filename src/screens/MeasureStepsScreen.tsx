@@ -871,6 +871,27 @@ export function Shell({
   const heroRef = useRef<HTMLDivElement>(null);
   const [from] = useState(carriedForm);
   useEffect(doneCarry, []);
+  // On a phone, a page whose words run past the screen even with the picture at its least (the top's high bust,
+  // shoulder width and back length, with their longer tips) lets the picture step aside, so Next is on the screen
+  // without scrolling (FH walk; Cat's B, Dec 6). Measured as the page opens and when the window changes size, never
+  // as a number is typed, so the box never moves. Set on the page itself as well as in the class list, so the form's
+  // move from the page before (below) sees the picture already gone.
+  const pageRef = useRef<HTMLElement>(null);
+  const [tight, setTight] = useState(false);
+  useLayoutEffect(() => {
+    const el = pageRef.current;
+    if (!hero || !el) return;
+    const fit = () => {
+      el.classList.remove('tight');
+      const over = window.innerWidth <= 760 && document.documentElement.scrollHeight - window.innerHeight > 1;
+      el.classList.toggle('tight', over);
+      setTight(over);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once per page (each page is its own Shell) and on resize, so typing never moves the box
+  }, []);
   useLayoutEffect(() => {
     const canvas = heroRef.current?.querySelector('canvas');
     if (!from || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -936,7 +957,7 @@ export function Shell({
   // form in the middle, and the question on the right; with no list the form takes the first two.
   return (
     <div className="welcome">
-      <section className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
+      <section ref={pageRef} className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels', tight && 'tight'].filter(Boolean).join(' ')} aria-labelledby="stitle">
         {aside && <aside className="step-list">{aside}</aside>}
         {hero && (
           <div className="welcome-hero" ref={heroRef}>

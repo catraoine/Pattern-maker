@@ -160,7 +160,8 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
 }
 
 /** The one-measurement-per-page flow: fill each page until the button that ends it. */
-export async function fillStepPages(page: Page): Promise<number> {
+/** `onPage`, if given, looks at each measuring page before its box is filled (the fold check, FH walk). */
+export async function fillStepPages(page: Page, onPage?: (label: string) => Promise<void>): Promise<number> {
   let last = '';
   let filled = 0;
   for (let n = 0; n < 40; n++) {
@@ -170,6 +171,7 @@ export async function fillStepPages(page: Page): Promise<number> {
     // The optional weight page's Next lands on the check page, which has no box.
     if (last && (await checked.count())) return filled;
     const label = await labelOf(input);
+    if (onPage) await onPage(label);
     const value = MEASUREMENTS[label];
     expect(value, `a test value for "${label}" (add it to MEASUREMENTS in e2e/fixtures.ts)`).toBeDefined();
     // No placeholder text in the boxes (the owner's rule): the label says what goes in.
