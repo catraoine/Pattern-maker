@@ -100,6 +100,8 @@ import { HomeScreen } from './screens/HomeScreen';
 import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
+import { DiagramColour, drawingColour } from './ui/diagramColourContext';
+
 
 
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
@@ -699,6 +701,8 @@ export default function App() {
   // Where the guided measuring opens: the list of what to make, the next measurement a garment needs, or one to redo.
   // Where the collection was opened from: Style, or the list of what to make (tester journey, Nov 11).
   const [lookFrom, setLookFrom] = useState<'style' | 'steps'>('style');
+  // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
+  const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
   // A reload while measuring opens on the page still to take (tester journey, Nov 11).
   const [stepsStart, setStepsStart] = useState<{ at: number; start?: StepsStart }>(() => ({ at: 0, start: restore === 'steps' ? { kind: 'resume' } : undefined }));
   // The opening of the guided pages last shown: one shown before is being stepped back into, and keeps its page.
@@ -733,6 +737,13 @@ export default function App() {
   );
   /** "Choose another garment": the same list as when measuring. */
   const chooseGarment = () => openSteps({ kind: 'choose' });
+  /** The collection, from the garment drop-down on Measure or Style. */
+  const openCollectionFromTitle = () => {
+    setLookFrom('style');
+    setLookShelf('house');
+    setStep('collection');
+    window.scrollTo(0, 0);
+  };
   /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
   const toPrintOrSew = () => setStep(fabricReturning() ? 'sew' : 'export');
 
@@ -1224,16 +1235,19 @@ export default function App() {
               helped={person.helped}
               weight={person.weight}
               onWeight={(weight) => setAccount(updatePerson(account, person.id, { weight }))}
-              onDone={(g, then) => {
+              onDone={(g, then, choices) => {
                 countStep('measured', g);
                 const fresh = freshStart ? keepThenFresh(g) : undefined;
                 setFreshStart(false);
                 if (fresh && fresh.account !== account) setAccount(fresh.account);
-                switchGarment(g, fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {}), then ?? 'style');
+                // Shorts and Shirt start their garment with its choices made (makeStarts.ts).
+                const start = choices ? choicesPatch(choices)[1] : {};
+                switchGarment(g, { ...(fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {})), ...start }, then ?? 'style');
               }}
               onIdea={(c) => styleChoices(c)}
               onPhoto={() => setStep('photo')}
-              onLooks={() => {
+              onLooks={(shelf = 'house') => {
+                setLookShelf(shelf);
                 // Back from the collection lands on the list again.
                 setStepsStart({ at: stepsStart.at + 1, start: { kind: 'choose' } });
                 setLookFrom('steps');
@@ -1335,7 +1349,12 @@ export default function App() {
               }}
             />
           )}
+          {/* Measure's garment drop-down offers what Style's does: the collection, Saved patterns, and a new garment that keeps
+              this one in Saved patterns first. On Measure it held only "Start a new garment", which left the current piece
+              unsaved, and Cat asked whether it was broken (Dec 5). */}
           {step === 'measure' && (
+            <CollectionLink.Provider value={openCollectionFromTitle}>
+            <GarmentPick.Provider value={{ garment, onNew: startNew, onSaved: () => setStep('account') }}>
             <MeasureScreen
               key={person.id}
               account={account}
@@ -1365,9 +1384,13 @@ export default function App() {
                 setStep('style');
               }}
             />
+            </GarmentPick.Provider>
+            </CollectionLink.Provider>
           )}
           {step === 'collection' && (
             <CollectionScreen
+              key={lookShelf}
+              start={lookShelf}
               values={values}
               onMake={(look) => makeLook(look)}
             />
@@ -1399,7 +1422,7 @@ export default function App() {
           <ExampleTag.Provider value={step === 'style' ? exampleTag : undefined}>
           <LookName.Provider value={step === 'style' ? lookName : undefined}>
           <TesterLook.Provider value={testerLook && { name: testerLook.name, open: () => makeLook(testerLook, true, true), lengthStays: lookDropsLength(testerLook, current, GARMENT_DRAFTING[garment].choices({ ...saved, ...firstVisit(garment) })) }}>
-          <CollectionLink.Provider value={step === 'style' ? () => { setLookFrom('style'); setStep('collection'); window.scrollTo(0, 0); } : undefined}>
+          <CollectionLink.Provider value={step === 'style' ? openCollectionFromTitle : undefined}>
           {/* Switched in place from the title's drop-down: no new step in history, so ← still leaves the style screen. */}
           <GarmentPick.Provider value={step === 'style' ? { garment, onNew: startNew, onSaved: () => setStep('account') } : undefined}>
           {step === 'style' && photoSource && photoFor === garment && (
@@ -1606,6 +1629,7 @@ export default function App() {
           </UnitNow.Provider>
           {step === 'export' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'export' && hasGarment(account, garment) && (
+            <DiagramColour.Provider value={drawingColour(fabric)}>
             <ExportScreen
               example={!!person.example?.length}
               onNextSew={() => {
@@ -1640,9 +1664,11 @@ export default function App() {
               draftAt={draftAt}
               credit={fromArchive?.credit}
             />
+            </DiagramColour.Provider>
           )}
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
+            <DiagramColour.Provider value={drawingColour(fabric)}>
             <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
                 garment,
                 finish,
@@ -1662,6 +1688,7 @@ export default function App() {
                 onTrueScale: () => setStep('scale'),
                 label: { name: profile === 'Me' ? account.name : profile, code: labelFor },
               }} />
+            </DiagramColour.Provider>
           )}
           {step === 'check' && (
             <CheckFileScreen

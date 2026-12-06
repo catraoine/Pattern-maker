@@ -1,0 +1,45 @@
+/* Read this step aloud (Cat, Dec 5, "Devices voice"): a quiet champagne control top left of Sewing mode, across from
+   Close, like the mock she saw. While it reads, the line being said stays bright and the rest dim, so a glance up from
+   the machine finds the place. */
+.read-aloud {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.read-aloud-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--gild);
+  font: inherit;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+}
+.read-aloud-go svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.read-aloud-go:focus-visible {
+  outline: 2px solid var(--gild);
+  outline-offset: 2px;
+}
+.sewmode-title,
+.sew-lines li {
+  transition: opacity 0.2s;
+}
+.sewmode-title.reading-not,
+.sew-lines.reading li:not(.reading-now) {
+  opacity: 0.45;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sewmode-title,
+  .sew-lines li {
+    transition: none;
+  }
+}
