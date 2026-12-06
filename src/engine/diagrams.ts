@@ -68,11 +68,8 @@ const KEY: [PartKind | Side, string][] = [
   ['fold', 'Shaded: a second layer, or turned back'],
 ];
 
-/** What a part counts as in the key: its side when it has one (a shaded layer with a side reads by its colour). */
-const keyed = (pt: DiagramPart): PartKind | Side => pt.side ?? pt.kind;
-
-/** The key for a drawing, or a row of them: only the lines they have, so a short key stays short. */
-export const keyFor = (...dgs: Diagram[]): string[] => KEY.filter(([k]) => dgs.some((dg) => dg.parts.some((pt) => keyed(pt) === k))).map(([, t]) => t);
+/** The key for a drawing, or a row of them: only the lines and sides they have, so a short key stays short. */
+export const keyFor = (...dgs: Diagram[]): string[] => KEY.filter(([k]) => dgs.some((dg) => dg.parts.some((pt) => pt.kind === k || pt.side === k))).map(([, t]) => t);
 
 
 export const rect = (x0: number, y0: number, x1: number, y1: number, kind: PartKind = 'cloth'): DiagramPart => ({

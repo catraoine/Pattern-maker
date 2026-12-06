@@ -100,8 +100,8 @@ import { HomeScreen } from './screens/HomeScreen';
 import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
-import { DiagramColour } from './ui/diagramColourContext';
-import { colourHex } from './engine/shopFabrics';
+import { DiagramColour, drawingColour } from './ui/diagramColourContext';
+
 
 
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
@@ -1608,7 +1608,7 @@ export default function App() {
           </UnitNow.Provider>
           {step === 'export' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'export' && hasGarment(account, garment) && (
-            <DiagramColour.Provider value={colourHex(fabric)}>
+            <DiagramColour.Provider value={drawingColour(fabric)}>
             <ExportScreen
               example={!!person.example?.length}
               onNextSew={() => {
@@ -1647,7 +1647,7 @@ export default function App() {
           )}
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
-            <DiagramColour.Provider value={colourHex(fabric)}>
+            <DiagramColour.Provider value={drawingColour(fabric)}>
             <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
                 garment,
                 finish,

@@ -10,7 +10,17 @@ svg.stepdg .dg-side-wrong {
 svg.stepdg .dg-side-lining {
   fill: var(--dg-lining);
 }
+/* A second layer of a side, a shade deeper, so a turned-up hem doesn't vanish into the dress under it. */
+svg.stepdg .dg-fold.dg-side-right {
+  fill: var(--dg-right-fold);
+}
+svg.stepdg .dg-fold.dg-side-wrong {
+  fill: var(--dg-wrong-fold);
+}
+svg.stepdg .dg-fold.dg-side-lining {
+  fill: var(--dg-lining-fold);
+}
 svg.stepdg .dg-machine,
 svg.stepdg .dg-thread {
-  stroke: #a4412a;
+  stroke: var(--dg-stitch);
 }

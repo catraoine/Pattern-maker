@@ -15,13 +15,17 @@ describe('sewing drawings in colour by side', () => {
     // Ivory still stands apart from the wrong side.
     const ivory = sideFills('#f2ecdc');
     expect(lightness(ivory.wrong) - lightness(ivory.right)).toBeGreaterThan(0.08);
+    // Red stitching still shows on rust and red cloth.
+    for (const c of ['#a2482a', '#b3202a']) expect(lightness(sideFills(c).right) - lightness('#a4412a')).toBeGreaterThan(0.25);
+    // The wrong side is never the plain cloth a shape with no side keeps.
+    expect(sideFills('#e2b5aa').wrong).not.toBe('#f6f2ea');
     // No colour, or a print: a warm stone, the same apart.
     expect(sideFills(undefined).right).toBe(sideFills('not a colour').right);
   });
 
   it('keys each side only on drawings that show it', () => {
     const lining = FRAME_SETS.find((s) => s.title.test('Line the neck and armholes'))!.frames[0].dg;
-    expect(keyFor(lining)).toEqual(['Coloured: right side of the fabric', 'Sage: lining']);
+    expect(keyFor(lining)).toEqual(['Coloured: right side of the fabric', 'Sage: lining', 'Shaded: a second layer, or turned back']);
     // A plain drawing with no side keeps the old key.
     expect(keyFor(DIAGRAMS.staystitch)).toEqual(['Red dashes: machine stitching']);
   });

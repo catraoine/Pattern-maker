@@ -5,8 +5,9 @@ import type { Side } from './diagrams';
 
 /** The drawing's ground cloth, what both sides are mixed toward. */
 const CALICO = '#efe6d2';
-/** The wrong side: the pale cloth the drawings had before, so it reads as "the back of it" next to the colour. */
-const WRONG = '#f6f2ea';
+/** The pale cloth the drawings had before, which a shape with no side keeps. The wrong side is this with a breath of the
+ *  garment's colour, so it reads as "the back of it" and never as a shape that claims no side. */
+const PALE = '#f6f2ea';
 const LINING = '#c9d1cb';
 /** With no fabric picked, or a print, a warm stone in place of the garment's colour. */
 const STONE = '#c9b38a';
@@ -35,7 +36,18 @@ const isHex = (c: string | undefined): c is string => !!c && /^#[0-9a-f]{6}$/i.t
  */
 export function sideFills(colour?: string): Record<Side, string> {
   const base = isHex(colour) ? colour : STONE;
-  const tint = mix(base, CALICO, lightness(base) < 0.2 ? 0.3 : 0.55);
-  const right = lightness(tint) > 0.86 ? mix(tint, STONE, 0.5) : tint;
-  return { right, wrong: WRONG, lining: LINING };
+  let right = mix(base, CALICO, lightness(base) < 0.2 ? 0.3 : 0.55);
+  if (lightness(right) > 0.86) right = mix(right, STONE, 0.5);
+  // On a red or rust cloth the red stitching would sink into the right side: lift the cloth until "sew here" shows.
+  if (distance(right, STITCH) < 130) right = mix(base, CALICO, 0.3);
+  return { right, wrong: mix(base, PALE, 0.14), lining: LINING };
 }
+
+/** A second layer or a turned-back edge of a side, a shade deeper than the side itself, so a hem turned up over the
+ *  dress still shows as a layer of its own. */
+export const shadeOf = (fill: string) => mix(fill, '#6b5f50', 0.88);
+
+const distance = (a: string, b: string) => {
+  const [x, y] = [rgb(a), rgb(b)];
+  return Math.hypot(...x.map((v, i) => v - y[i]));
+};

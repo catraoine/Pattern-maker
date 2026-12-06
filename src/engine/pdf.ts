@@ -22,7 +22,7 @@ import { inCm, inInches } from '../units';
 import { type Lay, hideSqFt, layWords } from './layplan';
 import type { Flat } from './flat';
 import { DIAGRAMS, type Diagram, DiagramId, keyFor } from './diagrams';
-import { STITCH, sideFills } from './diagramColour';
+import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
@@ -1193,7 +1193,7 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
     for (const pt of dg.parts) {
       const d = pt.pts.map((q, j) => `${j ? 'L' : 'M'}${(q.x * k).toFixed(2)} ${(q.y * k).toFixed(2)}`).join(' ') + (pt.closed ? ' Z' : '');
       // Colour by side as on screen (Cat, Dec 5): a side's own fill, the stitching in thread red; the rest as before.
-      const fill = pt.side ? fillOf(sides[pt.side]) : pt.kind === 'cloth' ? rgb(0.95, 0.95, 0.95) : pt.kind === 'fold' ? rgb(0.86, 0.86, 0.86) : undefined;
+      const fill = pt.side ? fillOf(pt.kind === 'fold' ? shadeOf(sides[pt.side]) : sides[pt.side]) : pt.kind === 'cloth' ? rgb(0.95, 0.95, 0.95) : pt.kind === 'fold' ? rgb(0.86, 0.86, 0.86) : undefined;
       const stitch = pt.kind === 'machine' || pt.kind === 'thread';
       const dash = pt.kind === 'machine' ? [2, 1.2] : pt.kind === 'thread' ? [6, 3] : pt.kind === 'under' ? [1.5, 1.5] : pt.kind === 'chalk' ? [0, 1.8] : undefined;
       const grey = pt.kind === 'under' ? 0.55 : 0;

@@ -327,7 +327,7 @@ const LINING: Frame[] = [
   {
     match: /^Sew the outer shoulders\b/i,
     dg: dg('The dress shoulders sewn right sides together, the lining held out of the way, then pressed open.', [
-      ...top(),
+      ...as('wrong', ...top()),
       ...as('lining', { pts: [p(4, 23), p(4, 16), ...curve(p(4, 16), p(11, 13), p(16, 10), 6), ...curve(p(16, 10), p(20, 15), p(24, 10), 8), ...curve(p(24, 10), p(29, 13), p(36, 16), 6), p(36, 23)], kind: 'fold', closed: true }),
       line('machine', p(8.4, 5.6), p(14.8, 3.6)),
       line('machine', p(25.2, 3.6), p(31.6, 5.6)),
