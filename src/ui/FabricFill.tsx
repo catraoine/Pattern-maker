@@ -69,7 +69,9 @@ export function pickFabric(finish: Finish, id: string | undefined): Finish {
   const { shop, ...rest } = finish.fabric ?? {};
   // Picking a cloth by hand leaves a look's sateen lustre behind with the cloth it came on.
   const now: MyFabric = { ...(shop ? { ...rest, name: undefined } : rest), sheen: undefined };
-  if (!id) return withFabric(finish, { ...now, fibre: undefined, special: undefined, knit: undefined, photo: undefined });
+  // None takes a house print off with its photo, as Take the photo off does: it left the Leopard Shirt Dress's one-way
+  // print behind, so the dress stayed snakeskin whatever colour came after (release walk FF, Dec 6).
+  if (!id) return withFabric(finish, photoOff({ ...now, fibre: undefined, special: undefined, knit: undefined }));
   if (isKnit(id)) {
     if (now.knit === id && !shop) return withFabric(finish, { ...now, knit: undefined, fibre: undefined });
     const k = KNITS[id];
