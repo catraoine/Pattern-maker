@@ -168,6 +168,21 @@ export function roundNeckCorners(pts: P[], neckY: number | undefined): P[] {
   }
   return q;
 }
+/** A collar standing up round the neck (a shirt collar's stand, a band), drawn on the form: on the pattern its ends rise
+ *  straight up from the neckline's outer ends, and on a wide neckline they stood beside the form's neck as two points,
+ *  so the collar read as wonky (Cat, Dec 5, the Leopard Shirt Dress). Worn, the stand turns back round the neck, so what
+ *  rises above the neck's base is drawn in to the neck's own width. */
+function hugNeck(pts: P[], body: FormBody): P[] {
+  if (body.neckY === undefined) return pts;
+  const neckY = body.neckY;
+  const reach = body.width(neckY - 3) * 1.04;
+  return pts.map((q) => {
+    const t = Math.min(1, Math.max(0, (neckY + 0.6 - q.y) / 1.2));
+    const ax = Math.abs(q.x);
+    if (!t || ax <= reach) return q;
+    return { x: Math.sign(q.x) * (ax + (reach - ax) * t), y: q.y };
+  });
+}
 /** The form's neck as seen from the front, from well above the drawing down to where it meets the chest: its sides
  *  at the neck's own width, dipping a little at the centre front, where the neck runs into the chest below the neck
  *  points. What passes round behind the neck is hidden inside it. */
@@ -406,6 +421,9 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   });
   // Just under the arm the sleeve's underarm seam meets the body's side seam: no form shows between them there.
   const side = cloth && !over ? clothEdge(cloth) : undefined;
+  const hemIn = armAt(arm, end).inner - 0.3 - SLEEVE_EASE * extra(end);
+  const hemSide = side?.(end) ?? -Infinity;
+  const lies = Number.isFinite(hemSide) && hemSide - hemIn > 0 && hemSide - hemIn < 3;
   const inner = ys(arm.under.y, end)
     .map((y) => {
       const base = armAt(arm, y).inner - 0.3;
@@ -415,7 +433,12 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
       const at = side?.(y) ?? -Infinity;
       if (!Number.isFinite(at)) return { x, y };
       const t = Math.min(1, Math.max(0, (y - arm.under.y) / 6));
-      return { x: Math.min(x, at - 1.5 + (x - at + 1.5) * t), y };
+      // A sleeve hanging just inside the body's side (a wide, dropped-shoulder body) lies on that side: its inner edge
+      // ran a centimetre or two in from the body's, two lines side by side down to the hem, and at the hem they stepped
+      // like a notch (Cat, Dec 5, the Leopard Shirt Dress). Within 3 cm at the hem it keeps to the body's side instead,
+      // all the way down; judged at the hem, so a peplum flaring out under a long sleeve doesn't pull its cuff out.
+      const lie = lies && at - x > 0 ? at - 0.2 : x;
+      return { x: Math.min(lie, at - 1.5 + (lie - at + 1.5) * t), y };
     })
     .reverse();
   // Back inside the armhole, under the body's cloth.
@@ -448,7 +471,9 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
       ]
     : Array.from({ length: 9 }, (_, i) => {
         const u = (i + 1) / 10;
-        return { x: o.x + (n.x - o.x) * u, y: end + SLEEVE_HEM_FALL * Math.abs(o.x - n.x) * Math.sin(u * Math.PI) };
+        // Level as it leaves each edge, so the corners stay square: a fall that started steeply at the inner edge read
+        // as a corner cut off, a stepped notch beside the body (Cat, Dec 5, the Leopard Shirt Dress's elbow sleeve).
+        return { x: o.x + (n.x - o.x) * u, y: end + SLEEVE_HEM_FALL * Math.abs(o.x - n.x) * ((1 - Math.cos(2 * Math.PI * u)) / 2) };
       });
   return [...outer, ...hem, ...inner, { x: arm.under.x, y: arm.under.y }, ...back];
 }
@@ -1076,7 +1101,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   // corners rounded; a collar's or lapel's points are cut on purpose and are left sharp, even a wide sailor collar
   // that reaches as far out as the shoulder, as are the sleeves.
   const reachesShoulder = (s: P[]) => !!body.shoulder && s === worn?.[0] && Math.max(...s.map((q) => Math.abs(q.x))) >= body.shoulder.x * 0.8;
-  const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : s)} Z`);
+  const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : !!worn && worn.indexOf(s) > 0 && !behindNeck?.[worn.indexOf(s)] ? hugNeck(s, body) : s)} Z`);
   // A collar's back (or a hood) passes round behind the neck: drawn whole, it crossed in front of the form's neck as a
   // strip and the collar read as stopping short of the neck (Cat, Dec 2, the coat). The neck hides it there, so it
   // shows only beside the neck, rising round it.
