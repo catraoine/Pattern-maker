@@ -109,6 +109,13 @@
 .welcome-card h1 .t-label {
   white-space: nowrap;
 }
+/* Lowercase and widely spaced in champagne under the big capitals (Cat's F8, Dec 5). */
+.welcome-card h1 .t-label {
+  text-transform: lowercase;
+  letter-spacing: 0.18em;
+  font-size: 13px;
+  color: var(--gild);
+}
 
 /* As the form's lines peel in, the headline is taken in from wide to narrow, then its label appears. */
 @media (prefers-reduced-motion: no-preference) {
