@@ -1155,8 +1155,13 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean): { a
   // Shirt: the stand, and the collar falling from its top edge over it, to a point at the front.
   const stand = up(2.6);
   const fall = offsetRun(neck, () => (front ? 3.2 : 4.5), p(0, -100));
-  if (front) fall[0] = add(neck[0], p(2.2, 6));
-  return [{ a: neck, b: stand }, { a: stand, b: fall }];
+  // At the front the fall runs down to its point beside the centre front. The run's own first few points lay inside
+  // the line from the point out to the rest of the fall, so the point stood out as a long thin spike, reading as a tie
+  // more than a collar (Cat, Dec 5, the Leopard Shirt Dress): those are left out, so the edge runs straight from the
+  // point out to the fall.
+  if (!front) return [{ a: neck, b: stand }, { a: stand, b: fall }];
+  const tip = add(neck[0], p(2.4, 6));
+  return [{ a: neck, b: stand }, { a: stand, b: [tip, ...fall.slice(1).filter((q) => q.x > tip.x + 1.2)] }];
 }
 
 /**
