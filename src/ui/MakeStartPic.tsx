@@ -1,50 +1,63 @@
 import { useMemo } from 'react';
-import { COLLECTION, lookFabric, lookFlat, lookValues, type HouseLook } from '../collection';
+import { COLLECTION, lookFlat, lookValues, type HouseLook } from '../collection';
 import { ERA_PIECES } from '../eraLines';
 import { EXAMPLE_BODY } from '../measurements';
-import { GarmentFabric } from './FabricFill';
-import { FlatPic, MakePic, picOf } from './MakePic';
+import { FlatPic, picOf } from './MakePic';
 
-// The small chalk sheet on The collection and Eras (Cat picked B Chalk sheets, Dec 5 2026, "but top 2 buttons should
-// have coloured garments"): one real piece from each, drafted on the example body and drawn in its own cloth, so the
-// doors show what is behind them while the blocks under them stay plain calico. Upload a photo and Describe your
-// vision joined them (Cat, Dec 5: the photo and the describe page were too hidden): a snapshot of a look, and the dress
-// block with a pencil. Each sits on a pinked cut of coloured cloth filling the button's left end (Cat's pick of five,
-// 3 Cloth swatch cards).
+// The pictures on the four ways in at the top of What would you like to make? (Cat's picks, Dec 5 2026, after four
+// rounds): a simple line camera, a speech bubble with words in it, the Black Vest with the house mark in its neck, and
+// the Fifties Peter Pan blouse for the eras. Each sits on chalk at the button's left end, like the collection's
+// drawings; the vest and the blouse are the real pieces, drafted on the example body, so their seams and buttons are
+// the pattern's own. Cat wanted the vest's lines to show (charcoal cloth, calico lines) and the era piece to be an
+// everyday piece at the same scale as the vest, not a gown.
 
 type Door = 'photo' | 'describe' | 'house' | 'eras';
 
-/** Which piece stands for each door: a photo shows the Blush Shift as a snapshot. */
-const PIECE: Record<Exclude<Door, 'describe'>, () => HouseLook | undefined> = {
-  photo: () => COLLECTION.find((l) => l.id === 'blush-shift') ?? COLLECTION[0],
-  house: () => COLLECTION.find((l) => l.id === 'leopard-shirt-dress') ?? COLLECTION[0],
-  eras: () => ERA_PIECES.find((l) => l.id === '40-dress') ?? ERA_PIECES[0],
+const PIECE: Record<'house' | 'eras', () => HouseLook | undefined> = {
+  house: () => COLLECTION.find((l) => l.id === 'black-vest') ?? COLLECTION[0],
+  eras: () => ERA_PIECES.find((l) => l.id === '50-top') ?? ERA_PIECES[0],
 };
 
-/** A cut of cloth with pinked edges, 64 units square, that fills the button's left end (Cat's 3 Cloth swatch cards). */
-function pinked(w: number, h: number, t: number) {
-  const p: [number, number][] = [];
-  const nx = Math.round(w / t), ny = Math.round(h / t), dx = w / nx, dy = h / ny, a = t * 0.45;
-  for (let i = 0; i < nx; i++) p.push([i * dx, a], [(i + 0.5) * dx, 0]);
-  for (let i = 0; i < ny; i++) p.push([w - a, i * dy], [w, (i + 0.5) * dy]);
-  for (let i = nx; i > 0; i--) p.push([i * dx, h - a], [(i - 0.5) * dx, h]);
-  for (let i = ny; i > 0; i--) p.push([a, i * dy], [0, (i - 0.5) * dy]);
-  return 'M' + p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
-}
-const SWATCH = pinked(64, 64, 6);
+/** The MT monogram from the favicon, drawn in a 512 box. */
+const MT = 'M94.9 168.0H122.6L176.1 288.5H176.6L230.1 168.0H258.1V343.0H230.4V226.0H229.9L185.9 320.8H166.9L123.1 226.0H122.6V343.0H94.9ZM348.1 192.8H295.6V168.0H429.6V192.8H377.1V343.0H348.1Z';
 
-/** Describe your vision: a pencil across the dress block, as if sketching it. */
-function Pencil() {
+/** Upload a photo: a camera in fine ink line, calico body, one warm dot. */
+function Camera() {
   return (
-    <svg className="door-pencil" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <path d="M10 54l40-46 7 6-40 46-10 4z" />
-      <path className="tip" d="M7 64l3-10 7 6z" />
+    <svg className="door-ink" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <rect x="8" y="20" width="48" height="30" rx="5" className="calico fine" />
+      <path d="M23 20l2.5-4h9l2.5 4" className="calico fine" />
+      <path d="M12 20v-2h5v2" className="fine" fill="none" />
+      <circle cx="32" cy="35" r="9.5" className="calico fine" />
+      <circle cx="32" cy="35" r="6" className="ink" />
+      <circle cx="30" cy="33" r="1.4" className="glint" />
+      <circle cx="48" cy="25" r="1.6" className="warm" />
+    </svg>
+  );
+}
+
+/** Describe your vision: a square speech bubble in the warm brown with three lines of words. */
+function Bubble() {
+  return (
+    <svg className="door-ink" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path d="M8 10h48v32H26l-10 10V42H8z" className="warm bold" />
+      <path d="M15 19h34M15 26h28M15 33h20" className="words" />
+    </svg>
+  );
+}
+
+/** The house mark on a small calico label, sitting in the vest's back neck. */
+function NeckLabel() {
+  return (
+    <svg className="door-ink door-label" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <rect x="27.5" y="9" width="9" height="6" className="calico hair" />
+      <path d={MT} className="ink" transform={`translate(28.2 8.4) scale(${7.5 / 512})`} />
     </svg>
   );
 }
 
 export function MakeStartPic({ door }: { door: Door }) {
-  const look = door === 'describe' ? undefined : PIECE[door]();
+  const look = door === 'house' || door === 'eras' ? PIECE[door]() : undefined;
   const p = useMemo(() => {
     if (!look) return null;
     const flat = lookFlat(look, lookValues(look, EXAMPLE_BODY).values);
@@ -52,24 +65,14 @@ export function MakeStartPic({ door }: { door: Door }) {
   }, [look]);
   return (
     <span className={`make-start-pic door-${door}`} aria-hidden="true">
-      <svg className="door-swatch" viewBox="0 0 64 64" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d={SWATCH} />
-      </svg>
-      {door === 'describe' ? (
+      {door === 'photo' && <Camera />}
+      {door === 'describe' && <Bubble />}
+      {p && (
         <span className="door-art">
-          <MakePic garment="dress" />
-          <Pencil />
+          <FlatPic p={p} className="make-pic" />
         </span>
-      ) : (
-        look &&
-        p && (
-          <span className="door-art">
-            <GarmentFabric fabric={lookFabric(look.fabric)}>
-              <FlatPic p={p} className="make-pic in-cloth" />
-            </GarmentFabric>
-          </span>
-        )
       )}
+      {door === 'house' && p && <NeckLabel />}
     </span>
   );
 }

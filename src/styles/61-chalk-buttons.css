@@ -70,8 +70,9 @@
   }
 }
 
-/* The four doors (Cat's pick of five, 3 Cloth swatch cards): a pinked cut of coloured cloth fills each button's left
-   end, top to bottom, with the piece on it. The colours are the cloths' own, never words on screen. */
+/* The four doors (Cat's picks, Dec 5): each picture sits on chalk filling the button's left end, top to bottom, like
+   the collection's drawings. Ink and calico as on the grid; the warm brown is the one colour on the camera and the
+   bubble, the vest is charcoal with calico lines so its seams show, and the era blouse is blush. */
 main button.make-start {
   grid-template-columns: 64px auto minmax(0, 1fr) auto;
   align-items: center;
@@ -85,40 +86,72 @@ main button.make-start {
   align-self: stretch;
   width: 64px;
   min-height: 64px;
+  background: #dcd5c7;
 }
-.door-swatch {
+.door-ink,
+.door-art {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
 }
-.door-photo .door-swatch path {
-  fill: #9db7c9;
+.door-ink .calico {
+  fill: #efe6d2;
 }
-.door-describe .door-swatch path {
-  fill: #e4d3a6;
+.door-ink .ink {
+  fill: #1d1a17;
 }
-.door-house .door-swatch path {
-  fill: #d8a7a0;
+.door-ink .warm {
+  fill: #b5683f;
 }
-.door-eras .door-swatch path {
-  fill: #e9dfc9;
+.door-ink .glint {
+  fill: #efe6d2;
+  opacity: 0.8;
 }
-.door-art {
-  position: absolute;
-  inset: 8% 10%;
-  display: block;
+.door-ink :is(.fine, .bold, .hair) {
+  stroke: #1d1a17;
+  stroke-linejoin: round;
+  stroke-linecap: round;
 }
-.door-art .garment-fabric,
+.door-ink .fine {
+  stroke-width: 1.1;
+}
+.door-ink .bold {
+  stroke-width: 1.6;
+}
+.door-ink .hair {
+  stroke-width: 0.5;
+}
+.door-ink .words {
+  stroke: #efe6d2;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.door-house .door-art {
+  inset: 4% 14%;
+  width: auto;
+  height: auto;
+}
+.door-eras .door-art {
+  inset: 2% 4%;
+  width: auto;
+  height: auto;
+}
 .door-art .make-pic {
   display: block;
   width: 100%;
   height: 100%;
 }
 .make-start-pic .make-pic .pic-edge {
-  fill: var(--garment, #fbf7ee);
   stroke: #1d1a17;
   stroke-width: 1.5;
+}
+.door-house .make-pic .pic-edge {
+  fill: #2f2b28;
+}
+.door-eras .make-pic .pic-edge {
+  fill: #d8a7a0;
 }
 .make-start-pic .make-pic :is(.pic-seam, .pic-dart) {
   stroke: #2a2622;
@@ -128,32 +161,9 @@ main button.make-start {
 .make-start-pic .make-pic :is(.pic-stitch, .pic-zip) {
   stroke: #6b6152;
 }
-/* Upload a photo: the Blush Shift as a snapshot, its white border tipped on the cloth. */
-.door-photo .door-art {
-  inset: 14% 18% 12%;
-  background: #dfe8ee;
-  border: 4px solid #fbf7ee;
-  transform: rotate(-6deg);
-}
-/* Describe your vision: the dress block in plain cloth with a pencil across it. */
-.door-describe .door-art {
-  inset: 10% 26% 10% 14%;
-}
-.door-pencil {
-  position: absolute;
-  left: 70%;
-  top: 40%;
-  width: 66%;
-  height: 66%;
-}
-.door-pencil path {
-  fill: #b5683f;
-  stroke: #1d1a17;
-  stroke-width: 2;
-  stroke-linejoin: round;
-}
-.door-pencil .tip {
-  fill: #e8d9b8;
+/* The vest's seams, pockets, buttons and stitching in calico, so the drawing reads on the dark cloth (Cat, Dec 5). */
+.door-house .make-pic path:not(.pic-edge) {
+  stroke: #d9ccb0;
 }
 @media (max-width: 420px) {
   /* The sides closer and the name 16 px, so "Browse the collection" keeps one line on a phone. The four buttons
