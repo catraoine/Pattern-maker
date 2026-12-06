@@ -48,16 +48,24 @@ export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][
   );
 }
 
-/** A line across the sleeve `up` cm above its hem, following the hem, a little past each side (the clip trims it). */
+/** A line across the sleeve `up` cm above its hem, following the hem, across the hem's own width only (the clip
+ *  trims it to the sleeve). Past the hem's ends a sleeve whose head stands out wider than its hem (a puff, a full
+ *  elbow sleeve) has only its head below the line, and read there the band ran up the sleeve's top (the FG walk at
+ *  1366, Dec 6). */
 function along(outline: P[], up: number): P[] {
   const hem = hemOf(outline);
-  const xs = outline.map((q) => q.x);
-  const x0 = Math.min(...xs) - 1;
-  const x1 = Math.max(...xs) + 1;
+  const { x0, x1 } = hemSpan(outline);
   return Array.from({ length: 25 }, (_, i) => {
     const x = x0 + ((x1 - x0) * i) / 24;
     return { x, y: hem(x) - up };
   });
+}
+
+/** How far across the sleeve its hem runs: the outline's points near its lowest, and a little past them. */
+function hemSpan(outline: P[]): { x0: number; x1: number } {
+  const lowY = Math.max(...outline.map((q) => q.y));
+  const xs = outline.filter((q) => q.y > lowY - 1.5).map((q) => q.x);
+  return { x0: Math.min(...xs) - 1, x1: Math.max(...xs) + 1 };
 }
 
 /** The sleeve's hem as worn: its lowest point at each x, along the outline's lower edge. */
