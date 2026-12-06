@@ -28,7 +28,7 @@ import { WRAP_BUST_DARTS } from './engine/wrap';
 import type { RangeChoices } from './garmentRange';
 import type { Panel, SeamKind, Yoke } from './engine/seams';
 import type { ChestPocket } from './engine/jacketPockets';
-import { type OuterCollar, type OuterFit, type OuterFlare, type OuterFront, type OuterKind, type OuterLapel, type OuterLength, lapelled, type OuterPads, type OuterPockets, type OuterShaping, type OuterSleeve, type OuterTrim, type OuterVent } from './engine/outerwear';
+import { type OuterCollar, type OuterFit, type OuterFlare, type OuterFront, type OuterKind, type OuterLapel, type OuterLength, lapelled, type OuterPads, type OuterPockets, type OuterShaping, type OuterSleeve, type OuterSleeveWidth, type OuterTrim, type OuterVent } from './engine/outerwear';
 
 export interface BodiceChoices {
   garment: 'bodice';
@@ -349,6 +349,8 @@ export interface OuterChoices {
   collar: OuterCollar;
   pockets: OuterPockets;
   sleeve: OuterSleeve;
+  /** A wide straight or raglan sleeve (In testing). Older saves have none: standard. */
+  sleeveWidth?: OuterSleeveWidth;
   flare: OuterFlare;
   pads: OuterPads;
   vent: OuterVent;
@@ -397,7 +399,7 @@ export const DEFAULT_JACKET_CHOICES: OuterChoices = { garment: 'jacket', fit: 'r
 export const MENSWEAR_JACKET_CHOICES: OuterChoices = { ...DEFAULT_JACKET_CHOICES, length: 'long' };
 export const DEFAULT_COAT_CHOICES: OuterChoices = { garment: 'coat', fit: 'regular', length: 'knee', shaping: 'princess', front: 'single', collar: 'notched', pockets: 'welt', sleeve: 'tailored', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
 
-type OuterGroupId = 'fit' | 'length' | 'shaping' | 'front' | 'collar' | 'lapel' | 'sleeve' | 'pads' | 'pockets' | 'chest' | 'vent' | 'trim' | 'flare';
+type OuterGroupId = 'fit' | 'length' | 'shaping' | 'front' | 'collar' | 'lapel' | 'sleeve' | 'sleeveWidth' | 'pads' | 'pockets' | 'chest' | 'vent' | 'trim' | 'flare';
 
 /** The style groups for a jacket or a coat: a coat has its own lengths and a flare below the hip. */
 export function outerGroups(kind: OuterKind, c?: Pick<OuterChoices, 'sleeve'>): { id: OuterGroupId; label: string; options: [string, string][] }[] {
@@ -418,6 +420,7 @@ export function outerGroups(kind: OuterKind, c?: Pick<OuterChoices, 'sleeve'>): 
     },
     { id: 'lapel', label: 'Lapels', options: [['classic', 'Classic'], ['wide', 'Wide'], ['plunge', 'Plunging']] },
     { id: 'sleeve', label: 'Sleeves', options: [['tailored', 'Two-piece, tailored'], ['fitted', 'One-piece, elbow dart'], ['straight', 'Straight'], ['raglan', 'Raglan'], ['none', 'Sleeveless']] },
+    { id: 'sleeveWidth', label: 'Sleeve width', options: [['standard', 'Standard'], ['wide', 'Wide']] },
     { id: 'pads', label: 'Shoulder pads', options: [['soft', kind === 'coat' ? 'Soft, 8 mm' : 'Soft, 6 mm'], ['structured', kind === 'coat' ? 'Structured, 1.5 cm' : 'Structured, 1.2 cm'], ['none', 'None']] },
     { id: 'pockets', label: 'Pockets', options: [['patch', 'Patch'], ['welt', 'Welt'], ['flap', 'Flap'], ['none', 'None']] },
     { id: 'chest', label: 'Chest pocket', options: [['none', 'None'], ['welt', 'Welt']] },

@@ -69,7 +69,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   const onChoices = undo.change;
   const can = (t: ProTool) => shows(mode, t);
   /** The picked option of a group; lapels read classic when not chosen yet. */
-  const pick = (id: string): string | undefined => (id === 'lapel' ? choices.lapel ?? 'classic' : id === 'chest' ? choices.chest ?? 'none' : (choices[id as keyof OuterChoices] as string | undefined));
+  const pick = (id: string): string | undefined => (id === 'lapel' ? choices.lapel ?? 'classic' : id === 'chest' ? choices.chest ?? 'none' : id === 'sleeveWidth' ? choices.sleeveWidth ?? 'standard' : (choices[id as keyof OuterChoices] as string | undefined));
   const [view, setView] = useState<'sketch' | 'flat' | 'round' | 'pattern'>('sketch');
   /** Drawing on the form: the choices from before, to keep or go back to. */
   const [onForm, setOnForm] = useState<OuterChoices>();
@@ -212,6 +212,8 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       <section className="card numbered" aria-labelledby="opts">
         {outerGroups(kind, choices)
           .filter((g) => g.id !== 'lapel' || lapelled(choices.collar))
+          // Width only on a straight or raglan sleeve: a tailored or elbow-dart one tapers to the wrist by design.
+          .filter((g) => g.id !== 'sleeveWidth' || choices.sleeve === 'straight' || choices.sleeve === 'raglan')
           .map((g) => (
           <Group key={g.id} label={g.label}>
             {g.id === 'sleeve' && !arms && (
@@ -262,6 +264,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                     {((g.id === 'collar' && (id === 'peak' || id === 'shawl' || id === 'funnel')) || (g.id === 'lapel' && id !== 'classic')) && <TestingTag tool="jacket_collars" />}
                     {g.id === 'flare' && id === 'flared' && <TestingTag tool="flared_jacket" />}
                     {g.id === 'sleeve' && id === 'none' && <TestingTag tool="sleeveless_outer" />}
+                    {g.id === 'sleeveWidth' && id === 'wide' && <TestingTag tool="wide_sleeves" />}
                     {g.id === 'pockets' && id === 'flap' && <TestingTag tool="flap_pockets" />}
                     {g.id === 'chest' && id === 'welt' && <TestingTag tool="chest_pocket" />}
                   </button>

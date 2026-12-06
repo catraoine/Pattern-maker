@@ -1097,8 +1097,9 @@ function wrap(g: CanvasRenderingContext2D, cx: number, y: number, r: number, dep
 }
 
 /** 'play' plays the measurement's tape once; 'still' is the welcome's form at rest with no tape; 'all' has the
- *  base girths' tapes on it, for the check page. */
-type DemoMode = 'play' | 'still' | 'all';
+ *  base girths' tapes on it, for the check page; 'ready' glides to where the measurement's tape will go and waits there
+ *  with no tape, so the page after it only wraps the tape (What are you sewing?, Cat's M3 Form carries through, Dec 5). */
+type DemoMode = 'play' | 'still' | 'all' | 'ready';
 
 /** The tapes round the form at rest, for the check page. */
 function allTapes(g: CanvasRenderingContext2D, w: number, h: number, kind?: FormKind) {
@@ -1114,7 +1115,7 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
   const ref = useCanvas(
     (g, w, h, now) => {
       pickForm(kind);
-      if (mode !== 'play') {
+      if (mode !== 'play' && mode !== 'ready') {
         settledForm(g, w, h);
         if (mode === 'all') allTapes(g, w, h, kind);
         return false;
@@ -1137,6 +1138,11 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
       const z = r.zoom ? clamp(el / r.zoom, 0, 1) : 1;
       const lead = r.hold ? WRAP_FROM : 0;
       const p = lead + (1 - lead) * clamp((el - r.zoom - r.hold) / (r.play * (1 - lead)), 0, 1);
+      // Ready: the glide only, the tape held back for the next page.
+      if (mode === 'ready') {
+        paintTape(g, w, h, r.from, r.to, r.turn, z, 0, t);
+        return z < 1;
+      }
       paintTape(g, w, h, r.from, r.to, r.turn, z, el < r.zoom + r.hold ? 0 : p, t);
       return p < 1;
     },

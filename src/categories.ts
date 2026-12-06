@@ -38,3 +38,23 @@ export function categoryRows({ menswear, owner = false, lingerie = false }: { me
 export function pickerShown(rows: CategoryRow[], owner = false): boolean {
   return owner || rows.filter((r) => r.form).length > 1;
 }
+
+// The form carries from page to page on the way into measuring (Cat's M3 Form carries through, Dec 5): from the welcome
+// to What are you sewing?, and from a pick to the waist page, its picture starts at the size it was and eases to the
+// new page's, the waist kept in the middle, so the form moves rather than jumps. The waist page's words rise in under
+// it after a pick. Only the next page does it: every other page opens as it always has.
+let arriving = false;
+let carried: number | undefined;
+/** Called as the page changes: the form picture's height now, and whether a pick on What are you sewing? did it. */
+export function carryForm(height: number | undefined, picked = false) {
+  carried = height && height > 0 ? height : undefined;
+  arriving = picked;
+}
+/** Whether the page opening now is the one after a pick. Read once as a page mounts; cleared by doneArrival after. */
+export const isArrival = () => arriving;
+export const doneArrival = () => void (arriving = false);
+/** The height the form picture is coming from: the page opening now eases from there, then clears it. */
+export const carriedHeight = () => carried;
+export const doneCarry = () => void (carried = undefined);
+/** The form picture's height on screen now: the measuring pages' picture, or the welcome's form. */
+export const formHeight = () => (document.querySelector('.measure-step .welcome-hero') ?? document.querySelector('main canvas'))?.getBoundingClientRect().height;

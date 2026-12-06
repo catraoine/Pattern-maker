@@ -11,13 +11,15 @@ test('with menswear open, Begin asks what you are sewing first, and the pick set
   await openFresh(page);
   await main(page).getByRole('button', { name: 'Begin' }).click();
   await expect(page.getByRole('heading', { name: 'What are you sewing?' })).toBeVisible();
+  // (Read past each row's picture, whose drawing carries its own hidden FRONT label.)
   const rows = main(page).locator('.category-row');
-  await expect(rows).toHaveText([/^Womenswear/, /^Menswear\s*In testing/]);
+  await expect(rows.locator('.category-word')).toHaveText(['Womenswear', 'Menswear']);
+  await expect(rows.nth(1).locator('.category-tag')).toHaveText('In testing');
   await main(page).getByRole('button', { name: /^Menswear/ }).click();
-  await expect(main(page).locator('.who-line')).toContainText('For me, Menswear');
+  await expect(main(page).locator('.who-line')).toContainText('Menswear, for me');
   // Back from the first measurement returns to the question, not the welcome.
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'What are you sewing?' })).toBeVisible();
   await main(page).getByRole('button', { name: /^Womenswear/ }).click();
-  await expect(main(page).locator('.who-line')).toContainText('For me, Womenswear');
+  await expect(main(page).locator('.who-line')).toContainText('Womenswear, for me');
 });

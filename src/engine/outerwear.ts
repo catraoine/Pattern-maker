@@ -42,9 +42,14 @@ export type OuterTrim = 'none' | 'rib';
 export type OuterPads = 'none' | 'soft' | 'structured';
 export type OuterVent = 'none' | 'centre';
 /** Below the hip: straight, A-line (a coat), or flared out from the waist like a basque (In testing). */
+export type OuterSleeveWidth = 'standard' | 'wide';
+
 export type OuterFlare = 'straight' | 'a_line' | 'flared';
 
 export type OuterMeasurements = BodiceMeasurements & SleeveMeasurements & { waist_to_knee?: number; waist_to_floor?: number };
+
+/** How much lower a wide sleeve's dropped-shoulder armhole is cut, in cm (see wideSleeve in draftOuter). */
+const WIDE_SLEEVE_ARMHOLE = 4;
 
 interface OuterStyle {
   kind: OuterKind;
@@ -57,6 +62,8 @@ interface OuterStyle {
   /** A welt pocket on the left chest (In testing). Older saves have none. */
   chest?: ChestPocket;
   sleeve: OuterSleeve;
+  /** A wide sleeve (In testing): more room round the arm, near straight to a roomy hem. Older saves have none: standard. */
+  sleeveWidth?: OuterSleeveWidth;
   /** Below the hip: straight, or flaring out to the hem. */
   flare: OuterFlare;
   /** Shoulder pads, drafted in: the shoulders raised by the pad and the sleeve crown with them. */
@@ -1221,8 +1228,12 @@ export function draftOuter(m: OuterMeasurements, style: Partial<OuterStyle> & { 
   // The ease at the bust: measured off a photo, or the fit's own (an oversized one as a share of her bust).
   const ease = s.easeCm !== undefined && Number.isFinite(s.easeCm) ? Math.min(OUTER_EASE_MAX, Math.max(6, s.easeCm)) : outerEase(s.kind, s.fit, m.full_bust);
   const easeRange = big ? OVERSIZED.range : BUST_EASE_RANGE;
+  // A wide sleeve (In testing). A set-in one widens by flattening its crown, but a dropped shoulder's crown is already
+  // flat, so its width is all the armhole's length: there the armhole is cut lower to carry it.
+  const wideSleeve = s.sleeveWidth === 'wide' && (s.sleeve === 'straight' || s.sleeve === 'raglan');
   const bodiceStyle: Partial<BodiceStyle> = {
     fit: s.fit,
+    ...(wideSleeve && big && s.sleeve === 'straight' ? { armholeLower: WIDE_SLEEVE_ARMHOLE } : {}),
     neckline: 'crew',
     neck: OUTER_NECK,
     length: length === 'cropped' ? 'high_hip' : 'hip',
@@ -1398,6 +1409,8 @@ export function draftOuter(m: OuterMeasurements, style: Partial<OuterStyle> & { 
     // A man's jacket sleeve stops at the wrist bone, so the shirt cuff shows.
     ...(s.fitting?.flatFront && s.kind === 'jacket' ? { shorter: MENS_POINTS.sleeveShorter } : {}),
     unpadded: pad === 0,
+    // Wide only on a straight or raglan sleeve: a tailored or elbow-dart sleeve tapers to the wrist, which is the point of it.
+    ...(wideSleeve ? { wide: true } : {}),
     seamAllowance: sa,
     armholeAllowance: 1,
     hemAllowance: rib ? 1 : 4,

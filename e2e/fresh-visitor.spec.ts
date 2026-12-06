@@ -71,7 +71,7 @@ test('fresh visitor: welcome, measure, style every garment, print the A4 PDF', a
   await win.getByRole('textbox', { name: 'Name' }).fill('Ana');
   await page.mouse.click(5, 5);
   await expect(win).toHaveCount(0);
-  await expect(main.locator('.who-line')).toContainText('For me');
+  await expect(main.locator('.who-line')).toContainText('for me');
   await expect(main.getByRole('heading', { name: /Your waist/i })).toBeVisible();
 
   await measureMe(page);

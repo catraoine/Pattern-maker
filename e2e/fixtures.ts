@@ -137,7 +137,7 @@ export async function asMan(page: Page, values: Record<string, number>) {
 /** Begin, then the quiet Skip link under the first measuring page's buttons. */
 export async function skipToExample(page: Page) {
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await main(page).getByRole('button', { name: 'Try it with an example body' }).click();
+  await main(page).getByRole('button', { name: 'Or look around first with an example body' }).click();
 }
 
 /** "Me" on the first measuring page, with the form to draft on beside it (Cat's F1 Form Joins In): womenswear unless given. */
@@ -145,7 +145,7 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
   // Begin goes straight to the waist (Cat, Nov 15); the quiet line over it says who and which form, and Change
   // opens the window that switches them.
   const line = main(page).locator('.who-line');
-  await expect(line).toContainText('For me');
+  await expect(line).toContainText('for me');
   // Case matters: "Womenswear" holds "menswear" but not "Menswear".
   if (!((await line.textContent()) ?? '').includes(form)) {
     await line.getByRole('button', { name: 'Change' }).click();

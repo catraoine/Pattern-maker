@@ -14,7 +14,7 @@ test('a phone’s Print points to signing in on the computer', async ({ page }, 
   await page.evaluate((k) => localStorage.setItem(k, '{}'), FAKE);
   await skipLoading(page);
   await main.getByRole('button', { name: 'Begin' }).click();
-  await main.getByRole('button', { name: 'Try it with an example body' }).click();
+  await main.getByRole('button', { name: 'Or look around first with an example body' }).click();
 
   // Signed out: the link still carries the work, with the sign-in way beside it.
   await goPrint(page);

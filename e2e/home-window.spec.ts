@@ -52,5 +52,5 @@ test('nobody else sees Home', async ({ page }) => {
   await page.evaluate(() => localStorage.setItem('maison-trace-menswear', 'on'));
   await openFresh(page);
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await expect(main(page).locator('.category-row')).toHaveText([/^Womenswear/, /^Menswear/]);
+  await expect(main(page).locator('.category-row .category-word')).toHaveText(['Womenswear', 'Menswear']);
 });

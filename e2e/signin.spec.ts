@@ -18,7 +18,7 @@ async function accountAt(page: Page, url: string) {
   if (await carryOn.isVisible()) await carryOn.click();
   else {
     await begin.click();
-    await main.getByRole('button', { name: 'Try it with an example body' }).click();
+    await main.getByRole('button', { name: 'Or look around first with an example body' }).click();
   }
   await openAccount(page);
 }

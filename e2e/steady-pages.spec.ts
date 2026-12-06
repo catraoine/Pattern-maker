@@ -48,7 +48,7 @@ test('Measuring: typing a number leaves the box where it was', async ({ page }) 
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
   await measureMe(page);
-  // The first page (Try it with an example body turns into Finish later).
+  // The first page (Or look around first with an example body turns into Finish later).
   let box = main.getByRole('textbox');
   let at = await top(box);
   await box.pressSequentially('76');

@@ -79,6 +79,7 @@ export type TestingTool =
   | 'tank_tee'
   | 'boxy_tee'
   | 'flap_pockets'
+  | 'wide_sleeves'
   | 'chest_pocket'
   | 'pattern_tools'
   | 'describe_fit'
@@ -152,6 +153,7 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   tank_tee: { name: 'Tank', where: 'the None (tank) chip under Sleeves on the T-shirt', proof: 'two testers sew a tank and the armhole bands lie flat against the body with no gaping at the front or under the arm' },
   boxy_tee: { name: 'Boxy drop-shoulder T-shirt', where: 'the Dropped, boxy chip under Shoulder on the T-shirt', proof: 'two testers sew a boxy tee and the shoulder seam sits evenly down the arm, the sleeve going in with no puckers' },
   flap_pockets: { name: 'Flap pockets on jackets and coats', where: 'the Flap chip under Pockets on a jacket or coat', proof: 'two testers sew flap pockets and the jets are even, the flap lies flat over the opening and the corners are clean' },
+  wide_sleeves: { name: 'Wide sleeves on jackets and coats', where: 'the Wide chip under Sleeve width on a jacket or coat', proof: 'two testers sew wide sleeves and they hang straight and roomy from the shoulder, going into the armhole without puckers' },
   chest_pocket: { name: 'Chest welt pocket on jackets and coats', where: 'the Welt chip under Chest pocket on a jacket or coat', proof: 'two testers sew a chest pocket and it sits level with the slight rise toward the side, clear of the lapel, flat over the chest' },
   // Shown but not pickable while this fit round tests womenswear only (Cat, Nov 14); see menswearOpen below.
   menswear: { name: 'Menswear form', where: 'the form choice on the first measuring page and Your form', proof: 'a menswear fit round is run and two testers sew a menswear toile that fits' },

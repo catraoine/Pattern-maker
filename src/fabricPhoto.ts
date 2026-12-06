@@ -6,6 +6,7 @@ import { getPhoto, putPhoto } from './photoStore';
 import { evenLight, seamless } from './engine/fabricTile';
 import { stripeLean } from './fabricStraight';
 import leopardPython from './prints/leopard-python.jpg';
+import armyCamo from './prints/army-camo.jpg';
 
 /** The tile's side in pixels: sharp on a phone at the drawing's scale, small enough to keep (about 60 KB). */
 const N = 512;
@@ -26,8 +27,9 @@ const HOUSE = 'house-';
 const LEOPARD_TURN = 3;
 /** Each tile and how far it is drawn turned, in degrees clockwise. Cut from a photo of the cloth taken at a slant, the
  *  leopard's stripes still lean about 3 degrees once re-cut (Nov 12, turned too far the other way): turned square
- *  here, the whole repeat turns with them, so the stripes run on unbroken from one tile into the next. */
-const HOUSE_TILES: Record<string, { url: string; turn: number }> = { 'leopard-python': { url: leopardPython, turn: LEOPARD_TURN } };
+ *  here, the whole repeat turns with them, so the stripes run on unbroken from one tile into the next. The army camo
+ *  is a drawn woodland tile (Cat's pick for the Menswear picture on What are you sewing?, Dec 5). */
+const HOUSE_TILES: Record<string, { url: string; turn: number }> = { 'leopard-python': { url: leopardPython, turn: LEOPARD_TURN }, 'army-camo': { url: armyCamo, turn: 0 } };
 export const isHousePhoto = (id: string | undefined) => !!id && id.startsWith(HOUSE);
 const houseTile = (id: string) => HOUSE_TILES[id.slice(HOUSE.length)];
 const houseUrl = (id: string) => houseTile(id)?.url;

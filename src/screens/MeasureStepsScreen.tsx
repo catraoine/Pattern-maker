@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, type MeasurementId, type MeasurementValues, type Unit } from '../measurements';
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
@@ -18,6 +18,7 @@ import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
 import { testerHeaders } from '../ui/testerHeaders';
+import { carriedHeight, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
@@ -676,7 +677,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const whoLine = fresh && (onForm || onSomeoneElse) && (
     <p className="eyebrow who-line">
       <span>
-        {theirs ? `For ${theirName || 'someone else'}` : helper ? `For ${name.trim() || 'someone else'}` : 'For me'}, {form === 'menswear' ? 'Menswear' : 'Womenswear'}
+        {/* The form first, then who (Cat, Dec 5: "Should be Womenswear, for me"), as the picker before it asks. */}
+        {form === 'menswear' ? 'Menswear' : 'Womenswear'}, {theirs ? `for ${theirName || 'someone else'}` : helper ? `for ${name.trim() || 'someone else'}` : 'for me'}
       </span>
       <button type="button" className="later go who-change" aria-expanded={who} onClick={() => { setHelperPick(helper); setWho(true); }}>
         Change
@@ -833,8 +835,11 @@ export function Shell({
   dots,
   aside,
   labels,
+  className,
   children,
 }: {
+  /** Another class on the page, for a screen laid out as a measuring page (What are you sewing?). */
+  className?: string;
   /** A small line above the title, only where it tells you something (which step, which garment). */
   eyebrow?: string;
   title: string;
@@ -859,14 +864,48 @@ export function Shell({
   labels?: ReactNode;
   children: ReactNode;
 }) {
+  // The first page after What are you sewing? lets its words rise in under the form that stayed (Cat's M3).
+  const [arrive] = useState(isArrival);
+  useEffect(doneArrival, []);
+  // The form picture starts at the height it had on the page before and eases to its own (src/categories.ts).
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [from] = useState(carriedHeight);
+  useEffect(doneCarry, []);
+  useLayoutEffect(() => {
+    const el = heroRef.current;
+    const pic = el?.firstElementChild as HTMLElement | null | undefined;
+    if (!from || !el || !pic || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const to = el.getBoundingClientRect().height;
+    if (Math.abs(to - from) < 4 || to <= 0) return;
+    // The picture eases from the size it had on the page before, by a transform only: the page itself is laid out at
+    // its own size from the first frame, so Next is in view and a number box never moves while it eases (steady pages,
+    // fold checks).
+    const clear = () => {
+      pic.style.transform = '';
+      pic.style.transformOrigin = '';
+      pic.style.transition = '';
+      el.style.overflow = '';
+    };
+    el.style.overflow = 'hidden';
+    pic.style.transformOrigin = '50% 0';
+    pic.style.transform = `scale(${from / to})`;
+    void pic.offsetHeight;
+    pic.style.transition = 'transform 700ms cubic-bezier(0.4, 0, 0.2, 1)';
+    pic.style.transform = 'none';
+    const done = window.setTimeout(clear, 760);
+    return () => {
+      window.clearTimeout(done);
+      clear();
+    };
+  }, [from]);
   // On a phone the words follow the form in one column. On a computer the page is three columns: the list, the
   // form in the middle, and the question on the right; with no list the form takes the first two.
   return (
     <div className="welcome">
-      <section className={['card welcome-card measure-step', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
+      <section className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
         {aside && <aside className="step-list">{aside}</aside>}
         {hero && (
-          <div className="welcome-hero">
+          <div className="welcome-hero" ref={heroRef}>
             {hero}
             {labels}
             <div className="welcome-top">
@@ -884,8 +923,10 @@ export function Shell({
           {skip ? (
             // Drawn as Finish later is, which takes its place once a number is typed: a different gap under Next made
             // the form and the whole page nudge down as the first number went in (jumpiness sweep, Nov 29).
-            <button type="button" className="later skip-link" onClick={skip}>
-              Try it with an example body
+            // In the welcome's words and champagne, as the welcome had it before the line moved here and under What are
+            // you sewing? (Cat, Dec 5: keep the welcome clean; a Dec 2 tester missed the old grey "Try it" line here).
+            <button type="button" className="later go skip-link" onClick={skip}>
+              Or look around first with an example{'\u00a0'}body{'\u00a0'}<span aria-hidden="true">›</span>
             </button>
           ) : (
             later && (

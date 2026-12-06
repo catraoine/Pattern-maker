@@ -721,6 +721,13 @@ button.later.name-edit {
 .step-words > button.later.skip-link {
   align-self: center;
 }
+/* "Or look around first with an example body" takes two lines on a phone under 390px or so, and Finish later, which
+   takes its place once a number is typed, one: the same room for both, so the page doesn't nudge as the first number
+   goes in (Dec 6). Balanced, so a wrapped line splits evenly rather than leaving "body ›" on its own. */
+.measure-step .step-words > button.later.skip-link {
+  min-height: 42px;
+  text-wrap: balance;
+}
 .fineprint.plain .inline-link {
   text-decoration: none;
   color: var(--muted);
