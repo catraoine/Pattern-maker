@@ -43,7 +43,7 @@ import { FormKind, Garment, MeasurementValues } from './measurements';
 import { formWords } from './menswearWords';
 import { BodiceChoices, COLLAR_WORDS, TrousersChoices, DressChoices, describeBodice } from './garments';
 import { fabricMetres } from './skirtChoices';
-import { bindingMetres, bodiceFabricMetres } from './fabricAmounts';
+import { bindingMetres, bodiceFabricMetres, isSheerTop, topStrips } from './fabricAmounts';
 import { trousersFabricMetres } from './fabricAmounts';
 import { teeFabricMetres } from './fabricAmounts';
 import { lingerieFabricMetres } from './fabricAmounts';
@@ -415,11 +415,12 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     const sleeveWords = sleeve ? `${describeBodice(saved.bodice).replace(/^.* with /, 'With ')}` : 'Sleeveless';
     // With sleeves, and the neck finished by a button front's facings or a collar on a stand, nothing is left to bind.
     const bound = !(sleeve && neckDone && edges === 'binding');
-    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border, single);
+    // The bias strips the steps cut from the top's own cloth are laid out and bought with it (fit form, Dec 5).
+    const lays = layPlans([...pieces, ...topStrips(bodice, sleeve, fabric, finish)], finish.fabricWidth, nap, hide, false, border, single);
     const metres = (f: 'self' | 'lining' | 'interlining') => lays.find((l) => l.fabric === f)?.metres ?? bodiceFabricMetres(bodice);
     // In a sheer, quick route and unlined, the seams are French and the edges bound in the sheer itself (sheerTop.ts);
     // a look can close the back with buttons and loops in place of the zip.
-    const sheer = fabric?.special === 'sheer' && finish.route !== 'couture' && edges === 'binding' && !bodice.top;
+    const sheer = isSheerTop(bodice, fabric, finish);
     const sheerTop = (g: SewingGuide) => {
       const s0 = saved.bodice.shirtCut === 'house' && finish.route !== 'couture' && edges !== 'lined' ? withHouseShirtSeams(g, fmtCm(seams.seam), fmtCm(seams.curve)) : g;
       const s1 = sheer ? withSheerTop(s0, bodice, fmtCm(seams.seam), fmtCm(seams.curve)) : s0;
