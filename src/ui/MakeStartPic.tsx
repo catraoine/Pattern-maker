@@ -46,12 +46,12 @@ function Bubble() {
   );
 }
 
-/** The house mark on a small calico label, sitting in the vest's back neck. */
+/** The house mark on a small calico label in the vest's back neck, its bottom corners tucked in like a woven label. */
 function NeckLabel() {
   return (
     <svg className="door-ink door-label" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <rect x="28.6" y="11.5" width="6.8" height="4.4" className="calico hair" />
-      <path d={MT} className="ink" transform={`translate(29.1 10.9) scale(${5.8 / 512})`} />
+      <path d="M28.6 9.4h6.8v3.3l-1.1 1.1h-4.6l-1.1-1.1z" className="calico hair" />
+      <path d={MT} className="ink" transform={`translate(29.1 8.8) scale(${5.8 / 512})`} />
     </svg>
   );
 }
