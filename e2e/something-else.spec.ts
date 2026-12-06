@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, expectStyle, fillStepPages, measureMe, openFresh, test } from './fixtures';
 
-// "Something else" on the list of what to make: described in words, then "We can make that" measures for and
+// Describe your vision (once "Something else" on the list of what to make): described in words, then "We can make that" measures for and
 // styles the matched garment, and "Not yet" offers the full set for a dressmaker. The reading is stubbed.
 
 const reading = {
@@ -31,7 +31,7 @@ async function toDescribe(page: Page, idea: object) {
   await measureMe(page);
   await fillStepPages(page);
   await main.getByRole('button', { name: 'Choose what to make' }).click();
-  await main.getByRole('button', { name: 'Something else' }).click();
+  await main.getByRole('button', { name: /^Describe your vision/ }).click();
   await expect(main.getByRole('heading', { name: 'Tell us what you have in mind.' })).toBeVisible();
   const ask = main.getByRole('button', { name: 'See what we can make' });
   await expect(ask).toBeDisabled();

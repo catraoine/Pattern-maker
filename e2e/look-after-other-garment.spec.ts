@@ -16,8 +16,8 @@ test('a look made after measuring for another garment goes on to its own measure
   await pickToMake(page, 'Trousers');
   if (await main(page).getByRole('textbox').count()) await fillStepPages(page);
   await page.getByRole('navigation').getByRole('button', { name: 'Measure' }).click();
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
-  await main(page).getByRole('button', { name: /The collection/ }).click();
+  await chooseDrop(page, 'Garment', 'A new garment');
+  await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
   await main(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Blush Shift', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
   // The dress's own measurements, one page each, and then the look itself.
   await expect(main(page).getByRole('heading', { name: 'What would you like to make?' })).toHaveCount(0);

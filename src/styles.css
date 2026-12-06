@@ -66,3 +66,11 @@
 @import './styles/56-all-round-light.css'; /* All round in the quiet house (Cat picked D4, Dec 2): the light pool round the 3D dress, and Drag to turn and the corner words in quiet type. */
 @import './styles/58-category-pick.css'; /* What are you sewing? before the first measurement (Cat picked E Big type, Dec 5). */
 @import './styles/59-home.css'; /* Home: a window's numbers and its cutting plan, Cat only while it's built (Dec 5). */
+@import './styles/59-make-starts.css'; /* What to make: The collection and Eras as two long buttons, then the blocks under "Or, design from a block:" (Cat, Dec 5). */
+@import './styles/60-tidy-buttons.css'; /* Messy buttons sweep (Dec 6): email sign-ups keep their button on one line, download rows an even grid, Next on one line. */
+@import './styles/61-chalk-buttons.css'; /* What to make on chalk sheets: calico blocks, the collection and Eras doors each with one piece in its own cloth (Cat picked B, Dec 5). */
+@import './styles/60-read-aloud.css'; /* Read this step aloud in Sewing mode, in the device's own voice (Cat, Dec 5). */
+@import './styles/61-step-colour.css'; /* The sewing drawings in colour by side, stitching in thread red (Cat picked B, Dec 5). */
+@import './styles/64-draft-on-wall.css'; /* Draft it on Cat's cement wall: white lines, the step drafting now in colour, handwritten steps (Cat picked E, Dec 5). */
+@import './styles/63-cement-wall.css'; /* Cat's cement wall behind loading, welcome, measuring, account, help and the error page, and the snakeskin stamp (Dec 5). */
+@import './styles/64-garment-cards.css'; /* The garment title and its drop-down as drawing cards (Cat, Dec 5). */

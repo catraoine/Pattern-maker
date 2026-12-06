@@ -1,3 +1,4 @@
+import { MakePic } from '../ui/MakePic';
 import { SendToDevice } from '../ui/SendToDevice';
 import { fmtMeasure } from '../units';
 import { TesterCode } from '../ui/TesterCode';
@@ -24,10 +25,15 @@ import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
 import { HIDDEN_COLLECTIONS, ownerViewOn } from '../ownerView';
 import { InterestCard } from '../ui/InterestCard';
+import { ExtrasSignup } from '../ui/ExtrasSignup';
+import type { OfferId } from '../offers';
 import { TesterReport } from '../ui/TesterReport';
 import { YourPlan } from '../ui/PlanPrompts';
 import { savedLimit } from '../plans';
 import { findByCode, readCode } from '../labels';
+
+/** What Coming soon lists, in this order, under one email box. */
+const SOON: OfferId[] = ['sewalong', 'designers', 'gift', 'classroom', 'designer-partner', 'sponsor'];
 
 // Skirt and bodice share a few measurements (waist, hip); list each once.
 const ALL_FIELDS = [...SKIRT_FIELDS, ...TROUSERS_FIELDS.filter((t) => !SKIRT_FIELDS.some((f) => f.id === t.id)), ...BODICE_FIELDS.filter((b) => !SKIRT_FIELDS.some((f) => f.id === b.id))];
@@ -151,7 +157,14 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
       <div className="folds">
         <Fold id="stitle" title="Saved patterns" summary={limit === Infinity ? `${saved} saved` : `${saved} of ${limit}`} open>
           {saved === 0 ? (
-            <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
+            // An empty place shows the shape of what will fill it: a dress in a dashed calico outline (colour list place
+            // 12, Cat's A).
+            <div className="empty-saved">
+              <div className="calico-sheet dashed" aria-hidden="true">
+                <MakePic garment="dress" />
+              </div>
+              <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
+            </div>
           ) : (
             <ul className="saved">
               {account.patterns.map((p) => (
@@ -392,13 +405,14 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         )}
 
         <Fold id="soontitle" title="Coming soon" summary="Sew-alongs, designers, gifts">
-          <p className="muted small">None of these are open yet. Leave your email on any you'd like and we'll tell you when it opens.</p>
-          <InterestCard offer="sewalong" inset />
-          <InterestCard offer="designers" inset />
-          <InterestCard offer="gift" inset />
-          <InterestCard offer="classroom" inset />
-          <InterestCard offer="designer-partner" inset />
-          <InterestCard offer="sponsor" inset />
+          <p className="muted small">None of these are open yet. Tick any you'd like and we'll tell you when they open.</p>
+          {/* One email for all six, as in Print's Extras (messy buttons sweep, Cat's apply, Dec 5): six cards each with
+              its own email line and box read as six forms with no main action. */}
+          <ExtrasSignup offers={SOON}>
+            {SOON.map((o) => (
+              <InterestCard key={o} offer={o} inset />
+            ))}
+          </ExtrasSignup>
         </Fold>
       </div>
 

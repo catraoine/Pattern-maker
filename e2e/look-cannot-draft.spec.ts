@@ -17,7 +17,7 @@ test('a look that cannot be drafted says why, with the way back to the measureme
     await measureMe(page);
     await fillStepPages(page);
     await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-    await main(page).getByRole('button', { name: 'The collection ›' }).click();
+    await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
     const card = main(page).locator('.set-piece, li').filter({ has: page.getByRole('heading', { name: 'Ice Peplum Top', exact: true }) }).last();
     await card.getByRole('button', { name: /^Make (this look|the \w+)$/ }).click();
     for (let n = 0; n < 6 && !(await main(page).locator('.review-error').isVisible()); n++) {

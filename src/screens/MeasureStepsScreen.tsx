@@ -3,7 +3,7 @@ import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, typ
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
-import { FormPicture, HEAD_TOP, labelLevel, readCamera, TapeDemo } from '../ui/ContourForm';
+import { carryCamera, FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import { estimateOne } from '../estimate';
 import { Title } from '../ui/Title';
@@ -11,17 +11,20 @@ import type { PatternChoices } from '../garments';
 import { keepMenswear, menswearOpen, testingNote } from '../launch';
 import { TestingTag } from '../ui/TestingTag';
 import { MakePic } from '../ui/MakePic';
+import { MakeStartPic } from '../ui/MakeStartPic';
+import { MAKE_STARTS, isMakeStart, makeTiles, type MakeStart } from '../makeStarts';
 import { ideaChoices, ideaRows, pieceGarment } from '../photo/idea';
 import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
 import { testerHeaders } from '../ui/testerHeaders';
-import { carriedHeight, doneArrival, doneCarry, isArrival } from '../categories';
+import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
-  /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). */
-  onLooks?: () => void;
+  /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
+      on the house looks, or on the Eras shelf from that button. */
+  onLooks?: (shelf?: 'house' | 'eras') => void;
   /** Sent with an idea to read, for a fit tester's larger daily allowance. */
   testerCode?: string;
   garment: Garment;
@@ -36,7 +39,8 @@ interface Props {
   weight?: number;
   onWeight?: (kg: number | undefined) => void;
   /** Measured for this garment: on to styling it, or back to Print or Sew when they asked for the measurements. */
-  onDone: (garment: Garment, then?: AfterMeasuring) => void;
+  /** Measuring done: style the garment, or start it with the choices a tile set (Shorts, Shirt). */
+  onDone: (garment: Garment, then?: AfterMeasuring, choices?: PatternChoices) => void;
   /** Where to open. By default the start (or the check, once the base set is in). "choose" opens the list of what
    * to make; a garment opens on the first measurement it still needs; "redo" opens one measurement and comes back. */
   start?: StepsStart;
@@ -89,7 +93,7 @@ type Page =
   | { kind: 'weight'; back?: 'check' }
   | { kind: 'check' }
   | { kind: 'choose' }
-  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[] }
+  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[]; as?: MakeStart }
   | { kind: 'saved' }
   | { kind: 'describe' }
   | { kind: 'idea'; idea: IdeaReading };
@@ -103,7 +107,7 @@ const IDEA_ERROR: Partial<Record<PhotoError, string>> = {
 };
 
 /** On the list of what to make: the garments, then "Something else", which is described in words. */
-type Pick = Garment | 'other';
+type Pick = Garment | MakeStart | 'other';
 
 const toDisplay = (cm: number | undefined, unit: Unit) =>
   cm === undefined ? '' : String(unit === 'cm' ? cm : measureInches(cm));
@@ -253,11 +257,14 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     const ids = fullSetMissing(values, form).map((f) => f.id);
     setPage(ids.length ? { kind: 'extra', garment: 'other', ids, at: 0 } : { kind: 'saved' });
   };
-  const go = (g: Pick) => {
-    if (g === 'other') return setPage({ kind: 'describe' });
+  const go = (pick: Pick) => {
+    if (pick === 'other') return setPage({ kind: 'describe' });
+    // Shorts and Shirt measure as the garment they start, and carry their choices to the end.
+    const as = isMakeStart(pick) ? pick : undefined;
+    const g = as ? MAKE_STARTS[as].garment : (pick as Garment);
     const ids = neededFor(g, values, form).map((f) => f.id).filter((id) => !unused(g).includes(id));
-    if (ids.length) setPage(piecePage(g, ids));
-    else onDone(g);
+    if (ids.length) setPage({ ...piecePage(g, ids), ...(as ? { as } : {}) });
+    else onDone(g, undefined, as && MAKE_STARTS[as].choices);
   };
   // On "What would you like to make?" a tap is the choice: the tile lights for a blink, so the tap reads as
   // taken, then the next page opens. No button underneath (Cat, 2026-11-08). A second tap in that blink is ignored.
@@ -427,28 +434,72 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       </Shell>
     );
 
+  // Shorts are trousers, so they share trousers' place in the testing note.
+  const tileNames = (g: Garment) => [GARMENT_NAME[g], ...makeTiles([g]).slice(1).map((m) => MAKE_STARTS[m as MakeStart].name)].join(', ');
   if (page.kind === 'choose')
     return (
       // No form here, the question and the garments centred on the page (Cat's N2 No Form, Centred, 2026-10-25: the form
       // was too small to read above the list).
       <Shell title="What would you like to make?" centred>
-        <div className="make-grid" role="group" aria-labelledby="stitle">
-          {onLooks && (
-            // Named for what it opens, as the testers' emails and the Style title's drop-down say (Nov 12).
-            <button type="button" className="make-looks" onClick={onLooks}>
-              The collection ›
+        {
+          // Four long buttons, then the blocks under their own line (Cat, Dec 5): a photo and words were hidden behind
+          // "Something else" and a button on its page, and the ready looks are easy to find without outweighing
+          // designing your own from a block.
+          <div className="make-starts">
+            {onPhoto && (
+              <button type="button" className="make-start" onClick={onPhoto}>
+                <MakeStartPic door="photo" />
+                <span className="make-start-name">Upload a photo</span>
+                <span className="make-start-what">Start from a picture</span>
+                <span className="make-start-go" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            )}
+            <button type="button" className="make-start" onClick={() => setPage({ kind: 'describe' })}>
+              <MakeStartPic door="describe" />
+              <span className="make-start-name">Describe your vision</span>
+              <span className="make-start-what">Tell us in a few words</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
             </button>
-          )}
-          {[...GARMENTS, 'other' as const].map((g) => (
+            {onLooks && (
+              <>
+            <button type="button" className="make-start" onClick={() => onLooks('house')}>
+              <MakeStartPic door="house" />
+              <span className="make-start-name">Browse the collection</span>
+              <span className="make-start-what">Seasonal house looks</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
+            </button>
+            <button type="button" className="make-start" onClick={() => onLooks('eras')}>
+              <MakeStartPic door="eras" />
+              <span className="make-start-name">Browse era pieces</span>
+              <span className="make-start-what">Edwardian to the nineties</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
+            </button>
+              </>
+            )}
+            <p className="make-or">
+              Or, design from a block:
+            </p>
+          </div>
+        }
+        <div className="make-grid" role="group" aria-labelledby="stitle">
+          {makeTiles(GARMENTS).map((g) => (
             <button key={g} type="button" aria-current={picked === g || undefined} className={picked === g ? 'on' : ''} onClick={() => tapToMake(g)}>
               <MakePic garment={g} />
-              <span className="make-name">{g === 'other' ? 'Something else' : cap(GARMENT_NAME[g])}</span>
+              <span className="make-name">{cap(isMakeStart(g) ? MAKE_STARTS[g].name : GARMENT_NAME[g])}</span>
               {/* The simplest piece to sew: two pieces, darts and a zip. Eleven equal tiles gave a beginner nowhere to start. */}
               {g === 'skirt' && form !== 'menswear' && <span className="eyebrow make-first">Good first make</span>}
             </button>
           ))}
         </div>
-        {testingNote((g) => GARMENT_NAME[g], GARMENTS) && <p className="muted small testing-note">{testingNote((g) => GARMENT_NAME[g], GARMENTS)}</p>}
+        {testingNote(tileNames, GARMENTS) && <p className="muted small testing-note">{testingNote(tileNames, GARMENTS)}</p>}
       </Shell>
     );
 
@@ -457,7 +508,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   // blank space above them).
   if (page.kind === 'describe')
     return (
-      <Shell eyebrow="Something else" title="Tell us what you have in mind.">
+      <Shell eyebrow="Describe your vision" title="Tell us what you have in mind.">
         <div className="field plain ready">
           <label htmlFor="idea">Describe it</label>
           <textarea id="idea" rows={3} maxLength={MAX_IDEA_CHARS} value={idea} onChange={(e) => setIdea(e.target.value)} />
@@ -573,14 +624,16 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const at = page.at;
   const id = ids[at];
   const g = page.kind === 'extra' ? page.garment : null;
+  // Shorts and Shirt keep their own name on their pages ("Shorts, 1 of 2", "Next: style your shorts").
+  const called = page.kind === 'extra' && page.as ? MAKE_STARTS[page.as].name : g && g !== 'other' ? named(g) : '';
   // What has been typed can ask for more: a top asks a broad upper body (high bust at or over the bust) for its across
   // back and armhole (Cat, Nov 24), and the high bust is taken on these same pages. They come straight after the page
   // that asked for them, with a line saying why: added at the end, the count jumped with no reason given (EG walk, #4).
   const more = page.kind === 'extra' && !page.redo && g !== 'other' ? neededFor(g!, values, form).map((f) => f.id).filter((m) => !ids.includes(m) && !unused(g!).includes(m)) : [];
   const last = at === ids.length - 1 && !more.length;
-  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(named(g!))}, `}${at + 1} of ${ids.length}`;
+  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(called)}, `}${at + 1} of ${ids.length}`;
   const label =
-    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${named(g!)}`) : 'Next';
+    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${called}`) : 'Next';
   const next = () => {
     // A redo from the check returns to it, the same as going back.
     if (page.kind === 'base' && page.back === 'check' && canGoBack()) goBack();
@@ -590,7 +643,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     else if (more.length) setPage({ ...page, ids: [...ids.slice(0, at + 1), ...more, ...ids.slice(at + 1)], at: at + 1, added: more });
     else if (last) {
       if (page.garment === 'other') setPage({ kind: 'saved' });
-      else onDone(page.garment, page.then);
+      else onDone(page.garment, page.then, page.as && MAKE_STARTS[page.as].choices);
     }
     else setPage({ ...page, at: at + 1 });
   };
@@ -742,7 +795,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       later={onLater && !(page.kind === 'base' && page.back) && !(page.kind === 'extra' && page.redo) ? onLater : undefined}
       canEstimate={page.kind === 'extra' && !BASE.includes(id)}
       ids={ids}
-      listTitle={page.kind === 'base' ? (helper ? 'Their measurements' : 'Your measurements') : g === 'other' ? 'Full set' : cap(named(g!))}
+      listTitle={page.kind === 'base' ? (helper ? 'Their measurements' : 'Your measurements') : g === 'other' ? 'Full set' : cap(called)}
     />
   );
 }
@@ -814,32 +867,38 @@ export function Shell({
   // The first page after What are you sewing? lets its words rise in under the form that stayed (Cat's M3).
   const [arrive] = useState(isArrival);
   useEffect(doneArrival, []);
-  // The form picture starts at the height it had on the page before and eases to its own (src/categories.ts).
+  // The form starts where it was on the page before, at the size it was, and eases to its own place (src/categories.ts).
   const heroRef = useRef<HTMLDivElement>(null);
-  const [from] = useState(carriedHeight);
+  const [from] = useState(carriedForm);
   useEffect(doneCarry, []);
   useLayoutEffect(() => {
-    const el = heroRef.current;
-    const pic = el?.firstElementChild as HTMLElement | null | undefined;
-    if (!from || !el || !pic || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const to = el.getBoundingClientRect().height;
-    if (Math.abs(to - from) < 4 || to <= 0) return;
-    // The picture eases from the size it had on the page before, by a transform only: the page itself is laid out at
-    // its own size from the first frame, so Next is in view and a number box never moves while it eases (steady pages,
-    // fold checks).
+    const canvas = heroRef.current?.querySelector('canvas');
+    if (!from || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    if (!w || !h) return;
+    const to = nextAnchor(w, h);
+    const box = canvas.getBoundingClientRect();
+    const dx = from.x - (box.left + to.x);
+    const dy = from.y - (box.top + to.y);
+    if (Math.abs(from.S / to.S - 1) < 0.02 && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    // The size, and as much of the drop as the picture has room for, the picture draws itself: its camera starts where
+    // the form was and glides home (carryCamera). What is left, across on a computer or further than the picture is
+    // tall, the picture is slid by and eases back, by a transform only, so the page itself is laid out at its own size
+    // from the first frame: Next is in view and a number box never moves while it eases (steady pages, fold checks).
+    const inside = Math.max(-h / 4, Math.min(h / 4, dy));
+    carryCamera(from.S, inside);
+    const sx = dx, sy = dy - inside;
+    if (Math.abs(sx) < 2 && Math.abs(sy) < 2) return;
     const clear = () => {
-      pic.style.transform = '';
-      pic.style.transformOrigin = '';
-      pic.style.transition = '';
-      el.style.overflow = '';
+      // The transition off first, or taking the transform off would itself ease.
+      canvas.style.transition = '';
+      canvas.style.transform = '';
     };
-    el.style.overflow = 'hidden';
-    pic.style.transformOrigin = '50% 0';
-    pic.style.transform = `scale(${from / to})`;
-    void pic.offsetHeight;
-    pic.style.transition = 'transform 700ms cubic-bezier(0.4, 0, 0.2, 1)';
-    pic.style.transform = 'none';
-    const done = window.setTimeout(clear, 760);
+    canvas.style.transform = `translate(${sx}px, ${sy}px)`;
+    void canvas.offsetHeight;
+    canvas.style.transition = 'transform 1000ms cubic-bezier(0.4, 0, 0.2, 1)';
+    canvas.style.transform = 'none';
+    const done = window.setTimeout(clear, 1060);
     return () => {
       window.clearTimeout(done);
       clear();

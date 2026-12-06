@@ -341,7 +341,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       onPrint={onNext}
       flat={flat}
       undo={undoer}
-      label={dressLength ? 'your shirt dress' : 'your top'}
+      // A collared button front is named as a shirt, as the Shirt tile on What to make starts it (Dec 5).
+      label={dressLength ? 'your shirt dress' : choices.collar === 'shirt' && choices.closure === 'front_buttons' ? 'your shirt' : 'your top'}
       garment="bodice"
       name={title}
       metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special)) : undefined}

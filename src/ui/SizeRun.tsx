@@ -106,7 +106,7 @@ export function SizeRun({ garment, values, draftAt, title, fileBase, width, nap,
           ))}
         </div>
       </details>
-      <div className="row wrap">
+      <div className="row wrap files">
         <button type="button" className="secondary" onClick={nestDxf}>
           Graded pattern (DXF)
         </button>
