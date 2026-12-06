@@ -50,8 +50,8 @@ function Bubble() {
 function NeckLabel() {
   return (
     <svg className="door-ink door-label" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <rect x="25" y="8" width="14" height="9" className="calico hair" />
-      <path d={MT} className="ink" transform={`translate(25.6 6.6) scale(${12.8 / 512})`} />
+      <rect x="28.6" y="11.5" width="6.8" height="4.4" className="calico hair" />
+      <path d={MT} className="ink" transform={`translate(29.1 10.9) scale(${5.8 / 512})`} />
     </svg>
   );
 }
