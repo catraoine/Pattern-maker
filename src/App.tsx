@@ -1186,7 +1186,6 @@ export default function App() {
                 openSteps();
               }}
               onOpen={setStep}
-              onExample={() => tryWithExample()}
             />
           )}
           {/* Home is held back for Cat's owner view while it's built (Product: Build the home collection). */}
