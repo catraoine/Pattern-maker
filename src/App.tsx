@@ -96,6 +96,7 @@ import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
 import { categoryRows, pickerShown } from './categories';
 import { CategoryScreen } from './screens/CategoryScreen';
+import { HomeScreen } from './screens/HomeScreen';
 import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
@@ -1181,8 +1182,11 @@ export default function App() {
                 // A fresh start on the waist, so a second pick after Back never reopens pages built for the other form.
                 openSteps();
               }}
+              onOpen={setStep}
             />
           )}
+          {/* Home is held back for Cat's owner view while it's built (Product: Build the home collection). */}
+          {step === 'home' && ownerViewOn && <HomeScreen />}
           {step === 'steps' && stepsNote && (
             <p className="msg steps-note" role="status">
               {stepsNote}

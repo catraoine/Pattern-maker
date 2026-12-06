@@ -18,9 +18,9 @@ describe('the category picker', () => {
     expect(categoryRows({ menswear: true, lingerie: true }).some((r) => !r.form)).toBe(false);
   });
 
-  it('shows Cat everything, with kids and home marked not built and held back ones marked hidden', () => {
+  it('shows Cat everything, with kids marked not built and held back ones, home among them, marked hidden', () => {
     const rows = categoryRows({ menswear: false, owner: true, lingerie: true });
-    expect(rows.map((r) => [r.name, r.tag ?? ''])).toEqual([['Womenswear', ''], ['Menswear', 'Hidden'], ['Kids', 'Not built yet'], ['Home', 'Not built yet']]);
+    expect(rows.map((r) => [r.name, r.tag ?? ''])).toEqual([['Womenswear', ''], ['Menswear', 'Hidden'], ['Kids', 'Not built yet'], ['Home', 'Hidden']]);
     expect(rows[0].also).toBe('Also swim and lingerie');
     expect(rows.filter((r) => !r.form).map((r) => r.id)).toEqual(['kids', 'home']);
     expect(pickerShown(rows, true)).toBe(true);

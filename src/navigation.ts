@@ -3,7 +3,7 @@
 // The app's screens, which of the four steps each belongs to, and the ladder the back button climbs.
 
 export type Step = 'measure' | 'style' | 'export' | 'sew';
-export type View = Step | 'plans' | 'welcome' | 'steps' | 'account' | 'photo' | 'fitting' | 'scale' | 'client' | 'check' | 'imported' | 'privacy' | 'terms' | 'tester' | 'news' | 'collection' | 'link' | 'arrive' | 'form' | 'formprint' | 'brands' | 'nights' | 'move' | 'made' | 'help' | 'category';
+export type View = Step | 'plans' | 'welcome' | 'steps' | 'account' | 'photo' | 'fitting' | 'scale' | 'client' | 'check' | 'imported' | 'privacy' | 'terms' | 'tester' | 'news' | 'collection' | 'link' | 'arrive' | 'form' | 'formprint' | 'brands' | 'nights' | 'move' | 'made' | 'help' | 'category' | 'home';
 
 export const STEPS: { id: Step; label: string }[] = [
   { id: 'measure', label: 'Measure' },
@@ -14,7 +14,7 @@ export const STEPS: { id: Step; label: string }[] = [
 ];
 
 /** Which of the four steps each screen belongs to, lit in the header. Account and the legal pages belong to none. */
-export const STEP_OF: Partial<Record<View, Step>> = { category: 'measure', steps: 'measure', measure: 'measure', style: 'style', photo: 'style', export: 'export', fitting: 'sew', scale: 'sew', sew: 'sew' };
+export const STEP_OF: Partial<Record<View, Step>> = { category: 'measure', home: 'measure', steps: 'measure', measure: 'measure', style: 'style', photo: 'style', export: 'export', fitting: 'sew', scale: 'sew', sew: 'sew' };
 
 /** Side screens of Account. They light the account square in the header, as Measure, Style and Print light their
  *  step: the trail under the header that named them ("Account › Client book") went in the declutter (Cat's E, Nov 21),
@@ -52,4 +52,4 @@ export const ladder = (to: View, trail: View[]): View[] => {
 };
 
 /** Where the header's back goes when there's nothing behind in history, such as after a reload. */
-export const PARENT: Partial<Record<View, View>> = { category: 'welcome', measure: 'welcome', steps: 'welcome', style: 'measure', photo: 'style', export: 'style', sew: 'export', fitting: 'sew', scale: 'sew', account: 'style', client: 'account', arrive: 'client', link: 'welcome', check: 'account', imported: 'check', form: 'account', formprint: 'form', privacy: 'welcome', terms: 'welcome', tester: 'account', news: 'account', brands: 'account', nights: 'account', move: 'welcome', made: 'welcome', help: 'account' };
+export const PARENT: Partial<Record<View, View>> = { category: 'welcome', home: 'category', measure: 'welcome', steps: 'welcome', style: 'measure', photo: 'style', export: 'style', sew: 'export', fitting: 'sew', scale: 'sew', account: 'style', client: 'account', arrive: 'client', link: 'welcome', check: 'account', imported: 'check', form: 'account', formprint: 'form', privacy: 'welcome', terms: 'welcome', tester: 'account', news: 'account', brands: 'account', nights: 'account', move: 'welcome', made: 'welcome', help: 'account' };
