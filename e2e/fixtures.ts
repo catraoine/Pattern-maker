@@ -422,7 +422,14 @@ export async function goCut(page: Page) {
     await goPrint(page);
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
   }
-  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
+  // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;
+  // the cloud can't open the run's trace, so a miss says where the page was instead.
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' }))
+    .toBeVisible()
+    .catch(async (e: Error) => {
+      const where = await page.evaluate(() => ({ url: location.href, state: JSON.stringify(history.state), headings: [...document.querySelectorAll('main h1, main h2')].map((h) => h.textContent?.trim()).slice(0, 6) })).catch(() => undefined);
+      throw new Error(`${e.message}\nThe page instead: ${JSON.stringify(where)}`);
+    });
 }
 
 /** Tap a style chip in a named group (Fit, Length, ...), and check it took. */
