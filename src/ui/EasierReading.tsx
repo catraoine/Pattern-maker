@@ -15,6 +15,29 @@ function storedOn() {
 /** Darkens the wall while on (html[data-dim='on'], drawn in 66-eye-dim.css). Shown only on the wall's screens. */
 export function EasierReading() {
   const [on, setOn] = useState(storedOn);
+  // Scrolling down a long page on a phone, the eye sat over the words passing under it (release FH walk, "Delete my
+  // data"): it tucks away while you read on down, and comes back when you scroll up or reach the end.
+  const [tuck, setTuck] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const end = y + window.innerHeight >= document.documentElement.scrollHeight - 80;
+      // Measured from where the last turn of direction was, so a slow scroll a pixel at a time still counts.
+      if (end) {
+        setTuck(false);
+        last = y;
+      } else if (y < last - 4) {
+        setTuck(false);
+        last = y;
+      } else if (y > last + 4) {
+        setTuck(true);
+        last = y;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   useEffect(() => {
     const root = document.documentElement;
     if (on) root.dataset.dim = 'on';
@@ -34,7 +57,7 @@ export function EasierReading() {
     }
   };
   return (
-    <button type="button" className={on ? 'eye-dim on' : 'eye-dim'} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
+    <button type="button" className={['eye-dim', on && 'on', tuck && 'tuck'].filter(Boolean).join(' ')} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
       <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true">
         <rect className="eye-sq" x="0.5" y="0.5" width="31" height="31" strokeWidth="0.8" />
         {on ? (

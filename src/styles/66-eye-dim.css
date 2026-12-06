@@ -73,6 +73,25 @@ html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
     display: none;
   }
 }
+/* On a phone the eye tucks below the screen's foot while the page scrolls down under it (EasierReading.tsx), so it
+   never sits over the words being read; back on scrolling up or at the end. Kept while it has the keyboard's focus. */
+@media (max-width: 760px) {
+  .eye-dim {
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .eye-dim.tuck:not(:focus-visible) {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .eye-dim {
+    transition: none;
+  }
+}
 /* While typing on a phone the keyboard lifts the page's foot to just above it, where the eye would cover the corner
    of Next: it steps away until the typing is done. */
 @media (pointer: coarse) {
