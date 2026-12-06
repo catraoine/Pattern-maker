@@ -9,29 +9,33 @@ import { cloud, type CloudUser } from './api';
 import { keepSignin } from './flag';
 import type { CloudStatus } from './useCloud';
 
-export function useOwner(user: CloudUser | null | undefined, status: CloudStatus, reload: () => void = () => location.reload()) {
-  // The server's answer for the person signed in now; undefined until it comes, or when it couldn't be checked.
-  const [answer, setAnswer] = useState<{ email: string; owner: boolean }>();
+/** The server's answer for whoever is signed in: undefined while it's asked, 'failed' when it couldn't be checked. */
+export type OwnerAnswer = boolean | 'failed' | undefined;
+
+/** The answer, and a way to ask again after a check that failed (the waitlist's owner sign-in offers it). */
+export function useOwner(user: CloudUser | null | undefined, status: CloudStatus, reload: () => void = () => location.reload()): [OwnerAnswer, () => void] {
+  const [answer, setAnswer] = useState<{ email: string; owner: boolean | 'failed' }>();
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!user) return;
     let live = true;
     cloud()
       .then((api) => api.owner())
       .then((owner) => live && setAnswer({ email: user.email, owner }))
-      .catch(() => {
-        // Not a no: the owner view stays as it was for this visit, and the next visit asks again.
-      });
+      // Not a no: the owner view stays as it was for this visit, and the next visit asks again.
+      .catch(() => live && setAnswer({ email: user.email, owner: 'failed' }));
     return () => {
       live = false;
     };
-  }, [user?.email]); // eslint-disable-line react-hooks/exhaustive-deps -- asked again only when a different person signs in
+  }, [user?.email, tries]); // eslint-disable-line react-hooks/exhaustive-deps -- asked again only when a different person signs in, or on Try again
 
   const signedOut = status === 'out' || status === 'off';
   const settled = status !== 'checking' && status !== 'syncing' && status !== 'ask';
-  const owner = signedOut ? false : user && answer?.email === user.email ? answer.owner : undefined;
+  const now: OwnerAnswer = signedOut ? false : user && answer?.email === user.email ? answer.owner : undefined;
   useEffect(() => {
-    if (owner === undefined || !settled) return;
-    if (owner) keepSignin();
-    if (rememberOwnerView(owner)) reload();
-  }, [owner, settled]); // eslint-disable-line react-hooks/exhaustive-deps -- reload is fixed for the visit
+    if (typeof now !== 'boolean' || !settled) return;
+    if (now) keepSignin();
+    if (rememberOwnerView(now)) reload();
+  }, [now, settled]); // eslint-disable-line react-hooks/exhaustive-deps -- reload is fixed for the visit
+  return [now, () => setTries((n) => n + 1)];
 }

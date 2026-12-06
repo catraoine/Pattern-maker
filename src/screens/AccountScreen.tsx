@@ -275,12 +275,16 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           <p className="small">
             {cloud?.user ? 'A copy is also kept on this device.' : 'Everything is kept on this device.'} Send it to your computer to carry on there, or download a backup to keep a copy.
           </p>
-          <div className="row wrap">
+          {/* One boxed button, Send, which testers use to move to a computer to print; the rarely used backup and restore are
+              quiet links on one line under it (Cat, Dec 5: three boxes of different widths wrapped unevenly). */}
+          <div className="row">
             <SendToDevice link={sendLink} label="Send to another device" className="secondary sm" />
-            <button type="button" className="secondary sm" onClick={onBackup}>
+          </div>
+          <div className="row wrap data-links">
+            <button type="button" className="link" onClick={onBackup}>
               Download a backup
             </button>
-            <label className="secondary sm filebtn">
+            <label className="link filebtn">
               Restore
               <input
                 type="file"
