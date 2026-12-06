@@ -74,6 +74,7 @@ import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, l
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
+import { EasierReading } from './ui/EasierReading';
 import { LoadingScreen } from './ui/LoadingScreen';
 import type { FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -1084,6 +1085,8 @@ export default function App() {
               <PinNotes view={step} garment={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} hide={namesToHide([account.name, account.studio?.name, ...(account.people ?? []).map((p) => p.name)])} />
             </Suspense>
           )}
+          {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
+          {onWall && <EasierReading />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
