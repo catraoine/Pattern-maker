@@ -127,8 +127,11 @@ test('the shift dot stays whole in the drawing at its longest', async ({ page })
 // dot, which then couldn't be dragged back up (release walk, Dec 5): the dot stays clear of the words.
 // Let go at Longest, the dot's ring still sat on the top of "Longest" at 360, and its touch area covered the end of the
 // words (release walk, Dec 5): the whole touch area now stays above them, at 360 and on an iPhone.
+// And on the first Style page too, dragged there by finger, where the drawing is cropped to the skirt: its touch area
+// still reached 18 px into the words (FE walk, Dec 6).
+for (const first of [false, true])
 for (const size of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
-  test(`the skirt dot at its longest is clear of the corner words at ${size.width}`, async ({ page }, info) => {
+  test(`the skirt dot at its longest is clear of the corner words at ${size.width}${first ? ', on the first Style page' : ''}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'phone');
     await page.setViewportSize(size);
     const main = page.getByRole('main');
@@ -137,12 +140,20 @@ for (const size of [{ width: 360, height: 740 }, { width: 390, height: 844 }]) {
     await main.getByRole('button', { name: /^Make the skirt/i }).first().click();
     const change = main.getByRole('button', { name: 'Change a detail' });
     if (await change.count()) await change.click();
-    await openLengthStep(page);
+    if (!first) await openLengthStep(page);
     const dot = main.getByRole('slider', { name: /length/i }).first();
-    await dot.focus();
-    for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowDown');
+    if (first) {
+      const b = (await dot.boundingBox())!;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.mouse.down();
+      for (let i = 1; i <= 20; i++) await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2 + i * 25);
+      await page.mouse.up();
+    } else {
+      await dot.focus();
+      for (let i = 0; i < 60; i++) await page.keyboard.press('ArrowDown');
+      await dot.blur();
+    }
     await expect(dot).toHaveAttribute('aria-valuetext', /Longest$/);
-    await dot.blur();
     const d = (await dot.boundingBox())!;
     const words = (await main.locator('.corner-readout').boundingBox())!;
     expect(d.y + d.height).toBeLessThanOrEqual(words.y);

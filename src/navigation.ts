@@ -44,6 +44,8 @@ export const ladder = (to: View, trail: View[]): View[] => {
   // The collection opened from "What would you like to make?" hangs off it, so back returns to the list (tester journey, Nov 11).
   // And from the garment drop-down on Measure, back returns to Measure (Dec 5).
   if (to === 'collection' && (from === 'steps' || from === 'measure')) return [...trail, 'collection'];
+  // So does Upload a photo, opened there: back skipped the list and landed on Style for the last piece (FE walk, Dec 6).
+  if (to === 'photo' && from === 'steps') return [...trail, 'photo'];
   const rung = RUNGS[to];
   if (rung) return rung;
   const parent = HANGS_OFF[to];

@@ -70,3 +70,21 @@
   flex: 0 1 256px;
   width: 256px;
 }
+/* As wide as the longest next step's words (stacked in StyleLayout), so it neither wraps nor changes size from step to
+   step (FE walk, Dec 6). It still gives way at the panel's edge. */
+.step-next .step-go {
+  flex: 0 1 auto;
+  width: auto;
+  min-width: 256px;
+  max-width: 100%;
+}
+.step-go-words {
+  display: grid;
+  justify-items: center;
+}
+.step-go-words > span {
+  grid-area: 1 / 1;
+}
+.step-go-words > .step-go-ghost {
+  visibility: hidden;
+}
