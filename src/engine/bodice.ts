@@ -1134,7 +1134,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   // the arm, its front side seam left the armhole at a slant the back's did not, the armhole kinked to a point at the
   // seam and the side jutted out just under the arm when sewn (CLO, the Mini Shirt Dress, Dec 6). Its underarm sits at
   // the bust's width instead, as the back's does.
-  const flareMax = side.flareMax ?? (s.fit === 'oversized' ? 0 : s.princess && s.princess !== 'none' && !s.outer ? PRINCESS_FLARE_MAX : FLARE_MAX);
+  const flareMax = side.flareMax ?? (s.fit === 'oversized' && !s.outer ? 0 : s.princess && s.princess !== 'none' && !s.outer ? PRINCESS_FLARE_MAX : FLARE_MAX);
   const sideAt = (fw: number, pinned = true, flare = flareMax) => {
     const bustX = frontW - fw;
     const frameX = Math.max((HB + be) / 4 + 0.5, AF / 2 + 3) - fw;
