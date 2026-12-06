@@ -34,10 +34,12 @@ export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][
           {sl.rows.map((r, j) =>
             // The open strip between the rows is left as the cloth: drawn dark, the band read as a grey stripe on white
             // linen (the From above film's recording, Dec 6). Each row of stitches is a white line with a fine shadow under
-            // it, so it shows on a white cloth: at this size single stitches are under a pixel and blur to grey.
+            // it, so it shows on a white cloth: at this size single stitches are under a pixel and blur to grey. The shadow
+            // is a fine edge on both sides as well as below: only below, it was under a pixel on a phone, and white rows on
+            // white linen read as one faint line (Dec 6).
             r.kind === 'open' ? null : (
               <g key={j}>
-                <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.6} strokeWidth={r.cm * 0.8} transform="translate(0 0.12)" />
+                <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.45} strokeWidth={r.cm * 0.8 + 0.3} transform="translate(0 0.1)" />
                 <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeWidth={r.cm * 0.8} />
               </g>
             ),
@@ -48,16 +50,25 @@ export function FormBands({ band, sleeves, at }: { band: TrimBand; sleeves: P[][
   );
 }
 
-/** A line across the sleeve `up` cm above its hem, following the hem, a little past each side (the clip trims it). */
+/** A line across the sleeve `up` cm above its hem, following the hem, across the hem's own width only (the clip
+ *  trims it to the sleeve). Past the hem's ends a sleeve whose head stands out wider than its hem (a puff, a full
+ *  elbow sleeve) has only its head below the line, and read there the band ran up the sleeve's top (the FG walk at
+ *  1366, Dec 6). */
 function along(outline: P[], up: number): P[] {
   const hem = hemOf(outline);
-  const xs = outline.map((q) => q.x);
-  const x0 = Math.min(...xs) - 1;
-  const x1 = Math.max(...xs) + 1;
+  const { x0, x1 } = hemSpan(outline);
   return Array.from({ length: 25 }, (_, i) => {
     const x = x0 + ((x1 - x0) * i) / 24;
     return { x, y: hem(x) - up };
   });
+}
+
+/** How far across the sleeve its hem runs: the outline's points near its lowest. Not past them: a cm past, the line
+ *  met the sleeve's underarm edge and left a short white stub standing up beside the body (390 check, Dec 6). */
+function hemSpan(outline: P[]): { x0: number; x1: number } {
+  const lowY = Math.max(...outline.map((q) => q.y));
+  const xs = outline.filter((q) => q.y > lowY - 1.5).map((q) => q.x);
+  return { x0: Math.min(...xs), x1: Math.max(...xs) };
 }
 
 /** The sleeve's hem as worn: its lowest point at each x, along the outline's lower edge. */

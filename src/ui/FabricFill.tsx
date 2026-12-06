@@ -409,7 +409,7 @@ const SHOP_PAGE = 12;
  * One list, no Fabrics / Shop switch (Cat's D + C, 2026-11-02): cotton shows only the cottons you can buy, and the
  * colours under them are always the ones for what's picked. */
 /** The Fabric tab's swatches; `details` adds the folded "About your fabric" under them, the one place it's asked. */
-export function FabricSwatches({ finish, onFinish, garment, details, sleeved }: { finish: Finish; onFinish: (f: Finish) => void; garment: FabricGarment; details?: boolean; /** A top or dress with sleeves: offers the embroidery band, which goes on them. */ sleeved?: boolean }) {
+export function FabricSwatches({ finish, onFinish, garment, details, sleeved, cuffed }: { finish: Finish; onFinish: (f: Finish) => void; garment: FabricGarment; details?: boolean; /** A top or dress with sleeves: offers the embroidery band, which goes on them. */ sleeved?: boolean; /** Its sleeves have a cuff, which a band replaces. */ cuffed?: boolean }) {
   const fabric = finish.fabric;
   const chosen = flatId(fabric);
   const label = fabricLabel(fabric);
@@ -574,7 +574,7 @@ export function FabricSwatches({ finish, onFinish, garment, details, sleeved }: 
         </div>
       )}
       {photoOn && <PhotoSize finish={finish} onFinish={onFinish} named={!!chosen} />}
-      {sleeved && <BandChoice fabric={fabric} onFabric={(f) => onFinish(withFabric(finish, f))} />}
+      {sleeved && <BandChoice fabric={fabric} cuffed={cuffed} onFabric={(f) => onFinish(withFabric(finish, f))} />}
       {chosen && !photoOn && (
         <div className="colourdots" role="radiogroup" aria-label="Colour">
           {colours.map((c) => {
