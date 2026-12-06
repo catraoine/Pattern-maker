@@ -1064,6 +1064,33 @@ export function MeasurePage({
   const [tried, setTried] = useState(false);
   const [how, setHow] = useState(false);
   const value = values[id];
+  // A phone's keyboard covers the foot of the page, where Next's quiet lines sit (who it is for, the example body):
+  // Cat felt stuck on the waist with them hidden (Dec 5). Once the keyboard is up, the page goes on down to its foot,
+  // never so far that the box being typed in leaves the top. Room the keyboard's height goes under the page while it's
+  // up, so there is somewhere to scroll to however short the page is.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const body = document.body;
+    const fit = () => {
+      // A pinch zoom shrinks the visual viewport too, and isn't a keyboard.
+      const covered = vv.scale > 1.05 ? 0 : window.innerHeight - vv.height;
+      body.style.paddingBottom = covered > 120 ? `${Math.round(covered)}px` : '';
+      const box = document.activeElement;
+      if (covered <= 120 || !(box instanceof HTMLInputElement) || !box.closest('.measure-entry')) return;
+      const foot = box.closest('.step-words')?.lastElementChild;
+      if (!foot) return;
+      const below = foot.getBoundingClientRect().bottom + 8 - (vv.offsetTop + vv.height);
+      const room = box.getBoundingClientRect().top - vv.offsetTop - 16;
+      const by = Math.min(below, room);
+      if (by > 0) window.scrollBy(0, by);
+    };
+    vv.addEventListener('resize', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      body.style.paddingBottom = '';
+    };
+  }, []);
   // Range checks for this one measurement only; the cross-checks wait for the full measurements screen.
   // Checked as a garment that uses it, so a base measurement the skirt doesn't need (the bust) still is.
   // The base set is checked as a dress, which asks all five, so the girths are read against each other as they come in.
@@ -1107,7 +1134,7 @@ export function MeasurePage({
     const cm = Math.round((value / 2.54) * 10) / 10;
     return f && value > f.hard[1] && cm >= f.typical[0] && cm <= f.typical[1] ? cm : undefined;
   })();
-  const note = shownError ?? (tried && value === undefined ? { level: 'error', message: `Enter ${helper ? 'their' : 'your'} ${fieldLabel.toLowerCase()} to carry on.` } : undefined);
+  const note = shownError;
 
   const feetInches = id === 'height' && unit === 'in';
   const [ftIn, setFtIn] = useState<[string, string] | null>(null);
@@ -1165,7 +1192,10 @@ export function MeasurePage({
         className="measure-entry"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value === undefined || error) setTried(true);
+          // Next on an empty box opens the keyboard on it rather than saying "Enter your waist to carry on.", which
+          // pushed Next down as it came and said nothing the empty box didn't (Cat, Dec 5: "Pointless copy").
+          if (value === undefined) e.currentTarget.querySelector('input')?.focus();
+          else if (error) setTried(true);
           else onNext();
         }}
       >
