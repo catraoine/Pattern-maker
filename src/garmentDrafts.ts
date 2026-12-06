@@ -10,6 +10,7 @@ import { SLEEVE_EASE, SleeveDraft, SleeveMeasurements, draftSleeve, needsArms } 
 import { Fitting, toFitting } from './engine/fitting';
 import { MENS_POINTS } from './engine/menswearTailoring';
 import { MyFabric, withFabricEase } from './engine/fabrics';
+import { type TrimBand, markBand } from './engine/trimBands';
 import { FormKind, Garment, MeasurementValues } from './measurements';
 import { DEFAULT_LINGERIE_CHOICES, describeLingerie } from './garments';
 import { BodiceChoices, DEFAULT_BODICE, DEFAULT_COAT_CHOICES, DEFAULT_JACKET_CHOICES, DEFAULT_TEE_CHOICES, DEFAULT_TROUSERS_CHOICES, OuterChoices, validDetails, DressChoices, PatternChoices, describeOuter, describeTee, describeTrousers, sleeveOf } from './garments';
@@ -60,10 +61,15 @@ const MENSWEAR_SLEEVE = { crown: 1, wider: 4.5 };
 const menswearSleeveEase = (fit: BodiceChoices['fit']) => ({ bicep: SLEEVE_EASE[fit].bicep + MENSWEAR_SLEEVE.wider, crown: Math.min(SLEEVE_EASE[fit].crown, MENSWEAR_SLEEVE.crown) });
 
 /** The sleeve for a bodice, drafted to its armhole with its allowances, when one is chosen and the arms are measured. */
-function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: MeasurementValues, form?: FormKind): SleeveDraft | undefined {
-  const { length, shape, cm, cuff, fullness, headGather } = sleeveOf(choices);
+function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: MeasurementValues, form?: FormKind, band?: TrimBand): SleeveDraft | undefined {
+  const { length, shape, cm, cuff: styled, fullness, headGather } = sleeveOf(choices);
   if (length === 'none' || needsArms(values as SleeveMeasurements)) return undefined;
-  return draftSleeve(bodice, values as SleeveMeasurements, {
+  // A band on the sleeves (trimBands.ts) is marked on the sleeve piece, where it lines up when cut; on a finished edge
+  // of the fabric (a sheet's hem) the sleeve's hem is that edge, so it takes no hem allowance and no cuff: a cuff would
+  // cover the band and the finished edge both.
+  const banded = band?.place === 'sleeve' ? band : undefined;
+  const cuff = banded?.onEdge ? undefined : styled;
+  const sleeve = draftSleeve(bodice, values as SleeveMeasurements, {
     ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : {}),
     length,
     shape,
@@ -74,8 +80,9 @@ function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: Measurem
     fit: choices.fit,
     seamAllowance: bodice.pieces[0].seamAllowance,
     armholeAllowance: bodice.pieces[0].allowances.armhole ?? 1,
-    hemAllowance: 2.5,
+    hemAllowance: banded?.onEdge ? 0 : 2.5,
   });
+  return banded && !cuff ? { ...sleeve, pieces: sleeve.pieces.map((pc) => markBand(pc, banded)) } : sleeve;
 }
 
 /** The bodice block's corrections: the toile's, a little ease for heavy cloth, and the menswear form's flat front. */
@@ -173,13 +180,13 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     draft: (values, i, f) => {
       const style = bodiceStyleOf(i, f);
       const bodice = draftBodice(values as BodiceMeasurements, style);
-      return { bodice, sleeve: sleeveFor(bodice, style, values, i.form) };
+      return { bodice, sleeve: sleeveFor(bodice, style, values, i.form, i.fabric?.band) };
     },
     piecesWith: (values, i, f) => draftBodice(values as BodiceMeasurements, { ...i.saved.bodice, fitting: shirtFitting(i, f) }).pieces,
     graded: (m, i, f, allow) => {
       const style = bodiceStyleOf(i, f);
       const b = draftBodice(m as BodiceMeasurements, style);
-      return allow([...b.pieces, ...(sleeveFor(b, style, m, i.form)?.pieces ?? [])]);
+      return allow([...b.pieces, ...(sleeveFor(b, style, m, i.form, i.fabric?.band)?.pieces ?? [])]);
     },
     reset: { bodice: DEFAULT_BODICE },
   },
@@ -189,7 +196,7 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     draft: (values, i, f) => {
       const st = dressStylesOf(i, f);
       const d = draftDress(values as DressMeasurements, st.bodice, st.skirt, st.seam);
-      return { dress: d, sleeve: sleeveFor(d.bodice, st.bodice, values, i.form) };
+      return { dress: d, sleeve: sleeveFor(d.bodice, st.bodice, values, i.form, i.fabric?.band) };
     },
     piecesWith: (values, i, f) => {
       const st = dressStylesOf(i, f);
@@ -198,7 +205,7 @@ export const GARMENT_DRAFTING: Record<Garment, GarmentDrafting> = {
     graded: (m, i, f, allow) => {
       const st = dressStylesOf(i, f);
       const d = draftDress(m as DressMeasurements, st.bodice, st.skirt, st.seam);
-      return allow([...d.pieces, ...(sleeveFor(d.bodice, st.bodice, m, i.form)?.pieces ?? [])]);
+      return allow([...d.pieces, ...(sleeveFor(d.bodice, st.bodice, m, i.form, i.fabric?.band)?.pieces ?? [])]);
     },
     reset: { dress: undefined, choices: INITIAL.choices, bodice: DEFAULT_BODICE },
   },

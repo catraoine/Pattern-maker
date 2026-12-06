@@ -18,6 +18,8 @@ import { TestingTag } from './TestingTag';
 import { FabricLook, FabricLookContext } from './ClothLook';
 import { darkCloth } from './clothTone';
 import { fabricPhotoUrl, isHousePhoto, photoTurn, saveFabricPhoto, useFabricPhoto } from '../fabricPhoto';
+import type { TrimBand } from '../engine/trimBands';
+import { BandChoice } from './BandChoice';
 
 /** One tile, in the sketch's own centimetres: larger than life, so ribs and twill read on a phone. */
 const TILE = 16;
@@ -236,10 +238,17 @@ export interface FabricPaint {
   lift?: number;
   /** How far the swatch is drawn turned, in degrees clockwise: a house print's tile set square (fabricPhoto.ts). */
   turn?: number;
+  /** An embroidery or trim band on the garment (trimBands.ts). */
+  band?: TrimBand;
 }
 
-/** The paint for a fabric, or undefined when the garment is left in lines. */
+/** The paint for a fabric, or undefined when the garment is left in lines. With a trim band, the band goes with it. */
 export function fabricPaint(fabric: MyFabric | undefined, base: string): FabricPaint | undefined {
+  const paint = clothPaint(fabric, base);
+  return paint && fabric?.band ? { ...paint, band: fabric.band } : paint;
+}
+
+function clothPaint(fabric: MyFabric | undefined, base: string): FabricPaint | undefined {
   // The maker's own photo, once loaded: in its own colours, at the size picked, over whatever else is picked.
   const photo = fabricPhotoUrl(fabric?.photo?.id);
   if (photo && fabric?.photo) {
@@ -329,7 +338,7 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
           {tile(band, true)}
         </defs>
       </svg>
-      <FabricLookContext.Provider value={look}>{children}</FabricLookContext.Provider>
+      <FabricLookContext.Provider value={paint.band ? { ...(look ?? { sheer: false }), band: paint.band } : look}>{children}</FabricLookContext.Provider>
     </div>
   );
 }
@@ -553,6 +562,7 @@ export function FabricSwatches({ finish, onFinish, garment, details }: { finish:
         </div>
       )}
       {photoOn && <PhotoSize finish={finish} onFinish={onFinish} named={!!chosen} />}
+      {(garment === 'bodice' || garment === 'dress') && <BandChoice fabric={fabric} onFabric={(f) => onFinish(withFabric(finish, f))} />}
       {chosen && !photoOn && (
         <div className="colourdots" role="radiogroup" aria-label="Colour">
           {colours.map((c) => {
