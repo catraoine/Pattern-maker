@@ -401,10 +401,12 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const away = { above: [0, size + 3], below: [0, -size - 3], right: [0.5 * CM, 0], left: [-0.5 * CM, 0] }[side];
   const slide = (far: number, d: number) => ({ x: first.x + far * away[0] + (along ? d * CM : 0), y: first.y + far * away[1] + (along ? 0 : d * CM) });
   const shifts = [0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
-  const slid = [...shifts.map((d) => slide(0, d)), ...[0, ...shifts].map((d) => slide(1, d))];
+  // Two steps farther too: with room round its letters, "UNDER B6" beside a slanting cutting line found no place one step
+  // out (release walk, Dec 5).
+  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
   const tries = [...places[side], ...slid].filter((at, i) => i === 0 || inBand(at));
-  const box = (at: { x: number; y: number }) => labelRoom(at, w, size);
-  const free = tries.find((at) => clear(box(at)));
+  // Clear with room round the letters if it can be; if not, at least not crossed (its letters' own box).
+  const free = tries.find((at) => clear(labelRoom(at, w, size))) ?? tries.find((at) => clear({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 }));
   const at = free ?? tries[0];
   // The edge twice as wide as it was, so the line stops well short of the letters ("UNDER B1" still read as crossed,
   // DS walk, Nov 21).
