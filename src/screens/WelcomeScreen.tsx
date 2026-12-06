@@ -401,8 +401,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
             </button>
           </p>
         ) : !resume && (
-          <p className="fineprint">
-            By continuing you agree to our{' '}
+          // One small line at the foot of the page (Cat's T2, Dec 5: the two lines under Begin cluttered the welcome).
+          <p className="fineprint whisper">
+            By beginning you agree to the{' '}
             <button type="button" className="inline-link" onClick={() => onLegal('terms')}>
               Terms
             </button>{' '}

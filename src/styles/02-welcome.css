@@ -266,3 +266,16 @@ input.inline {
 .bring-sheet .field {
   margin-top: 4px;
 }
+
+/* The agreement as one small line at the foot of the page, clear of Begin (Cat's T2, Dec 5). Still 4.5:1 on black. */
+.welcome .fineprint.whisper {
+  margin-top: auto;
+  padding-top: 20px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  opacity: 1;
+  color: #8a8170;
+}
+.welcome .fineprint.whisper .inline-link {
+  color: #a39983;
+}
