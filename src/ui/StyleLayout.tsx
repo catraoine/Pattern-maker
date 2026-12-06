@@ -144,6 +144,8 @@ const SECTIONS: Record<string, string> = {
   Sleeves: NECK,
   'Sleeve shape': NECK,
   'Sleeve cut': NECK,
+  // A jacket's or coat's Sleeve width with its sleeves: on a step of its own it came after Lapels (release walk FF).
+  'Sleeve width': NECK,
   Cuffs: NECK,
   'Shoulder pads': NECK,
   Shoulder: NECK,
