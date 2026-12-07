@@ -49,6 +49,11 @@ test('projector: line up on the mat, check the square, then project a piece', as
   await tools.getByRole('button', { name: 'Flip' }).click();
   await expect(tools.getByRole('button', { name: 'Flip' })).toHaveAttribute('aria-pressed', 'true');
   await page.screenshot({ path: info.outputPath('4-turned.png') });
+  // The waistband's fold line says what it is on the cloth, as on paper (wide leg tester, Dec 6).
+  for (let i = 0; i < 8 && !/Waistband/.test((await tools.textContent()) ?? ''); i++) await tools.getByRole('button', { name: 'Next piece' }).click();
+  await expect(tools).toContainText('Waistband');
+  await expect(pj.locator('#pj-piece .pj-text', { hasText: 'FOLD LINE' })).toBeVisible();
+  await page.screenshot({ path: info.outputPath('4b-fold-line.png') });
 
   // Lines (L1 + L3): hide the labels, thicker lines, yellow ink; kept for next time.
   await tools.getByRole('button', { name: 'Lines' }).click();
