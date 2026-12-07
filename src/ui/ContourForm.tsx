@@ -269,7 +269,8 @@ function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?
   // of the screen, so less of the picture shows: sized from the whole picture, the form was cut off just under the
   // waist and read as a vase (Cat, Dec 6: "why form so weird there?"). It is sized to what is in view instead, so the
   // hips are always in the picture; the numbers give a tall phone the same form as before.
-  const room = seen ?? h * 0.752;
+  // A frame not laid out yet measures nothing: then the picture's own height stands in.
+  const room = seen && seen > 0 ? seen : h * 0.752;
   const S = plain ? Math.min(w * 0.82, h * 0.46) : fill ? Math.min(w * 0.68, h * 0.448) : Math.min(w * 0.6, h * 0.34, room * 0.452);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
