@@ -650,7 +650,7 @@ function bodiceSteps(draft: BodiceDraft, _style: { length: BodiceLength }, fabri
             },
             {
               title: 'Line the neck and armholes',
-              text: `Pin the lining to the bodice, right sides together. Sew the neckline ${curve} from the edge, from one centre back seam line to the other, then sew each armhole, front and back. The shoulders are still open: stop each line of stitching 3 cm before the shoulder edge, so the shoulders can be sewn after. Trim to 0.5 cm, clip the curves, understitch as far as you can reach, and turn right side out. Sew the outer shoulders right sides together, keeping the lining out of the way and easing in the extra 1 cm of the back, and press them open. Then turn under the lining shoulders and the last 3 cm of the neck and armhole edges on each side of them, and slip-stitch them closed over the seam. Press so the lining rolls just inside.`,
+              text: `Pin the lining to the bodice, right sides together. The shoulders are still open: stop each line of stitching 3 cm before the shoulder edge, so the shoulders can be sewn after. Sew the neckline ${curve} from the edge, from one centre back seam line to the other, then sew each armhole, front and back. Trim to 0.5 cm, clip the curves, understitch as far as you can reach, and turn right side out. Sew the outer shoulders right sides together, keeping the lining out of the way and easing in the extra 1 cm of the back, and press them open. Then turn under the lining shoulders and the last 3 cm of the neck and armhole edges on each side of them, and slip-stitch them closed over the seam. Press so the lining rolls just inside.`,
             },
             {
               title: 'Finish the lining at the zip',

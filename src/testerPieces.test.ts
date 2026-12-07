@@ -151,7 +151,10 @@ describe.each(Object.entries(BODIES))('the other tester pieces on a %s body', (_
     const hip = p.spec.find((r) => r.label === 'Hip')!;
     expect(p.notes[0]).toContain(`hip ${hip.finished} cm`);
     expect(hip.ease).toBe(5);
-    expect(step(p, 'Line the neck and armholes')).toContain('stop each line of stitching 3 cm before the shoulder edge, so the shoulders can be sewn after');
+    const lining = step(p, 'Line the neck and armholes');
+    expect(lining).toContain('stop each line of stitching 3 cm before the shoulder edge, so the shoulders can be sewn after');
+    // Read before the stitching it stops, not after it (FJ walk, Dec 7; Cat picked "note first").
+    expect(lining.indexOf('The shoulders are still open')).toBeLessThan(lining.indexOf('Sew the neckline'));
   });
 
   it("sets the Blush Shift's back dart about halfway across the body's back waist, not out past the shoulder blade", () => {
