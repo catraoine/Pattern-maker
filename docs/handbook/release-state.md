@@ -4,11 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FH** (Dec 6, Cat's 12:28 pm "Ship"): the Ice Peplum counts its bias strips in the fabric amount and prints whole
-Top names; measuring tapes run between named ends, Shoulder width says how to find the shoulder point, How to do it is a
-silver chalk button; one smooth welcome-to-measuring move; Your account on a dark card; a dashed trim line on printed pages;
-the Leopard Shirt Dress is the Mini Shirt Dress. On top of FG. Rollback = release FG. Releases CW to FH went out Nov 17 to
-Dec 6;
+Live: **release FI** (Dec 6, Cat's 4:47 pm "Ship"): page map names never overlap; dresses ask Silhouette, not Cut; a Help answer
+on putting the app on the home screen; the body scan offers a scanner link from the home-screen app; no armhole gaps on wider
+bodies in Front; the embroidery band on the flats; measuring tapes from shoulder point to wrist and from the waist, with end
+names. On top of FH. Rollback = release FH. Releases CW to FI went out Nov 17 to Dec 6;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
