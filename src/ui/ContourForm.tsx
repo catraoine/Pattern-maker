@@ -69,8 +69,18 @@ const R_MENSWEAR = spline([
 // Every drawing below reads the form through R. Each paint picks the person's form first (JS paints one canvas
 // at a time, so two forms on one screen each draw their own).
 let R = R_WOMENSWEAR;
-const pickForm = (kind: FormKind = 'womenswear') => {
-  R = kind === 'menswear' ? R_MENSWEAR : R_WOMENSWEAR;
+// The welcome's own womenswear form is a touch curvier than the true form: fuller at the bust and hips, a little less
+// so at the shoulders, the waist as it is (Cat's pick A, Dec 6: "same distance but slightly fuller body, curvier").
+// The measuring pages keep the true form, and so does menswear.
+const WELCOME_FULLER = 0.06;
+const curvier = (base: (y: number) => number) => (y: number) => {
+  const away = Math.abs(y - 0.1);
+  const shoulders = y < -0.9 ? Math.max(0.4, 1 - ((-0.9 - y) / 0.4) * 0.6) : 1;
+  return base(y) * (1 + WELCOME_FULLER * Math.min(1, away / 0.45) * shoulders);
+};
+const R_WOMENSWEAR_WELCOME = curvier(R_WOMENSWEAR);
+const pickForm = (kind: FormKind = 'womenswear', welcome = false) => {
+  R = kind === 'menswear' ? R_MENSWEAR : welcome ? R_WOMENSWEAR_WELCOME : R_WOMENSWEAR;
   armOff = kind === 'menswear' ? 0.15 : 0;
 };
 // The form's own neck starts at -1.66: short and full, like a dressmaker's form.
@@ -248,30 +258,21 @@ const TAPE_PX = 26;
 /** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
  *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
  *  Menswear's straight form lost its shoulders altogether. */
-function welcomeLayout(w: number, h: number, plain = false) {
+function welcomeLayout(w: number, h: number, plain = false, whole = false) {
   // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
-  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.6, h * 0.34);
+  // On a phone the welcome's frame crops the picture above Begin, so the form shows from the shoulders to the hips. On
+  // a computer the whole picture shows (`whole`), and at the phone's scale the form ran on down to the legs with wall to
+  // spare each side. There it is framed the way the phone's crop frames it, and so drawn bigger: it fills the picture
+  // and the legs are out of it (Cat, Dec 6: "on laptop take out legs and zoom in to fill more space").
+  const fill = !plain && whole;
+  const S = plain ? Math.min(w * 0.82, h * 0.46) : fill ? Math.min(w * 0.68, h * 0.448) : Math.min(w * 0.6, h * 0.34);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
-  // On a computer the picture is wider than tall and the neck's top edge (YS starts at -1.66) ran off the top: there
-  // the form sits lower, its top just inside the picture.
-  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
+  const wy = plain ? h * 0.5 : fill ? 1.38 * S : h * 0.47;
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
-}
-
-/**
- * The form's outline as one closed loop, clockwise from the top left (across the neck, down the right side,
- * across the hem, up the left side), so the loading screen's bodice can be reshaped into it.
- */
-export function formOutline(w: number, h: number, kind?: FormKind): { pts: [number, number][]; lw: number } {
-  pickForm(kind);
-  const { S, cx, Y, lw } = welcomeLayout(w, h);
-  const left = YS.map((y): [number, number] => [cx - R(y) * S, Y(y)]);
-  const right = YS.map((y): [number, number] => [cx + R(y) * S, Y(y)]);
-  return { pts: [left[0], ...right, ...left.reverse()], lw };
 }
 
 /** The bottom of the form fades into the black from here (a fraction of the canvas height). */
@@ -360,12 +361,18 @@ function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   fadeBottom(g, w, h);
 }
 
+/** Whether all of the welcome's picture is in view: false where its frame crops it from below (a phone). */
+const showsWhole = (canvas: HTMLCanvasElement) => {
+  const frame = canvas.parentElement;
+  return !frame || frame.clientHeight >= canvas.clientHeight - 1;
+};
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
   const t0 = drawn ? 0 : OUTLINE;
-  const k = inOut(seg(t, t0, t0 + DOWN));
+  // From the loading screen the calico form arrives whole: its paper piece has just become it (paperToForm.ts).
+  const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
-  const { S, cx, lw, Y } = welcomeLayout(w, h);
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas));
   anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
   g.lineCap = 'round';
   g.lineJoin = 'round';
@@ -398,6 +405,37 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
     }
   }
   fadeToWall(g, w, h);
+}
+
+/** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
+ *  it: the scale, the centre line, the height of each body level and the form's half-width there. `whole` says the whole
+ *  picture is in view, not cropped by the welcome's frame. */
+export function welcomeForm(w: number, h: number, kind: FormKind | undefined, whole: boolean) {
+  const { S, cx, Y, lw } = welcomeLayout(w, h, false, whole);
+  // The true form is put back after each reading: the film's opening and the 3D body read the form without picking it.
+  const side = (y: number) => {
+    pickForm(kind, true);
+    const r = calicoSide(y);
+    pickForm(kind);
+    return r;
+  };
+  return { S, cx, Y, lw, side };
+}
+
+/** The welcome's finished calico form, painted whole and not yet faded into the wall: the loading screen lays it over its
+ *  own paper as the two become one, so the hand-over to the welcome changes nothing on screen. */
+export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind: FormKind | undefined, whole: boolean) {
+  pickForm(kind, true);
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole);
+  const was = ink;
+  ink = CALICO_FORM;
+  try {
+    paintCalicoFigure(g, S, cx, Y, lw, 0);
+  } finally {
+    ink = was;
+    // Back to the true form, for anything that reads the form without picking it.
+    pickForm(kind);
+  }
 }
 
 // When the app opens on the welcome screen, the loading screen reshapes its bodice into this form's outline.
@@ -458,11 +496,14 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
   const ref = useCanvas(
     (g, w, h, now) => {
       const drawn = from === 'drawn';
-      const end = (drawn ? 0 : OUTLINE) + DOWN + 300;
+      // From the loading screen the form arrives finished: one paint, nothing to play.
+      const end = drawn ? 0 : OUTLINE + DOWN + 300;
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
-      pickForm(kind);
+      pickForm(kind, !plain);
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
+      // Back to the true form: the film's opening and the 3D body read the form without picking it.
+      pickForm(kind);
       return t < end;
     },
     [from, kind, plain],
@@ -1210,13 +1251,16 @@ const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, 
  *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
  *  runs from the hip to the knee in one long curve, the thighs nearly meet under a rounded crotch, and the princess seams
  *  carry on down the middle of each leg, the way a full-length form's cover is sewn. */
+/** The calico form's side, as a half-width at each height. From the widest hip (0.82) the side eases into the thigh in one
+ *  curve, so there is no corner where the leg starts. */
+function calicoSide(y: number) {
+  const q = inOut(clamp((y - 0.82) / 0.9, 0, 1));
+  return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
+}
+
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
-  // From the widest hip (0.82) the side eases into the thigh in one curve, so there is no corner where the leg starts.
-  const outer = (y: number) => {
-    const q = smooth((y - 0.82) / 0.9);
-    return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
-  };
+  const outer = calicoSide;
   // The inner edge's distance from the centre: a slim gap opening under the crotch, then the leg's own inner side.
   const gap = (y: number) => Math.max(LEG_X - LEG(y), 0.03 * smooth((y - CROTCH) / 0.18));
   const ys = YS.filter((y) => y < 0.82);
