@@ -78,6 +78,12 @@ const LAYER_NAMES: Record<Layer, string> = {
 };
 // The loupe magnifies three times.
 const ZOOM = 3;
+/** The fold and placement lines' words on the cloth, in cm: larger than on paper, since a projector's light softens small
+ *  letters on the weave. */
+const BALANCE_WORDS = 0.8;
+/** The least size of a piece's own words on the cloth, in cm: SIDE SEAM and HOOK at their paper size were a few
+ *  millimetres high, too small to read projected (wide leg tester, Dec 6). */
+const LEAST_WORDS = 0.7;
 
 /** The size to line up on: the mat's grid as typed (or a standard mat), or the paper upright or the way the corners lie. */
 function refSize(ref: Ref, l: LineUp, unit: Unit, upright: boolean) {
@@ -626,10 +632,25 @@ function Project({ pieces, lineUp, unit, view, done, onTick, open, onOpen, onLin
             {/* Opened out, the piece is cut from one layer, so its label no longer says on the fold. */}
             {show.labels &&
               pc.labels.map((l, i) => (
-                <text key={`l${i}`} transform={`${localMatrix(toScreen, l.at)}${l.rotate ? ` rotate(${l.rotate})` : ''}`} fontSize={l.size} className="pj-text" textAnchor="middle">
+                <text key={`l${i}`} transform={`${localMatrix(toScreen, l.at)}${l.rotate ? ` rotate(${l.rotate})` : ''}`} fontSize={Math.max(l.size, LEAST_WORDS)} className="pj-text" textAnchor="middle">
                   {opened ? l.text.replace(/^(cut\b.*?) on (the )?fold/i, '$1') : l.text}
                 </text>
               ))}
+            {/* The fold and placement lines' own words (FOLD LINE on a waistband), as the printed pattern has them: the
+                projector showed the dashed line with nothing to say what it was (wide leg tester, Dec 6). */}
+            {show.labels && show.inner &&
+              (pc.balance ?? []).map((b, i) => {
+                const [a, c] = [b.pts[0], b.pts[b.pts.length - 1]];
+                const len = Math.hypot(c.x - a.x, c.y - a.y) || 1;
+                const u = { x: (c.x - a.x) / len, y: (c.y - a.y) / len };
+                const at = { x: a.x + (c.x - a.x) * 0.75 + u.y * 0.5, y: a.y + (c.y - a.y) * 0.75 - u.x * 0.5 };
+                const rot = (Math.atan2(u.y, u.x) * 180) / Math.PI;
+                return (
+                  <text key={`bl${i}`} transform={`${localMatrix(toScreen, at)} rotate(${rot.toFixed(1)})`} fontSize={BALANCE_WORDS} className="pj-text" textAnchor="middle">
+                    {b.label}
+                  </text>
+                );
+              })}
           </g>
         )}
         {tools && !hidden && <circle cx={dotOnScreen.x} cy={dotOnScreen.y} r={0.9 * k} className="pj-turn" strokeWidth={0.2 * k} />}
