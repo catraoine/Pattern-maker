@@ -51,6 +51,13 @@ Sewing Lead first; a second picked mid-November from helpful testers.
 Mondays 9:23am Vancouver (from Nov 2): this week's posts and community actions. Meta Muse: connect
 only IG + FB after Nov 2, ask weekly "what worked and why", paste to Claude; no money or tester data in it.
 
+## Assets made for someone else (Cat, Dec 6)
+
+Every asset made for someone else (a creator, a partner, press) gets a house version for our own socials, made at
+the same time and added to the social calendar for Cat's OK. The house version drops their name and their link
+(it uses maisontrace.co) and keeps everything that is true for anyone. First case: the Stoff Cafe share kit
+(`-house` files beside the creator ones).
+
 ## Targets
 
 1,000 waitlist sign-ups by Mar 18 (checkpoint ~830 on Jan 25). The plan's firm kill rule: under
