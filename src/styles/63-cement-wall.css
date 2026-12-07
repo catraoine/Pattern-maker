@@ -35,12 +35,21 @@ html[data-ground='wall'] body::before {
 .loading {
   background: var(--wall-grey) var(--wall) center / cover no-repeat;
 }
-/* The bar at the top stays put while a long page scrolls under it: frosted, so the words passing under it soften
-   into the wall instead of running through MEASURE STYLE PRINT SEW. */
+/* The bar at the top stays put while a long page scrolls under it. It is the wall itself, not a frosted grey band
+   (Cat, Dec 6: "why showing flat grey at top?"): a copy of the fixed wall layer, cut to the bar's shape, so the wall
+   runs unbroken to the top of the screen and the words passing under the bar are hidden by the same wall. No
+   backdrop filter here: it would make the bar the frame of the fixed copy instead of the screen. */
 html[data-ground='wall'] .topbar {
-  background: rgba(88, 88, 88, 0.42);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: transparent;
+  clip-path: inset(0);
+}
+html[data-ground='wall'] .topbar::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wall) center / cover no-repeat;
+  pointer-events: none;
 }
 html[data-ground='wall'] :is(.app, .main, .card, .welcome-card, .measure-step) {
   background-color: transparent;
