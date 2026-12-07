@@ -1331,10 +1331,9 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   // the canvas runs on below it, hidden): the tape's end names keep clear of it.
   eyeBox = undefined;
   const hero = g.canvas.parentElement;
-  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px) and (min-height: 621px)').matches) {
-    const foot = Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top);
-    eyeBox = [0, 46, foot - 46, foot];
-  }
+  // How much of the picture shows: on a short phone the canvas runs on below a strip only a few form units tall.
+  const foot = hero ? Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top) : h;
+  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches) eyeBox = [0, 46, foot - 46, foot];
   anchor = { canvas: g.canvas, S, x: cx, y: wy };
   const lw = lineFor(S);
   const spin = turn[0] + (turn[1] - turn[0]) * e;
@@ -1386,7 +1385,9 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15),
   // but never wider than a third of a form unit: in a phone's small pictures, the figure drawn small for an arm, a back
   // or the height, the 26px tape stood beside it as a thick block (release FI walk). A computer's pictures keep 26px.
-  const tw = Math.min(TAPE_PX, S * 0.33);
+  // Nor wider than an eighth of the picture that shows: on a short phone the waist, bust and hip pictures are a strip,
+  // where the close-in 26px tape stood a third of the torso high (release FJ walk at 375 x 553).
+  const tw = Math.min(TAPE_PX, S * 0.33, Math.max(8, foot * 0.125));
   const edge = w + tw;
   const k = inOut(seg(p, 0, WRAP_FROM));
   const m = inOut(seg(p, WRAP_FROM, 0.85));

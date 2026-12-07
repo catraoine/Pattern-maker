@@ -1,7 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-// The eye in the corner of the cement wall (Cat, Dec 6, her G2): tap it and the wall darkens for easier reading, the
-// eye closing. Kept on this device only, like a reading light, so it needs no account and no setting of its own.
+// The eye in the corner of the cement wall (Cat, Dec 6, her G2): tap it and the eye closes and the wall gives way to
+// the app's true black with its champagne lines, for full visibility (Cat, Dec 6; it was a half-dark wall before). Kept on this device only, like a reading light, so it needs no account and no setting of its own.
 const KEY = 'maison-trace-darker-wall';
 
 function storedOn() {
@@ -30,16 +30,22 @@ const setDim = (next: boolean) => {
   listeners.forEach((f) => f());
 };
 
-/** Darkens the wall while on (html[data-dim='on'], drawn in 66-eye-dim.css). Shown only on the wall's screens. With
+/** Whether the eye is closed: App.tsx leaves the wall off while it is. */
+export const useEyeClosed = () => useSyncExternalStore(subscribe, () => dimOn);
+
+/** Swaps the wall for black while on (App.tsx; html[data-dim='on'] for the eye's places in 66-eye-dim.css). Shown only on the wall's screens. With
  *  `inPicture` it is the copy that sits in the corner of a phone's measuring picture: in the screen's corner it lay over
- *  the words and the box at the page's foot (release FI walk). */
-export function EasierReading({ inPicture = false }: { inPicture?: boolean }) {
+ *  the words and the box at the page's foot (release FI walk). With `inCard` it is the copy in the top-right corner of
+ *  the dark card on a phone's Your account and Help, where the screen's corner eye lay over the card's words (release
+ *  FJ walk: "YOUR DATA" read "UR DATA"). */
+export function EasierReading({ inPicture = false, inCard = false }: { inPicture?: boolean; inCard?: boolean }) {
+  const copy = inPicture || inCard;
   const on = useSyncExternalStore(subscribe, () => dimOn);
   // Scrolling down a long page on a phone, the eye sat over the words passing under it (release FH walk, "Delete my
   // data"): it tucks away while you read on down, and comes back when you scroll up or reach the end.
   const [tuck, setTuck] = useState(false);
   useEffect(() => {
-    if (inPicture) return;
+    if (copy) return;
     let last = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
@@ -58,20 +64,20 @@ export function EasierReading({ inPicture = false }: { inPicture?: boolean }) {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [inPicture]);
+  }, [copy]);
   useEffect(() => {
     // The corner eye, always there on the wall's screens, keeps the page's darker wall in step.
-    if (inPicture) return;
+    if (copy) return;
     const root = document.documentElement;
     if (on) root.dataset.dim = 'on';
     else delete root.dataset.dim;
     return () => {
       delete root.dataset.dim;
     };
-  }, [on, inPicture]);
+  }, [on, copy]);
   const flip = () => setDim(!on);
   return (
-    <button type="button" className={['eye-dim', on && 'on', tuck && 'tuck', inPicture && 'in-picture'].filter(Boolean).join(' ')} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
+    <button type="button" className={['eye-dim', on && 'on', tuck && 'tuck', inPicture && 'in-picture', inCard && 'in-card'].filter(Boolean).join(' ')} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
       <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true">
         <rect className="eye-sq" x="0.5" y="0.5" width="31" height="31" strokeWidth="0.8" />
         {on ? (

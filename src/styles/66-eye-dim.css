@@ -38,8 +38,9 @@
 }
 .eye-dim.on .eye-sq {
   fill: #050505;
-  /* No white edge round the black square (Cat, Dec 6). */
-  stroke: #050505;
+  /* No white edge round the black square (Cat, Dec 6); a fine champagne one, like the app's other lines on black, so
+     it can still be found once the wall has gone. */
+  stroke: #cfb98e;
 }
 .eye-dim.on .eye-ink {
   stroke: #f4efe4;
@@ -49,21 +50,13 @@
   outline-offset: 2px;
 }
 
-/* Darker: half black over the wall, the bar's copy of it too. */
-html[data-ground='wall'][data-dim='on'] body::before {
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-    var(--wall) center / cover no-repeat;
-}
-html[data-ground='wall'][data-dim='on'] .topbar.steady::before {
-  background:
-    linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
-    var(--wall) center / cover no-repeat;
-}
+/* Closed, the eye swaps the wall for the app's own true black, with its champagne lines and ivory words, for full
+   visibility (Cat, Dec 6: "switch to full black lined with champagne lines etc when closed"). App.tsx simply leaves
+   the wall off (no data-ground 'wall') while it is closed; html[data-dim='on'] keeps the eye's own places below. */
 
 /* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
    bottom nothing sits behind the eye. */
-html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
+html:is([data-ground='wall'], [data-dim='on']) .main:has(.make-grid, .account, .help)::after {
   content: '';
   display: block;
   height: 64px;
@@ -80,10 +73,10 @@ html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
 .eye-dim.in-picture {
   display: none;
 }
-/* Not on a short phone (the measuring pictures shrink to a strip there, with "Seen from the back" and the tape's names
-   already filling its corners): the darker wall, chosen on any other page, still holds. */
-@media (max-width: 760px) and (min-height: 621px) {
-  html[data-ground='wall'] .eye-dim.in-picture {
+/* On a short phone too, where the picture is a strip (release FJ walk: no eye at all at 375 x 553): the tape's names
+   keep clear of it (ContourForm eyeBox). */
+@media (max-width: 760px) {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-picture {
     display: block;
     position: absolute;
     left: 0;
@@ -93,7 +86,7 @@ html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
     height: 40px;
     padding: 3px;
   }
-  html[data-ground='wall'] .eye-dim.in-picture svg {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-picture svg {
     width: 34px;
     height: 34px;
   }
@@ -122,5 +115,43 @@ html[data-ground='wall'] .main:has(.make-grid, .account, .help)::after {
 @media (pointer: coarse) {
   body:has(.main :is(input, textarea):focus) .eye-dim {
     display: none;
+  }
+}
+
+/* Your account and Help on a phone: the eye sits in the top-right corner of their dark card instead of the screen's
+   corner, where it lay over the card's words as they passed under it (release FJ walk: "YOUR DATA" read "UR DATA",
+   "Every note is read" clipped). Beside Help's close cross when the note page has one. */
+.eye-dim.in-card {
+  display: none;
+}
+@media (max-width: 760px) {
+  html:is([data-ground='wall'], [data-dim='on']) body:has(.main .eye-dim.in-card) .eye-dim:not(.in-card):not(.in-picture) {
+    display: none;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .main :is(.account, .card.help):has(> .eye-dim.in-card) {
+    position: relative;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-card {
+    display: block;
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    bottom: auto;
+    left: auto;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    padding: 3px;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-card svg {
+    width: 34px;
+    height: 34px;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .card.help:has(.help-top) > .eye-dim.in-card {
+    right: 58px;
+  }
+  /* The title keeps clear of it. */
+  html:is([data-ground='wall'], [data-dim='on']) .main :is(.account > .account-who, .card.help > h1) {
+    padding-right: 46px;
   }
 }

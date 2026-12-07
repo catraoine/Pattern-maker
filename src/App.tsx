@@ -74,7 +74,7 @@ import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, l
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
-import { EasierReading } from './ui/EasierReading';
+import { EasierReading, useEyeClosed } from './ui/EasierReading';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -797,21 +797,26 @@ export default function App() {
   // (Dec 5). 63-cement-wall.css draws it.
   // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
   const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps';
+  // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
+  const eyeClosed = useEyeClosed();
+  const showWall = onWall && !eyeClosed;
   useEffect(() => {
     const root = document.documentElement;
-    if (onWall) {
+    if (showWall) {
       root.dataset.ground = 'wall';
       return;
     }
     // Leaving the wall for a black screen, the wall fades out instead of cutting (Cat, Dec 6): 'fading' keeps its layer
-    // while it eases to nothing, then it goes, so the black screens never load or hold the picture.
+    // while it eases to nothing, then it goes, so the black screens never load or hold the picture. Closing the eye on
+    // the same screen fades it the same way ('dimming'), but the page itself stays put rather than fading in again.
     if (root.dataset.ground !== 'wall') return;
-    root.dataset.ground = 'fading';
+    const how = onWall ? 'dimming' : 'fading';
+    root.dataset.ground = how;
     const t = setTimeout(() => {
-      if (root.dataset.ground === 'fading') delete root.dataset.ground;
+      if (root.dataset.ground === how) delete root.dataset.ground;
     }, 650);
     return () => clearTimeout(t);
-  }, [onWall]);
+  }, [showWall, onWall]);
   useEffect(() => {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
