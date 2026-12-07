@@ -4,10 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FI** (Dec 6, Cat's 4:47 pm "Ship"): page map names never overlap; dresses ask Silhouette, not Cut; a Help answer
-on putting the app on the home screen; the body scan offers a scanner link from the home-screen app; no armhole gaps on wider
-bodies in Front; the embroidery band on the flats; measuring tapes from shoulder point to wrist and from the waist, with end
-names. On top of FH. Rollback = release FH. Releases CW to FI went out Nov 17 to Dec 6;
+Live: **release FJ** (Dec 6, Cat's 8:01 pm "Ship"): a new welcome opening (the pen drafts half a front that becomes the form)
+with a small How it works label; wall screens' top bar is the wall, with fades to and from the black screens; long phone
+measuring pages keep Next on screen; the eye sits in the measuring picture's corner and the tape is thinner on phones; the
+Mini Shirt Dress open collar and wide sleeves drawn true; the embroidery band reads as one band; Blush Shift neck lining step
+wording; the owner check rides out a passing outage. On top of FI. Rollback = release FI. Releases CW to FJ went out Nov 17 to Dec 6;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

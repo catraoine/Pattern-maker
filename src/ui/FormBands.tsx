@@ -51,7 +51,14 @@ export function BandStrip({ clip, outline, rows }: { clip: string; outline: stri
         // drawn dark, the band read as a grey stripe on white linen, and left as the cloth, at phone size the band read
         // as two fine pale lines rather than one band (the From above film's recordings, Dec 6).
         r.kind === 'open' ? (
-          <path key={j} d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeOpacity={0.55} strokeWidth={r.cm} />
+          <g key={j}>
+            <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeOpacity={0.55} strokeWidth={r.cm} />
+            {/* The drawn threads: fine bars across the strip, in the shadow's colour, the gaps between them where the light
+                comes through. On white linen the pale wash alone had nothing to show against, and enlarged on a phone the
+                band still read as two fine lines (the From above film, 360 wide, Dec 6). Thin and well apart, so the strip
+                reads as open work, not the grey stripe a solid fill made. */}
+            <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.4} strokeWidth={r.cm * 0.9} strokeDasharray="0.07 0.2" />
+          </g>
         ) : (
           <g key={j}>
             <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.45} strokeWidth={r.cm * 0.8 + 0.3} transform="translate(0 0.1)" />
@@ -70,10 +77,49 @@ export function BandStrip({ clip, outline, rows }: { clip: string; outline: stri
 function along(outline: P[], up: number): P[] {
   const hem = hemOf(outline);
   const { x0, x1 } = hemSpan(outline);
-  return Array.from({ length: 25 }, (_, i) => {
+  const pts = Array.from({ length: 25 }, (_, i) => {
     const x = x0 + ((x1 - x0) * i) / 24;
-    return { x, y: hem(x) - up };
+    return { x, y: hem(x) };
   });
+  // Laid along a smooth curve through the hem, not the hem read point by point: where an elbow sleeve's hem turns up
+  // into its underseam, the read point jumped up and the band's top row bent up in a hook at the sleeve's inner edge
+  // (360 enlarged, Dec 6). A band of embroidery is a straight strip of cloth: it bends with the hem, never in a kink.
+  // Fitted to the hem's middle only: its ends, where it turns into the sleeve's sides, would bow the curve.
+  const fit = smooth(pts.slice(4, -4));
+  return pts.map((q) => ({ x: q.x, y: fit(q.x) - up }));
+}
+
+/** The least-squares curve y = a + bx + cx² through the points: the hem's gentle curve without its kinks. */
+function smooth(pts: P[]): (x: number) => number {
+  const n = pts.length;
+  const mx = pts.reduce((s, q) => s + q.x, 0) / n;
+  let s2 = 0, s3 = 0, s4 = 0, sy = 0, sxy = 0, sx2y = 0;
+  for (const q of pts) {
+    const x = q.x - mx;
+    s2 += x * x;
+    s3 += x * x * x;
+    s4 += x * x * x * x;
+    sy += q.y;
+    sxy += x * q.y;
+    sx2y += x * x * q.y;
+  }
+  // Normal equations for a, b, c with the x's centred (so the sum of x is 0).
+  const m = [
+    [n, 0, s2, sy],
+    [0, s2, s3, sxy],
+    [s2, s3, s4, sx2y],
+  ];
+  for (let i = 0; i < 3; i++) {
+    const piv = m[i][i];
+    if (Math.abs(piv) < 1e-9) return () => sy / n;
+    for (let j = 0; j < 3; j++) {
+      if (j === i) continue;
+      const f = m[j][i] / piv;
+      for (let k = i; k < 4; k++) m[j][k] -= f * m[i][k];
+    }
+  }
+  const [a, b, c] = [m[0][3] / m[0][0], m[1][3] / m[1][1], m[2][3] / m[2][2]];
+  return (x) => a + b * (x - mx) + c * (x - mx) * (x - mx);
 }
 
 /** How far across the sleeve its hem runs: the outline's points near its lowest. Not past them: a cm past, the line

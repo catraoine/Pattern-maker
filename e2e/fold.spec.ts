@@ -1,4 +1,4 @@
-import { expect, openFresh, test } from './fixtures';
+import { expect, fillStepPages, openFresh, pickToMake, test } from './fixtures';
 import type { Page } from '@playwright/test';
 
 // The owner's rule (2026-10-18): on the welcome and the measuring pages the main button is always on the screen,
@@ -35,5 +35,28 @@ for (const [width, height] of PHONES) {
     await main.getByRole('button', { name: 'Begin' }).click();
     await expect(main.getByRole('heading', { name: /Your waist/i })).toBeVisible();
     await onScreen(page, /^Next/, 'the waist page, with who it is for over it');
+  });
+}
+
+// Every measuring page, not just the waist: at 375x553 Next sat 24 to 48 px below the screen on High bust, Shoulder
+// width and Back length (FH walk, Dec 6). A page that long lets its picture step aside (Cat's B, Dec 6) so Next is on
+// the screen; what comes after Next (how many are left, Finish later) may sit a short scroll below it there.
+for (const [width, height] of PHONES) {
+  test(`every measuring page's Next needs no scrolling at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openFresh(page);
+    await page.getByRole('main').getByRole('button', { name: 'Begin' }).click();
+    const missed: string[] = [];
+    const look = async (label: string) => {
+      const next = page.getByRole('main').getByRole('button', { name: /^Next\b/ }).first();
+      const box = (await next.boundingBox())!;
+      if (box.y + box.height > height) missed.push(`${label}: Next ends at ${Math.round(box.y + box.height)}, past the screen's ${height}`);
+    };
+    await fillStepPages(page, look);
+    // Then a top's own measurements, asked after the basics.
+    await page.getByRole('main').getByRole('button', { name: 'Choose what to make' }).click();
+    await pickToMake(page, 'Bodice');
+    await fillStepPages(page, look);
+    expect(missed).toEqual([]);
   });
 }

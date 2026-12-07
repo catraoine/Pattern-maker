@@ -30,7 +30,10 @@ export default async (req: Request, context: { ip?: string }) => {
     // Who the token belongs to, asked of Supabase itself. Only an email Supabase has checked counts, so nobody can sign
     // up under the owner's address without its inbox.
     const who = await fetch(`${url}/auth/v1/user`, { headers: { apikey: key, Authorization: `Bearer ${token}` } });
-    if (!who.ok) return Response.json({ ok: false, owner: false, error: 'signed_out' }, { status: 401 });
+    // Only Supabase refusing the token is a clear no (401). An outage or its own limit is a fault the app waits out, so a
+    // passing fault never switches the owner view off mid-visit (502: the app treats it as "couldn't check").
+    if (who.status === 401 || who.status === 403) return Response.json({ ok: false, owner: false, error: 'signed_out' }, { status: 401 });
+    if (!who.ok) return Response.json({ ok: false, owner: false, error: 'failed' }, { status: 502 });
     const { email, email_confirmed_at } = (await who.json()) as { email?: string; email_confirmed_at?: string | null };
     if (!email || !email_confirmed_at) return Response.json({ ok: true, owner: false });
     return Response.json({ ok: true, owner: isOwnerEmail(email, owners) });
