@@ -404,9 +404,12 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
  *  it: the scale, the centre line, the height of each body level and the form's half-width there. */
 export function welcomeForm(w: number, h: number, kind?: FormKind) {
   const { S, cx, Y, lw } = welcomeLayout(w, h);
+  // The true form is put back after each reading: the film's opening and the 3D body read the form without picking it.
   const side = (y: number) => {
     pickForm(kind, true);
-    return calicoSide(y);
+    const r = calicoSide(y);
+    pickForm(kind);
+    return r;
   };
   return { S, cx, Y, lw, side };
 }
@@ -422,6 +425,8 @@ export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: numb
     paintCalicoFigure(g, S, cx, Y, lw, 0);
   } finally {
     ink = was;
+    // Back to the true form, for anything that reads the form without picking it.
+    pickForm(kind);
   }
 }
 
@@ -483,11 +488,14 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
   const ref = useCanvas(
     (g, w, h, now) => {
       const drawn = from === 'drawn';
-      const end = (drawn ? 0 : OUTLINE) + DOWN + 300;
+      // From the loading screen the form arrives finished: one paint, nothing to play.
+      const end = drawn ? 0 : OUTLINE + DOWN + 300;
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
       pickForm(kind, !plain);
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
+      // Back to the true form: the film's opening and the 3D body read the form without picking it.
+      pickForm(kind);
       return t < end;
     },
     [from, kind, plain],

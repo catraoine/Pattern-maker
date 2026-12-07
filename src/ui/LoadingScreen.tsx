@@ -142,10 +142,11 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   } else {
     ROWS_OF ??= rowsOf(BODICE);
     const fill = seg(t, PAPER_FILL[0], PAPER_FILL[1]);
-    const st: Stage = { open, dart: seg(t, DART[0], DART[1]), body: b, fill, ink: fill, marks: fill * (1 - seg(t, OPEN[0] - 150, OPEN[0] + 100)) };
-    paintPaper(g, ROWS_OF, paper, body, st, lw);
-    // The welcome's own form is laid over the paper as the two become one shape, so the hand-over changes nothing.
+    // The welcome's own form is laid over the paper as the two become one shape, and the last frame is the form alone,
+    // so the hand-over changes nothing.
     const q = seg(b, 0.72, 1);
+    const st: Stage = { open, dart: seg(t, DART[0], DART[1]), body: b, fill, ink: fill, over: q, marks: fill * (1 - seg(t, OPEN[0] - 150, OPEN[0] + 100)) };
+    if (q < 1) paintPaper(g, ROWS_OF, paper, body, st, lw);
     if (q > 0) {
       const dpr = g.getTransform().a;
       formLayer ??= document.createElement('canvas');
@@ -312,10 +313,14 @@ export function LoadingScreen({ onDone, findForm, onHandoff }: Props) {
     };
     let handed = false;
     const handOver = (drawn: boolean) => {
-      setLeaving(true);
-      if (handed) return;
-      handed = true;
-      handoff.current?.(drawn);
+      if (!handed) {
+        handed = true;
+        handoff.current?.(drawn);
+      }
+      // The welcome paints its form on its next frame. When the paper has become that form, this screen starts to
+      // fade only once it is there underneath, so the form doesn't dip towards the wall for a frame between the two.
+      if (drawn) frame = requestAnimationFrame(() => (frame = requestAnimationFrame(() => setLeaving(true))));
+      else setLeaving(true);
     };
     const leave = (after: number, drawn: boolean) => {
       timers.push(window.setTimeout(() => handOver(drawn), after));
@@ -364,6 +369,8 @@ export function LoadingScreen({ onDone, findForm, onHandoff }: Props) {
 
     return () => {
       started = true;
+      // The layer the form was painted on is only for the opening: let it go.
+      formLayer = undefined;
       cancelAnimationFrame(frame);
       timers.forEach(clearTimeout);
       ro.disconnect();

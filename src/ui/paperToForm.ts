@@ -67,6 +67,8 @@ export type Stage = {
   ink: number;
   /** The calico fill, 0 to 1. */
   fill: number;
+  /** How far the welcome's own form, laid over the paper, has taken over: the paper's seams give way to the form's. */
+  over?: number;
 };
 
 type Level = { row: Row; yf: number; flat: number };
@@ -193,6 +195,8 @@ export function paintPaper(g: CanvasRenderingContext2D, rows: Row[], paper: Pape
     g.stroke();
   };
   const paperOnly = 1 - bx;
+  // The form laid over the paper brings the same seams: the paper's fade as it comes, so no seam is drawn twice.
+  const seams = 1 - (st.over ?? 0);
   for (const p of parts) {
     run(p.outer, 1, lw, edge);
     // The neckline and the waist edge are the paper's: the form has neither.
@@ -201,6 +205,9 @@ export function paintPaper(g: CanvasRenderingContext2D, rows: Row[], paper: Pape
     const wi = all.findIndex((l) => l.flat >= 1 - 0.003);
     const hem: Pt[] = [p.outer[wi], ...[...p.dartB].reverse(), ...p.dartA, p.inner[wi]];
     run(hem, 1 - clamp(b * 5, 0, 1), lw, edge);
+    // The centre front edge the pen drew stays the folded piece's edge until the other half has come over; from there
+    // it is the fold between the two halves, drawn below.
+    if (p.sx > 0 && b <= 0) run(p.inner.filter((_, i) => all[i].row.xi === 0 && all[i].flat > 0), 1 - clamp((st.open - 0.4) * 5, 0, 1), lw, edge);
   }
   // The fold, where the two halves meet: on the form it is the centre front seam.
   if (st.open > 0.5 || b > 0) {
@@ -210,7 +217,7 @@ export function paintPaper(g: CanvasRenderingContext2D, rows: Row[], paper: Pape
       // The seam sits on the front of the round body, so it drops a little where the body is wide.
       return [x, y + r * DEPTH];
     });
-    run(centre, 0.7 * clamp((st.open - 0.5) * 2 + b, 0, 1), 0.75, FORM_SEAM);
+    run(centre, 0.7 * seams * clamp((st.open - 0.5) * 2 + b, 0, 1), 0.75, FORM_SEAM);
   }
   // The closed darts: each stays as a line, and runs on up and down the body as a princess seam.
   if (d > 0.5) {
@@ -229,7 +236,7 @@ export function paintPaper(g: CanvasRenderingContext2D, rows: Row[], paper: Pape
         // `at` has already taken it part of the way; the seam's own place on the round body takes over.
         return [mixN(px, fx, bx * bx), mixN(py, fy, bx * bx)];
       });
-      run(seam, 0.7 * clamp((d - 0.5) * 2, 0, 1), 0.75, FORM_SEAM);
+      run(seam, 0.7 * seams * clamp((d - 0.5) * 2, 0, 1), 0.75, FORM_SEAM);
     }
   }
   // The grain line: a pattern piece's own mark, gone before the paper opens.
