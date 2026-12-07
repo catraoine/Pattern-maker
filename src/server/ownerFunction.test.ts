@@ -71,6 +71,13 @@ describe('owner function', () => {
     expect((await call('forged-token')).body.owner).toBe(false);
   });
 
+  it("answers 'failed', not a clear no, when Supabase is down or busy, so the app changes nothing", async () => {
+    for (const status of [500, 503, 429]) {
+      vi.stubGlobal('fetch', async () => new Response('busy', { status }));
+      expect(await call('good-token', `192.0.2.${status % 250}`)).toEqual({ status: 502, body: { ok: false, owner: false, error: 'failed' } });
+    }
+  });
+
   it('says no when Supabase cannot be reached (fails closed)', async () => {
     vi.stubGlobal('fetch', async () => {
       throw new Error('down');
