@@ -52,15 +52,6 @@ export function rowsOf(outline: Pt[]): Row[] {
   return rows;
 }
 
-/** The whole front as one pen stroke: round the right half from the neck, across the waist, and back up the left. */
-export function wholeFront(outline: Pt[]): Pt[] {
-  // The half's outline starts at the centre front neck and ends back there up the centre front edge, which the
-  // whole front doesn't have.
-  const end = outline.findIndex(([x, y], i) => i > outline.length / 2 && x === 0 && y === 1);
-  const right = outline.slice(0, end + 1);
-  return [...right, ...right.slice(0, -1).reverse().map(([x, y]): Pt => [-x, y])];
-}
-
 export type Paper = { hx: number; y0: number; bw: number; bh: number };
 export type Body = { S: number; cx: number; Y: (y: number) => number; side: (y: number) => number };
 export type Stage = {
@@ -76,8 +67,6 @@ export type Stage = {
   ink: number;
   /** The calico fill, 0 to 1. */
   fill: number;
-  /** How far round the body is turned as the paper wraps it (radians), for its seams; 0 is face on. */
-  spin?: number;
 };
 
 type Level = { row: Row; yf: number; flat: number };
@@ -215,21 +204,20 @@ export function paintPaper(g: CanvasRenderingContext2D, rows: Row[], paper: Pape
   }
   // The fold, where the two halves meet: on the form it is the centre front seam.
   if (st.open > 0.5 || b > 0) {
-    const th = Math.PI / 2 - (st.spin ?? 0);
     const centre = all.filter((l) => l.row.xi === 0 || bi >= 1).map((l): Pt => {
       const [x, y] = at(l, 0, 1, 1, true);
       const r = body ? body.side(Math.min(l.yf, 1.3)) * body.S * bx : 0;
-      return [x + Math.cos(th) * r, y + Math.sin(th) * r * DEPTH];
+      // The seam sits on the front of the round body, so it drops a little where the body is wide.
+      return [x, y + r * DEPTH];
     });
-    // A seam turned round to the back of the body is out of sight.
-    run(centre, 0.7 * clamp((st.open - 0.5) * 2 + b, 0, 1) * (b > 0 ? clamp(Math.sin(th) * 5, 0, 1) : 1), 0.75, FORM_SEAM);
+    run(centre, 0.7 * clamp((st.open - 0.5) * 2 + b, 0, 1), 0.75, FORM_SEAM);
   }
   // The closed darts: each stays as a line, and runs on up and down the body as a princess seam.
   if (d > 0.5) {
     const up = all.findIndex((l) => l.flat >= APEX);
     const from = Math.round(mixN(up, 0, outC(b)));
     for (const p of parts) {
-      const th = Math.PI / 2 - p.sx * PRINCESS - (st.spin ?? 0);
+      const th = Math.PI / 2 - p.sx * PRINCESS;
       const u = Math.cos(th), drop = Math.sin(th);
       const seam = all.slice(from).map((l): Pt => {
         const s = shape(l);
@@ -241,7 +229,7 @@ export function paintPaper(g: CanvasRenderingContext2D, rows: Row[], paper: Pape
         // `at` has already taken it part of the way; the seam's own place on the round body takes over.
         return [mixN(px, fx, bx * bx), mixN(py, fy, bx * bx)];
       });
-      run(seam, 0.7 * clamp((d - 0.5) * 2, 0, 1) * (b > 0 ? clamp(drop * 5, 0, 1) : 1), 0.75, FORM_SEAM);
+      run(seam, 0.7 * clamp((d - 0.5) * 2, 0, 1), 0.75, FORM_SEAM);
     }
   }
   // The grain line: a pattern piece's own mark, gone before the paper opens.
