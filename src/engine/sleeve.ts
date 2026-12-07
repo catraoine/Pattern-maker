@@ -13,7 +13,7 @@ import type { Piece } from './piece';
 import { BodiceDraft, BodiceFit, blockOf } from './bodice';
 import { DraftError } from './skirt';
 import { DROP, RaglanYoke, SHAPES_FOR_LENGTH, SleeveCut } from './sleeveCut';
-import { TRUMPET_ELBOW, TRUMPET_FLARE_MIN, flareHem, isFlared } from './sleeveFlare';
+import { TRUMPET_ELBOW, TRUMPET_FLARE_MIN, flareHem, isFlared, trumpetSpread } from './sleeveFlare';
 
 export type SleeveLength = 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
 /** 'tailored' is the two-piece sleeve of a jacket or coat: long only, and not offered on a bodice. */
@@ -412,7 +412,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // hem the hand passes through.
   const cuffHem = (plain: number) => (!cuff || cuff.kind === 'ruffle' || cuff.kind === 'turnback' ? plain : cuff.kind === 'elastic' ? Math.max(plain, hand + 4) : pleated ? cuff.round + PLEATED_HEM : Math.max(plain, cuff.round + 6));
   const hemAt = (length: Named) => {
-    // A bell is cut straight and then spread from the crown (as a flutter is); a trumpet is shaped below (trumpetAt).
+    // A bell is cut straight and then spread from the crown (as a flutter is); a trumpet is spread below its elbow (the `if (trumpet)` block below).
     if (shape === 'puff' || cap_ || flutter || isFlared(shape)) return w;
     // A full bishop on a full arm and a small wrist came to nearly seven times its cuff, too much to gather in evenly
     // (Fable cut review, 2026-11-11): its hem is at most FULL_BISHOP_GATHER times what it is gathered into.
@@ -463,14 +463,15 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // sleeve's, found above; the underseams bend at the elbow, below the crown, so the crown still fits the armhole.
   let Ef: P | undefined;
   let Eb: P | undefined;
+  let trumpetHem: P[] | undefined;
   if (trumpet) {
     const at = Math.min(elbowY, L - TRUMPET_FLARE_MIN);
     const elbow = w * TRUMPET_ELBOW;
-    const hem = Math.max(elbow, flareHem('trumpet', s.fullness, w));
     Ef = p(elbow / 2, at);
     Eb = p(-elbow / 2, at);
-    Wf = p(hem / 2, L);
-    Wb = p(-hem / 2, L);
+    trumpetHem = trumpetSpread(Eb, Ef, L, Math.max(elbow, flareHem('trumpet', s.fullness, w)));
+    Wf = trumpetHem[0];
+    Wb = trumpetHem[trumpetHem.length - 1];
   }
 
   // Elbow dart: the forearm turned forward about the front elbow, opening a dart at the back seam.
@@ -544,11 +545,13 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   } else {
     outline = new Path(c.crown).curve(c.front.c1, c.front.c2, Uf, 'armhole');
     if (Ef) outline.line(Ef, 'sleeve-front');
-    outline.line(Wf, 'sleeve-front').curve(hemC1, hemC2, Wb, 'hem');
+    outline.line(Wf, 'sleeve-front');
+    if (trumpetHem) trumpetHem.slice(1).forEach((q) => outline.line(q, 'hem'));
+    else outline.curve(hemC1, hemC2, Wb, 'hem');
     if (Eb && Eb2) outline.line(Eb2, 'sleeve-back').line(Eb, 'dart');
     else if (Eb) outline.line(Eb, 'sleeve-back');
     outline.line(Ub, 'sleeve-back').curve(c.back.c1, c.back.c2, c.crown, 'armhole');
-    hemRun = cubicPts(Wf, hemC1, hemC2, Wb);
+    hemRun = trumpetHem ?? cubicPts(Wf, hemC1, hemC2, Wb);
   }
   outline.closed = true;
 
@@ -862,6 +865,8 @@ function flutterSpread(c: Cap, Ub: P, Uf: P, L: number, hemLength: number) {
   const mid = n;
   const rot = (q: P, o: P, a: number) => rotateAbout(q, o, a);
   type Move = { place: (q: P) => P; angle: number };
+  const centre = p(0, L / 2);
+  const side = (from: P, end: P, q: P) => Math.sign((end.x - from.x) * (q.y - end.y) - (end.y - from.y) * (q.x - end.x));
   const spread = (step: number) => {
     // moves[j] places strip j, between top[j] and top[j + 1].
     const moves: Move[] = [];
@@ -889,7 +894,15 @@ function flutterSpread(c: Cap, Ub: P, Uf: P, L: number, hemLength: number) {
     const hem: P[] = [];
     for (let j = 0; j < last; j++) hem.push(moves[j].place(down(j)), moves[j].place(down(j + 1)));
     const crown = top.map((q, i) => moves[Math.min(i, top.length - 2)].place(q));
-    return { moves, hem: hem.reverse(), crown, mid };
+    hem.reverse();
+    // On a long sleeve spread wide (a bell) the strips beside the underseams fan out a little past it at the hem: those
+    // points would turn the hem back on itself at the seam. They are dropped, so the hem leaves the seam cleanly; the
+    // spread is found with them gone, so the hem still comes to its length.
+    const inside = side(crown[crown.length - 1], hem[0], centre);
+    while (hem.length > 4 && side(crown[crown.length - 1], hem[0], hem[1]) === -inside) hem.splice(1, 1);
+    const insideB = side(crown[0], hem[hem.length - 1], centre);
+    while (hem.length > 4 && side(crown[0], hem[hem.length - 1], hem[hem.length - 2]) === -insideB) hem.splice(hem.length - 2, 1);
+    return { moves, hem, crown, mid };
   };
   let lo = 0;
   let hi = 0.015;
@@ -906,14 +919,6 @@ function flutterSpread(c: Cap, Ub: P, Uf: P, L: number, hemLength: number) {
     const inward = (next.x - end.x) * n.x + (next.y - end.y) * n.y > 0 ? n : mul(n, -1);
     return add(end, mul(inward, len(sub(next, end))));
   };
-  // On a long sleeve spread wide (a bell) the strips beside the underseams fan out a little past it at the hem: those
-  // points would turn the hem back on itself at the seam. They are dropped, so the hem leaves the seam cleanly.
-  const centre = p(0, L / 2);
-  const side = (from: P, end: P, q: P) => Math.sign((end.x - from.x) * (q.y - end.y) - (end.y - from.y) * (q.x - end.x));
-  const inside = side(crown[crown.length - 1], hem[0], centre);
-  while (hem.length > 4 && side(crown[crown.length - 1], hem[0], hem[1]) === -inside) hem.splice(1, 1);
-  const insideB = side(crown[0], hem[hem.length - 1], centre);
-  while (hem.length > 4 && side(crown[0], hem[hem.length - 1], hem[hem.length - 2]) === -insideB) hem.splice(hem.length - 2, 1);
   hem[1] = squareOff(hem[0], crown[crown.length - 1], hem[1]);
   hem[hem.length - 2] = squareOff(hem[hem.length - 1], crown[0], hem[hem.length - 2]);
   const strip = (q: P) => {

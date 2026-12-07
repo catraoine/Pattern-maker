@@ -164,8 +164,8 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       trumpet: ['Close to the arm down to the elbow, then flares out to a wide hem. Best in a fabric that drapes.'],
     },
     sleeveFullness: {
-      soft: ['The usual fullness: a gentle puff, a softly swelling bishop, or a bell half as wide again as the arm.', 'easy'],
-      full: ['Nearly twice the arm: a high, blousy puff, a billowing bishop, or a bell that swings out wide.', 'skill'],
+      soft: ['The usual fullness: a gentle puff, a softly swelling bishop, or a bell or trumpet half as wide again as the arm.', 'easy'],
+      full: ['Nearly twice the arm: a high, blousy puff, a billowing bishop, or a bell or trumpet that swings out wide.', 'skill'],
     },
     sleeveCut: {
       set_in: ['The sleeve is sewn into a round armhole at your shoulder point. The usual way.', 'easy'],

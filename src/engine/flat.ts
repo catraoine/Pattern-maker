@@ -948,7 +948,7 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; 
   const lines: FlatView['lines'] = [];
   if (!gathered) {
     const Hi = add(Ho, mul(n, (k * sl.hemCm) / 2));
-    // A bell fitted to the elbow or a lantern: its width as it runs down the arm, between the bicep and the hem.
+    // A bell or a trumpet: its width as it runs down the arm, between the bicep and the hem.
     const along = (d: number) => add(S, add(sub(top, S), mul(a, d - len(sub(top, S)))));
     const runs = (sl.profile ?? []).filter((q) => q.at > sl.profile![0].at + 1 && q.at < sl.lengthCm - 1);
     const outerRun = runs.map((q) => along(q.at));

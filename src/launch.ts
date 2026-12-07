@@ -131,7 +131,7 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   waist_plunge: { name: 'Plunge to the waist', where: 'the To the waist chip under Plunge depth on a plunge neckline', proof: 'two testers sew a plunge to the waist and the V lies flat without gaping' },
   // Cat, Dec 7: bell and trumpet sleeves, from a slash-and-spread drawing; she asked for every option on the sheet.
   flared_sleeves: { name: 'Bell and trumpet sleeves', where: 'the Bell and Trumpet chips under Sleeve shape', proof: 'two testers sew a bell and a trumpet sleeve and each sets into the armhole without puckers and hangs evenly to a level hem' },
-  full_sleeve: { name: 'Full puff, bishop, bell and trumpet sleeves', where: 'the Full chip under Sleeve fullness on a puff, bishop, bell or trumpet sleeve', proof: 'two testers sew a full bishop sleeve and it gathers evenly into its cuff' },
+  full_sleeve: { name: 'Full puff, bishop, bell and trumpet sleeves', where: 'the Full chip under Sleeve fullness on a puff, bishop, bell or trumpet sleeve', proof: 'two testers sew a full bishop sleeve and it gathers evenly into its cuff, and two a full bell or trumpet and it hangs to a level hem without dragging at the armhole' },
   lace: { name: 'Lace drawn on the turning garment', where: 'All round, with a lace fabric picked', proof: 'the lace drawing matched against two bought laces' },
   // Cat's SS27 balloon-top picture again (2026-11-06, round 4): the top cut off under the bust, the peplum hanging from there.
   cropped_top: { name: 'Cropped top', where: 'the Cropped chip under Length on a top', proof: 'two testers sew a cropped top and its hem sits under the bust without riding up' },

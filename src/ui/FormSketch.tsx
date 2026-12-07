@@ -373,7 +373,7 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
     const along = y - arm.tip.y;
     const k = pr ? pr.findIndex((q) => q.at >= along) : -1;
     const fromProfile = pr ? (k <= 0 ? pr[Math.max(0, k)].round : pr[k - 1].round + ((pr[k].round - pr[k - 1].round) * (along - pr[k - 1].at)) / Math.max(0.1, pr[k].at - pr[k - 1].at)) : 0;
-    const sewn = (pr ? (k < 0 ? pr[pr.length - 1].round : fromProfile) : y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / (pr && along > pr[0].at ? PROFILE_SPAN : Math.PI);
+    const sewn = (pr ? (k < 0 ? pr[pr.length - 1].round : fromProfile) : y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / (pr ? Math.PI + (PROFILE_SPAN - Math.PI) * Math.min(1, Math.max(0, (along - pr[0].at) / PROFILE_BLEND)) : Math.PI);
     const { inner, outer } = armAt(arm, Math.max(y, arm.under.y));
     return Math.max(0, sewn - (outer - inner)) / 2;
   };
@@ -435,7 +435,7 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
       const wide = base - bandShare(Math.min(y, bandTop - rounds - 0.01)) * extra(Math.min(y, bandTop - rounds - 0.01)) - 0.5 * bulge(y);
       const narrow = base - SLEEVE_EASE * extra(Math.max(y, bandTop));
       const x = step(y, wide, narrow);
-      // A bell or lantern stands out in front of the body below the underarm, as it does worn.
+      // A bell or trumpet stands out in front of the body below the underarm, as it does worn.
       const at = sleeve.profile && y > arm.under.y + 4 ? -Infinity : side?.(y) ?? -Infinity;
       if (!Number.isFinite(at)) return { x, y };
       const t = Math.min(1, Math.max(0, (y - arm.under.y) / 6));
@@ -572,10 +572,13 @@ const PUFF_RISE = 1.4;
 const GATHERED_EASE = 0.6;
 const FLARED_EASE = 0.7;
 const BISHOP_EASE = 0.9;
-/** A bell or lantern: its shape is the point of it, so nearly all of it shows. */
+/** A bell or trumpet: its shape is the point of it, so nearly all of it shows. */
 const PROFILE_EASE = 0.95;
-/** Seen from the front a bell or lantern spreads wider than a round tube of its girth: its cloth swings out in folds. */
+/** Seen from the front a bell or trumpet spreads wider than a round tube of its girth: its cloth swings out in folds. */
 const PROFILE_SPAN = 2.4;
+/** How far below the underarm, in cm, a bell or trumpet takes to swing from a tube's width to that spread, so its edge
+ *  doesn't step out at the underarm. */
+const PROFILE_BLEND = 8;
 
 /** The gathers on a sleeve on the form: short strokes fanning into its band or cuff, and over a puff's crown.
  *  For the right sleeve; mirror for the left. Drawn as folds, over the cloth. */
