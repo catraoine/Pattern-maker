@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilmBar, useFilm } from './FilmControls';
 import { OPENING_END, openingAt, paintOpening, paintTitle } from './filmOpening';
+import { welcomeFormOn } from './ContourForm';
 
 // The tour: the walkthrough video, full screen, opened from the play button on the welcome's dress form.
 // Skip tour is always showing; the bar along the bottom marks Measure, Choose, Style and Print as the video reaches them.
@@ -120,8 +121,9 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     // The page's form: its middle and scale, as ContourForm's welcomeLayout draws it.
     // The waitlist keeps the close crop; the welcome on the wall is framed higher (ContourForm's welcomeLayout).
     const plain = document.documentElement.dataset.ground !== 'wall';
-    const s0 = plain ? Math.min(page.width * 0.82, page.height * 0.46) : Math.min(page.width * 0.6, page.height * 0.34);
-    const [px, py] = [page.left + page.width / 2, page.top + page.height * (plain ? 0.5 : 0.47)];
+    const onWall = plain ? undefined : welcomeFormOn(from, page.width, page.height);
+    const s0 = onWall ? onWall.S : Math.min(page.width * 0.82, page.height * 0.46);
+    const [px, py] = [page.left + page.width / 2, page.top + (onWall ? onWall.wy : page.height * 0.5)];
     // Measured untransformed (the effect can run again, as React's checks do in development).
     v.style.transform = '';
     const box = v.getBoundingClientRect();

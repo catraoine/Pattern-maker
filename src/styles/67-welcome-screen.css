@@ -98,3 +98,11 @@ html[data-welcome='wall'] .welcome-card .stack > button.primary:active:not(:disa
   color: #1d160b;
   filter: brightness(0.93);
 }
+
+/* A short phone leaves the picture little room under the top bar. There the picture reaches up beside the wordmark, so
+   the form is drawn bigger; the wordmark sits to the left of it and nothing else is in the bar on the welcome. */
+@media (max-width: 959px) and (max-height: 620px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .welcome-hero {
+    margin-top: -52px;
+  }
+}

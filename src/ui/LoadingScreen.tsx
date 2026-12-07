@@ -117,7 +117,7 @@ let formLayer: HTMLCanvasElement | undefined;
 /** The opening on the welcome: the pen drafts the paper piece, and the paper becomes the form (paperToForm.ts). */
 function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number, box0: FormBox) {
   const box = centred(box0, w);
-  const f = welcomeForm(box.w, box.h, box.kind, !box.cut);
+  const f = welcomeForm(box.w, box.h, box.kind, !box.cut, box.cut ? box.cut - box.y : undefined);
   const body = { S: f.S, cx: box.x + f.cx, Y: (y: number) => box.y + f.Y(y), side: f.side };
   const lw = Math.max(1.1, f.lw * 0.95);
   const bh = Math.min(f.S * 1.5, (w * 0.4) / ASPECT), bw = bh * ASPECT;
@@ -163,7 +163,7 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
           l.setTransform(dpr, 0, 0, dpr, 0, 0);
           l.lineCap = 'round';
           l.lineJoin = 'round';
-          paintWelcomeForm(l, box.w, box.h, box.kind, !box.cut);
+          paintWelcomeForm(l, box.w, box.h, box.kind, !box.cut, box.cut ? box.cut - box.y : undefined);
           g.globalAlpha = q;
           g.drawImage(formLayer, box.x, box.y, box.w, box.h);
           g.globalAlpha = 1;
