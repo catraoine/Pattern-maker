@@ -1167,8 +1167,8 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
 
 /** How far below the front neck a shirt's first button has to sit for the collar to be drawn worn open down to it, in cm. */
 const OPEN_COLLAR_CM = 7;
-/** How far an open collar's point lies out from its roll line, over 0.8: the leaf at its widest, in cm. */
-const LEAF_CM = 8;
+/** How far out past the neck point an open collar's point lies, in cm. */
+const LEAF_CM = 3.5;
 /** Where a shirt worn open parts: just above its first button, which lies at `button` (the view's y). */
 const openNeckY = (button: number) => button - 1.3;
 
@@ -1199,7 +1199,7 @@ function openShirtLeaf(neck: P[], button: number): { a: P[]; b: P[] }[] {
   // the form's drawing bends long straight lines. The point lies out past the shoulder corner, so the leaf widens as it
   // falls and lies down; with its outer edge upright it stood up like an ear on the Flat and Print drawings (FJ walk).
   const low = roll[3];
-  const tip = p(hp.x + 3.5, roll[2].y + 0.8);
+  const tip = p(hp.x + LEAF_CM, roll[2].y + 0.8);
   const shoulder = p(hp.x + 2, hp.y + 0.6);
   const back = p(hp.x + 0.3, hp.y - 0.5);
   const line = (a: P, b: P, n: number) => Array.from({ length: n }, (_, j) => lerp(a, b, j / n));
