@@ -55,7 +55,7 @@ html[data-ground='wall'][data-dim='on'] body::before {
     linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
     var(--wall) center / cover no-repeat;
 }
-html[data-ground='wall'][data-dim='on'] .topbar::before {
+html[data-ground='wall'][data-dim='on'] .topbar.steady::before {
   background:
     linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
     var(--wall) center / cover no-repeat;

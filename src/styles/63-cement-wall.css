@@ -16,20 +16,41 @@
   }
 }
 
-html[data-ground='wall'] {
-  background: var(--wall-grey);
+/* How much of the wall shows, 0 to 1: it eases between the wall's screens and the black ones (Style, Pattern, Print,
+   Sew) instead of cutting (Cat, Dec 6: "the transition away from grey has to be smooth, fade outs"). The wall and the
+   bar's copy of it both follow it, so they fade as one. Browsers without registered properties simply cut, as before. */
+@property --wall-o {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
+html {
+  --wall-o: 0;
+  transition: --wall-o 550ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+html[data-ground='wall'] {
+  --wall-o: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    transition: none;
+  }
+}
+/* Black under the wall, never the browser's white, while it fades: only the faint grid of the black screens goes. */
 html[data-ground='wall'] body {
-  background: transparent;
+  background-image: none;
 }
 /* The wall itself is a layer fixed to the screen, so a long page (What to make) scrolls over it and it never runs out.
-   A fixed layer, not a fixed background: iPhone Safari draws fixed backgrounds at the full page height. */
-html[data-ground='wall'] body::before {
+   A fixed layer, not a fixed background: iPhone Safari draws fixed backgrounds at the full page height. There on the wall,
+   shown as much as --wall-o says, so a screen change can fade it; kept a moment after leaving the wall ('fading', set in
+   App.tsx) while it fades out. Mid grey under the picture while it loads. */
+html[data-ground] body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--wall) center / cover no-repeat;
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+  opacity: var(--wall-o);
   pointer-events: none;
 }
 .loading {
@@ -41,14 +62,18 @@ html[data-ground='wall'] body::before {
    backdrop filter here: it would make the bar the frame of the fixed copy instead of the screen. */
 html[data-ground='wall'] .topbar {
   background: transparent;
+}
+/* Leaving the wall, the bar keeps its own black, with the copy fading out over it. */
+html[data-ground] .topbar.steady {
   clip-path: inset(0);
 }
-html[data-ground='wall'] .topbar::before {
+html[data-ground] .topbar.steady::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--wall) center / cover no-repeat;
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+  opacity: var(--wall-o);
   pointer-events: none;
 }
 html[data-ground='wall'] :is(.app, .main, .card, .welcome-card, .measure-step) {
@@ -271,4 +296,21 @@ html[data-ground='wall'] .main .how-row button.how-link.how-link {
     padding: 4px 12px;
     font-size: 14px;
   }
+}
+
+/* Wall readability sweep (Cat, Dec 6: "full check for visibility issues due to grey wall"). Measured every line of
+   text on every wall screen against the wall behind it at 360, 390 and 1440 wide; these were the ones that sank.
+   The gold quiet links (Or look around first, Change) read about 2:1 on the wall's lighter patches: the wall's
+   light champagne instead, which keeps them gold beside the ivory words. */
+html[data-ground='wall'] .main button.later.go {
+  color: #f1e3c0;
+}
+html[data-ground='wall'] .main button.later.go:hover {
+  color: #fff;
+}
+/* A category not built yet (Kids) was dark brown on the grey, about 1:1, so it vanished. Its name now reads like the
+   others; it stays the quiet row by its paler picture, no arrow and its Not built yet (a paler ivory still fell to
+   about 2.3:1 where the laptop's wall is lightest). */
+html[data-ground='wall'] button.category-row.off .category-word {
+  color: var(--ink);
 }
