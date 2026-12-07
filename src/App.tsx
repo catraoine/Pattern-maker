@@ -799,8 +799,18 @@ export default function App() {
   const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps';
   useEffect(() => {
     const root = document.documentElement;
-    if (onWall) root.dataset.ground = 'wall';
-    else delete root.dataset.ground;
+    if (onWall) {
+      root.dataset.ground = 'wall';
+      return;
+    }
+    // Leaving the wall for a black screen, the wall fades out instead of cutting (Cat, Dec 6): 'fading' keeps its layer
+    // while it eases to nothing, then it goes, so the black screens never load or hold the picture.
+    if (root.dataset.ground !== 'wall') return;
+    root.dataset.ground = 'fading';
+    const t = setTimeout(() => {
+      if (root.dataset.ground === 'fading') delete root.dataset.ground;
+    }, 650);
+    return () => clearTimeout(t);
   }, [onWall]);
   useEffect(() => {
     if (step !== 'measure') setMeasureNote(undefined);

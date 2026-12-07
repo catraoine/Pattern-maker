@@ -49,14 +49,16 @@
   outline-offset: 2px;
 }
 
-/* Darker: half black over the wall, and a darker frosted bar. */
+/* Darker: half black over the wall, the bar's copy of it too. */
 html[data-ground='wall'][data-dim='on'] body::before {
   background:
     linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
     var(--wall) center / cover no-repeat;
 }
-html[data-ground='wall'][data-dim='on'] .topbar {
-  background: rgba(30, 30, 30, 0.5);
+html[data-ground='wall'][data-dim='on'] .topbar.steady::before {
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5)),
+    var(--wall) center / cover no-repeat;
 }
 
 /* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
