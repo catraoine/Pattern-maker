@@ -28,8 +28,30 @@
 /* The wall behind the whole window, not only the drawing, so its corners don't show paper round it. */
 /* The window is the paper on the Pattern view (46-big-pattern.css); while it drafts, the window is the wall instead,
    and the sheet in it stays see-through. */
+/* As it starts, the wall fades gently darker so the white lines read (Cat, Dec 6: "When the demo plays the wall should
+   probably fade gently to darker for better vis"). An even shade over the whole wall, no gradient or vignette, and only
+   while Draft it plays: the wall elsewhere in the app stays as it is. */
+@property --draft-dim {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
 section[aria-label='Preview'] > .preview:has(.paper-sheet.on-wall) {
-  background: #5f5f5f var(--draft-wall) center / cover no-repeat;
+  --draft-dim: 0.38;
+  background:
+    linear-gradient(rgba(0, 0, 0, var(--draft-dim)), rgba(0, 0, 0, var(--draft-dim))),
+    #5f5f5f var(--draft-wall) center / cover no-repeat;
+  animation: draft-dim 1.4s ease-out both;
+}
+@keyframes draft-dim {
+  from {
+    --draft-dim: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  section[aria-label='Preview'] > .preview:has(.paper-sheet.on-wall) {
+    animation: none;
+  }
 }
 .paper-sheet.on-wall {
   --ink: var(--draft-chalk);
