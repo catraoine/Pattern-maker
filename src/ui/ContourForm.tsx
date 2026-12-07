@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { FormKind, MeasurementId } from '../measurements';
+import { eyeClosedNow, useEyeClosed } from './EasierReading';
 import { CALICO_FORM, DARK, FORM_SEAM, INK, WALL_INK, type Tone } from './palette';
 import { LEG, LEG_FLOOR, LEG_KNEE, LEG_X } from '../engine/form';
 import { lightOf } from './allRoundCloth';
@@ -14,6 +15,9 @@ import { lightOf } from './allRoundCloth';
 // The form's lines and the ground they fade into: black and champagne here, the window's own colours when All round
 // paints the figure (paintFigure's tone). Set only for the length of one painting.
 let ink: Tone = DARK;
+// With the eye closed the wall gives way to black, and the form is the champagne line drawing again rather than calico
+// (Cat's pick 19B, Dec 6), on the welcome and the measuring pages alike.
+const lineForm = () => eyeClosedNow();
 // The tape: an ivory band with tick marks, like a real tape measure.
 /** The tape's own colours, as the first page's strip draws it (--tape and --tape-ink in styles.css), so the tape
  *  round the body is the same tape that was pulled across the top (Cat, 2026-10-24). */
@@ -369,6 +373,11 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  if (lineForm()) {
+    paintTorso(g, S, cx, Y, lw, EVEN, drawn ? 1 : inOut(seg(t, 0, OUTLINE - 100)), k);
+    fadeToWall(g, w, h);
+    return;
+  }
   if (k > 0) {
     const l = onLayer(g);
     if (l) {
@@ -455,6 +464,8 @@ const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ContourForm({ start: from = 'fresh', kind, plain = false }: { start?: FormStart; kind?: FormKind; plain?: boolean }) {
   const begun = useRef(0);
+  // Redrawn, not replayed, when the eye opens or closes.
+  const closed = useEyeClosed();
   const ref = useCanvas(
     (g, w, h, now) => {
       const drawn = from === 'drawn';
@@ -465,7 +476,7 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
       return t < end;
     },
-    [from, kind, plain],
+    [from, kind, plain, closed],
     from === 'wait',
   );
   useEffect(() => () => void (begun.current = 0), [from, kind, plain]);
@@ -1299,10 +1310,11 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
  *  Style window and What to make do. */
 function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam, to: Cam, turn: [number, number], z: number, p: number, t: Tape | undefined) {
   const was = ink;
-  ink = CALICO_FORM;
-  tapeFill = TAPE_CLOTH;
+  const zl = lineForm();
+  ink = zl ? DARK : CALICO_FORM;
+  tapeFill = zl ? TAPE : TAPE_CLOTH;
   // The floor line and "Seen from the back" sit on the wall, so they are the calico's light colour, not its ink.
-  noteInk = WALL_INK;
+  noteInk = zl ? '' : WALL_INK;
   try {
     paintTapeOn(g, w, h, from, to, turn, z, p, t);
   } finally {
@@ -1339,10 +1351,17 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   const spin = turn[0] + (turn[1] - turn[0]) * e;
   const arms = t?.kind === 'arm';
 
-  paintCalicoFigure(g, S, cx, Y, lw, spin);
-  if (arms) paintArms(g, S, cx, lw, Y);
-  // The head plain calico with its outline: no lines across it, as the body has none.
-  paintHead(g, S, cx, Y, lw, () => 0, spin);
+  if (lineForm()) {
+    paintTorso(g, S, cx, Y, lw, EVEN, 1, 1, spin);
+    paintLegs(g, S, cx, Y, lw);
+    if (arms) paintArms(g, S, cx, lw, Y);
+    paintHead(g, S, cx, Y, lw, EVEN, spin);
+  } else {
+    paintCalicoFigure(g, S, cx, Y, lw, spin);
+    if (arms) paintArms(g, S, cx, lw, Y);
+    // The head plain calico with its outline: no lines across it, as the body has none.
+    paintHead(g, S, cx, Y, lw, () => 0, spin);
+  }
   if (t && startsAtWaist(t)) paintWaistString(g, S, cx, Y, lw);
   // The floor, faint and dashed, when the measure goes down to it.
   // The same for the chair seat crotch depth is taken sitting on, and the ruler held level across the front at
@@ -1518,6 +1537,7 @@ function allTapes(g: CanvasRenderingContext2D, w: number, h: number, kind?: Form
 /** One measurement's how-to: the figure with the tape played once to where it goes. Change `replay` to play it
  *  again from the start. */
 export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: MeasurementId; name?: string; mode?: DemoMode; kind?: FormKind; replay?: number }) {
+  const closed = useEyeClosed();
   const run = useRef<{ start: number; from: Cam; to: Cam; turn: [number, number]; zoom: number; hold: number; play: number } | null>(null);
   const ref = useCanvas(
     (g, w, h, now) => {
@@ -1553,7 +1573,7 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
       paintTape(g, w, h, r.from, r.to, r.turn, z, el < r.zoom + r.hold ? 0 : p, t);
       return p < 1;
     },
-    [id, mode, kind, replay],
+    [id, mode, kind, replay, closed],
   );
   // Each new page or replay starts a fresh run from where the camera is now.
   useEffect(() => () => void (run.current = null), [id, mode, kind, replay]);

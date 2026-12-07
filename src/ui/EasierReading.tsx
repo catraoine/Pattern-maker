@@ -30,6 +30,9 @@ const setDim = (next: boolean) => {
   listeners.forEach((f) => f());
 };
 
+/** Whether the eye is closed, read while painting (ContourForm draws the champagne line form then). */
+export const eyeClosedNow = () => dimOn;
+
 /** Whether the eye is closed: App.tsx leaves the wall off while it is. */
 export const useEyeClosed = () => useSyncExternalStore(subscribe, () => dimOn);
 
