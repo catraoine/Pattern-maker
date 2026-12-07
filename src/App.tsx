@@ -801,7 +801,11 @@ export default function App() {
     const root = document.documentElement;
     if (onWall) root.dataset.ground = 'wall';
     else delete root.dataset.ground;
-  }, [onWall]);
+    // On the welcome the wall runs to the top of the screen and How it works is a small gold label (Cat, Dec 6;
+    // 67-welcome-screen.css).
+    if (step === 'welcome' && !gated) root.dataset.bar = 'clear';
+    else delete root.dataset.bar;
+  }, [onWall, step, gated]);
   useEffect(() => {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
