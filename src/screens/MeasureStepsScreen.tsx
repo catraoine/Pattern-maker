@@ -3,6 +3,7 @@ import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, typ
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
+import { EasierReading } from '../ui/EasierReading';
 import { FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import { estimateOne } from '../estimate';
@@ -942,6 +943,7 @@ export function Shell({
           <div className="welcome-hero" ref={heroRef}>
             {hero}
             {labels}
+            <EasierReading inPicture />
             <div className="welcome-top">
             </div>
           </div>

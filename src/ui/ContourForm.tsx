@@ -941,6 +941,8 @@ function markEnds(g: CanvasRenderingContext2D, w: number, a: Pt, b: Pt, names: E
     for (const [l, r, top, bottom] of [...(camera?.names ?? [])].sort((u, v) => u[2] - v[2])) {
       if (x0 < r && x0 + wide + 2 > l && ny - (lines.length * lh) / 2 < bottom + 3 && ny + (lines.length * lh) / 2 > top - 3) ny = bottom + 3 + (lines.length * lh) / 2;
     }
+    // Over the eye in a phone picture's corner, a name goes up above it instead.
+    if (eyeBox && x0 < eyeBox[1] && ny + (lines.length * lh) / 2 > eyeBox[2] - 3) ny = eyeBox[2] - 3 - (lines.length * lh) / 2;
     // The fine line from the name in to the dot.
     g.strokeStyle = noteInk || ink.gild;
     g.globalAlpha = alpha * 0.7;
@@ -1078,6 +1080,8 @@ export function labelLevel(id: MeasurementId, kind?: FormKind): number | undefin
 /** `names`: where the end names drawn this frame sit on the canvas, left, right, top and bottom, so the names beside
  *  the form on a computer can keep clear of them. */
 let camera: { canvas: HTMLCanvasElement; Y: (y: number) => number; x: (y: number) => number; names: [number, number, number, number][] } | undefined;
+/** Where the eye for easier reading sits over a phone's measuring picture, [left, right, top, bottom], if it does. */
+let eyeBox: [number, number, number, number] | undefined;
 export const readCamera = () => (camera?.canvas.isConnected ? camera : undefined);
 
 /** What the camera frames for a tape, top and bottom in form units: always the whole measure. */
@@ -1323,6 +1327,14 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   const wy = h / 2 - (cy - 0.1) * S;
   const Y = (y: number) => wy + (y - 0.1) * S;
   camera = { canvas: g.canvas, Y, x: (y: number) => cx - R(y) * S, names: [] };
+  // On a phone the eye for easier reading sits in the bottom-left corner of the picture as it shows (66-eye-dim.css;
+  // the canvas runs on below it, hidden): the tape's end names keep clear of it.
+  eyeBox = undefined;
+  const hero = g.canvas.parentElement;
+  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px) and (min-height: 621px)').matches) {
+    const foot = Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top);
+    eyeBox = [0, 46, foot - 46, foot];
+  }
   anchor = { canvas: g.canvas, S, x: cx, y: wy };
   const lw = lineFor(S);
   const spin = turn[0] + (turn[1] - turn[0]) * e;
@@ -1371,8 +1383,10 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   }
   if (!t || p <= 0) return;
 
-  // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15).
-  const tw = TAPE_PX;
+  // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15),
+  // but never wider than a third of a form unit: in a phone's small pictures, the figure drawn small for an arm, a back
+  // or the height, the 26px tape stood beside it as a thick block (release FI walk). A computer's pictures keep 26px.
+  const tw = Math.min(TAPE_PX, S * 0.33);
   const edge = w + tw;
   const k = inOut(seg(p, 0, WRAP_FROM));
   const m = inOut(seg(p, WRAP_FROM, 0.85));
