@@ -1,0 +1,42 @@
+/* The welcome on the wall (Cat, Dec 6): How it works is a small, discreet label in the stamp's thin gold lettering.
+   Only the app's own welcome: the waitlist page keeps its look. One size on a phone and a computer, as on the mocks
+   Cat picked from. */
+
+/* The play button a size down, so the form is the picture and the button sits on it. */
+html[data-welcome='wall'] .tour-play-ring {
+  width: 72px;
+  height: 72px;
+}
+html[data-welcome='wall'] .tour-play-ring::after {
+  border-left-width: 18px;
+  border-top-width: 11px;
+  border-bottom-width: 11px;
+}
+
+/* The label in the stamp's own lettering: thin, widely spaced, gold. The right padding is less by the space the
+   spacing leaves after the last letter, so the words sit centred in their box. */
+html[data-welcome='wall'] .tour-play-label {
+  padding: 6px 4px 6px 9px;
+  background-color: rgba(0, 0, 0, 0.92);
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.34em;
+  color: #cfb98e;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  /* The snakeskin shows through the letters, as on the stamp; the dark box is the third layer, behind them. */
+  html[data-welcome='wall'] .tour-play-label {
+    color: transparent;
+    background-color: transparent;
+    background-image:
+      linear-gradient(112deg, rgba(255, 246, 220, 0) 18%, rgba(255, 246, 220, 0.45) 44%, rgba(255, 246, 220, 0) 58%, rgba(40, 28, 10, 0.15) 88%),
+      url('/wall/snakeskin-gold.jpg'),
+      linear-gradient(rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.92));
+    background-size:
+      100% 100%,
+      260px 260px,
+      100% 100%;
+    -webkit-background-clip: text, text, border-box;
+    background-clip: text, text, border-box;
+  }
+}

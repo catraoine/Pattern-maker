@@ -821,6 +821,13 @@ export default function App() {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
   }, [step]);
+  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
+  const wallWelcome = step === 'welcome' && !gated;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (wallWelcome) root.dataset.welcome = 'wall';
+    else delete root.dataset.welcome;
+  }, [wallWelcome]);
 
   // A top or dress with sleeves prints them only once the arms are measured. Measuring left with Finish later and
   // carried on from Welcome back printed the Ice Peplum without its sleeves, under a title still naming them (pretend
@@ -933,7 +940,10 @@ export default function App() {
 
   const findForm = () => {
     const r = document.querySelector('.welcome-hero canvas')?.getBoundingClientRect();
-    return r && r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, kind: form } : null;
+    // On a phone the form is drawn taller than its frame, which crops it above Begin (50-full-form.css): the loading
+    // screen's form ends at the same line.
+    const hero = document.querySelector('.welcome.full-form .welcome-hero')?.getBoundingClientRect();
+    return r && r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, kind: form, cut: hero && hero.bottom < r.bottom - 1 ? hero.bottom : undefined } : null;
   };
 
   // The style the fabric is checked against: Print's fabric notes, and the heads up on Style's Fabric step.
