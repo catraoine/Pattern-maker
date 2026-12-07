@@ -40,3 +40,61 @@ html[data-welcome='wall'] .tour-play-label {
     background-clip: text, text, border-box;
   }
 }
+
+/* Begin is a length of the measuring tape (Cat's pick B3, Dec 6): champagne cloth with the tape's marks along its foot,
+   kept short so the word has room, the word bold so it reads at a glance, and the tape's silver end on the left. The
+   same size as the button it replaces. */
+html[data-welcome='wall'] .welcome-card .stack > button.primary {
+  position: relative;
+  border: 0;
+  border-radius: 1px;
+  color: #1d160b;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  /* A light shadow under the tape itself; the wall is not shaded. */
+  box-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.3),
+    0 3px 8px rgba(0, 0, 0, 0.18);
+  background:
+    /* a longer mark every fifth, then the short ones, both counted from the metal end */
+    repeating-linear-gradient(90deg, rgba(50, 36, 14, 0.75) 0 1.5px, transparent 1.5px 60px) 25px 100% / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, rgba(50, 36, 14, 0.6) 0 1px, transparent 1px 12px) 25px 100% / 100% 5px no-repeat,
+    /* the weave */
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0 1px, rgba(0, 0, 0, 0.03) 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px),
+    linear-gradient(#dcc99c, #c6b084);
+}
+/* The metal end, as the measuring pages draw it on the tape (ContourForm's tape): a narrow cap folded over the cloth,
+   brushed light across its width, a hairline of shine along the top, the crimp line where it grips the tape and two
+   small dimples where it was pressed shut. It stands a hair proud of the cloth, as folded metal does. */
+html[data-welcome='wall'] .welcome-card .stack > button.primary::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: -1px;
+  bottom: -1px;
+  width: 13px;
+  border-radius: 1px;
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.85)) 2px 1px / 8px 1px no-repeat,
+    radial-gradient(circle at 5.5px 32%, rgba(70, 75, 82, 0.6) 0 1.1px, rgba(255, 255, 255, 0.5) 1.2px 1.7px, transparent 1.8px),
+    radial-gradient(circle at 5.5px 68%, rgba(70, 75, 82, 0.6) 0 1.1px, rgba(255, 255, 255, 0.5) 1.2px 1.7px, transparent 1.8px),
+    linear-gradient(90deg, transparent 0 10px, rgba(93, 98, 104, 0.7) 10px 11px, rgba(255, 255, 255, 0.45) 11px 12px, transparent 12px),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.1) 0 1px, rgba(0, 0, 0, 0.04) 1px 2px),
+    linear-gradient(#9aa0a6, #f4f5f6 32%, #d2d6da 58%, #868b91);
+  box-shadow:
+    1px 0 1.5px rgba(0, 0, 0, 0.35),
+    0 0 0 0.5px rgba(70, 75, 82, 0.5);
+}
+/* Hover and the tap keep the cloth: a touch lighter under a pointer, a touch deeper while pressed. */
+@media (hover: hover) {
+  html[data-welcome='wall'] .welcome-card .stack > button.primary:hover {
+    color: #1d160b;
+    filter: brightness(1.06);
+  }
+}
+html[data-welcome='wall'] .welcome-card .stack > button.primary:active:not(:disabled) {
+  color: #1d160b;
+  filter: brightness(0.93);
+}
