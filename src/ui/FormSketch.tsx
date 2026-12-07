@@ -344,6 +344,9 @@ export interface WornSleeve {
   bicep: number;
   /** Round the hem, finished: round the band, on a sleeve gathered into one. */
   hemCm: number;
+  profile?: { at: number; round: number }[];
+  /** A lantern's seam across the sleeve, this far from the crown, in cm. */
+  seamAt?: number;
   /** Gathered sleeves: how much is gathered into the armhole (a puff) and into the band or cuff. */
   gathers?: { crown?: number; hem: number };
   /** The cuff, when it has one: a ruffle hangs below the hem rather than gathering it in. */
@@ -359,16 +362,20 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
   const bandTop = end - band;
   // The hem before it is gathered into its band; a flared hem (a flutter or bell) shows more of its width.
   const fullHem = sleeve.hemCm + (g?.hem ?? 0);
-  const flared = !g && sleeve.hemCm > sleeve.bicep * 1.2;
+  const flared = !g && (sleeve.hemCm > sleeve.bicep * 1.2 || !!sleeve.profile);
   // A bishop: cut much wider at the hem than its band, its fullness falls to the wrist and blouses over the band, rather
   // than hanging in toward it, and more of it shows. Hung in, the Ice Peplum Top's bishop sleeves were drawn as narrow
   // tubes (EG cold read, Nov 24).
   const bishop = !puff && !!band && isBishop(sleeve);
-  const share = bishop ? BISHOP_EASE : g ? GATHERED_EASE : flared ? FLARED_EASE : SLEEVE_EASE;
+  const share = bishop ? BISHOP_EASE : sleeve.profile ? PROFILE_EASE : g ? GATHERED_EASE : flared ? FLARED_EASE : SLEEVE_EASE;
   // Half of what the sewn sleeve is wider than the arm at y, bicep to hem (or to the top of the band).
   const extra = (y: number) => {
     const t = Math.min(1, Math.max(0, (y - arm.under.y) / Math.max(1, bandTop - arm.under.y)));
-    const sewn = (y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / Math.PI;
+    const pr = sleeve.profile;
+    const along = y - arm.tip.y;
+    const k = pr ? pr.findIndex((q) => q.at >= along) : -1;
+    const fromProfile = pr ? (k <= 0 ? pr[Math.max(0, k)].round : pr[k - 1].round + ((pr[k].round - pr[k - 1].round) * (along - pr[k - 1].at)) / Math.max(0.1, pr[k].at - pr[k - 1].at)) : 0;
+    const sewn = (pr ? (k < 0 ? pr[pr.length - 1].round : fromProfile) : y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / (pr && along > pr[0].at ? PROFILE_SPAN : Math.PI);
     const { inner, outer } = armAt(arm, Math.max(y, arm.under.y));
     return Math.max(0, sewn - (outer - inner)) / 2;
   };
@@ -403,7 +410,7 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   const step = (y: number, wide: number, narrow: number) => (bandTop < end && y > bandTop - rounds && y < bandTop ? narrow + (wide - narrow) * into((bandTop - y) / rounds) : y >= bandTop ? narrow : wide);
   // Below the underarm the ease hangs in toward the hem: a sleeve that falls, not a tube that stands. Not a bishop's,
   // whose fullness is at the wrist.
-  const hang = (y: number) => (bishop ? 1 : 1 - 0.4 * Math.min(1, Math.max(0, y - arm.under.y) / Math.max(1, end - arm.under.y)));
+  const hang = (y: number) => (bishop || sleeve.profile ? 1 : 1 - 0.4 * Math.min(1, Math.max(0, y - arm.under.y) / Math.max(1, end - arm.under.y)));
   const onArm = (y: number) => {
     const t = Math.min(1, Math.max(0.35, (y - arm.tip.y) / Math.max(1, arm.under.y - arm.tip.y)));
     const base = armAt(arm, Math.max(y, arm.tip.y)).outer + 0.5;
@@ -430,7 +437,8 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
       const wide = base - bandShare(Math.min(y, bandTop - rounds - 0.01)) * extra(Math.min(y, bandTop - rounds - 0.01)) - 0.5 * bulge(y);
       const narrow = base - SLEEVE_EASE * extra(Math.max(y, bandTop));
       const x = step(y, wide, narrow);
-      const at = side?.(y) ?? -Infinity;
+      // A bell or lantern stands out in front of the body below the underarm, as it does worn.
+      const at = sleeve.profile && y > arm.under.y + 4 ? -Infinity : side?.(y) ?? -Infinity;
       if (!Number.isFinite(at)) return { x, y };
       const t = Math.min(1, Math.max(0, (y - arm.under.y) / 6));
       // A sleeve hanging just inside the body's side (a wide, dropped-shoulder body) lies on that side: its inner edge
@@ -566,6 +574,10 @@ const PUFF_RISE = 1.4;
 const GATHERED_EASE = 0.6;
 const FLARED_EASE = 0.7;
 const BISHOP_EASE = 0.9;
+/** A bell or lantern: its shape is the point of it, so nearly all of it shows. */
+const PROFILE_EASE = 0.95;
+/** Seen from the front a bell or lantern spreads wider than a round tube of its girth: its cloth swings out in folds. */
+const PROFILE_SPAN = 2.4;
 
 /** The gathers on a sleeve on the form: short strokes fanning into its band or cuff, and over a puff's crown.
  *  For the right sleeve; mirror for the left. Drawn as folds, over the cloth. */
@@ -584,6 +596,14 @@ function sleeveMarks(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip): P[][]
       const x = left + ((right - left) * (i + 0.5)) / n;
       out.push([{ x: x + ((i + 0.5) / n - 0.5) * 0.8, y: y - 2.4 }, { x, y: y + 0.9 }]);
     }
+  }
+  if (sleeve.seamAt) {
+    // A lantern's seam, across the sleeve at its widest, curving down a little round the arm.
+    const y = arm.tip.y + sleeve.seamAt;
+    const a = armAt(arm, y);
+    const left = a.inner - 0.3 - bandShare(y) * extra(y) + 0.3;
+    const right = a.outer + 0.5 + bandShare(y) * extra(y) - 0.3;
+    out.push(Array.from({ length: 13 }, (_, i) => ({ x: left + ((right - left) * i) / 12, y: y + 0.8 * Math.sin((Math.PI * i) / 12) })));
   }
   if (puff) {
     const crown = { x: Math.max(head.x, arm.tip.x), y: Math.min(head.y, arm.tip.y) - PUFF_RISE };

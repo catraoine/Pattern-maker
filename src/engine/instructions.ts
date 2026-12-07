@@ -1113,7 +1113,8 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
   if (sl.cut === 'kimono') return [{ title: 'Hem the sleeves', text: 'Press up 1 cm round each sleeve hem, then 1.5 cm more, and stitch by hand or machine.' }];
   const gatheredHead = sl.gathers?.crown ?? sl.gathers?.head;
   const puff = gatheredHead !== undefined;
-  const band = !sl.cuff && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
+  const lantern = sl.pieces.some((pc) => pc.meta.lantern);
+  const band = !sl.cuff && !lantern && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
   const cuff = sl.cuff;
   const hemAllowance = sl.pieces[0].allowances.hem ?? 2.5;
   return [
@@ -1126,6 +1127,14 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
         ]
       : []),
     ...(cuff?.kind === 'shirt' ? [placketStep(cuff)] : []),
+    ...(lantern
+      ? [
+          {
+            title: 'Join the sleeve tops and bottoms',
+            text: `Pin each sleeve top to its sleeve bottom along the lantern seam, right sides together, matching the middle notches and the underarm edges. The two edges curve opposite ways, so clip into the allowances every few centimetres to ease them round. Sew ${seam} from the edge, press the allowances up toward the top and finish them together. This seam is what makes the sleeve stand out round the arm.`,
+          },
+        ]
+      : []),
     {
       title: 'Sew the sleeve seams',
       // The sleeve's notches are all on its crown, none on the underarm seam (Fit audit's steps check, Nov 27).
@@ -1146,9 +1155,9 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
             sl.pieces.some((pc) => pc.meta.overHand) ? '. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open' : ', and press the seam open'
           }. Pin one edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (the ${Math.round((sl.gathers!.hem + sl.hemCm) * 10) / 10} cm sleeve hem is drawn up to the ${sl.hemCm} cm band), and sew ${seam} from the edge. Fold the band in half to the inside along its fold line, turn its raw edge under ${seam}, and stitch it down over the seam.`,
         }
-      : sl.pieces[0].meta.flutter
+      : sl.pieces[0].meta.flutter || sl.pieces[0].meta.bell
         ? {
-            title: 'Hem the flutters',
+            title: sl.pieces[0].meta.bell ? 'Hem the bells' : 'Hem the flutters',
             text: 'The hem is curved and flared, so it takes a narrow hem only. Staystitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
           }
         : {

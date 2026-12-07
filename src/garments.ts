@@ -530,7 +530,7 @@ export const BODICE_GROUPS: [Group<'fit'>, Group<'neckline'>, Group<'plungeDepth
     label: 'Sleeves',
     options: [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['three_quarter', 'Three-quarter'], ['long', 'Long']],
   },
-  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop']] },
+  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['lantern', 'Lantern']] },
   { id: 'sleeveFullness', label: 'Sleeve fullness', options: [['soft', 'Soft'], ['full', 'Full']] },
   { id: 'sleeveCut', label: 'Sleeve cut', options: SLEEVE_CUTS },
   { id: 'sleeveCuff', label: 'Cuffs', options: CUFFS },

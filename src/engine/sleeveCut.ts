@@ -33,9 +33,9 @@ export type KimonoLength = 'short' | 'elbow' | 'three_quarter';
 export const SHAPES_FOR_LENGTH: Record<SleeveLength, SleeveShape[]> = {
   none: [],
   short: ['straight', 'puff', 'cap', 'flutter'],
-  elbow: ['fitted', 'straight', 'puff'],
-  three_quarter: ['fitted', 'straight', 'bishop'],
-  long: ['fitted', 'straight', 'bishop'],
+  elbow: ['fitted', 'straight', 'puff', 'bell', 'lantern'],
+  three_quarter: ['fitted', 'straight', 'bishop', 'bell', 'lantern'],
+  long: ['fitted', 'straight', 'bishop', 'bell', 'lantern'],
 };
 
 /** The sleeve shape as drafted: the one chosen, or straight when its length doesn't allow it. */
