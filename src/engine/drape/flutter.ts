@@ -6,7 +6,7 @@ import { knob } from './knob';
 const TAU = Math.PI * 2;
 
 /** A sleeve cut as a fan, slashed from the hem to the crown and spread: a flutter, a bell (the same cut, longer), and a
- *  lantern (its top spread so to its seam, its bottom narrowing from there, lantern.ts). */
+ *  lantern (its top spread so to its seam, its bottom narrowing from there; sleeveLantern.ts cuts it, lanternPlace lays it). */
 export const fanned = (pc: Piece) => !!pc.meta.flutter || pc.meta.flared === 'bell' || !!pc.meta.lantern;
 
 /** Where a point lies between a piece's top edge and its bottom edge: its turn round the arm, how far down the arm, and
@@ -23,6 +23,16 @@ export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean,
   if (!fanned(top) || under || rag || knob('__noFlutter')) return undefined;
   // A lantern's top ends at its seam, and stands out smooth there, without flutes.
   return top.meta.lantern ? fanPlace(top, 'armhole', 'lantern', 0, capH, r0) : fanPlace(top, 'armhole', 'hem', knob('__flutterN') ?? 7, capH, r0);
+}
+
+/** A lantern held to the round it was laid at, point by point of a piece's mesh below the cap (`base`: the mesh's first
+ *  point in the whole cloth), added to `into`: left free it hung down the arm as a plain tube. */
+export function holdLantern(into: { ids: number[]; R: number[] }, pts: P[], base: number, fan: FanPlace, capH: number) {
+  pts.forEach((q, i) => {
+    if (q.y < capH + 2) return;
+    into.ids.push(base + i);
+    into.R.push(fan(q).rr);
+  });
 }
 
 /** A lantern's two pieces laid round the arm: the top as a fan from the crown to its seam (flutterPlace), the bottom

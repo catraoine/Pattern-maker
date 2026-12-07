@@ -777,6 +777,8 @@ function sleeveCutWords(sleeve: SleeveDraft | undefined): string {
     return ` Place the raglan sleeve front and back on both layers too, so you get a pair of each, and snip their notches: one on each front raglan edge, two on each back, and one where the shoulder meets the seam down the arm.${
       sleeve.cuff ? cuffCutWords(sleeve.cuff) : sleeve.pieces.length > 2 ? ' Cut the two sleeve bands.' : ''
     }`;
+  if (sleeve.pieces.some((pc) => pc.meta.lantern))
+    return ' Place the sleeve top and sleeve bottom on both layers too, so you get a pair of each, and snip their notches: one at the top of the crown, one on the front and two on the back of each top, and one in the middle of the lantern seam on both.';
   return ` Place the sleeve on both layers too, so you get a pair, and snip its notches: one at the top of the crown, one on the front, two on the back.${
     sleeve.cuff ? cuffCutWords(sleeve.cuff) : sleeve.pieces.length > 1 ? ' Cut the two sleeve bands.' : ''
   }${sleeve.vent && !sleeve.cuff ? ' Snip the vent notch on the back seam too.' : ''}${sleeve.elbowDart ? ' Chalk-mark the elbow dart.' : ''}`;

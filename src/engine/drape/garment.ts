@@ -30,7 +30,7 @@ import { fairFrontCentre } from './fairFront';
 import { pressCollar, standStiff } from './structured';
 import { CollarOnFront, collarOnFront } from './collarEnd';
 import { cropHold } from './cropHold';
-import { fanned, flutterPlace, lanternPlace } from './flutter';
+import { fanned, flutterPlace, holdLantern, lanternPlace } from './flutter';
 import { closeBalloonHem } from './balloonHem';
 import { droopShoulders } from './vestShoulder';
 import { topPeplumSeam } from './peplumSeam';
@@ -1727,12 +1727,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
         thick,
       );
       if (yk) p.yoke = p.mesh.pts.map((q) => yk.inside(q));
-      if (lantern && fan)
-        p.mesh.pts.forEach((q, i) => {
-          if (q.y < capH + 2) return;
-          lanternRound.ids.push(p.base + i);
-          lanternRound.R.push(fan(q).rr);
-        });
+      if (lantern && fan) holdLantern(lanternRound, p.mesh.pts, p.base, fan, capH);
       panels.push(p);
     }
     if (rag && under) {
