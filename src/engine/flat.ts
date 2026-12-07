@@ -891,6 +891,8 @@ function quad(a: P, c: P, b: P, n = 12): P[] {
 /** How far a flat's sleeve is turned out from hanging straight down, in radians: 20 to 40 degrees. */
 const MIN_SLEEVE_TURN = 0.35;
 const MAX_SLEEVE_TURN = 0.72;
+/** Up to about 57 degrees when the underarm sits out past the shoulder point: a wide body whose armhole slants out. */
+const WIDE_SLEEVE_TURN = 1;
 
 /**
  * A sleeve hanging from one half's armhole, drawn as it lies flat: the outer fold from the shoulder
@@ -918,7 +920,11 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; 
     if (Math.sin(t) * v.y - Math.cos(t) * v.x < half) lo = t;
     else hi = t;
   }
-  const t = Math.max(MIN_SLEEVE_TURN, Math.min((lo + hi) / 2, MAX_SLEEVE_TURN));
+  // On a wide body (an oversized fit) the underarm sits out past the shoulder point and the armhole slants out to it:
+  // held to 40 degrees, the sleeve's fold and underseam came only 3 cm apart, and the whole sleeve was drawn to that
+  // scale, a thin tube under a 45 cm sleeve (Cat, Dec 6, the Mini Shirt Dress on Print). Turned out further it lies
+  // as such a sleeve does, at the shoulder's slope.
+  const t = Math.max(MIN_SLEEVE_TURN, Math.min((lo + hi) / 2, U.x > S.x ? WIDE_SLEEVE_TURN : MAX_SLEEVE_TURN));
   const a = p(Math.sin(t), Math.cos(t));
   const n = p(-Math.cos(t), Math.sin(t));
   // Where the outer fold runs: half the bicep out from the underarm. The crown rounds out to meet it.
