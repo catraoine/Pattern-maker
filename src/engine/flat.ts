@@ -1173,7 +1173,7 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
 
 /** How far below the front neck a shirt's first button has to sit for the collar to be drawn worn open down to it, in cm. */
 const OPEN_COLLAR_CM = 7;
-/** How wide an open collar's leaf lies, square to its roll line, in cm. */
+/** How far an open collar's point lies out from its roll line, over 0.8: the leaf at its widest, in cm. */
 const LEAF_CM = 8;
 /** Where a shirt worn open parts: just above its first button, which lies at `button` (the view's y). */
 const openNeckY = (button: number) => button - 1.3;
@@ -1196,13 +1196,18 @@ function openShirtLeaf(neck: P[], button: number): { a: P[]; b: P[] }[] {
   const hp = neck[neck.length - 1];
   const w = hp.x;
   const v = openNeckY(button);
-  const top = p(hp.x - 0.2, hp.y - 0.4);
+  // The collar rises a little up the neck at the back, the stand showing behind it.
+  const top = p(hp.x - 0.3, hp.y - 1.4);
   const roll = quad(p(0, v), p(0.74 * w, hp.y + 0.33 * (v - hp.y)), top, 16);
-  // The leaf lies as a band of even width beside the roll, narrowing only where it turns round behind the neck: wide
-  // up there, the form's drawing pinched it at the shoulder's height into a notch.
-  const edge = offsetRun(roll, (i) => LEAF_CM * Math.min(1, ((16 - i) / 9) ** 0.7 + 0.1), p(0, hp.y));
-  edge[0] = add(edge[0], p(0.4, 0.6));
-  return [{ a: roll, b: edge }];
+  // A shirt collar's leaf, pointed, not a rounded petal (Cat's pick C, Dec 6): from the roll a little above the opening
+  // out to its point, up its straight outer edge to the shoulder, and round behind the neck. Drawn in short steps, as
+  // the form's drawing bends long straight lines.
+  const low = roll[3];
+  const tip = add(roll[2], p(LEAF_CM * 0.8, 0.6));
+  const shoulder = p(hp.x + 4, hp.y + 0.9);
+  const back = p(hp.x + 0.5, hp.y - 1.3);
+  const line = (a: P, b: P, n: number) => Array.from({ length: n }, (_, j) => lerp(a, b, j / n));
+  return [{ a: roll.slice(3), b: [...line(low, tip, 4), ...line(tip, shoulder, 14), ...line(shoulder, back, 4), back] }];
 }
 
 /**
