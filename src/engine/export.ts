@@ -44,7 +44,7 @@ export interface Sheet {
 /** Who and what the pattern is for, printed in each piece's information block. */
 interface SheetInfo {
   pattern: string;
-  /** A short name for the title card, e.g. the collection look's ("Leopard Shirt Dress"). */
+  /** A short name for the title card, e.g. the collection look's ("Mini Shirt Dress"). */
   name?: string;
   madeFor?: string;
   date?: string;
@@ -927,13 +927,15 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         let nameSize = l.size;
         let nameLines = [name];
         const tight = !!pc.kind || width(nameLines, nameSize) > Math.max(...span) - Math.min(...span) - 1;
-        if (tight && width(nameLines, nameSize) > free && name.includes(' ')) {
+        // The name broken in two where its lines come out narrowest.
+        const twoLines = (sz: number) => {
           const words = name.split(' ');
           let split = 1;
           for (let k = 2; k < words.length; k++)
-            if (width([words.slice(0, k).join(' '), words.slice(k).join(' ')], nameSize) < width([words.slice(0, split).join(' '), words.slice(split).join(' ')], nameSize)) split = k;
-          nameLines = [words.slice(0, split).join(' '), words.slice(split).join(' ')];
-        }
+            if (width([words.slice(0, k).join(' '), words.slice(k).join(' ')], sz) < width([words.slice(0, split).join(' '), words.slice(split).join(' ')], sz)) split = k;
+          return [words.slice(0, split).join(' '), words.slice(split).join(' ')];
+        };
+        if (tight && width(nameLines, nameSize) > free && name.includes(' ')) nameLines = twoLines(nameSize);
         while (tight && width(nameLines, nameSize) > free && nameSize > 0.5) nameSize = Math.max(0.5, nameSize - 0.05);
         const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
         const extras = [
@@ -962,8 +964,14 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const nameLines0 = nameLines;
         type Try = { bestS: number; shift: P; lines: string[]; row: string; nameAt: P; block: Box; nameLines: string[]; nameSize: number };
         let kept: Try | undefined;
-        for (const wrapTo of [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])]) {
-          nameSize = nameSize0;
+        // Last, a long name is made smaller to the width a shorter one wraps to, so the block narrows with it: "TOP
+        // CENTRE FRONT" on the Ice Peplum's narrow centre front found nowhere clear at its full width, and pushed PLACE ON
+        // FOLD onto the grain arrow (Top on the piece names, Dec 6).
+        const tries: [number, number][] = [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])].map((w) => [w, nameSize0]);
+        for (const w of [Math.min(free, 8), Math.min(free, 6)])
+          if (nameLines0.length === 1 && nameW0 > w) tries.push([w, Math.max(0.6, (nameSize0 * w) / nameW0)]);
+        for (const [wrapTo, startSize] of tries) {
+          nameSize = startSize;
           nameLines = nameLines0;
           row = '';
           const infoLines = wrapInfo(infoLine, size, 0.12, wrapTo);

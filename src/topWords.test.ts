@@ -46,6 +46,16 @@ describe('a top says top', () => {
     expect(checks.filter((c) => /bodice/i.test(`${c.label} ${c.detail}`))).toEqual([]);
   });
 
+  // Its pieces printed "SIDE FRONT" alone, so the piece, the page map and the cutting layout didn't say whose side front
+  // it was (Cat picked "Add Top on the pieces", Dec 6).
+  it("the Ice Peplum's top pieces print their whole name, Top and all", () => {
+    const { print } = printed('ice-peplum');
+    const tops = print.pieces.filter((pc) => /^Top /.test(pc.name));
+    expect(tops.length).toBeGreaterThan(2);
+    for (const pc of tops) expect(pc.labels.map((l) => l.text)).toContain(pc.name.toUpperCase());
+    expect(print.pieces.flatMap((pc) => pc.labels.map((l) => l.text))).not.toContain('SIDE FRONT');
+  });
+
   it('the leopard shirt dress says dress', () => {
     const { print, words } = printed('leopard-shirt-dress');
     expect(words.filter((w) => /bodice/i.test(w))).toEqual([]);

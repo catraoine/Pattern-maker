@@ -8,7 +8,7 @@ test('after the house print comes off, linen in white shows', async ({ page }, i
   const main = page.getByRole('main');
   await startWithExample(page);
   await openCollection(page);
-  await main.getByRole('listitem').filter({ hasText: 'Leopard Shirt Dress' }).first().getByRole('button', { name: /^Make/ }).first().click();
+  await main.getByRole('listitem').filter({ hasText: 'Mini Shirt Dress' }).first().getByRole('button', { name: /^Make/ }).first().click();
   const change = main.getByRole('button', { name: 'Change a detail' });
   if (await change.count()) await change.click();
   await goTab(page, 'Fabric');

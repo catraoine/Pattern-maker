@@ -6,6 +6,8 @@
 import type { SewStep, SewingGuide } from './instructions';
 import type { BodiceDraft } from './bodice';
 import { KEYHOLE } from './backNeck';
+import { Path, p, taggedLength } from './geometry';
+import type { Piece } from './piece';
 
 /** The space between the buttons down a looped back, in cm: close enough that the edges never gape between them. */
 export const LOOP_GAP = 2.5;
@@ -15,6 +17,9 @@ const loopCount = (cm: number): number => Math.max(3, Math.floor((cm - 1) / LOOP
 
 /** What of a top's draft says how long its back opening is. */
 type LoopedBack = Pick<BodiceDraft, 'zipCm' | 'back' | 'pieces'>;
+
+/** The one strip the loops are cut from: 3 cm a loop, and 10 cm to turn it through. */
+const loopCm = (d: LoopedBack): number => Math.ceil(loopsFor(d) * 3 + 10);
 
 /** How many buttons and loops close this back. The last loop sits at least 1 cm above the foot of the opening: counted
  *  from the zip's length alone, a back that opens right down to a peplum seam was given a loop to sew 1.5 cm past its
@@ -120,7 +125,7 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
       return [
         {
           title: 'Make the rouleau loops',
-          text: `Cut a 2.5 cm bias strip of the same cloth, ${Math.ceil(n * 3 + 10)} cm long. Fold it in half lengthwise, right sides together, and sew 0.3 cm from the fold, widening the stitching into a small funnel at one end so the tube is easier to turn. Trim close, then turn it through with a loop turner. Cut it into ${n} loops, each 3 cm long.`,
+          text: `Cut a 2.5 cm bias strip of the same cloth, ${loopCm(d)} cm long. Fold it in half lengthwise, right sides together, and sew 0.3 cm from the fold, widening the stitching into a small funnel at one end so the tube is easier to turn. Trim close, then turn it through with a loop turner. Cut it into ${n} loops, each 3 cm long.`,
         },
         {
           title: 'Close the back with buttons and loops',
@@ -134,4 +139,46 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
   });
   const notions = [...g.notions.filter((x) => !/invisible zip|hook and eye/i.test(x)), `${n} covered buttons, 1 cm across`, 'A loop turner'];
   return { ...g, notions, steps };
+}
+
+/** Bias strips are cut no longer than this and joined: a longer one laid at 45 degrees takes a great square of cloth. */
+const STRIP_MAX = 50;
+/** Each join of two strips takes this much of their length, in the diagonal seam. */
+const STRIP_JOIN = 1.5;
+/** The strips' cut width: the binding and the rouleau are both cut 2.5 cm wide. */
+const STRIP_WIDE = 2.5;
+
+/** A strip `cm` long, as a piece for the cutting layout only: a 2.5 cm band with its grain at 45 degrees to its length,
+ *  so the layout lays it on the true bias. A rouleau is never joined: a seam in it sticks in the loop turner. */
+function stripPieces(cm: number, joined = true): Piece[] {
+  const count = joined ? Math.max(1, Math.ceil(cm / STRIP_MAX)) : 1;
+  const each = Math.ceil((cm + (count - 1) * STRIP_JOIN) / count);
+  const outline = new Path(p(0, 0)).line(p(each, 0)).line(p(each, STRIP_WIDE)).line(p(0, STRIP_WIDE)).line(p(0, 0));
+  outline.closed = true;
+  const strip: Piece = {
+    name: 'Bias strip',
+    outline,
+    lines: [],
+    grain: [p(each / 2 - 1, 0.25), p(each / 2 + 1, 2.25)],
+    notches: [],
+    labels: [],
+    cut: 'Cut 1',
+    seamAllowance: 0,
+    allowances: {},
+    meta: { bias: true },
+  };
+  return Array.from({ length: count }, () => strip);
+}
+
+/** The bias strips a top cuts from its own cloth, for its cutting layout and fabric amount. The steps tell the maker to
+ *  cut them, and the fabric said 1.9 m without them: a fit tester bought her sheer by that number and came up short for
+ *  the Ice Peplum's strips (fit form, Dec 5). A sheer top binds its neck, its armhole seams and its peplum seam in the
+ *  sheer (withSheerTop); a back closed with loops turns them from one strip (withBackLoops). Lengths are the seams'
+ *  own, 2 cm over each for the ends. */
+export function selfBiasStrips(d: Pick<BodiceDraft, 'neck' | 'armhole' | 'peplum' | 'zipCm' | 'back' | 'pieces' | 'backLoops'>, binds: { neck: boolean; armholes: boolean; peplum: boolean }): Piece[] {
+  const runs: number[] = [];
+  if (binds.neck) runs.push(d.neck + 2);
+  if (binds.armholes) runs.push(d.armhole + 2, d.armhole + 2);
+  if (binds.peplum && d.peplum) runs.push(d.pieces.filter((pc) => /^Peplum/.test(pc.name)).reduce((t, pc) => t + 2 * taggedLength(pc.outline, 'waist'), 0) + 2);
+  return [...runs.flatMap((cm) => stripPieces(cm)), ...(d.backLoops ? stripPieces(loopCm(d), false) : [])];
 }

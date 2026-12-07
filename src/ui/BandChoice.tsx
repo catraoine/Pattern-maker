@@ -8,7 +8,8 @@ import { TestingTag } from './TestingTag';
 /** The heights offered above the hem, in cm: on the hem, then the lower part of a short sleeve. */
 const ABOVE = [0, 2.5, 5, 8];
 
-export function BandChoice({ fabric, onFabric }: { fabric: MyFabric | undefined; onFabric: (f: MyFabric) => void }) {
+/** `cuffed`: the sleeve is styled with a cuff, which a band on the fabric's edge takes the place of (garmentDrafts.ts). */
+export function BandChoice({ fabric, onFabric, cuffed }: { fabric: MyFabric | undefined; onFabric: (f: MyFabric) => void; cuffed?: boolean }) {
   const band = fabric?.band;
   return (
     <div className="photosize">
@@ -34,6 +35,8 @@ export function BandChoice({ fabric, onFabric }: { fabric: MyFabric | undefined;
             ))}
           </div>
           <p className="muted small">Cut each sleeve with its hem on your fabric's hemmed edge. The band sits as far above it as it does on the fabric.</p>
+          {/* Said here, or the cuff picked on Style just went missing from the pattern without a word (Dec 6). */}
+          {cuffed && <p className="muted small">The band takes the place of the cuff, so the sleeves are cut without one.</p>}
         </>
       )}
     </div>

@@ -54,7 +54,7 @@ test('the garment drop-down offers a new garment, the collection, a photo and sa
   // name as well (Cat, Nov 29: "it already is in the drop down above it").
   await expect(drop.getByRole('menuitemradio')).toHaveText(['A new garment', 'The collection', 'From a photo', 'Saved patterns']);
   await drop.getByRole('menuitemradio', { name: 'The collection' }).click();
-  await expect(main.getByRole('heading', { name: 'Leopard Shirt Dress' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Mini Shirt Dress' })).toBeVisible();
   await page.goBack();
   await expectStyle(page, 'Skirt');
   await expect(main.getByRole('button', { name: /^Browse the collection/ })).toHaveCount(0);

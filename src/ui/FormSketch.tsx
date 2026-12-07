@@ -544,7 +544,13 @@ function tuckedUnder(arm: FormArm, crown: P, cloth: P[][], body: FormBody): P[] 
   const xs = (a: number, b: number) => Array.from({ length: 13 }, (_, i) => a + ((b - a) * i) / 12);
   const seam = xs(xIn, inTo).map((x) => ({ x, y: clothTop(x) + 0.6 }));
   const over = xs(inTo, crown.x).map((x) => ({ x, y: Math.min(formTop(x), clothTop(x)) }));
-  return [{ x: xIn, y: arm.under.y }, ...seam.filter((q) => Number.isFinite(q.y)), ...over.filter((q) => Number.isFinite(q.y))];
+  // Up the inside in short steps, not one long line: the drawing lifts the shoulders (neckLift), bending a straight
+  // line, and drawn as one chord it cut inside the body's curved armhole, so the form showed between sleeve and body
+  // as a teardrop at each armhole (Releases walk, Dec 6, the Leopard Shirt Dress).
+  const upTo = Number.isFinite(seam[0]?.y) ? seam[0].y : crown.y;
+  const steps = Math.max(1, Math.ceil((arm.under.y - upTo) / 0.8));
+  const up = Array.from({ length: steps }, (_, i) => ({ x: xIn, y: arm.under.y + ((upTo - arm.under.y) * i) / steps }));
+  return [...up, ...seam.filter((q) => Number.isFinite(q.y)), ...over.filter((q) => Number.isFinite(q.y))];
 }
 
 /** How far a puff sleeve's crown stands up above the shoulder point. */

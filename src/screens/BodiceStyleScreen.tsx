@@ -10,6 +10,7 @@ import { FinishedTable, finishedLines } from '../ui/FinishedTable';
 import { BodiceDraft, BodiceMeasurements, bodiceEase, dropRange, hemDrop, needsHip } from '../engine/bodice';
 import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
 import { bodiceTitle, isShirtDress } from '../bodiceTitle';
+import { topName } from '../topWords';
 import { isStrapless, isTop } from '../engine/corset';
 import { SHIRR } from '../engine/shirred';
 import { bodiceFlat, wornShapes, wornLines } from '../engine/flat';
@@ -52,7 +53,7 @@ import { PiecesList, SummaryActions } from '../ui/StyleSummary';
 /** Moving the shaping is a pro tool, so these groups sit on the Pro tab. */
 const PRO_GROUPS: string[] = ['princess', 'bustDart'];
 
-import { bodiceFabricMetres } from '../fabricAmounts';
+import { bodiceFabricMetres, topStrips } from '../fabricAmounts';
 
 interface Props {
   /** Start from a photo, and the photo this garment was matched to while the app is open. */
@@ -147,6 +148,10 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   const m = values as BodiceMeasurements;
   const pieces = useMemo(() => (draft ? [...draft.pieces, ...(sleeve?.pieces ?? [])] : []), [draft, sleeve]);
   const sheet = useMemo(() => (draft ? layout(pieces, '', [], undefined, { upright: true }) : undefined), [draft, pieces]);
+  // The pieces in the top's words, as they print: the list and Draft it's captions said "Bodice side front" (Creative's
+  // drafting film, Dec 6). The drafting names stay "Bodice ...".
+  const kind = isShirtDress(choices, values) ? 'Dress' : 'Top';
+  const named = useMemo(() => pieces.map((pc) => ({ ...pc, name: topName(pc.name, kind) })), [pieces, kind]);
   const valid = validDetails(choices);
   const ease = bodiceEase(valid);
   const top = isTop(choices.neckline);
@@ -345,7 +350,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       label={dressLength ? 'your shirt dress' : choices.collar === 'shirt' && choices.closure === 'front_buttons' ? 'your shirt' : 'your top'}
       garment="bodice"
       name={title}
-      metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special)) : undefined}
+      metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -497,8 +502,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
         )}
         {draft && (
           <TabPanel tab={FABRIC}>
-            <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} advice={bodiceFabrics(valid)} fabric={fabric}>
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details sleeved={sleeveOf(choices).length !== 'none'} />
+            <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} advice={bodiceFabrics(valid)} fabric={fabric}>
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details sleeved={sleeveOf(choices).length !== 'none'} cuffed={!!sleeveOf(choices).cuff} />
             </FabricCard>
           </TabPanel>
         )}
@@ -579,7 +584,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             </GarmentFabric>
           )}
           {draft && sheet && view === 'pattern' && !(fit && canFit) && (
-            <PatternPane onPlay={() => setPlay(play + 1)}><PatternPreview paper sheet={sheet} play={play} names={pieces.map((pc) => pc.name)} label={`Front and back pattern pieces for a ${title}`} /></PatternPane>
+            <PatternPane onPlay={() => setPlay(play + 1)}><PatternPreview paper sheet={sheet} play={play} names={named.map((pc) => pc.name)} label={`Front and back pattern pieces for a ${title}`} /></PatternPane>
           )}
           {view === 'pattern' && fit && canFit && <EaseMapView views={easeMap!} label={`The fit of the ${title}, on its pattern pieces`} />}
           <UndoToast undo={undoer} />
@@ -612,8 +617,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
 
       <aside className="card" aria-labelledby="sum">
         <h2 id="sum">Summary</h2>
-        <PiecesList pieces={pieces} />
-        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special))} fabric={fabric} />}
+        <PiecesList pieces={named} />
+        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} fabric={fabric} />}
         <p className="muted small">
           {detail.closure === 'front_buttons'
             ? `Buttons down the centre front${draft?.buttons ? ` (${draft.buttons.count})` : ''}, with front facings.`

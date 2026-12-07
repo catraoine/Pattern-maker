@@ -217,7 +217,7 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       keyhole: ['A small teardrop opening at the top of the back, closed at the neck with a button and a fine loop.'],
     },
     structure: {
-      none: ['No boning, so the bodice is soft and moves with you.', 'easy'],
+      none: ['No boning, so it stays soft and moves with you.', 'easy'],
       boned: ['Thin, flexible bones sewn into the seams hold it firmly in shape, like a corset.', 'skill'],
       shirred: ['Rows of elastic thread gather the back so the top pulls on and hugs you. No zip, no boning.'],
     },

@@ -14,8 +14,17 @@ type TopKind = 'Top' | 'Dress';
 const upper = (t: string) => t.replace(/\ba top edge of the bodice\b/g, 'an upper edge of the bodice').replace(/\btop edge(s?) of the bodice\b/g, 'upper edge$1 of the bodice');
 const say = (kind: TopKind) => (t: string) => upper(t).replace(/\bBODICE\b/g, kind.toUpperCase()).replace(/\bBodice\b/g, kind).replace(/\bbodice\b/g, kind.toLowerCase());
 
-/** A piece as it is drawn: its printed name on the cloth. */
-export const topLabels = (pc: Piece, kind: TopKind): Piece => ({ ...pc, labels: pc.labels.map((l) => ({ ...l, text: say(kind)(l.text) })) });
+/** A piece's name in the top's words, as Style lists it and Draft it names it ("Drafting the top side front"). */
+export const topName = (name: string, kind: TopKind): string => say(kind)(name);
+
+/** A piece as it is drawn: its printed name on the cloth. A piece named for its place alone ("SIDE FRONT" on the Ice
+ *  Peplum's Top side front) says whose it is as well, so the piece, the page map and the cutting layout all read "TOP
+ *  SIDE FRONT" (Cat, Dec 6). */
+export const topLabels = (pc: Piece, kind: TopKind): Piece => {
+  const own = say(kind)(pc.name).toUpperCase();
+  const place = own.startsWith(`${kind.toUpperCase()} `) ? own.slice(kind.length + 1) : undefined;
+  return { ...pc, labels: pc.labels.map((l) => ({ ...l, text: place && l.text === place ? own : say(kind)(l.text) })) };
+};
 
 /** The whole printed pattern in the top's words: piece names and labels, cutting layouts, notes and steps. */
 export function topWords(made: Printable, kind: TopKind): Printable {

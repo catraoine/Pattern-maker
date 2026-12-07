@@ -881,21 +881,14 @@ button.later.name-edit {
     text-transform: uppercase;
     color: var(--muted);
   }
-  /* A short line out to the body */
-  .form-labels li::after {
-    content: '';
-    width: 28px;
-    border-top: var(--bw) solid var(--line);
-  }
+  /* No line out to the body: a length's name sits at its middle, and the line pointed at plain calico (Clarity, Dec 6).
+     The measure being taken is marked on the form itself, a dot and a name at each end of its tape. */
   .form-labels li b {
     font-weight: inherit;
     color: var(--ink);
   }
   .form-labels li.on {
     color: var(--gild);
-  }
-  .form-labels li.on::after {
-    border-color: var(--gild);
   }
 }
 
