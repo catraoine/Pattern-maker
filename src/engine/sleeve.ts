@@ -10,6 +10,7 @@
 import { CUFF, Cuff, CuffDraft, cuffAllowed, cuffOf, cuffPieces } from './cuffs';
 import { P, Path, add, len, lerp, mul, p, sub, unit } from './geometry';
 import type { Piece } from './piece';
+import { insidePolygon } from './marks';
 import { BodiceDraft, BodiceFit, blockOf } from './bodice';
 import { DraftError } from './skirt';
 import { DROP, RaglanYoke, SHAPES_FOR_LENGTH, SleeveCut } from './sleeveCut';
@@ -764,10 +765,11 @@ function toRaglan(
       ...line.slice(1).map(() => 'raglan'),
     ];
     const outline = ringPath(pts, tags);
-    const inside = centroid(pts);
+    // Out of the piece, read off the outline itself: the side away from the middle of the piece pointed some notches in
+    // where the raglan seam curves past it, so their slits printed inside the sleeve (notch sweep, Dec 6).
     const outward = (q: P, along: P) => {
       const n = unit(p(-along.y, along.x));
-      return (q.x - inside.x) * n.x + (q.y - inside.y) * n.y < 0 ? mul(n, -1) : n;
+      return insidePolygon(add(q, mul(n, 0.3)), pts) ? mul(n, -1) : n;
     };
     // A notch halfway along the raglan seam (two at the back), and one where the shoulder meets the seam down the arm.
     const half = at(line, polyLen(line) / 2);
