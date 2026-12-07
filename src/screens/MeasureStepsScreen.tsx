@@ -915,12 +915,19 @@ export function Shell({
     const win = document.createElement('div');
     win.setAttribute('aria-hidden', 'true');
     const at = (b: { left: number; top: number; width: number; height: number }) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
-    Object.assign(win.style, { position: 'fixed', overflow: 'hidden', pointerEvents: 'none', zIndex: '3', ...at(from.box) });
+    // The window opens on the part of the old picture that was in view, and never reaches past this picture's own sides
+    // or below its foot, so the still is never over this page's words, not even on its first frame (release FJ walk:
+    // on phones the whole welcome canvas, taller than its frame, slid down over YOUR WAIST and Next).
+    const s = from.seen;
+    const l = Math.max(s.left, box.left), r = Math.min(s.left + s.width, box.right);
+    const t = Math.min(s.top, box.top), b = Math.min(s.top + s.height, box.bottom);
+    const open = r > l && b > t ? { left: l, top: t, width: r - l, height: b - t } : box;
+    Object.assign(win.style, { position: 'fixed', overflow: 'hidden', pointerEvents: 'none', zIndex: '3', ...at(open) });
     const ghost = from.img;
     Object.assign(ghost.style, {
       position: 'absolute',
-      left: '0px',
-      top: '0px',
+      left: `${from.box.left - open.left}px`,
+      top: `${from.box.top - open.top}px`,
       width: `${from.box.width}px`,
       height: `${from.box.height}px`,
       transformOrigin: `${from.x - from.box.left}px ${from.y - from.box.top}px`,
@@ -938,21 +945,22 @@ export function Shell({
     win.style.transition = `${close}, width 450ms cubic-bezier(0.2, 0, 0, 1), height 450ms cubic-bezier(0.2, 0, 0, 1)`;
     Object.assign(win.style, at(box));
     // The still keeps its place on screen while its window moves (the same timing), then goes where this picture
-    // draws the form. The picture comes up only once the still has arrived over it, and only then does the still go:
-    // while the still was still moving, the picture showing beside it read as a second outline (FH and FI walks).
-    ghost.style.transition = `${close}, transform ${move}ms ${ease}, opacity 100ms ease-in ${move + 60}ms`;
+    // draws the form. The picture comes up under the still as it lands (while the still was still moving, the picture
+    // beside it read as a second outline, FH and FI walks), then the still goes quickly: the welcome draws its form a
+    // little fuller than the measuring form, and a slow fade showed that edge as a faint second outline (FJ walk).
+    ghost.style.transition = `${close}, transform ${move}ms ${ease}, opacity 70ms linear ${move}ms`;
     ghost.style.left = `${from.box.left - box.left}px`;
     ghost.style.top = `${from.box.top - box.top}px`;
     ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
     ghost.style.opacity = '0';
-    canvas.style.transition = `opacity 80ms linear ${move - 40}ms`;
+    canvas.style.transition = `opacity 100ms linear ${move - 100}ms`;
     canvas.style.opacity = '1';
     const clear = () => {
       win.remove();
       canvas.style.transition = '';
       canvas.style.opacity = '';
     };
-    const done = window.setTimeout(clear, move + 220);
+    const done = window.setTimeout(clear, move + 120);
     return () => {
       window.clearTimeout(done);
       clear();

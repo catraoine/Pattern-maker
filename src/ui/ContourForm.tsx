@@ -1192,9 +1192,25 @@ export function formAnchor(): FormCarry | undefined {
   img.width = c.width;
   img.height = c.height;
   img.getContext('2d')?.drawImage(c, 0, 0);
-  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k, img, box: { left: b.left, top: b.top, width: b.width, height: b.height } };
+  const box = { left: b.left, top: b.top, width: b.width, height: b.height };
+  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k, img, box, seen: seenOf(c, box) };
 }
-export type FormCarry = FormAnchor & { img: HTMLCanvasElement; box: { left: number; top: number; width: number; height: number } };
+/** The part of a picture that shows on screen: on a phone the welcome's canvas runs on below its frame, which crops it
+ *  (50-full-form.css), so the still of it is cut to what was in view (release FJ walk: the uncut still covered the
+ *  waist page's words). */
+function seenOf(c: HTMLElement, box: Box): Box {
+  let l = box.left, t = box.top, r = box.left + box.width, b = box.top + box.height;
+  for (let e = c.parentElement; e && e !== document.body; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if (st.overflowX === 'visible' && st.overflowY === 'visible') continue;
+    const f = e.getBoundingClientRect();
+    if (st.overflowX !== 'visible') { l = Math.max(l, f.left); r = Math.min(r, f.right); }
+    if (st.overflowY !== 'visible') { t = Math.max(t, f.top); b = Math.min(b, f.bottom); }
+  }
+  return r > l && b > t ? { left: l, top: t, width: r - l, height: b - t } : box;
+}
+type Box = { left: number; top: number; width: number; height: number };
+export type FormCarry = FormAnchor & { img: HTMLCanvasElement; box: Box; seen: Box };
 export type FormAnchor = { S: number; x: number; y: number };
 /** Where a measuring picture this size will first draw the form's waist level, and at what scale, in its own pixels:
  *  it starts from the camera the page before left (TapeDemo). */
