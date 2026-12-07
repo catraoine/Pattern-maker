@@ -52,8 +52,8 @@ export function rowsOf(outline: Pt[]): Row[] {
   return rows;
 }
 
-export type Paper = { hx: number; y0: number; bw: number; bh: number };
-export type Body = { S: number; cx: number; Y: (y: number) => number; side: (y: number) => number };
+type Paper = { hx: number; y0: number; bw: number; bh: number };
+type Body = { S: number; cx: number; Y: (y: number) => number; side: (y: number) => number };
 export type Stage = {
   /** How far the paper has opened on its fold: 0 folded, 1 a whole front. */
   open: number;
