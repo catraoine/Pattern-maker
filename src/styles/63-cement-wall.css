@@ -76,6 +76,15 @@ html[data-ground] .topbar.steady::before {
   opacity: var(--wall-o);
   pointer-events: none;
 }
+/* Leaving the wall, the next screen comes up with the wall going down: its words, drawings and black panels (Style's
+   choices, its bottom bar, the edges round the drawing) fade in together rather than arriving black at once (Cat,
+   Dec 6: "the black at the bottom of style window needs to have fade treatment"). The bar at the top fades the same way. */
+html[data-ground='fading'] .main {
+  opacity: calc(1 - var(--wall-o));
+}
+html[data-ground='fading'] .topbar {
+  background-color: rgb(0 0 0 / calc(1 - var(--wall-o)));
+}
 html[data-ground='wall'] :is(.app, .main, .card, .welcome-card, .measure-step) {
   background-color: transparent;
 }
