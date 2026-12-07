@@ -910,25 +910,27 @@ export function Shell({
     document.body.appendChild(win);
     canvas.style.opacity = '0';
     void win.offsetHeight;
-    const slide = (props: string[]) => props.map((p) => `${p} ${move}ms ${ease}`).join(', ');
-    win.style.transition = slide(['left', 'top', 'width', 'height']);
+    // The window closes quicker than the form moves, so the still is soon inside this picture's frame and off the
+    // page's heading (it covered YOUR WAIST mid-move on a 375x553 phone, release FI walk).
+    const close = 'left 450ms cubic-bezier(0.2, 0, 0, 1), top 450ms cubic-bezier(0.2, 0, 0, 1)';
+    win.style.transition = `${close}, width 450ms cubic-bezier(0.2, 0, 0, 1), height 450ms cubic-bezier(0.2, 0, 0, 1)`;
     Object.assign(win.style, at(box));
-    // The still keeps its place on screen while its window moves, then goes where this picture draws the form.
-    // The picture comes up under the still while the still is solid, and only then does the still go: fading both at
-    // once showed two outlines over the title for a moment (release FH walk).
-    ghost.style.transition = `${slide(['left', 'top', 'transform'])}, opacity 120ms ease-in ${move - 120}ms`;
+    // The still keeps its place on screen while its window moves (the same timing), then goes where this picture
+    // draws the form. The picture comes up only once the still has arrived over it, and only then does the still go:
+    // while the still was still moving, the picture showing beside it read as a second outline (FH and FI walks).
+    ghost.style.transition = `${close}, transform ${move}ms ${ease}, opacity 100ms ease-in ${move + 60}ms`;
     ghost.style.left = `${from.box.left - box.left}px`;
     ghost.style.top = `${from.box.top - box.top}px`;
     ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
     ghost.style.opacity = '0';
-    canvas.style.transition = `opacity 150ms ease-out ${move - 300}ms`;
+    canvas.style.transition = `opacity 80ms linear ${move - 40}ms`;
     canvas.style.opacity = '1';
     const clear = () => {
       win.remove();
       canvas.style.transition = '';
       canvas.style.opacity = '';
     };
-    const done = window.setTimeout(clear, 800);
+    const done = window.setTimeout(clear, move + 220);
     return () => {
       window.clearTimeout(done);
       clear();
