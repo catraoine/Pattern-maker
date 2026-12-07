@@ -129,8 +129,11 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   const b = seg(t, BODY[0], BODY[1]);
   g.save();
   if (b > 0) {
+    // The welcome's picture starts at the form's shoulders. The crop comes down to that line early in the turn, before
+    // the paper's neck rises, so no neck stands up above the form only to be cut off as the welcome takes over.
+    const from = Math.min(box.y, y0 - lw * 3);
     g.beginPath();
-    g.rect(0, box.y * inOut(b), w, h);
+    g.rect(0, from + (box.y - from) * inOut(clamp(b / 0.3, 0, 1)), w, h);
     g.clip();
   }
   g.lineWidth = lw;
