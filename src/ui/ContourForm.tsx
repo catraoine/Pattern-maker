@@ -69,15 +69,19 @@ const R_MENSWEAR = spline([
 // Every drawing below reads the form through R. Each paint picks the person's form first (JS paints one canvas
 // at a time, so two forms on one screen each draw their own).
 let R = R_WOMENSWEAR;
-// The welcome's own form is a little fuller at the shoulders, bust and hips, so it fills the screen (Cat's pick 2,
-// Dec 6). The waist stays as it is, and the measuring pages keep the true form.
-const WELCOME_FULLER = 0.05;
-const fuller = (base: (y: number) => number) => (y: number) => base(y) * (1 + WELCOME_FULLER * Math.min(1, Math.abs(y - 0.1) / 0.45));
-const R_WOMENSWEAR_WELCOME = fuller(R_WOMENSWEAR);
-const R_MENSWEAR_WELCOME = fuller(R_MENSWEAR);
+// The welcome's own womenswear form is curvier than the true form: fuller at the bust and hips, a little less so at the
+// shoulders, and nipped at the waist (Cat, Dec 6: "same distance but slightly fuller body, curvier"). The measuring
+// pages keep the true form, and so does menswear.
+const WELCOME_FULLER = 0.1;
+const WELCOME_WAIST = 0.03;
+const curvier = (base: (y: number) => number) => (y: number) => {
+  const away = Math.abs(y - 0.1);
+  const shoulders = y < -0.9 ? Math.max(0.4, 1 - ((-0.9 - y) / 0.4) * 0.6) : 1;
+  return base(y) * (1 + WELCOME_FULLER * Math.min(1, away / 0.45) * shoulders - WELCOME_WAIST * Math.max(0, 1 - away / 0.35));
+};
+const R_WOMENSWEAR_WELCOME = curvier(R_WOMENSWEAR);
 const pickForm = (kind: FormKind = 'womenswear', welcome = false) => {
-  if (welcome) R = kind === 'menswear' ? R_MENSWEAR_WELCOME : R_WOMENSWEAR_WELCOME;
-  else R = kind === 'menswear' ? R_MENSWEAR : R_WOMENSWEAR;
+  R = kind === 'menswear' ? R_MENSWEAR : welcome ? R_WOMENSWEAR_WELCOME : R_WOMENSWEAR;
   armOff = kind === 'menswear' ? 0.15 : 0;
 };
 // The form's own neck starts at -1.66: short and full, like a dressmaker's form.
@@ -255,11 +259,9 @@ const TAPE_PX = 26;
 /** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
  *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
  *  Menswear's straight form lost its shoulders altogether. */
-// A quarter bigger again (Cat's pick 2, Dec 6), so the form fills the screen: on a phone the picture's top edge is at
-// the base of the neck and the form runs off the foot of the picture, where it fades into the wall.
 function welcomeLayout(w: number, h: number, plain = false) {
   // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
-  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.7, h * 0.425);
+  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.6, h * 0.34);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
@@ -267,7 +269,7 @@ function welcomeLayout(w: number, h: number, plain = false) {
   const cx = w / 2;
   // On a computer the picture is wider than tall and the neck's top edge (YS starts at -1.66) ran off the top: there
   // the form sits lower, its top just inside the picture.
-  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : 1.46 * S;
+  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
 
