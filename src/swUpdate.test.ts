@@ -76,6 +76,38 @@ describe('an app left open on screen picks up a new release', () => {
     expect(counts.reloads).toBe(1);
   });
 
+  it('on a screen a reload cannot reopen, coming back leaves the release waiting for the next screen', async () => {
+    // A wide leg tester on iPhone Safari was sent back to the welcome now and then (Dec 6): putting the phone down on
+    // the true size check and picking it up again reloaded for a release, and a reload can't reopen that screen.
+    const { sw, doc, counts } = page();
+    const { keepUpToDate, atNewScreen } = await import('./swUpdate');
+    keepUpToDate();
+    atNewScreen(false);
+    sw.dispatchEvent(new Event('controllerchange'));
+    doc.visibilityState = 'hidden';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    doc.visibilityState = 'visible';
+    doc.dispatchEvent(new Event('visibilitychange'));
+    expect(counts.reloads).toBe(0);
+    // Put away when the release arrives: still no reload on a screen it can't reopen.
+    doc.visibilityState = 'hidden';
+    sw.dispatchEvent(new Event('controllerchange'));
+    expect(counts.reloads).toBe(0);
+    doc.visibilityState = 'visible';
+    atNewScreen(true);
+    expect(counts.reloads).toBe(1);
+  });
+
+  it('the first screen counts too: a link just followed is not reloaded away', async () => {
+    const { sw, doc, counts } = page();
+    const { keepUpToDate, atNewScreen } = await import('./swUpdate');
+    keepUpToDate();
+    atNewScreen(false, true);
+    doc.visibilityState = 'hidden';
+    sw.dispatchEvent(new Event('controllerchange'));
+    expect(counts.reloads).toBe(0);
+  });
+
   it('asks every half hour while left open', async () => {
     vi.useFakeTimers();
     try {

@@ -287,8 +287,9 @@ function pointAt(pts: P[], s: number): P {
 }
 const notchAt = (pts: P[], s: number): [P, P] => {
   const q = pointAt(pts, s);
-  const q2 = pointAt(pts, s + 0.1);
-  const t = unit(sub(q2, q));
+  // Read along the edge from just before the point: at the very end there is nothing after it, and the notch had no
+  // direction, so it printed as nothing (notch sweep, Dec 6).
+  const t = unit(sub(pointAt(pts, s + 0.05), pointAt(pts, Math.max(0, s - 0.05))));
   return [q, p(-t.y, t.x)];
 };
 

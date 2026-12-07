@@ -518,6 +518,9 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
       pickForm(kind, !plain);
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
+      // For the carry into measuring: the welcome's own form repainted as the true form, so the still matches the form it
+      // lands on (the welcome draws it a little fuller at bust and hip, which showed as a second outline, FJ walk).
+      if (!plain && anchor?.canvas === g.canvas) anchor.trueForm = () => { pickForm(kind); draw(g, w, h, end, true); };
       // Back to the true form: the film's opening and the 3D body read the form without picking it.
       pickForm(kind);
       return t < end;
@@ -1196,10 +1199,11 @@ let lastCam: Cam | undefined;
 /** Where the form last drawn on the welcome or a measuring picture has its waist level, and its scale, in its canvas's
  *  own pixels: the next page's form starts from there (Cat's M3 Form carries through). By the form itself, not the
  *  picture's box, since the welcome frames the form differently from the measuring pages. */
-let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number } | undefined;
+let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number; trueForm?: () => void } | undefined;
 /** The form as it is on screen now, from the last form drawn, for the page opening next to carry over: a still of it,
  *  where that still sits, and its waist level and scale (all in screen pixels). */
 export function formAnchor(): FormCarry | undefined {
+  anchor?.trueForm?.();
   if (!anchor?.canvas.isConnected || !anchor.canvas.width || !anchor.canvas.height) return undefined;
   const c = anchor.canvas;
   const b = c.getBoundingClientRect();
@@ -1208,9 +1212,25 @@ export function formAnchor(): FormCarry | undefined {
   img.width = c.width;
   img.height = c.height;
   img.getContext('2d')?.drawImage(c, 0, 0);
-  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k, img, box: { left: b.left, top: b.top, width: b.width, height: b.height } };
+  const box = { left: b.left, top: b.top, width: b.width, height: b.height };
+  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k, img, box, seen: seenOf(c, box) };
 }
-export type FormCarry = FormAnchor & { img: HTMLCanvasElement; box: { left: number; top: number; width: number; height: number } };
+/** The part of a picture that shows on screen: on a phone the welcome's canvas runs on below its frame, which crops it
+ *  (50-full-form.css), so the still of it is cut to what was in view (release FJ walk: the uncut still covered the
+ *  waist page's words). */
+function seenOf(c: HTMLElement, box: Box): Box {
+  let l = box.left, t = box.top, r = box.left + box.width, b = box.top + box.height;
+  for (let e = c.parentElement; e && e !== document.body; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if (st.overflowX === 'visible' && st.overflowY === 'visible') continue;
+    const f = e.getBoundingClientRect();
+    if (st.overflowX !== 'visible') { l = Math.max(l, f.left); r = Math.min(r, f.right); }
+    if (st.overflowY !== 'visible') { t = Math.max(t, f.top); b = Math.min(b, f.bottom); }
+  }
+  return r > l && b > t ? { left: l, top: t, width: r - l, height: b - t } : box;
+}
+type Box = { left: number; top: number; width: number; height: number };
+export type FormCarry = FormAnchor & { img: HTMLCanvasElement; box: Box; seen: Box };
 export type FormAnchor = { S: number; x: number; y: number };
 /** Where a measuring picture this size will first draw the form's waist level, and at what scale, in its own pixels:
  *  it starts from the camera the page before left (TapeDemo). */
@@ -1267,18 +1287,25 @@ const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, 
  *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
  *  runs from the hip to the knee in one long curve, the thighs nearly meet under a rounded crotch, and the princess seams
  *  carry on down the middle of each leg, the way a full-length form's cover is sewn. */
-/** The calico form's side, as a half-width at each height. From the widest hip (0.82) the side eases into the thigh in one
- *  curve, so there is no corner where the leg starts. */
+/** The calico form's side, as a half-width at each height. From the widest hip (0.82) to the knee the side is one long,
+ *  gently rounded line that only ever narrows, then it carries on down the calf. The old blend bulged at the hip and
+ *  pinched in where the leg began, so the legs looked stuck on (Cat, Dec 6: "this body doesn't look nice on the legs, it
+ *  just doesn't attach well"; her pick 18B). The loading screen's paper becomes this same side, so the two always match. */
 function calicoSide(y: number) {
-  const q = inOut(clamp((y - 0.82) / 0.9, 0, 1));
-  return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
+  if (y <= 0.82) return R(y);
+  const hipX = R(0.82);
+  const kneeX = LEG_X + LEG(KNEE);
+  if (y > KNEE) return kneeX - (LEG(KNEE) - LEG(y));
+  return hipX - (hipX - kneeX) * Math.pow(clamp((y - 0.82) / (KNEE - 0.82), 0, 1), 1.55);
 }
 
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
   const outer = calicoSide;
-  // The inner edge's distance from the centre: a slim gap opening under the crotch, then the leg's own inner side.
-  const gap = (y: number) => Math.max(LEG_X - LEG(y), 0.03 * smooth((y - CROTCH) / 0.18));
+  // The inner edge's distance from the centre: the thighs part from the crotch in a soft V that is still narrow at the
+  // knee, rather than a slit that runs straight up the middle; below the knee each leg keeps its own inner side.
+  const KNEE_GAP = 0.059;
+  const gap = (y: number) => (y > KNEE ? KNEE_GAP + (LEG(KNEE) - LEG(y)) * 0.5 : 0.004 + (KNEE_GAP - 0.004) * Math.pow(clamp((y - CROTCH) / (KNEE - CROTCH), 0, 1), 0.85));
   const ys = YS.filter((y) => y < 0.82);
   const down = Array.from({ length: Math.round((FLOOR - 0.82) / 0.02) + 1 }, (_, i) => 0.82 + i * 0.02);
   const inner = down.filter((y) => y > CROTCH);

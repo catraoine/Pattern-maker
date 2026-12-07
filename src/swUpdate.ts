@@ -20,6 +20,12 @@ let lastCheck = 0;
 /** A new release has taken over while the page was on screen, and waits for the next screen to show it. */
 let waiting = false;
 let reloading = false;
+/**
+ * Whether a reload would open the screen on show again. On any other (the true size check, the toile fitting, Help, a
+ * link just followed) a release waits for the next screen even when the page is put away and come back to: coming
+ * back reloaded it whatever the screen, so a wide leg tester was sent back to the welcome (Dec 6, iPhone Safari).
+ */
+let reopensHere = true;
 
 function reload() {
   if (reloading) return;
@@ -81,7 +87,7 @@ function askSite() {
       // and use up this release's one try, so the next check asks again instead.
       if (navigator.serviceWorker?.controller) await navigator.serviceWorker.getRegistration().then((r) => r?.update());
       if (!firstReloadFor(live)) return;
-      if (document.visibilityState === 'visible') waiting = true;
+      if (document.visibilityState === 'visible' || !reopensHere) waiting = true;
       else reload();
     })
     .catch(() => {
@@ -108,9 +114,12 @@ function check(now = false) {
  * and come back to, so a tester could sew from a pattern a release had already fixed (Nov 16). Moving on is a natural
  * break: a release that arrived meanwhile is shown now, but only on a screen a reload opens again (`reopens`, see
  * PLACE_KEY); a screen holding something only in memory (an imported file, a link just followed) or one a reload can't
- * reopen keeps it waiting for the next. Otherwise it asks again.
+ * reopen keeps it waiting for the next. Otherwise it asks again. `first`: the screen the page opened on, which only
+ * says whether a reload would reopen it.
  */
-export function atNewScreen(reopens: boolean) {
+export function atNewScreen(reopens: boolean, first = false) {
+  reopensHere = reopens;
+  if (first) return;
   if (waiting) {
     if (reopens) reload();
   } else check();
@@ -137,14 +146,14 @@ export function keepUpToDate() {
         controlled = true;
         return;
       }
-      if (document.visibilityState === 'visible') waiting = true;
+      if (document.visibilityState === 'visible' || !reopensHere) waiting = true;
       else reload();
     });
   }
   const back = () => {
     if (document.visibilityState !== 'visible') return;
-    if (waiting) reload();
-    else check(true);
+    if (!waiting) check(true);
+    else if (reopensHere) reload();
   };
   document.addEventListener('visibilitychange', back);
   // An iPhone can bring a tab back from its page cache with no visibility change, its timers having slept all the while
@@ -153,8 +162,8 @@ export function keepUpToDate() {
     if ((e as PageTransitionEvent).persisted) back();
   });
   window.addEventListener?.('focus', () => {
-    if (waiting) reload();
-    else check();
+    if (!waiting) check();
+    else if (reopensHere) reload();
   });
   setInterval(() => {
     if (document.visibilityState === 'visible') check(true);

@@ -43,3 +43,17 @@ describe("a piece's words", () => {
     expect(await ops(await toProjectorPdf(sheet(undefined), { dark: false }))).not.toMatch(/1 1 1 rg[\s\S]*?\nf\n/);
   });
 });
+
+// A wide leg tester found the projector's words hard to read on the cloth, the waistband's FOLD LINE among them (Dec 6):
+// on the paper they're a soft grey, which projected light washes out. On a projector page every word is full strength.
+describe('words on a projector page', () => {
+  const grey: Sheet = { width: 20, height: 20, prims: [{ kind: 'text', at: { x: 10, y: 10 }, text: 'FOLD LINE', size: 0.5, rotate: 0, anchor: 'middle', face: 'label', grey: 0.35 }] };
+  it('are black on a light page, not grey', async () => {
+    const text = await ops(await toProjectorPdf(grey, { dark: false }));
+    expect(text).toMatch(/BT\n0 0 0 rg/);
+    expect(text).not.toMatch(/0\.35 0\.35 0\.35 rg/);
+  });
+  it('are white on a black page', async () => {
+    expect(await ops(await toProjectorPdf(grey, { dark: true }))).toMatch(/BT\n1 1 1 rg/);
+  });
+});
