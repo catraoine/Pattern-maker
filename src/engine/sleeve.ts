@@ -491,17 +491,24 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const backCap = cubicPts(Ub, c.back.c1, c.back.c2, c.crown, 96);
   const easeF = c.lenF - front.length;
   const easeB = c.lenB - back.length;
-  const notchF = at([...frontCap].reverse(), front.notchFromUnder + easeF * 0.15);
-  const notchB = at(backCap, back.notchFromUnder + easeB * 0.15);
-  const out = (q: P, from: P) => unit(sub(q, from));
+  // Each notch on the crown itself, square to it and out of the sleeve. The back pair sat 0.5 cm either side across the
+  // line from the middle of the sleeve, which on an oversized coat's flat crown ran across the crown, not along it, and
+  // one notch of the pair printed inside the piece (full body sweep, Dec 7).
+  const frontRun = [...frontCap].reverse();
   const centre = p(0, h);
-  const backDir = out(notchB, centre);
-  let notches: [P, P][] = [
-    [c.crown, p(0, -1)],
-    [notchF, out(notchF, centre)],
-    [add(notchB, mul(p(-backDir.y, backDir.x), 0.5)), backDir],
-    [add(notchB, mul(p(-backDir.y, backDir.x), -0.5)), backDir],
-  ];
+  const onCap = (run: P[], d: number): [P, P] => {
+    const q = at(run, d);
+    const t = unit(sub(at(run, d + 0.1), at(run, Math.max(0, d - 0.1))));
+    const n = p(-t.y, t.x);
+    const away = sub(q, centre);
+    return [q, n.x * away.x + n.y * away.y < 0 ? mul(n, -1) : n];
+  };
+  const nf = front.notchFromUnder + easeF * 0.15;
+  const nb = back.notchFromUnder + easeB * 0.15;
+  const notchF = at(frontRun, nf);
+  const notchB = at(backCap, nb);
+  const backPair = [onCap(backCap, nb - 0.5), onCap(backCap, nb + 0.5)];
+  let notches: [P, P][] = [[c.crown, p(0, -1)], onCap(frontRun, nf), ...backPair];
 
   let outline: Path;
   let hemRun: P[];
@@ -588,7 +595,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const lengthInfo = { cm: r1(setFor(h)), min: r1(h + MIN_UNDERSEAM), max: r1(named.long), named: Object.fromEntries(SLEEVE_LENGTHS.map((l) => [l, r1(named[l])])) as Record<Named, number> };
 
   if (tailored) {
-    const pieces = twoPiece({ crown: c.crown, frontCap, backCap, Uf, Ub, Wf, Wb, hem: cubicPts(Wf, hemC1, hemC2, Wb, 60), notchB, backDir, elbowY, h, L, hemW, cx, s });
+    const pieces = twoPiece({ crown: c.crown, frontCap, backCap, Uf, Ub, Wf, Wb, hem: cubicPts(Wf, hemC1, hemC2, Wb, 60), notchB, backPair, elbowY, h, L, hemW, cx, s });
     return {
       pieces,
       capHeight: r1(h),
@@ -957,7 +964,8 @@ function twoPiece(o: {
   Wb: P;
   hem: P[];
   notchB: P;
-  backDir: P;
+  /** The back double notch, on the crown and square to it. */
+  backPair: [P, P][];
   elbowY: number;
   h: number;
   L: number;
@@ -979,11 +987,7 @@ function twoPiece(o: {
   const [bUnder, bTop] = splitAt(o.backCap, bSplit);
   // The back armhole's double notch, on whichever piece it falls.
   const bn = o.backCap.reduce((bi, r, i) => (len(sub(r, o.notchB)) < len(sub(o.backCap[bi], o.notchB)) ? i : bi), 0);
-  const bd = o.backDir;
-  const backNotches: [P, P][] = [
-    [add(o.notchB, mul(p(-bd.y, bd.x), 0.5)), bd],
-    [add(o.notchB, mul(p(-bd.y, bd.x), -0.5)), bd],
-  ];
+  const backNotches = o.backPair;
   const notchOnUnder = polyLen(o.backCap.slice(0, bn + 1)) < bSplit;
   const Ft = fTop[0];
   const Bt = bTop[0];
