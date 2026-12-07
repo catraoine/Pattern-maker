@@ -801,14 +801,18 @@ export default function App() {
     const root = document.documentElement;
     if (onWall) root.dataset.ground = 'wall';
     else delete root.dataset.ground;
-    // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
-    if (step === 'welcome' && !gated) root.dataset.welcome = 'wall';
-    else delete root.dataset.welcome;
-  }, [onWall, step, gated]);
+  }, [onWall]);
   useEffect(() => {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
   }, [step]);
+  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
+  const wallWelcome = step === 'welcome' && !gated;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (wallWelcome) root.dataset.welcome = 'wall';
+    else delete root.dataset.welcome;
+  }, [wallWelcome]);
 
   // A top or dress with sleeves prints them only once the arms are measured. Measuring left with Finish later and
   // carried on from Welcome back printed the Ice Peplum without its sleeves, under a title still naming them (pretend
