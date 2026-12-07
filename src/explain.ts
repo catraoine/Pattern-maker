@@ -162,10 +162,11 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       flutter: ['A short sleeve that flares out and ripples at the hem. Best in a light, drapey fabric.'],
       bell: ['Flares out from under the arm to a wide, swinging hem. Best in a fabric that drapes.'],
       trumpet: ['Close to the arm down to the elbow, then flares out to a wide hem. Best in a fabric that drapes.'],
+      lantern: ['Two pieces joined halfway down: it swells out to the seam and narrows again. Best in a crisp fabric.', 'skill'],
     },
     sleeveFullness: {
-      soft: ['The usual fullness: a gentle puff, a softly swelling bishop, or a bell or trumpet half as wide again as the arm.', 'easy'],
-      full: ['Nearly twice the arm: a high, blousy puff, a billowing bishop, or a bell or trumpet that swings out wide.', 'skill'],
+      soft: ['The usual fullness: a gentle puff, a softly swelling bishop, or a bell, trumpet or lantern half as wide again.', 'easy'],
+      full: ['Nearly twice the arm: a high, blousy puff, a billowing bishop, or a wide bell, trumpet or lantern.', 'skill'],
     },
     sleeveCut: {
       set_in: ['The sleeve is sewn into a round armhole at your shoulder point. The usual way.', 'easy'],
@@ -522,6 +523,7 @@ const SHORT: Record<string, string> = {
   'sleeveShape.cap': 'Just covers the top of the shoulder.',
   'sleeveShape.flutter': 'Short, flared and rippling.',
   'sleeveShape.bell': 'Flares from under the arm.',
+  'sleeveShape.lantern': 'Swells to a seam halfway down.',
   'sleeveShape.trumpet': 'Close to the elbow, then flares.',
   'sleeveFullness.soft': 'A gentle puff, bishop or flare.',
   'sleeveFullness.full': 'Nearly twice the arm, blousy or wide.',

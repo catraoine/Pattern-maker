@@ -1113,7 +1113,9 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
   if (sl.cut === 'kimono') return [{ title: 'Hem the sleeves', text: 'Press up 1 cm round each sleeve hem, then 1.5 cm more, and stitch by hand or machine.' }];
   const gatheredHead = sl.gathers?.crown ?? sl.gathers?.head;
   const puff = gatheredHead !== undefined;
-  const band = !sl.cuff && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
+  // A lantern's second piece is its bottom, not a band.
+  const lantern = sl.pieces.some((pc) => pc.meta.lantern);
+  const band = !sl.cuff && !lantern && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
   const cuff = sl.cuff;
   const hemAllowance = sl.pieces[0].allowances.hem ?? 2.5;
   return [
@@ -1126,6 +1128,14 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
         ]
       : []),
     ...(cuff?.kind === 'shirt' ? [placketStep(cuff)] : []),
+    ...(lantern
+      ? [
+          {
+            title: 'Join the sleeve tops and bottoms',
+            text: `Pin each sleeve top to its sleeve bottom along the lantern seam, right sides together, matching the middle notches and the underarm edges. Both edges curve outward, so pin often and ease them together as you go. Sew ${seam} from the edge, then cut small V notches into the allowances every few centimetres so the seam lies smooth. Press the allowances up toward the top and finish them together. This seam is what makes the sleeve stand out round the arm.`,
+          },
+        ]
+      : []),
     {
       title: 'Sew the sleeve seams',
       // The sleeve's notches are all on its crown, none on the underarm seam (Fit audit's steps check, Nov 27).

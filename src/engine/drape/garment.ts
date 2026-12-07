@@ -30,7 +30,7 @@ import { fairFrontCentre } from './fairFront';
 import { pressCollar, standStiff } from './structured';
 import { CollarOnFront, collarOnFront } from './collarEnd';
 import { cropHold } from './cropHold';
-import { fanned, flutterPlace } from './flutter';
+import { fanned, flutterPlace, lanternPlace } from './flutter';
 import { closeBalloonHem } from './balloonHem';
 import { droopShoulders } from './vestShoulder';
 import { topPeplumSeam } from './peplumSeam';
@@ -1571,6 +1571,8 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
   if (capes.length === 2 && !knob('__capeOpen')) sew(seams, B.chain([capes[0]], 'shoulder', capeRadius(capes[0].pc)), B.chain([capes[1]], 'shoulder', capeRadius(capes[1].pc)));
 
   let capRatio = 1;
+  // A lantern's round down the arm, as it was laid (lanternPlace): it holds it there, see roundOf.
+  const lanternRound = { ids: [] as number[], R: [] as number[] };
   let cuffPanel: Panel | undefined;
   let cuffRuffleP: Panel | undefined;
   let cuffTurnP: Panel | undefined;
@@ -1694,16 +1696,20 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
       });
       return ds.length ? ds.reduce((t, v) => t + v, 0) / ds.length : 0;
     })();
+    // A lantern's bottom hangs from its top, the two laid round the arm to meet at their seam.
+    const low = rag ? undefined : extra.sleeve.find((pc) => pc.meta.lantern === 'bottom');
+    const lantern = low && !knob('__noFlutter') ? lanternPlace(top, low, capH, r0) : undefined;
     const flutter = flutterPlace(top, under, rag, capH, r0);
-    for (const pc of [top, ...(under ? [under] : [])]) {
+    for (const pc of [top, ...(under ? [under] : []), ...(low ? [low] : [])]) {
       const yk = yokeOf(pc);
+      const fan = lantern ? (pc === low ? lantern.bottom : lantern.top) : flutter;
       const p = B.add(
         pc,
         'sleeve',
         (q) => {
           if (yk?.inside(q)) return yk.place(q);
-          if (flutter) {
-            const { th, along, rr } = flutter(q);
+          if (fan) {
+            const { th, along, rr } = fan(q);
             return [0, 1, 2].map((k) => a[k] + dn[k] * along + rr * (Math.cos(th) * ov[k] + Math.sin(th) * fv[k])) as V3;
           }
           const th = (TAU * (uOf(pc, q) - capTop.x)) / period;
@@ -1721,6 +1727,12 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
         thick,
       );
       if (yk) p.yoke = p.mesh.pts.map((q) => yk.inside(q));
+      if (lantern && fan)
+        p.mesh.pts.forEach((q, i) => {
+          if (q.y < capH + 2) return;
+          lanternRound.ids.push(p.base + i);
+          lanternRound.R.push(fan(q).rr);
+        });
       panels.push(p);
     }
     if (rag && under) {
@@ -1744,7 +1756,11 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
     } else if (under) {
       sew(seams, B.chain([panels[0]], 'front-seam', down), B.chain([panels[1]], 'front-seam', down));
       sew(seams, B.chain([panels[0]], 'back-seam', down), B.chain([panels[1]], 'back-seam', down));
-    } else sew(seams, B.chain(panels, 'sleeve-front', down), B.chain(panels, 'sleeve-back', down));
+    } else {
+      // (A lantern's two pieces down each underseam in turn, the top's above the bottom's.)
+      sew(seams, B.chain(panels, 'sleeve-front', down), B.chain(panels, 'sleeve-back', down));
+      if (low) sew(seams, B.chain([panels[0]], 'lantern', (q) => q.x), B.chain([panels[1]], 'lantern', (q) => q.x));
+    }
     // (A raglan's halves keep only the lower cap, each sewn to its own side's armhole below the raglan line.)
     if (rag && under) {
       sew(seams, B.chain([panels[0]], 'armhole', down), B.chain(front.filter((p) => p.role === 'front'), 'armhole', down));
@@ -2148,6 +2164,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
     if (!sl.length || knob("__noRound")) return undefined;
     // (Not a flutter: it is cut as a fan, so a row across the flat piece is no girth of it, and held to the fan's
     // width it stood off the arm as a stiff cone. It falls in the flutes it is laid in, see flutterPlace.)
+    // (A lantern is the exception: cut to stand out round the arm, it is held to the round it was laid at, swelling to
+    // its seam and narrowing again. Left free it hung down the arm as a plain tube.)
+    if (lanternRound.ids.length) return { ids: Int32Array.from(lanternRound.ids), R: Float64Array.from(lanternRound.R.map((r) => r * (knob('__lanternR') ?? 0.95))), k: knob('__rk') ?? 0.15 };
     if (sl.some((p) => fanned(p.pc)) && !knob('__noFlutter')) return undefined;
     const capH = (sl[0].pc.meta.capHeight as number) ?? 15;
     const widthAt = (y: number) =>

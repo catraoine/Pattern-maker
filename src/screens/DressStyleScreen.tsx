@@ -629,6 +629,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
                   {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'gathers' && <TestingTag tool="fullness" />}
                   {g.id === 'pockets' && (id === 'patch' || id === 'slant') && <TestingTag tool="front_pockets" />}
                 </button>

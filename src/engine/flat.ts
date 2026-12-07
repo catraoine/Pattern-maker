@@ -948,11 +948,17 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; 
   const lines: FlatView['lines'] = [];
   if (!gathered) {
     const Hi = add(Ho, mul(n, (k * sl.hemCm) / 2));
-    // A bell or a trumpet: its width as it runs down the arm, between the bicep and the hem.
+    // A bell, trumpet or lantern: its width as it runs down the arm, between the bicep and the hem.
     const along = (d: number) => add(S, add(sub(top, S), mul(a, d - len(sub(top, S)))));
     const runs = (sl.profile ?? []).filter((q) => q.at > sl.profile![0].at + 1 && q.at < sl.lengthCm - 1);
-    const outerRun = runs.map((q) => along(q.at));
-    const innerRun = runs.map((q) => add(along(q.at), mul(n, (k * q.round) / 2))).reverse();
+    // (What it swells past the plain run from the bicep to the hem shows on both edges, so a lantern bulges evenly; the
+    // inner edge alone carried it all, and it read as a straight sleeve leaning in.)
+    const p0 = sl.profile?.[0];
+    const swell = (q: { at: number; round: number }) => (p0 ? Math.max(0, q.round - (p0.round + ((sl.hemCm - p0.round) * (q.at - p0.at)) / Math.max(1, sl.lengthCm - p0.at))) : 0);
+    const outerRun = runs.map((q) => add(along(q.at), mul(n, (-k * swell(q)) / 4)));
+    const innerRun = runs.map((q) => add(along(q.at), mul(n, (k * q.round) / 2 - (k * swell(q)) / 4))).reverse();
+    // A lantern's seam, across the sleeve where it is widest.
+    if (sl.pieces.some((pc) => pc.meta.lantern) && runs.length) lines.push({ pts: [outerRun[0], innerRun[innerRun.length - 1]], kind: 'seam' });
     const shape = [...head, ...outerRun, Ho, Hi, ...innerRun, U, ...[...hole].reverse().slice(1, -1)];
     const lift = 2;
     if (ruffle) {

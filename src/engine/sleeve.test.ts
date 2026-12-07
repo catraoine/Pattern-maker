@@ -5,6 +5,7 @@ import { checkPattern } from './qc';
 import { randomArms, randomBody, rng, sweep } from './randomBodies';
 import { DraftError } from './skirt';
 import { flareHem } from './sleeveFlare';
+import { lanternRound } from './sleeveLantern';
 
 const body = { full_bust: 92, high_bust: 86, waist: 76, neck: 35, shoulder_width: 38, shoulder_length: 12, across_back: 35, across_front: 32, nape_to_waist: 41, front_hps_to_waist: 44, bust_depth: 26, apex_separation: 18, armscye: 40 };
 const arms = { arm_length: 59, upper_arm: 29, wrist: 16 };
@@ -197,5 +198,33 @@ describe('sleeve length anywhere, cap and flutter sleeves', () => {
     // A trumpet needs room below the elbow to flare; a bell can be elbow length.
     expect(() => draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'trumpet', fit: 'regular' })).toThrow(DraftError);
     expect(draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'bell', fit: 'regular' }).hemCm).toBeGreaterThan(40);
+  });
+  // Dec 7: a lantern, cut across halfway down, the top spread to the crown and the bottom narrowing to the hem.
+  it('cuts a lantern in two at its seam, the edges the same length and the crown fitting as a straight sleeve does', () => {
+    const b = draftBodice(body);
+    const straight = draftSleeve(b, arms, { ...style, length: 'long', shape: 'straight', fit: 'regular' });
+    const crown = (d: typeof straight) => d.crownEase.front + d.crownEase.back;
+    const run = (pc: (typeof straight)['pieces'][number], tag: string) => {
+      const { pts, tags } = pc.outline.taggedPoints(24);
+      const on = pts.filter((_, i) => tags[i] === tag || tags[(i + pts.length - 1) % pts.length] === tag);
+      return on.slice(1).reduce((t, q, i) => t + Math.hypot(q.x - on[i].x, q.y - on[i].y), 0);
+    };
+    for (const length of ['three_quarter', 'long'] as const)
+      for (const fullness of ['soft', 'full'] as const) {
+        const d = draftSleeve(b, arms, { ...style, length, shape: 'lantern', fit: 'regular', fullness });
+        const label = `${length} ${fullness}`;
+        expect(d.pieces.map((pc) => pc.name), label).toEqual(['Sleeve top', 'Sleeve bottom']);
+        const [top, bottom] = d.pieces;
+        // The two sew edge to edge along the lantern seam, and it is as round as the fullness promises.
+        expect(run(top, 'lantern'), label).toBeCloseTo(run(bottom, 'lantern'), 0);
+        expect(run(top, 'lantern'), label).toBeCloseTo(lanternRound(fullness, d.bicep), 0);
+        // Each piece's underseams sew together.
+        for (const pc of [top, bottom]) expect(run(pc, 'sleeve-front'), `${label} ${pc.name}`).toBeCloseTo(run(pc, 'sleeve-back'), 0);
+        // It narrows again to a hem the hand passes through.
+        expect(d.hemCm, label).toBeLessThan(d.bicep);
+        expect(d.profile![1].round, label).toBeGreaterThan(d.bicep * 1.4);
+        expect(Math.abs(crown(d) - crown(straight)), label).toBeLessThan(0.6);
+        expect(checkPattern([...b.pieces, ...d.pieces]).filter((c) => /Sleeve/.test(c.label) && !c.ok), label).toEqual([]);
+      }
   });
 });

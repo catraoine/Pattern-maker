@@ -530,7 +530,7 @@ export const BODICE_GROUPS: [Group<'fit'>, Group<'neckline'>, Group<'plungeDepth
     label: 'Sleeves',
     options: [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['three_quarter', 'Three-quarter'], ['long', 'Long']],
   },
-  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet']] },
+  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet'], ['lantern', 'Lantern']] },
   { id: 'sleeveFullness', label: 'Sleeve fullness', options: [['soft', 'Soft'], ['full', 'Full']] },
   { id: 'sleeveCut', label: 'Sleeve cut', options: SLEEVE_CUTS },
   { id: 'sleeveCuff', label: 'Cuffs', options: CUFFS },
@@ -702,8 +702,8 @@ export function validDetails(c: BodiceChoices, garment: 'bodice' | 'dress' = 'bo
   return out;
 }
 
-/** The sleeve shapes with a fullness to pick: the gathered puff and bishop, and the flared bell and trumpet. */
-export const hasFullness = (shape: SleeveShape) => ['puff', 'bishop', 'bell', 'trumpet'].includes(shape);
+/** The sleeve shapes with a fullness to pick: the gathered puff and bishop, the flared bell and trumpet, and the lantern. */
+export const hasFullness = (shape: SleeveShape) => ['puff', 'bishop', 'bell', 'trumpet', 'lantern'].includes(shape);
 
 /** How much longer than the armhole a softly gathered sleeve head is cut, in cm. */
 const HEAD_GATHER = 5;
