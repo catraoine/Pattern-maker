@@ -1271,18 +1271,25 @@ const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, 
  *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
  *  runs from the hip to the knee in one long curve, the thighs nearly meet under a rounded crotch, and the princess seams
  *  carry on down the middle of each leg, the way a full-length form's cover is sewn. */
-/** The calico form's side, as a half-width at each height. From the widest hip (0.82) the side eases into the thigh in one
- *  curve, so there is no corner where the leg starts. */
+/** The calico form's side, as a half-width at each height. From the widest hip (0.82) to the knee the side is one long,
+ *  gently rounded line that only ever narrows, then it carries on down the calf. The old blend bulged at the hip and
+ *  pinched in where the leg began, so the legs looked stuck on (Cat, Dec 6: "this body doesn't look nice on the legs, it
+ *  just doesn't attach well"; her pick 18B). The loading screen's paper becomes this same side, so the two always match. */
 function calicoSide(y: number) {
-  const q = inOut(clamp((y - 0.82) / 0.9, 0, 1));
-  return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
+  if (y <= 0.82) return R(y);
+  const hipX = R(0.82);
+  const kneeX = LEG_X + LEG(KNEE);
+  if (y > KNEE) return kneeX - (LEG(KNEE) - LEG(y));
+  return hipX - (hipX - kneeX) * Math.pow(clamp((y - 0.82) / (KNEE - 0.82), 0, 1), 1.55);
 }
 
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
   const outer = calicoSide;
-  // The inner edge's distance from the centre: a slim gap opening under the crotch, then the leg's own inner side.
-  const gap = (y: number) => Math.max(LEG_X - LEG(y), 0.03 * smooth((y - CROTCH) / 0.18));
+  // The inner edge's distance from the centre: the thighs part from the crotch in a soft V that is still narrow at the
+  // knee, rather than a slit that runs straight up the middle; below the knee each leg keeps its own inner side.
+  const KNEE_GAP = 0.059;
+  const gap = (y: number) => (y > KNEE ? KNEE_GAP + (LEG(KNEE) - LEG(y)) * 0.5 : 0.004 + (KNEE_GAP - 0.004) * Math.pow(clamp((y - CROTCH) / (KNEE - CROTCH), 0, 1), 0.85));
   const ys = YS.filter((y) => y < 0.82);
   const down = Array.from({ length: Math.round((FLOOR - 0.82) / 0.02) + 1 }, (_, i) => 0.82 + i * 0.02);
   const inner = down.filter((y) => y > CROTCH);
