@@ -530,7 +530,7 @@ export const BODICE_GROUPS: [Group<'fit'>, Group<'neckline'>, Group<'plungeDepth
     label: 'Sleeves',
     options: [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['three_quarter', 'Three-quarter'], ['long', 'Long']],
   },
-  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop']] },
+  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet'], ['lantern', 'Lantern']] },
   { id: 'sleeveFullness', label: 'Sleeve fullness', options: [['soft', 'Soft'], ['full', 'Full']] },
   { id: 'sleeveCut', label: 'Sleeve cut', options: SLEEVE_CUTS },
   { id: 'sleeveCuff', label: 'Cuffs', options: CUFFS },
@@ -702,6 +702,9 @@ export function validDetails(c: BodiceChoices, garment: 'bodice' | 'dress' = 'bo
   return out;
 }
 
+/** The sleeve shapes with a fullness to pick: the gathered puff and bishop, the flared bell and trumpet, and the lantern. */
+export const hasFullness = (shape: SleeveShape) => ['puff', 'bishop', 'bell', 'trumpet', 'lantern'].includes(shape);
+
 /** How much longer than the armhole a softly gathered sleeve head is cut, in cm. */
 const HEAD_GATHER = 5;
 
@@ -717,8 +720,8 @@ export function sleeveOf(c: BodiceChoices): { length: SleeveLength; shape: Sleev
   const cm = length !== 'none' && shape !== 'cap' ? c.sleeveCm : undefined;
   // A cuff the sleeve can't take is let go, the way a shape the length doesn't allow is.
   const cuff = c.sleeveCuff && c.sleeveCuff !== 'none' && cuffAllowed(c.sleeveCuff, length, shape) ? c.sleeveCuff : undefined;
-  // Only a gathered sleeve (puff or bishop) has a fullness to choose; the others are cut as their shape says.
-  const fullness = c.sleeveFullness === 'full' && (shape === 'puff' || shape === 'bishop') ? 'full' : undefined;
+  // Only a gathered or flared sleeve has a fullness to choose; the others are cut as their shape says.
+  const fullness = c.sleeveFullness === 'full' && hasFullness(shape) ? 'full' : undefined;
   return { length, shape, ...(cm === undefined ? {} : { cm }), ...(cuff ? { cuff } : {}), ...(cut === 'set_in' ? {} : { cut }), ...(fullness ? { fullness } : {}), ...(c.sleeveHead === 'gathered' && shape === 'bishop' && cut === 'set_in' ? { headGather: HEAD_GATHER } : {}) };
 }
 

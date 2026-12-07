@@ -5,14 +5,50 @@ import { knob } from './knob';
 
 const TAU = Math.PI * 2;
 
+/** A sleeve cut as a fan, slashed from the hem to the crown and spread: a flutter, a bell (the same cut, longer), and a
+ *  lantern (its top spread so to its seam, its bottom narrowing from there; sleeveLantern.ts cuts it, lanternPlace lays it). */
+export const fanned = (pc: Piece) => !!pc.meta.flutter || pc.meta.flared === 'bell' || !!pc.meta.lantern;
+
+/** Where a point lies between a piece's top edge and its bottom edge: its turn round the arm, how far down the arm, and
+ *  how far out from it. */
+type FanPlace = (q: P) => { th: number; along: number; rr: number };
+
 /** A flutter sleeve laid round the arm. It is slashed from hem to crown and fanned, so its hem is about twice the arm
  *  round: wrapped by its flat x, as a plain sleeve is, the fan's crown took only part of the turn round the arm, and the
  *  sim settled the rest into a smooth cone standing off the arm, read as a plain short sleeve (the SS27 renders,
  *  2026-11-04). Each point is placed by where it lies between the crown and the hem instead: its turn round the arm
  *  read along each, by share of their length, so the hem's fullness is spread all round, and set in even flutes that
  *  take up the hem's extra length, as a flutter falls. Undefined for any other sleeve. */
-export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean, capH: number, r0: number): ((q: P) => { th: number; along: number; rr: number }) | undefined {
-  if (!top.meta.flutter || under || rag || knob('__noFlutter')) return undefined;
+export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean, capH: number, r0: number): FanPlace | undefined {
+  if (!fanned(top) || under || rag || knob('__noFlutter')) return undefined;
+  // A lantern's top ends at its seam, and stands out smooth there, without flutes.
+  return top.meta.lantern ? fanPlace(top, 'armhole', 'lantern', 0, capH, r0) : fanPlace(top, 'armhole', 'hem', knob('__flutterN') ?? 7, capH, r0);
+}
+
+/** A lantern held to the round it was laid at, point by point of a piece's mesh below the cap (`base`: the mesh's first
+ *  point in the whole cloth), added to `into`: left free it hung down the arm as a plain tube. */
+export function holdLantern(into: { ids: number[]; R: number[] }, pts: P[], base: number, fan: FanPlace, capH: number) {
+  pts.forEach((q, i) => {
+    if (q.y < capH + 2) return;
+    into.ids.push(base + i);
+    into.R.push(fan(q).rr);
+  });
+}
+
+/** A lantern's two pieces laid round the arm: the top as a fan from the crown to its seam (flutterPlace), the bottom
+ *  from that seam down to its hem, each point of its seam where the top's same point went, so the two meet there. */
+export function lanternPlace(top: Piece, bottom: Piece, capH: number, r0: number): { top: FanPlace; bottom: FanPlace } | undefined {
+  const upper = fanPlace(top, 'armhole', 'lantern', 0, capH, r0);
+  if (!upper) return undefined;
+  const lower = fanPlace(bottom, 'lantern', 'hem', 0, capH, r0, (f) => upper(upper.edgeAt(f)).along);
+  return lower && { top: upper, bottom: lower };
+}
+
+/** A fan-cut piece laid round the arm, from its top edge (tagged `crownTag`) to its bottom one (`hemTag`), set in `n`
+ *  even flutes (none for 0). Down the arm it starts at the crown's own drop, or, given `from`, where that says the top
+ *  edge lies at each share of its length (a lantern's bottom, under its top). The place comes back with `edgeAt`, the
+ *  point at a share of the bottom edge's length. */
+function fanPlace(top: Piece, crownTag: string, hemTag: string, n: number, capH: number, r0: number, from?: (f: number) => number): (FanPlace & { edgeAt: (f: number) => P }) | undefined {
   const { pts, tags } = top.outline.taggedPoints(16);
   const runOf = (tag: string) => {
     // (In outline order, a run that wraps past the outline's start joined back into one.)
@@ -29,8 +65,8 @@ export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean,
     if (runs.length > 1 && (tags[0] === tag || tags[pts.length - 1] === tag)) runs[0] = [...runs.pop()!, ...runs[0]];
     return runs.sort((a, b) => b.length - a.length);
   };
-  const ah = runOf('armhole');
-  const hm = runOf('hem')[0];
+  const ah = runOf(crownTag);
+  const hm = runOf(hemTag)[0];
   if (!ah.length || !hm || hm.length < 2) return undefined;
   // The crown from one underarm to the other: the outline runs crown to front underarm, then round the hem, then from the
   // back underarm to the crown, so the back half comes first.
@@ -61,10 +97,16 @@ export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean,
   };
   // The crown's top: its highest point, where the turn starts (on top of the arm).
   const iTop = crown.reduce((b, q, i) => (q.y < crown[b].y ? i : b), 0);
-  const fTop = cs[iTop] / cLen;
-  const n = knob('__flutterN') ?? 7;
+  // (Under a lantern's top, its turn round the arm is the top's own at the seam, measured from the seam's middle.)
+  const fTop = from ? 0.5 : cs[iTop] / cLen;
   const kf = 1 + (n * n) / 2;
-  return (q: P) => {
+  const edgeAt = (f: number) => {
+    const at = Math.max(0, Math.min(1, f)) * hLen;
+    const k = Math.max(0, Math.min(hem.length - 2, hs.findIndex((v) => v >= at) - 1));
+    const t = Math.max(0, Math.min(1, (at - hs[k]) / (hs[k + 1] - hs[k] || 1)));
+    return { x: hem[k].x + (hem[k + 1].x - hem[k].x) * t, y: hem[k].y + (hem[k + 1].y - hem[k].y) * t };
+  };
+  const place = (q: P) => {
     const c = near(crown, cs, q);
     const h = near(hem, hs, q);
     const w = c.d / (c.d + h.d || 1);
@@ -73,10 +115,13 @@ export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean,
     const th = TAU * (f - fTop);
     // Down the arm: the cap's own drop from the crown's top to the underarm, then as far again as it lies below the crown.
     const u = Math.min(1, Math.abs(c.f - fTop) / Math.max(fTop, 1 - fTop, 1e-6));
-    const along = -capH * 0.6 + capH * u * u + c.d;
+    const along = (from ? from(c.f) : -capH * 0.6 + capH * u * u) + c.d;
     const b = r0 + 1.5 + 1.5 * w;
     const need = (cLen * (1 - w) + hLen * w) / TAU;
+    // (A lantern's bottom narrows to its own hem round, closer than the arm's round at the top: the forearm is narrower.)
+    if (!n) return { th, along, rr: from ? need : Math.max(b, need) };
     const A = need > b ? (-2 * b + Math.sqrt(4 * b * b - 4 * kf * (b * b - need * need))) / (2 * kf) : 0;
     return { th, along, rr: b + A * (1 + Math.cos(n * th)) };
   };
+  return Object.assign(place, { edgeAt });
 }
