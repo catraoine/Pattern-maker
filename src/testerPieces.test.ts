@@ -151,7 +151,7 @@ describe.each(Object.entries(BODIES))('the other tester pieces on a %s body', (_
     const hip = p.spec.find((r) => r.label === 'Hip')!;
     expect(p.notes[0]).toContain(`hip ${hip.finished} cm`);
     expect(hip.ease).toBe(5);
-    expect(step(p, 'Line the neck and armholes')).toContain('stop every line of stitching 3 cm short of the shoulder edges');
+    expect(step(p, 'Line the neck and armholes')).toContain('stop each line of stitching 3 cm before the shoulder edge, so the shoulders can be sewn after');
   });
 
   it("sets the Blush Shift's back dart about halfway across the body's back waist, not out past the shoulder blade", () => {
