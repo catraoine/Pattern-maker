@@ -1173,8 +1173,8 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
 
 /** How far below the front neck a shirt's first button has to sit for the collar to be drawn worn open down to it, in cm. */
 const OPEN_COLLAR_CM = 7;
-/** How far an open collar's point lies out from its roll line, over 0.8: the leaf at its widest, in cm. */
-const LEAF_CM = 8;
+/** How far out past the neck point an open collar's point lies, in cm. */
+const LEAF_CM = 3.5;
 /** Where a shirt worn open parts: just above its first button, which lies at `button` (the view's y). */
 const openNeckY = (button: number) => button - 1.3;
 
@@ -1196,16 +1196,18 @@ function openShirtLeaf(neck: P[], button: number): { a: P[]; b: P[] }[] {
   const hp = neck[neck.length - 1];
   const w = hp.x;
   const v = openNeckY(button);
-  // The collar rises a little up the neck at the back, the stand showing behind it.
-  const top = p(hp.x - 0.3, hp.y - 1.4);
+  // The collar rises a little up the neck at the back, the stand showing behind it; only a little, or on the Flat its
+  // top corners stood up above the shoulders.
+  const top = p(hp.x - 0.3, hp.y - 0.6);
   const roll = quad(p(0, v), p(0.74 * w, hp.y + 0.33 * (v - hp.y)), top, 16);
   // A shirt collar's leaf, pointed, not a rounded petal (Cat's pick C, Dec 6): from the roll a little above the opening
   // out to its point, up its straight outer edge to the shoulder, and round behind the neck. Drawn in short steps, as
-  // the form's drawing bends long straight lines.
+  // the form's drawing bends long straight lines. The point lies out past the shoulder corner, so the leaf widens as it
+  // falls and lies down; with its outer edge upright it stood up like an ear on the Flat and Print drawings (FJ walk).
   const low = roll[3];
-  const tip = add(roll[2], p(LEAF_CM * 0.8, 0.6));
-  const shoulder = p(hp.x + 4, hp.y + 0.9);
-  const back = p(hp.x + 0.5, hp.y - 1.3);
+  const tip = p(hp.x + LEAF_CM, roll[2].y + 0.8);
+  const shoulder = p(hp.x + 2, hp.y + 0.6);
+  const back = p(hp.x + 0.3, hp.y - 0.5);
   const line = (a: P, b: P, n: number) => Array.from({ length: n }, (_, j) => lerp(a, b, j / n));
   return [{ a: roll.slice(3), b: [...line(low, tip, 4), ...line(tip, shoulder, 14), ...line(shoulder, back, 4), back] }];
 }

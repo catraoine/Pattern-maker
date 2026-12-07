@@ -631,13 +631,17 @@ function PhotoSwatch({ finish, onFinish }: { finish: Finish; onFinish: (f: Finis
   const id = finish.fabric?.photo?.id;
   const url = useFabricPhoto(id);
   const on = !!id;
+  // A look's house print rides on this swatch as its photo: named "Your photo" it said the print was the maker's own
+  // (release walk FJ, the Mini Shirt Dress). Tapping it still takes or picks the maker's own photo.
+  const house = isHousePhoto(id);
+  const name = house ? 'House print' : 'Your photo';
   return (
     <>
       <button
         type="button"
         aria-pressed={on}
-        aria-label={on ? 'Your photo: take or pick another' : 'Your photo: photograph your own fabric'}
-        title="Your photo"
+        aria-label={house ? 'House print: photograph your own fabric instead' : on ? 'Your photo: take or pick another' : 'Your photo: photograph your own fabric'}
+        title={name}
         className={on ? 'swatch photo on' : 'swatch photo'}
         disabled={busy}
         onClick={() => input.current?.click()}
@@ -649,7 +653,7 @@ function PhotoSwatch({ finish, onFinish }: { finish: Finish; onFinish: (f: Finis
             </svg>
           )}
         </span>
-        <span className="card-name" aria-hidden="true">{busy ? 'Reading' : 'Your photo'}</span>
+        <span className="card-name" aria-hidden="true">{busy ? 'Reading' : name}</span>
       </button>
       <input
         ref={input}
