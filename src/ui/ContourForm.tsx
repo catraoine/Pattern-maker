@@ -374,7 +374,7 @@ const showsWholeIn = (canvas: HTMLElement, h: number) => {
 };
 const showsWhole = (canvas: HTMLCanvasElement) => showsWholeIn(canvas, canvas.clientHeight);
 /** How much of the welcome's picture is in view where its frame crops it (a phone); nothing where it all shows. */
-const seenOf = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefined : canvas.parentElement?.clientHeight);
+const heightInView = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefined : canvas.parentElement?.clientHeight);
 /** The welcome form's scale and waist height on its own canvas as it stands on the page, for the film's opening, whose
  *  form starts exactly on it. */
 export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
@@ -388,7 +388,7 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
-  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), seenOf(g.canvas));
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
   anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
   g.lineCap = 'round';
   g.lineJoin = 'round';
