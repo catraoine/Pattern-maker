@@ -1,0 +1,7 @@
+/* Enlarged on a phone, while a sheet is open under the pieces (What should this line do?, a spread's slider) the how-to
+   line under them steps aside: the window had no room for both, and the sheet's Cancel sat over "Drag a point, draw a
+   line..." (Creative's recording at 360 x 640, Dec 6). The sheet is the next thing to do; the line comes back with Done
+   or Cancel. */
+section.live-big .pattern-pane:has(> .point-editor > .pe-sheet) > .demo-inline > .pe-howto {
+  display: none;
+}

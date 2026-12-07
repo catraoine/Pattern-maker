@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 // The eye in the corner of the cement wall (Cat, Dec 6, her G2): tap it and the wall darkens for easier reading, the
 // eye closing. Kept on this device only, like a reading light, so it needs no account and no setting of its own.
@@ -12,29 +12,66 @@ function storedOn() {
   }
 }
 
-/** Darkens the wall while on (html[data-dim='on'], drawn in 66-eye-dim.css). Shown only on the wall's screens. */
-export function EasierReading() {
-  const [on, setOn] = useState(storedOn);
+// One switch for the whole app: the corner eye and the one in a phone's measuring picture are the same button.
+let dimOn = storedOn();
+const listeners = new Set<() => void>();
+const subscribe = (f: () => void) => {
+  listeners.add(f);
+  return () => void listeners.delete(f);
+};
+const setDim = (next: boolean) => {
+  dimOn = next;
+  try {
+    if (next) localStorage.setItem(KEY, 'on');
+    else localStorage.removeItem(KEY);
+  } catch {
+    // Storage blocked: the darker wall still holds for this visit.
+  }
+  listeners.forEach((f) => f());
+};
+
+/** Darkens the wall while on (html[data-dim='on'], drawn in 66-eye-dim.css). Shown only on the wall's screens. With
+ *  `inPicture` it is the copy that sits in the corner of a phone's measuring picture: in the screen's corner it lay over
+ *  the words and the box at the page's foot (release FI walk). */
+export function EasierReading({ inPicture = false }: { inPicture?: boolean }) {
+  const on = useSyncExternalStore(subscribe, () => dimOn);
+  // Scrolling down a long page on a phone, the eye sat over the words passing under it (release FH walk, "Delete my
+  // data"): it tucks away while you read on down, and comes back when you scroll up or reach the end.
+  const [tuck, setTuck] = useState(false);
   useEffect(() => {
+    if (inPicture) return;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const end = y + window.innerHeight >= document.documentElement.scrollHeight - 80;
+      // Measured from where the last turn of direction was, so a slow scroll a pixel at a time still counts.
+      if (end) {
+        setTuck(false);
+        last = y;
+      } else if (y < last - 4) {
+        setTuck(false);
+        last = y;
+      } else if (y > last + 4) {
+        setTuck(true);
+        last = y;
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [inPicture]);
+  useEffect(() => {
+    // The corner eye, always there on the wall's screens, keeps the page's darker wall in step.
+    if (inPicture) return;
     const root = document.documentElement;
     if (on) root.dataset.dim = 'on';
     else delete root.dataset.dim;
     return () => {
       delete root.dataset.dim;
     };
-  }, [on]);
-  const flip = () => {
-    const next = !on;
-    setOn(next);
-    try {
-      if (next) localStorage.setItem(KEY, 'on');
-      else localStorage.removeItem(KEY);
-    } catch {
-      // Storage blocked: the darker wall still holds for this visit.
-    }
-  };
+  }, [on, inPicture]);
+  const flip = () => setDim(!on);
   return (
-    <button type="button" className={on ? 'eye-dim on' : 'eye-dim'} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
+    <button type="button" className={['eye-dim', on && 'on', tuck && 'tuck', inPicture && 'in-picture'].filter(Boolean).join(' ')} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
       <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true">
         <rect className="eye-sq" x="0.5" y="0.5" width="31" height="31" strokeWidth="0.8" />
         {on ? (

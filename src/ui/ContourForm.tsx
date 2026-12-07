@@ -973,21 +973,29 @@ function markEnds(g: CanvasRenderingContext2D, w: number, a: Pt, b: Pt, names: E
     const words = name.toUpperCase();
     const room = side > 0 ? w - edgeX - 6 : edgeX - 6;
     const lines = g.measureText(words).width <= room || !words.includes(' ') ? [words] : words.split(' ');
+    const lh = px * 1.25;
+    const wide = Math.max(...lines.map((l) => g.measureText(l).width));
+    const x0 = side > 0 ? edgeX : edgeX - 2 - wide;
+    // A name that would run into something already written (the "Seen from the back" note on a small phone,
+    // pretend-tester walk, release FH) steps down below it, its line slanting up to the dot.
+    let ny = p[1];
+    for (const [l, r, top, bottom] of [...(camera?.names ?? [])].sort((u, v) => u[2] - v[2])) {
+      if (x0 < r && x0 + wide + 2 > l && ny - (lines.length * lh) / 2 < bottom + 3 && ny + (lines.length * lh) / 2 > top - 3) ny = bottom + 3 + (lines.length * lh) / 2;
+    }
+    // Over the eye in a phone picture's corner, a name goes up above it instead.
+    if (eyeBox && x0 < eyeBox[1] && ny + (lines.length * lh) / 2 > eyeBox[2] - 3) ny = eyeBox[2] - 3 - (lines.length * lh) / 2;
     // The fine line from the name in to the dot.
     g.strokeStyle = noteInk || ink.gild;
     g.globalAlpha = alpha * 0.7;
     g.lineWidth = 1;
-    stroke(g, [edgeX - side * 3, p[1]], [p[0] + side * 4, p[1]]);
+    stroke(g, [edgeX - side * 3, ny], [p[0] + side * 4, p[1]]);
     g.globalAlpha = alpha;
     g.fillStyle = noteInk || ink.gild;
     g.textAlign = side > 0 ? 'left' : 'right';
     g.shadowColor = 'rgba(0,0,0,.55)';
     g.shadowBlur = 1.5;
-    const lh = px * 1.25;
-    lines.forEach((l, n) => g.fillText(l, edgeX + side * 2, p[1] + (n - (lines.length - 1) / 2) * lh));
-    const wide = Math.max(...lines.map((l) => g.measureText(l).width));
-    const x0 = side > 0 ? edgeX : edgeX - 2 - wide;
-    camera?.names.push([x0, x0 + wide + 2, p[1] - (lines.length * lh) / 2, p[1] + (lines.length * lh) / 2]);
+    lines.forEach((l, n) => g.fillText(l, edgeX + side * 2, ny + (n - (lines.length - 1) / 2) * lh));
+    camera?.names.push([x0, x0 + wide + 2, ny - (lines.length * lh) / 2, ny + (lines.length * lh) / 2]);
     g.shadowBlur = 0;
     // The dot: dark on the calico, with a light ring so it holds on the tape too.
     g.beginPath();
@@ -1003,7 +1011,7 @@ function markEnds(g: CanvasRenderingContext2D, w: number, a: Pt, b: Pt, names: E
 
 /** Where each measurement's tape goes. Points are [across from the centre, down] in form units. */
 type Tape =
-  | { kind: 'height' }
+  | { kind: 'height'; ends?: Ends }
   | { kind: 'girth'; y: number }
   /** Down your side: in level at `from`, over the curve of the hip to its widest point, then straight down. */
   | { kind: 'side'; from: number; to: number; ends?: Ends }
@@ -1011,7 +1019,7 @@ type Tape =
   | { kind: 'back'; from: number; to: number; ends?: Ends }
   | { kind: 'front'; from: number; to: number; ends?: Ends }
   | { kind: 'path'; pts: [number, number][]; back?: boolean; ends?: Ends }
-  | { kind: 'arm'; at: number | 'length' }
+  | { kind: 'arm'; at: number | 'length'; ends?: Ends }
   | { kind: 'crotch' };
 
 /** What each end of a length is called, start first, marked on the form with a dot and a short name beside it: a
@@ -1037,7 +1045,7 @@ const APEX = 114.5;
 export const BUST_POINT_Y = figY(APEX);
 
 const TAPES: Partial<Record<MeasurementId, Tape>> = {
-  height: { kind: 'height' },
+  height: { kind: 'height', ends: ['Floor', 'Top of head'] },
   full_bust: { kind: 'girth', y: -0.58 },
   waist: { kind: 'girth', y: 0.1 },
   full_hip: { kind: 'girth', y: 0.82 },
@@ -1069,7 +1077,7 @@ const TAPES: Partial<Record<MeasurementId, Tape>> = {
   // From the middle of the waist up to the shoulder point, as the how-to says.
   front_shoulder_slope: { kind: 'path', pts: fig([[100, 150], [152, 73]]), ends: ['Waist', 'Shoulder point'] },
   back_shoulder_slope: { kind: 'path', pts: fig([[100, 150], [152, 73]]), back: true, ends: ['Waist', 'Shoulder point'] },
-  arm_length: { kind: 'arm', at: 'length' },
+  arm_length: { kind: 'arm', at: 'length', ends: ['Shoulder point', 'Wrist bone'] },
   upper_arm: { kind: 'arm', at: -0.55 },
   wrist: { kind: 'arm', at: WRIST },
 };
@@ -1113,6 +1121,8 @@ export function labelLevel(id: MeasurementId, kind?: FormKind): number | undefin
 /** `names`: where the end names drawn this frame sit on the canvas, left, right, top and bottom, so the names beside
  *  the form on a computer can keep clear of them. */
 let camera: { canvas: HTMLCanvasElement; Y: (y: number) => number; x: (y: number) => number; names: [number, number, number, number][] } | undefined;
+/** Where the eye for easier reading sits over a phone's measuring picture, [left, right, top, bottom], if it does. */
+let eyeBox: [number, number, number, number] | undefined;
 export const readCamera = () => (camera?.canvas.isConnected ? camera : undefined);
 
 /** What the camera frames for a tape, top and bottom in form units: always the whole measure. */
@@ -1361,6 +1371,14 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   const wy = h / 2 - (cy - 0.1) * S;
   const Y = (y: number) => wy + (y - 0.1) * S;
   camera = { canvas: g.canvas, Y, x: (y: number) => cx - R(y) * S, names: [] };
+  // On a phone the eye for easier reading sits in the bottom-left corner of the picture as it shows (66-eye-dim.css;
+  // the canvas runs on below it, hidden): the tape's end names keep clear of it.
+  eyeBox = undefined;
+  const hero = g.canvas.parentElement;
+  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px) and (min-height: 621px)').matches) {
+    const foot = Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top);
+    eyeBox = [0, 46, foot - 46, foot];
+  }
   anchor = { canvas: g.canvas, S, x: cx, y: wy };
   const lw = lineFor(S);
   const spin = turn[0] + (turn[1] - turn[0]) * e;
@@ -1400,13 +1418,19 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
     if (12 + g.measureText('SEEN FROM THE BACK').width > w * 0.3) {
       g.fillText('SEEN FROM', 12, 22);
       g.fillText('THE BACK', 12, 35);
-    } else g.fillText('SEEN FROM THE BACK', 12, 22);
+      camera.names.push([12, 14 + g.measureText('SEEN FROM').width, 13, 38]);
+    } else {
+      g.fillText('SEEN FROM THE BACK', 12, 22);
+      camera.names.push([12, 14 + g.measureText('SEEN FROM THE BACK').width, 13, 25]);
+    }
     g.restore();
   }
   if (!t || p <= 0) return;
 
-  // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15).
-  const tw = TAPE_PX;
+  // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15),
+  // but never wider than a third of a form unit: in a phone's small pictures, the figure drawn small for an arm, a back
+  // or the height, the 26px tape stood beside it as a thick block (release FI walk). A computer's pictures keep 26px.
+  const tw = Math.min(TAPE_PX, S * 0.33);
   const edge = w + tw;
   const k = inOut(seg(p, 0, WRAP_FROM));
   const m = inOut(seg(p, WRAP_FROM, 0.85));
@@ -1415,20 +1439,29 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
 
   switch (t.kind) {
     case 'height': {
-      const side = cx + 0.72 * S;
-      tape(g, partial([[side, Y(FLOOR)], [side, Y(HEAD_TOP)]], run), tw);
+      // Beside the body, clear of its widest point: on a phone's small picture the tape, one width everywhere, covered
+      // the figure (pretend-tester walk, release FH).
+      let widest = 0;
+      for (let y = HEAD_TOP; y <= FLOOR; y += 0.05) widest = Math.max(widest, R(y));
+      const off = Math.max(0.72 * S, widest * S + tw * 0.5 + 2);
+      const side = cx + off;
+      const pts: Pt[] = [[side, Y(FLOOR)], [side, Y(HEAD_TOP)]];
+      tape(g, partial(pts, run), tw);
+      // Where it starts and stops, as on the other lengths (pretend-tester walk, release FH).
+      if (t.ends) markEnds(g, w, pts[0], pts[1], t.ends, run, cx, () => off - tw * 0.55, tw, Y);
       return;
     }
     case 'girth':
       return wrap(g, cx, Y(t.y), R(t.y) * S + lw * 0.5, DEPTH, edge, k, m, tw);
     case 'side': {
-      // In at the start, over the curve of the hip to its widest point, then straight down.
+      // From the start, over the curve of the hip to its widest point, then straight down. No tail in level from the
+      // side: the start's name sat on it (pretend-tester walk, release FH), and the other lengths start at their end.
       const widest = 0.8;
-      const pts: Pt[] = [[Math.min(edge, cx + R(t.from) * S + tw * 0.55 + Math.max(40, w * 0.12)), Y(t.from)]];
+      const pts: Pt[] = [];
       for (let y = t.from; y <= Math.min(t.to, widest) + 1e-6; y += 0.02) pts.push([cx + R(y) * S + tw * 0.55, Y(y)]);
       if (t.to > widest) pts.push([cx + R(widest) * S + tw * 0.55, Y(t.to)]);
       tape(g, partial(pts, run), tw);
-      if (t.ends) markEnds(g, w, pts[1], pts[pts.length - 1], t.ends, run, cx, (y) => R(y) * S, tw, Y);
+      if (t.ends) markEnds(g, w, pts[0], pts[pts.length - 1], t.ends, run, cx, (y) => R(y) * S, tw, Y);
       return;
     }
     case 'back':
@@ -1456,7 +1489,10 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
       if (t.at === 'length') {
         const ys = Array.from({ length: 61 }, (_, i) => SHOULDER_POINT + ((WRIST - SHOULDER_POINT) * i) / 60);
         const pts = ys.map((y): Pt => [cx + ARM_OUT(y) * S + tw * 0.55, Y(y)]);
-        tape(g, partial([[edge, pts[0][1]], ...pts], run), tw);
+        // Shoulder point to wrist bone only: the tail in level from the picture's edge stuck out past the arm and hid
+        // where the measure starts (pretend-tester walk, release FH).
+        tape(g, partial(pts, run), tw);
+        if (t.ends) markEnds(g, w, pts[0], pts[pts.length - 1], t.ends, run, cx, (y) => ARM_OUT(y) * S, tw, Y);
         return;
       }
       const mid = cx + ((ARM_IN(t.at) + ARM_OUT(t.at)) / 2) * S;

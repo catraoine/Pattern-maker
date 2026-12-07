@@ -549,7 +549,14 @@ function tuckedUnder(arm: FormArm, crown: P, cloth: P[][], body: FormBody): P[] 
   // as a teardrop at each armhole (Releases walk, Dec 6, the Leopard Shirt Dress).
   const upTo = Number.isFinite(seam[0]?.y) ? seam[0].y : crown.y;
   const steps = Math.max(1, Math.ceil((arm.under.y - upTo) / 0.8));
-  const up = Array.from({ length: steps }, (_, i) => ({ x: xIn, y: arm.under.y + ((upTo - arm.under.y) * i) / steps }));
+  // Each step keeps inside the body's armhole where it curves in further than the line up: on a wide body the armhole
+  // dips in more than 12 cm from the underarm, past where the line up is held, and the form showed between them as a
+  // teardrop at each armhole again (Releases walk, Dec 6, the Mini Shirt Dress on a typed body).
+  const up = Array.from({ length: steps }, (_, i) => {
+    const y = arm.under.y + ((upTo - arm.under.y) * i) / steps;
+    const at = edgeAt(y);
+    return { x: Number.isFinite(at) ? Math.min(xIn, at - 1.5) : xIn, y };
+  });
   return [...up, ...seam.filter((q) => Number.isFinite(q.y)), ...over.filter((q) => Number.isFinite(q.y))];
 }
 

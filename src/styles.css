@@ -76,4 +76,6 @@
 @import './styles/64-garment-cards.css'; /* The garment title and its drop-down as drawing cards (Cat, Dec 5). */
 @import './styles/65-scribble-fields.css'; /* What you type, in Cat's scribble hand; saved numbers stay plain (Cat picked A, Dec 6). */
 @import './styles/66-eye-dim.css'; /* The eye in the wall's corner: tap for a darker wall, easier reading (Cat picked G2, Dec 6). */
+@import './styles/67-next-on-screen.css'; /* A long measuring page on a phone: the picture steps aside so Next is on the screen (Cat's B, Dec 6). */
+@import './styles/68-move-points-sheet.css'; /* Enlarged Move points: the how-to line steps aside while a sheet is open, so Cancel never sits over it (Dec 6). */
 @import './styles/67-welcome-screen.css'; /* The welcome on the wall: small gold How it works label and play button (Cat, Dec 6). */

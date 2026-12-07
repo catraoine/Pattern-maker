@@ -3,6 +3,7 @@ import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, typ
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
+import { EasierReading } from '../ui/EasierReading';
 import { FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import { estimateOne } from '../estimate';
@@ -871,6 +872,27 @@ export function Shell({
   const heroRef = useRef<HTMLDivElement>(null);
   const [from] = useState(carriedForm);
   useEffect(doneCarry, []);
+  // On a phone, a page whose words run past the screen even with the picture at its least (the top's high bust,
+  // shoulder width and back length, with their longer tips) lets the picture step aside, so Next is on the screen
+  // without scrolling (FH walk; Cat's B, Dec 6). Measured as the page opens and when the window changes size, never
+  // as a number is typed, so the box never moves. Set on the page itself as well as in the class list, so the form's
+  // move from the page before (below) sees the picture already gone.
+  const pageRef = useRef<HTMLElement>(null);
+  const [tight, setTight] = useState(false);
+  useLayoutEffect(() => {
+    const el = pageRef.current;
+    if (!hero || !el) return;
+    const fit = () => {
+      el.classList.remove('tight');
+      const over = window.innerWidth <= 760 && document.documentElement.scrollHeight - window.innerHeight > 1;
+      el.classList.toggle('tight', over);
+      setTight(over);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once per page (each page is its own Shell) and on resize, so typing never moves the box
+  }, []);
   useLayoutEffect(() => {
     const canvas = heroRef.current?.querySelector('canvas');
     if (!from || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -910,23 +932,27 @@ export function Shell({
     document.body.appendChild(win);
     canvas.style.opacity = '0';
     void win.offsetHeight;
-    const slide = (props: string[]) => props.map((p) => `${p} ${move}ms ${ease}`).join(', ');
-    win.style.transition = slide(['left', 'top', 'width', 'height']);
+    // The window closes quicker than the form moves, so the still is soon inside this picture's frame and off the
+    // page's heading (it covered YOUR WAIST mid-move on a 375x553 phone, release FI walk).
+    const close = 'left 450ms cubic-bezier(0.2, 0, 0, 1), top 450ms cubic-bezier(0.2, 0, 0, 1)';
+    win.style.transition = `${close}, width 450ms cubic-bezier(0.2, 0, 0, 1), height 450ms cubic-bezier(0.2, 0, 0, 1)`;
     Object.assign(win.style, at(box));
-    // The still keeps its place on screen while its window moves, then goes where this picture draws the form.
-    ghost.style.transition = `${slide(['left', 'top', 'transform'])}, opacity 250ms ease-in ${move - 250}ms`;
+    // The still keeps its place on screen while its window moves (the same timing), then goes where this picture
+    // draws the form. The picture comes up only once the still has arrived over it, and only then does the still go:
+    // while the still was still moving, the picture showing beside it read as a second outline (FH and FI walks).
+    ghost.style.transition = `${close}, transform ${move}ms ${ease}, opacity 100ms ease-in ${move + 60}ms`;
     ghost.style.left = `${from.box.left - box.left}px`;
     ghost.style.top = `${from.box.top - box.top}px`;
     ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
     ghost.style.opacity = '0';
-    canvas.style.transition = `opacity 250ms ease-out ${move - 300}ms`;
+    canvas.style.transition = `opacity 80ms linear ${move - 40}ms`;
     canvas.style.opacity = '1';
     const clear = () => {
       win.remove();
       canvas.style.transition = '';
       canvas.style.opacity = '';
     };
-    const done = window.setTimeout(clear, 800);
+    const done = window.setTimeout(clear, move + 220);
     return () => {
       window.clearTimeout(done);
       clear();
@@ -936,12 +962,13 @@ export function Shell({
   // form in the middle, and the question on the right; with no list the form takes the first two.
   return (
     <div className="welcome">
-      <section className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
+      <section ref={pageRef} className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels', tight && 'tight'].filter(Boolean).join(' ')} aria-labelledby="stitle">
         {aside && <aside className="step-list">{aside}</aside>}
         {hero && (
           <div className="welcome-hero" ref={heroRef}>
             {hero}
             {labels}
+            <EasierReading inPicture />
             <div className="welcome-top">
             </div>
           </div>

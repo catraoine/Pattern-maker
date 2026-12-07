@@ -18,7 +18,7 @@ test('the Maison collection: open it from styling, draw every look, make one', a
   // Making the Ivory Bias Slip opens the dress cut in one on the bias.
   await looks.filter({ has: page.getByRole('heading', { name: 'Ivory Bias Slip' }) }).getByRole('button', { name: 'Make this look' }).click();
   await expectLook(page, 'Ivory Bias Slip');
-  await expect((await openGroup(page, 'Cut')).getByRole('button', { name: 'Bias slip' })).toHaveAttribute('aria-pressed', 'true');
+  await expect((await openGroup(page, 'Silhouette')).getByRole('button', { name: 'Bias slip' })).toHaveAttribute('aria-pressed', 'true');
   // It comes in the cloth it's named for (ivory silk satin, faintly see-through), not the last fabric picked.
   const cloth = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:skirt') ?? '{}').finish?.fabric);
   expect(cloth).toMatchObject({ fibre: 'silk', colour: 'Ivory', special: 'satin', seeThrough: 'faint' });
