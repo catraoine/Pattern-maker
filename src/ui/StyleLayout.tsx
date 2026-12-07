@@ -438,7 +438,7 @@ function pickIn(el: HTMLElement): string {
 }
 
 /** Tailor's words the list of steps leaves to the step itself, so its picks name what changes the look. */
-const TAG_SKIP = ['Cut', 'Darts', 'Structure', 'Bust dart from', 'Princess seams', 'Shaping'];
+const TAG_SKIP = ['Darts', 'Structure', 'Bust dart from', 'Princess seams', 'Shaping'];
 
 /** Anything else that belongs on one tab, such as the inside finish on the Pro tab. */
 export function TabPanel({ tab, children }: { tab: string; children: ReactNode }) {

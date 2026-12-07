@@ -879,6 +879,8 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
   };
   const nameBoxes = used.flatMap((row, r) => row.flatMap((on, c) => (on ? [nameBox(r, c)] : [])));
   const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // The piece names already on the map, which the next keeps clear of.
+  const onMap: { x: number; y: number; w: number; h: number }[] = [];
   for (const pts of cuts) {
     const mine = words.filter((w) => inPiece(w.at, pts));
     const tag = mine.find((w) => /^PIECE \d/.test(w.text));
@@ -887,13 +889,31 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
     if (!lines.length) continue;
     const mid = at({ x: lines.reduce((t, w) => t + w.at.x, 0) / lines.length, y: lines.reduce((t, w) => t + w.at.y, 0) / lines.length });
     const name = lines.map((w) => w.text).join(' ');
-    const w = fonts.label.widthOfTextAtSize(name, pieceSize) + 0.08 * pieceSize * (name.length - 1);
-    const spots = [0, -1, 1, -2, 2, -3, 3].map((d) => ({ x: mid.x - w / 2, y: mid.y - pieceSize / 2 + d * pieceSize * 1.5 }));
-    const box = (q: { x: number; y: number }) => ({ x: q.x - 1.5, y: q.y - 1.5, w: w + 3, h: pieceSize + 3 });
-    const q = spots.find((sp) => !nameBoxes.some((b) => meets(box(sp), b))) ?? spots[0];
+    const width = (t: string) => fonts.label.widthOfTextAtSize(t, pieceSize) + 0.08 * pieceSize * (t.length - 1);
+    // On one line, or two where one line would run into the page names or a name already on the map: the Ice Peplum's
+    // TOP CENTRE BACK ran into TOP SIDE BACK beside it (FH walk, Dec 6).
+    const words2 = name.split(' ');
+    const halves = words2.length < 2 ? [] : words2.slice(1).map((_, i) => [words2.slice(0, i + 1).join(' '), words2.slice(i + 1).join(' ')]).sort((a, b) => Math.max(...a.map(width)) - Math.max(...b.map(width)));
+    const tries = [[name], ...halves.slice(0, 1)];
+    const lead = pieceSize * 1.15;
+    const box = (q: { x: number; y: number }, ls: string[]) => ({ x: q.x - 1.5, y: q.y - 1.5 - lead * (ls.length - 1), w: Math.max(...ls.map(width)) + 3, h: pieceSize + 3 + lead * (ls.length - 1) });
+    const spotsFor = (ls: string[]) => [0, -1, 1, -2, 2, -3, 3].map((d) => ({ x: mid.x - Math.max(...ls.map(width)) / 2, y: mid.y - pieceSize / 2 + ((ls.length - 1) * lead) / 2 + d * pieceSize * 1.5 }));
+    const free = (q: { x: number; y: number }, ls: string[]) => ![...nameBoxes, ...onMap].some((b) => meets(box(q, ls), b));
+    let ls = tries[0];
+    let q = spotsFor(ls).find((sp) => free(sp, ls));
+    for (const t of tries.slice(1)) {
+      if (q) break;
+      const sp = spotsFor(t).find((x) => free(x, t));
+      if (sp) [ls, q] = [t, sp];
+    }
+    q ??= spotsFor(ls)[0];
+    const b = box(q, ls);
+    onMap.push(b);
     // On a white patch: the piece's own outline or a seam may run through the middle of it.
-    st.page.drawRectangle({ ...((b) => ({ x: b.x, y: b.y, width: b.w, height: b.h }))(box(q)), color: rgb(1, 1, 1) });
-    drawText(st.page, name, { x: q.x, y: q.y, size: pieceSize, font: fonts.label, tracking: 0.08, grey: 0.4 });
+    st.page.drawRectangle({ x: b.x, y: b.y, width: b.w, height: b.h, color: rgb(1, 1, 1) });
+    // Each line centred under the first.
+    const across = Math.max(...ls.map(width));
+    ls.forEach((t, i) => drawText(st.page, t, { x: q!.x + (across - width(t)) / 2, y: q!.y - lead * i, size: pieceSize, font: fonts.label, tracking: 0.08, grey: 0.4 }));
   }
   // Page names as large as the boxes allow, so each taped page can be found on the map at a glance, dark over the grey
   // outlines. Always the same place, each page's top left corner: names moved to dodge the outlines jumped about from
