@@ -502,6 +502,9 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
       pickForm(kind, !plain);
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
+      // For the carry into measuring: the welcome's own form repainted as the true form, so the still matches the form it
+      // lands on (the welcome draws it a little fuller at bust and hip, which showed as a second outline, FJ walk).
+      if (!plain && anchor?.canvas === g.canvas) anchor.trueForm = () => { pickForm(kind); draw(g, w, h, end, true); };
       // Back to the true form: the film's opening and the 3D body read the form without picking it.
       pickForm(kind);
       return t < end;
@@ -1180,10 +1183,11 @@ let lastCam: Cam | undefined;
 /** Where the form last drawn on the welcome or a measuring picture has its waist level, and its scale, in its canvas's
  *  own pixels: the next page's form starts from there (Cat's M3 Form carries through). By the form itself, not the
  *  picture's box, since the welcome frames the form differently from the measuring pages. */
-let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number } | undefined;
+let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number; trueForm?: () => void } | undefined;
 /** The form as it is on screen now, from the last form drawn, for the page opening next to carry over: a still of it,
  *  where that still sits, and its waist level and scale (all in screen pixels). */
 export function formAnchor(): FormCarry | undefined {
+  anchor?.trueForm?.();
   if (!anchor?.canvas.isConnected || !anchor.canvas.width || !anchor.canvas.height) return undefined;
   const c = anchor.canvas;
   const b = c.getBoundingClientRect();
