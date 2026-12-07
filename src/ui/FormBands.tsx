@@ -51,7 +51,14 @@ export function BandStrip({ clip, outline, rows }: { clip: string; outline: stri
         // drawn dark, the band read as a grey stripe on white linen, and left as the cloth, at phone size the band read
         // as two fine pale lines rather than one band (the From above film's recordings, Dec 6).
         r.kind === 'open' ? (
-          <path key={j} d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeOpacity={0.55} strokeWidth={r.cm} />
+          <g key={j}>
+            <path d={r.d} fill="none" stroke="rgb(253, 252, 248)" strokeOpacity={0.55} strokeWidth={r.cm} />
+            {/* The drawn threads: fine bars across the strip, in the shadow's colour, the gaps between them where the light
+                comes through. On white linen the pale wash alone had nothing to show against, and enlarged on a phone the
+                band still read as two fine lines (the From above film, 360 wide, Dec 6). Thin and well apart, so the strip
+                reads as open work, not the grey stripe a solid fill made. */}
+            <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.4} strokeWidth={r.cm * 0.9} strokeDasharray="0.07 0.2" />
+          </g>
         ) : (
           <g key={j}>
             <path d={r.d} fill="none" stroke="rgb(70, 62, 52)" strokeOpacity={0.45} strokeWidth={r.cm * 0.8 + 0.3} transform="translate(0 0.1)" />
