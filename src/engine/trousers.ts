@@ -418,10 +418,13 @@ function half(f: Frame, a: HalfArgs): Half {
   const name = `${f.short ? 'Shorts' : 'Trousers'} ${a.isFront ? 'front' : 'back'}`;
   const cut = 'Cut 2 (1 pair)';
   const notches: [P, P][] = a.isFront ? [[sideHip, p(-1, 0)]] : [[add(sideHip, p(0, -0.5)), p(-1, 0)], [add(sideHip, p(0, 0.5)), p(-1, 0)]];
-  // Knee notches on the side and the inside leg, and where the zip ends.
-  if (!f.short) notches.push([ko, mul(perp(kDir), -1)], [ki, perp(iDir)]);
+  // Knee notches on the side and the inside leg, and where the zip ends, each pointing out of the piece into its seam
+  // allowance: the knee and zip notches pointed in, so the slit printed inside the piece where nobody cuts, and a
+  // Chocolate Barrel tester found "virtually no notches" (Dec 6). The side is on the left (-x), the inside leg and the
+  // centre seam on the right; perp() turns a downward line toward the side.
+  if (!f.short) notches.push([ko, perp(kDir)], [ki, mul(perp(iDir), -1)]);
   const zipEnd = a.zipCm > 0 ? (a.isFront ? add(cw, mul(down, a.zipCm)) : undefined) : undefined;
-  if (zipEnd) notches.push([zipEnd, perp(down)]);
+  if (zipEnd) notches.push([zipEnd, mul(perp(down), -1)]);
   const labelAt = p(crease, hd + (Math.min(kn, L) - hd) * (f.short ? 0.5 : 0.35));
   const piece: Piece = {
     name,
