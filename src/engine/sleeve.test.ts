@@ -162,4 +162,28 @@ describe('sleeve length anywhere, cap and flutter sleeves', () => {
     expect(long.lengthCm).toBe(26);
     expect(long.hemCm).toBeCloseTo(long.bicep * 2, 0);
   });
+
+  // Cat, Dec 7: a bell spread from the crown like a flutter, and a trumpet close to the elbow then flaring.
+  it('spreads a bell from the crown and flares a trumpet below the elbow, the crown fitting the armhole as a straight sleeve does', () => {
+    const b = draftBodice(body);
+    const straight = draftSleeve(b, arms, { ...style, length: 'long', shape: 'straight', fit: 'regular' });
+    const crown = (d: typeof straight) => d.crownEase.front + d.crownEase.back;
+    for (const shape of ['bell', 'trumpet'] as const) {
+      const soft = draftSleeve(b, arms, { ...style, length: 'long', shape, fit: 'regular' });
+      const full = draftSleeve(b, arms, { ...style, length: 'long', shape, fit: 'regular', fullness: 'full' });
+      expect(soft.hemCm, shape).toBeGreaterThan(soft.bicep * 1.5);
+      expect(full.hemCm, shape).toBeGreaterThan(soft.hemCm + 10);
+      expect(Math.abs(crown(soft) - crown(straight)), shape).toBeLessThan(0.6);
+      // A narrow hem, as a flutter's: the curve won't turn up deeper.
+      expect(soft.pieces[0].allowances.hem, shape).toBe(1);
+      expect(soft.pieces[0].meta.flared, shape).toBe(shape);
+    }
+    const trumpet = draftSleeve(b, arms, { ...style, length: 'long', shape: 'trumpet', fit: 'regular' });
+    const [, elbow] = trumpet.profile!;
+    expect(elbow.round).toBeLessThan(trumpet.bicep);
+    expect(elbow.at).toBeLessThan(trumpet.lengthCm - 8);
+    // A trumpet needs room below the elbow to flare; a bell can be elbow length.
+    expect(() => draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'trumpet', fit: 'regular' })).toThrow(DraftError);
+    expect(draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'bell', fit: 'regular' }).hemCm).toBeGreaterThan(40);
+  });
 });

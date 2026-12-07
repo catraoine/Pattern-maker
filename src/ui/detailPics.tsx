@@ -122,6 +122,10 @@ const DETAILS: Record<ExplainSet, Record<string, Record<string, ReactNode>>> = {
       bishop: on('M14 8Q20 2 26 8L31 38Q20 42 9 38z', 'M10 38Q20 42 30 38M14 40h12v4H14zM16 38v2M20 39v1.5M24 38v2'),
       cap: on('M13 8Q20 2 27 8L28 14Q20 17 12 14z', 'M13 8Q20 2 27 8M12 14Q20 17 28 14'),
       flutter: on('M13 8Q20 2 27 8L33 22Q30 25 27 22Q24 26 20 23Q16 26 13 22Q10 25 7 22z', 'M13 8Q20 2 27 8M7 22Q10 25 13 22Q16 26 20 23Q24 26 27 22Q30 25 33 22'),
+      // Swinging out from the underarm to a wide hem that dips at its middle.
+      bell: on('M14 8Q20 2 26 8L34 42Q20 46 6 42z', 'M14 8Q20 2 26 8M6 42Q20 46 34 42'),
+      // Close to the elbow, then flaring.
+      trumpet: on('M14 8Q20 2 26 8L25 28L34 43Q20 47 6 43L15 28z', 'M14 8Q20 2 26 8M6 43Q20 47 34 43'),
     },
     plungeDepth: {
       standard: on(TOP, 'M15 8L20 30L25 8'),

@@ -948,7 +948,12 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; 
   const lines: FlatView['lines'] = [];
   if (!gathered) {
     const Hi = add(Ho, mul(n, (k * sl.hemCm) / 2));
-    const shape = [...head, Ho, Hi, U, ...[...hole].reverse().slice(1, -1)];
+    // A bell fitted to the elbow or a lantern: its width as it runs down the arm, between the bicep and the hem.
+    const along = (d: number) => add(S, add(sub(top, S), mul(a, d - len(sub(top, S)))));
+    const runs = (sl.profile ?? []).filter((q) => q.at > sl.profile![0].at + 1 && q.at < sl.lengthCm - 1);
+    const outerRun = runs.map((q) => along(q.at));
+    const innerRun = runs.map((q) => add(along(q.at), mul(n, (k * q.round) / 2))).reverse();
+    const shape = [...head, ...outerRun, Ho, Hi, ...innerRun, U, ...[...hole].reverse().slice(1, -1)];
     const lift = 2;
     if (ruffle) {
       // A ruffle below the hem, flaring out a little each side, its edge rippling, gathered at the top.

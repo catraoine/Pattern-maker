@@ -40,7 +40,7 @@ export function sleeveRange(draft: BodiceDraft, m: BodiceMeasurements & SleeveMe
 }
 
 const LENGTH_WORDS: Record<Exclude<SleeveLength, 'none'>, string> = { short: 'short', elbow: 'elbow-length', three_quarter: 'three-quarter', long: 'long' };
-const SHAPE_WORDS: Record<SleeveShape, string> = { fitted: 'Fitted', straight: 'Straight', puff: 'Puff', bishop: 'Bishop', cap: 'Cap', flutter: 'Flutter', tailored: 'Tailored' };
+const SHAPE_WORDS: Record<SleeveShape, string> = { fitted: 'Fitted', straight: 'Straight', puff: 'Puff', bishop: 'Bishop', cap: 'Cap', flutter: 'Flutter', tailored: 'Tailored', bell: 'Bell', trumpet: 'Trumpet' };
 
 /** The points of a line that lie on or beside the arm, below the shoulder. */
 const onArm = (stroke: P[], arm: FormArm, reach = 3) =>

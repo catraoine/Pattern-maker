@@ -1146,10 +1146,11 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
             sl.pieces.some((pc) => pc.meta.overHand) ? '. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open' : ', and press the seam open'
           }. Pin one edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (the ${Math.round((sl.gathers!.hem + sl.hemCm) * 10) / 10} cm sleeve hem is drawn up to the ${sl.hemCm} cm band), and sew ${seam} from the edge. Fold the band in half to the inside along its fold line, turn its raw edge under ${seam}, and stitch it down over the seam.`,
         }
-      : sl.pieces[0].meta.flutter
+      : sl.pieces[0].meta.flutter || sl.pieces[0].meta.flared
         ? {
-            title: 'Hem the flutters',
-            text: 'The hem is curved and flared, so it takes a narrow hem only. Staystitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
+            title: sl.pieces[0].meta.flutter ? 'Hem the flutters' : 'Hem the sleeves',
+            // A bell's or trumpet's long flared hem runs partly on the bias and drops once it hangs.
+            text: (sl.pieces[0].meta.flared ? 'Hang each sleeve up by its crown overnight before you hem it: the flared hem runs partly on the bias and drops a little. Trim it level if it has. ' : '') + 'The hem is curved and flared, so it takes a narrow hem only. Staystitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
           }
         : {
           title: 'Hem the sleeves',

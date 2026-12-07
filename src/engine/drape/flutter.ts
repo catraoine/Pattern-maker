@@ -5,6 +5,9 @@ import { knob } from './knob';
 
 const TAU = Math.PI * 2;
 
+/** A sleeve cut as a fan, slashed from the hem to the crown and spread: a flutter, and a bell (the same cut, longer). */
+export const fanned = (pc: Piece) => !!pc.meta.flutter || pc.meta.flared === 'bell';
+
 /** A flutter sleeve laid round the arm. It is slashed from hem to crown and fanned, so its hem is about twice the arm
  *  round: wrapped by its flat x, as a plain sleeve is, the fan's crown took only part of the turn round the arm, and the
  *  sim settled the rest into a smooth cone standing off the arm, read as a plain short sleeve (the SS27 renders,
@@ -12,7 +15,7 @@ const TAU = Math.PI * 2;
  *  read along each, by share of their length, so the hem's fullness is spread all round, and set in even flutes that
  *  take up the hem's extra length, as a flutter falls. Undefined for any other sleeve. */
 export function flutterPlace(top: Piece, under: Piece | undefined, rag: boolean, capH: number, r0: number): ((q: P) => { th: number; along: number; rr: number }) | undefined {
-  if (!top.meta.flutter || under || rag || knob('__noFlutter')) return undefined;
+  if (!fanned(top) || under || rag || knob('__noFlutter')) return undefined;
   const { pts, tags } = top.outline.taggedPoints(16);
   const runOf = (tag: string) => {
     // (In outline order, a run that wraps past the outline's start joined back into one.)

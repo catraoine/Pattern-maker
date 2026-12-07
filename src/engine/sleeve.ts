@@ -13,10 +13,12 @@ import type { Piece } from './piece';
 import { BodiceDraft, BodiceFit, blockOf } from './bodice';
 import { DraftError } from './skirt';
 import { DROP, RaglanYoke, SHAPES_FOR_LENGTH, SleeveCut } from './sleeveCut';
+import { TRUMPET_ELBOW, TRUMPET_FLARE_MIN, flareHem, isFlared } from './sleeveFlare';
 
 export type SleeveLength = 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
 /** 'tailored' is the two-piece sleeve of a jacket or coat: long only, and not offered on a bodice. */
-export type SleeveShape = 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter' | 'tailored';
+/** 'bell' and 'trumpet' flare to the hem (sleeveFlare.ts). */
+export type SleeveShape = 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter' | 'tailored' | 'bell' | 'trumpet';
 /** How full a puff or bishop sleeve is cut: 'soft' is the shape's own fullness; 'full' (In testing, from Cat's SS27
  * lace blouse picture, 2026-11-06) is about twice the arm, the blousy runway bishop. */
 export type SleeveFullness = 'soft' | 'full';
@@ -35,7 +37,7 @@ export interface SleeveStyle {
   length: Exclude<SleeveLength, 'none'>;
   shape: SleeveShape;
   fit: BodiceFit;
-  /** A puff or bishop sleeve's fullness (see SleeveFullness). Soft when missing. */
+  /** A puff, bishop, bell or trumpet sleeve's fullness (see SleeveFullness). Soft when missing. */
   fullness?: SleeveFullness;
   seamAllowance: number;
   armholeAllowance: number;
@@ -129,6 +131,10 @@ export interface SleeveDraft {
   length: { cm: number; min: number; max: number; named: Record<Named, number> };
   /** Round the hem as finished: the hem, or the band on a gathered sleeve. */
   hemCm: number;
+  /** How round the sewn sleeve is down its length, where that isn't the plain run from the bicep to the hem: a trumpet
+   *  close to the elbow and then flaring, a bell swinging out from the underarm. `at` from the crown point, in cm. The
+   *  Front and Flat drawings follow it. */
+  profile?: { at: number; round: number }[];
   /** Gathered sleeves: how much is gathered into the armhole (puff) and into the band. */
   /** `crown`: a puff's crown, cut longer to stand up. `head`: a soft head (headGather), a little longer and gathered in
    * flat, drawn and draped as the sleeve it is. */
@@ -306,6 +312,8 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const namedAt = (h: number): Record<Named, number> => ({ short: h + 6, elbow: Math.max(elbowY + 2, h + 6), three_quarter: Math.max(arm * 0.8, h + 6), long: Math.max(longCm, h + 6) });
   const cap_ = shape === 'cap';
   const flutter = shape === 'flutter';
+  const bell = shape === 'bell';
+  const trumpet = shape === 'trumpet';
 
   let w = m.upper_arm + ease.bicep;
   const full = s.fullness === 'full';
@@ -391,7 +399,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // Hem width, as cut: at a named length, or between the two named ones either side of the slider's.
   const hemWidth = (h: number) => {
     if (cuff) return cuffHem(hemAt(s.length as Named));
-    if (s.lengthCm === undefined || gathered || cap_ || flutter || tailored || s.outer) return hemAt(s.length as Named);
+    if (s.lengthCm === undefined || gathered || cap_ || flutter || isFlared(shape) || tailored || s.outer) return hemAt(s.length as Named);
     const L = setFor(h);
     const named = namedAt(h);
     const ok = SLEEVE_LENGTHS.filter((l) => SHAPES_FOR_LENGTH[l].includes(shape));
@@ -404,7 +412,8 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // hem the hand passes through.
   const cuffHem = (plain: number) => (!cuff || cuff.kind === 'ruffle' || cuff.kind === 'turnback' ? plain : cuff.kind === 'elastic' ? Math.max(plain, hand + 4) : pleated ? cuff.round + PLEATED_HEM : Math.max(plain, cuff.round + 6));
   const hemAt = (length: Named) => {
-    if (shape === 'puff' || cap_ || flutter) return w;
+    // A bell is cut straight and then spread from the crown (as a flutter is); a trumpet is shaped below (trumpetAt).
+    if (shape === 'puff' || cap_ || flutter || isFlared(shape)) return w;
     // A full bishop on a full arm and a small wrist came to nearly seven times its cuff, too much to gather in evenly
     // (Fable cut review, 2026-11-11): its hem is at most FULL_BISHOP_GATHER times what it is gathered into.
     if (shape === 'bishop') return full ? Math.min(w * 2.3, Math.max(w * 1.5, FULL_BISHOP_GATHER * (cuff && cuff.kind !== 'ruffle' ? cuff.round : hand + 1))) : w * 1.5;
@@ -429,7 +438,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   {
     const L0 = lengthFor(h);
     const hw = hemWidth(h);
-    dirs = [unit(sub(p(hw / 2, L0), p(w / 2, h))), unit(sub(p(-hw / 2, L0), p(-w / 2, h)))];
+    // A trumpet's underseams run in to the elbow first, so its crown meets them square there.
+    const [toY, toW] = trumpet ? [Math.min(elbowY, L0 - TRUMPET_FLARE_MIN), w * TRUMPET_ELBOW] : [L0, hw];
+    dirs = [unit(sub(p(toW / 2, toY), p(w / 2, h))), unit(sub(p(-toW / 2, toY), p(-w / 2, h)))];
     ({ h, cx } = fitCrown());
   }
   if (shape !== 'puff') {
@@ -447,13 +458,24 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const Ub = p(-w / 2, h);
   const uf = unit(sub(Wf, Uf));
   const ub = unit(sub(Wb, Ub));
-  const c = cap(w, h, cx, uf, ub);
+  const c = trumpet ? cap(w, h, cx, ...dirs) : cap(w, h, cx, uf, ub);
+  // A trumpet: close to the arm down to the elbow, then flaring straight out to its hem. Its crown is the straight
+  // sleeve's, found above; the underseams bend at the elbow, below the crown, so the crown still fits the armhole.
+  let Ef: P | undefined;
+  let Eb: P | undefined;
+  if (trumpet) {
+    const at = Math.min(elbowY, L - TRUMPET_FLARE_MIN);
+    const elbow = w * TRUMPET_ELBOW;
+    const hem = Math.max(elbow, flareHem('trumpet', s.fullness, w));
+    Ef = p(elbow / 2, at);
+    Eb = p(-elbow / 2, at);
+    Wf = p(hem / 2, L);
+    Wb = p(-hem / 2, L);
+  }
 
   // Elbow dart: the forearm turned forward about the front elbow, opening a dart at the back seam.
   // Only where the sleeve runs well past the elbow, wherever the slider has set it.
   const dartW = !tailored && shape === 'fitted' && (s.length === 'long' || s.length === 'three_quarter') && L > elbowY + 5 ? (s.length === 'long' ? 2 : 1.5) : 0;
-  let Ef: P | undefined;
-  let Eb: P | undefined;
   let Eb2: P | undefined;
   let tip: P | undefined;
   if (dartW) {
@@ -479,7 +501,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
 
   // The hem meets each underseam square, so it runs on smoothly round the sewn sleeve.
   const sqF = unit(sub(Wf, Ef ?? Uf));
-  const sqB = unit(sub(Wb, Eb2 ?? Ub));
+  const sqB = unit(sub(Wb, Eb2 ?? Eb ?? Ub));
   const hemSpan = len(sub(Wf, Wb));
   const hemC1 = add(Wf, mul(p(-sqF.y, sqF.x), hemSpan * 0.3));
   const hemC2 = add(Wb, mul(p(sqB.y, -sqB.x), hemSpan * 0.3));
@@ -505,9 +527,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   let outline: Path;
   let hemRun: P[];
   let place = (q: P) => q;
-  if (flutter) {
+  if (flutter || bell) {
     // The crown and its notches go where the slashes take them; its length, and so its ease, stays.
-    const fan = flutterSpread(c, Ub, Uf, L, w * FLUTTER_SPREAD);
+    const fan = flutterSpread(c, Ub, Uf, L, bell ? flareHem('bell', s.fullness, w) : w * FLUTTER_SPREAD);
     // From the crown point round the front, as the plain sleeve runs.
     outline = new Path(fan.crown[fan.mid]);
     fan.crown.slice(fan.mid + 1).forEach((q) => outline.line(q, 'armhole'));
@@ -524,6 +546,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     if (Ef) outline.line(Ef, 'sleeve-front');
     outline.line(Wf, 'sleeve-front').curve(hemC1, hemC2, Wb, 'hem');
     if (Eb && Eb2) outline.line(Eb2, 'sleeve-back').line(Eb, 'dart');
+    else if (Eb) outline.line(Eb, 'sleeve-back');
     outline.line(Ub, 'sleeve-back').curve(c.back.c1, c.back.c2, c.crown, 'armhole');
     hemRun = cubicPts(Wf, hemC1, hemC2, Wb);
   }
@@ -554,8 +577,8 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     lines,
     grain: [p(cx * 0.3, h * 0.55), p(0, L - 4)],
     notches,
-    // A flutter's bicep line is slashed apart, so it has none.
-    balance: flutter ? [] : [{ pts: [Ub, Uf], label: 'BICEP LINE' }, ...(Ef && Eb ? [{ pts: [Eb, Ef], label: 'ELBOW LINE' }] : [])],
+    // A flutter's or bell's bicep line is slashed apart, so it has none.
+    balance: flutter || bell ? [] : [{ pts: [Ub, Uf], label: 'BICEP LINE' }, ...(Ef && Eb ? [{ pts: [Eb, Ef], label: 'ELBOW LINE' }] : [])],
     labels: [
       // Kept inside a short sleeve, above its hem.
       { at: p(0, Math.min(h + 4, L - 3.5)), text: 'SLEEVE', size: 1.4 },
@@ -573,15 +596,15 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     ],
     cut,
     seamAllowance: s.seamAllowance,
-    // A flutter's curved hem only turns as a narrow hem; a cap sleeve's is kept small too.
+    // A flutter's, bell's or trumpet's curved hem only turns as a narrow hem; a cap sleeve's is kept small too.
     // An elastic cuff's casing is turned up from the hem allowance: its depth and 0.5 cm to turn under.
     allowances: {
       armhole: s.armholeAllowance,
-      hem: cuff?.kind === 'elastic' ? cuff.depth + 0.5 : gathered || cuff ? s.seamAllowance : flutter ? 1 : cap_ ? Math.min(1.5, s.hemAllowance) : s.hemAllowance,
+      hem: cuff?.kind === 'elastic' ? cuff.depth + 0.5 : gathered || cuff ? s.seamAllowance : flutter || isFlared(shape) ? 1 : cap_ ? Math.min(1.5, s.hemAllowance) : s.hemAllowance,
     },
     // A hem sewn to a band or cuff is named as that seam: the Ice Peplum's sleeve read "HEM · 1.5 CM ALLOWANCE", as its
     // bodice did over its peplum (pretend tester DL walk, Nov 19).
-    meta: { capHeight: r1(h), ...(shape === 'puff' || headGather ? { gatheredCrown: true } : {}), ...(flutter ? { flutter: true } : {}), ...(cap_ ? { cap: true } : {}), ...(full ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
+    meta: { capHeight: r1(h), ...(shape === 'puff' || headGather ? { gatheredCrown: true } : {}), ...(flutter ? { flutter: true } : {}), ...(isFlared(shape) ? { flared: shape } : {}), ...(cap_ ? { cap: true } : {}), ...(full && gathered ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
   };
   const named = namedAt(h);
   const lengthInfo = { cm: r1(setFor(h)), min: r1(h + MIN_UNDERSEAM), max: r1(named.long), named: Object.fromEntries(SLEEVE_LENGTHS.map((l) => [l, r1(named[l])])) as Record<Named, number> };
@@ -642,7 +665,11 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
       warnings,
     };
   }
+  // The Front and Flat drawings' run of the sewn sleeve: a bell swinging out from the underarm, a trumpet bending out
+  // at the elbow.
+  const profile = bell ? [{ at: h, round: w }, { at: L, round: polyLen(hemRun) }] : trumpet && Ef && Eb ? [{ at: h, round: w }, { at: Ef.y, round: len(sub(Ef, Eb)) }, { at: L, round: polyLen(hemRun) }] : undefined;
   return {
+    ...(profile ? { profile: profile.map((q) => ({ at: r1(q.at), round: r1(q.round) })) } : {}),
     pieces: band ? [...own, band] : own,
     capHeight: r1(h),
     bicep: r1(w),
@@ -879,6 +906,14 @@ function flutterSpread(c: Cap, Ub: P, Uf: P, L: number, hemLength: number) {
     const inward = (next.x - end.x) * n.x + (next.y - end.y) * n.y > 0 ? n : mul(n, -1);
     return add(end, mul(inward, len(sub(next, end))));
   };
+  // On a long sleeve spread wide (a bell) the strips beside the underseams fan out a little past it at the hem: those
+  // points would turn the hem back on itself at the seam. They are dropped, so the hem leaves the seam cleanly.
+  const centre = p(0, L / 2);
+  const side = (from: P, end: P, q: P) => Math.sign((end.x - from.x) * (q.y - end.y) - (end.y - from.y) * (q.x - end.x));
+  const inside = side(crown[crown.length - 1], hem[0], centre);
+  while (hem.length > 4 && side(crown[crown.length - 1], hem[0], hem[1]) === -inside) hem.splice(1, 1);
+  const insideB = side(crown[0], hem[hem.length - 1], centre);
+  while (hem.length > 4 && side(crown[0], hem[hem.length - 1], hem[hem.length - 2]) === -insideB) hem.splice(hem.length - 2, 1);
   hem[1] = squareOff(hem[0], crown[crown.length - 1], hem[1]);
   hem[hem.length - 2] = squareOff(hem[hem.length - 1], crown[0], hem[hem.length - 2]);
   const strip = (q: P) => {

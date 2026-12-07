@@ -30,7 +30,7 @@ import { fairFrontCentre } from './fairFront';
 import { pressCollar, standStiff } from './structured';
 import { CollarOnFront, collarOnFront } from './collarEnd';
 import { cropHold } from './cropHold';
-import { flutterPlace } from './flutter';
+import { fanned, flutterPlace } from './flutter';
 import { closeBalloonHem } from './balloonHem';
 import { droopShoulders } from './vestShoulder';
 import { topPeplumSeam } from './peplumSeam';
@@ -2148,7 +2148,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
     if (!sl.length || knob("__noRound")) return undefined;
     // (Not a flutter: it is cut as a fan, so a row across the flat piece is no girth of it, and held to the fan's
     // width it stood off the arm as a stiff cone. It falls in the flutes it is laid in, see flutterPlace.)
-    if (sl.some((p) => p.pc.meta.flutter) && !knob('__noFlutter')) return undefined;
+    if (sl.some((p) => fanned(p.pc)) && !knob('__noFlutter')) return undefined;
     const capH = (sl[0].pc.meta.capHeight as number) ?? 15;
     const widthAt = (y: number) =>
       sl.reduce((sum, p) => {
