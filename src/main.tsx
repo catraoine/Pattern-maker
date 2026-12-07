@@ -8,6 +8,7 @@ import { keepUpToDate } from './swUpdate';
 import '@fontsource/chakra-petch/300.css';
 import '@fontsource/chakra-petch/400.css';
 import '@fontsource/chakra-petch/500.css';
+import '@fontsource/chakra-petch/700.css'; // the welcome's Begin, bold on its tape (Cat, Dec 6)
 // Instrument Sans for reading (Cat's pick A, Nov 11): it has no 300, so light text shows at 400.
 import '@fontsource/instrument-sans/400.css';
 import '@fontsource/instrument-sans/500.css';
