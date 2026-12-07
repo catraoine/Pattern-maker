@@ -48,6 +48,9 @@ receipts), Dec 28, Jan 11 (book the accountant), Feb 15, Mar 1, 2027 (incorporat
 
 ## Pricing (applied Oct 21)
 
+All prices are in Canadian dollars, like the costs (Cat, Dec 6, 2026): Premium CA$49 a year, founding CA$34. Customers pay in
+their own currency at checkout, converted by the merchant of record.
+
 Premium $49/year; Maker $25/month; garment packs $6; the dress is free through launch and becomes
 the first $6 pack on May 19, 2027. Drops $28. Founding Atelier (Nov 13): 250 numbered places at $34 a year (Nov 16; $35 until then), locked while they stay; the $99
 lifetime pass and the $10 January deposit are dropped. The founding list lives on the server (Netlify Blobs store
