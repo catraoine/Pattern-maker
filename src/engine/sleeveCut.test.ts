@@ -3,6 +3,7 @@ import { taggedLength } from './geometry';
 import { draftBodice } from './bodice';
 import { draftDress } from './dress';
 import { draftSleeve } from './sleeve';
+import { shapesWhy } from './sleeveCut';
 import type { SleeveStyle } from './sleeve';
 import { checkPattern } from './qc';
 import { EXAMPLE_MAN, randomArms, randomBody, rng } from './randomBodies';
@@ -163,5 +164,15 @@ describe('a dropped shoulder lowered onto a point of the side seam', () => {
           const corners = checkPattern(d.pieces).filter((c) => /armhole blends across the side seam/.test(c.label) && !c.ok);
           expect(corners.map((c) => `${form} ${chest} ${kind}: ${c.detail}`)).toEqual([]);
         }
+  });
+});
+
+// Release walk, Dec 8: at the default elbow length Trumpet and Lantern sat greyed with no reason.
+describe('why a sleeve shape is greyed', () => {
+  const shapes: [string, string][] = [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet'], ['lantern', 'Lantern']];
+  it('names the greyed shapes and the lengths they need', () => {
+    expect(shapesWhy('elbow', shapes)).toBe('Cap and Flutter need short sleeves; Bishop, Trumpet and Lantern need three-quarter or long sleeves.');
+    expect(shapesWhy('long', shapes)).toBe('Cap and Flutter need short sleeves; Puff needs short or elbow-length sleeves.');
+    expect(shapesWhy('none', shapes)).toBeUndefined();
   });
 });

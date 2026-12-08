@@ -16,7 +16,7 @@ import { readBodiceSleeve, sleeveRange } from '../ui/formSleeves';
 import { readCollar, readFront } from '../ui/formCollar';
 import { readFullness, readSkirtPocket, readSlit, skirtHalf, slitLines } from '../ui/formSkirt';
 import { SleeveSlider } from '../ui/SleeveSlider';
-import { SLEEVE_CUTS, sleeveCutBlocked } from '../engine/sleeveCut';
+import { SLEEVE_CUTS, shapesWhy, sleeveCutBlocked } from '../engine/sleeveCut';
 import { Cuff, cuffAllowed, cuffShown } from '../engine/cuffs';
 import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, hasFullness, sleeveOf, topAllowed, validDetails } from '../garments';
 import type { MeasurementValues } from '../measurements';
@@ -611,6 +611,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             {noSeam && g.id !== 'noSeam' && g.options.some(([id]) => !cutAllows(g.id, id)) && (
               <p className="muted small sleeve-why">The greyed ones need a waist seam. This dress is cut in one piece.</p>
             )}
+            {g.id === 'sleeveShape' && shapesWhy(chosen.length, g.options) && <p className="muted small sleeve-why">{shapesWhy(chosen.length, g.options)}</p>}
             <div className={chipsClass((['noSeam', 'silhouette', 'length', 'asymHem', 'slit', 'gathers'].includes(g.id) ? 'skirt' : 'bodice'), g.id)}>
               {g.options.map(([id, label]) => (
                 <button
