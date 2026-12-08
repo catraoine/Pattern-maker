@@ -549,9 +549,12 @@ table.history td.moved {
 }
 
 @media (hover: hover) {
+  /* Its words in the page's own colour: the secondary buttons' hover colour (47-clarity) left them cream on the cream
+     fill, so the button went blank under the pointer (FO walk, Dec 8). */
   .house-look button.secondary.make-look:hover {
     background: var(--ink);
     border-color: var(--ink);
+    color: var(--paper);
   }
 }
 

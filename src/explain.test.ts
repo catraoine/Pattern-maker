@@ -64,4 +64,16 @@ describe('the phone line', () => {
     const real = new Set(kinds.flatMap((set) => Object.entries(explainGroups(set)).flatMap(([g, lines]) => Object.keys(lines).flatMap((id) => [`${g}.${id}`, `${set}.${g}.${id}`]))));
     expect(Object.keys(shortLines()).filter((k) => !real.has(k))).toEqual([]);
   });
+  // FO walk (Dec 8): the vest's Cropped said "Cut off just under the bust.", a top's line it borrowed, over a vest that
+  // ends below the waist. A short line shared by name says the same thing as the choice's own full line.
+  it("never borrows another garment's line that disagrees with its own", () => {
+    for (const set of kinds)
+      for (const [group, lines] of Object.entries(explainGroups(set)))
+        for (const [id, [text]] of Object.entries(lines)) {
+          if (shortLines()[`${set}.${group}.${id}`] !== undefined || shortLines()[`${group}.${id}`] === undefined) continue;
+          const shared = shortLines()[`${group}.${id}`];
+          const owner = kinds.find((k) => explainLine(k, group, id)?.[0].startsWith(shared.replace(/\.$/, '')));
+          if (owner && owner !== set && !text.startsWith(shared.replace(/\.$/, ''))) expect.fail(`${set} ${group} ${id} shows "${shared}" but says "${text}"`);
+        }
+  });
 });

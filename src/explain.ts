@@ -431,6 +431,9 @@ const SHORT: Record<string, string> = {
   'leg.wide': 'Wide all the way down.',
   'length.capri': 'Ends a little above the ankle.',
   'length.full': 'Reaches the top of your shoe.',
+  // A jacket's or vest's own, not the top's "Cut off just under the bust" it fell back to (FO walk, Dec 8).
+  'outer.length.cropped': 'Ends above the hip, near the waist.',
+  'tee.length.cropped': 'Ends above the waist.',
   'outer.length.hip': 'Ends at the hip. The classic length.',
   'outer.length.long': 'Ends below the hip, on the thigh.',
   'pads.none': 'No pads: your own shoulder.',
