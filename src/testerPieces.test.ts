@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { PDFPage } from 'pdf-lib';
+import { describe, expect, it, vi } from 'vitest';
 import { COLLECTION, lookFabric, lookPatch } from './collection';
 import { GARMENT_DRAFTING, DraftInputs, dressOf, skirtStyleOf, trousersChoicesOf } from './garmentDrafts';
 import { DEFAULT_FINISH, INITIAL, Finish, Saved } from './savedWork';
@@ -15,6 +16,7 @@ import { crossings } from './engine/easeMap';
 import { edgeLabels } from './engine/marks';
 import { checkPattern } from './engine/qc';
 import { inInches } from './units';
+import { toTiledPdf } from './engine/pdf';
 
 // The five pieces the fit testers sew (Blush Shift, Ice Peplum Top, Black Pleated Skirt, Chocolate Barrel Trouser and the
 // Black Vest), made the way the app makes a look, in its own cloth, on a small, a middle and a large body, and read as a
@@ -623,4 +625,31 @@ describe('the finished measurement words', () => {
       });
       expect(hit).toEqual([]);
     });
+});
+
+// FL walk, Dec 8: on the Chocolate Barrel Trouser's A4 pages, "OVER A6" slid in from a left-edge diamond and printed
+// across "UNDER B7", slid up from the diamond below. A page's taping words now keep clear of each other.
+describe("the A4 pages' taping words", () => {
+  const walk = { ...BODIES.small, height: 166, full_bust: 92, waist: 72, full_hip: 99, waist_to_floor: 104, waist_to_hip: 20, waist_to_knee: 58, crotch_depth: 27, crotch_length: 72 };
+  for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'])
+    it(`never print on top of each other on ${id}`, async () => {
+      for (const body of [walk, ...Object.values(BODIES)]) {
+        const print = made(id, body);
+        const sheet = layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id, name: id, madeFor: 'Tester', date: '8 Dec 2026', code: 'MT-EXAMPLE' });
+        const pages = new Map<PDFPage, { t: string; x: number; y: number; w: number; h: number }[]>();
+        const real = PDFPage.prototype.drawText;
+        const spy = vi.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function (this: PDFPage, t: string, o?: Parameters<PDFPage['drawText']>[1]) {
+          const white = (o?.color as { red?: number } | undefined)?.red === 1;
+          if (/^(OVER|UNDER) [A-Z]\d+$/.test(t) && !white && o?.font && o.size) pages.set(this, [...(pages.get(this) ?? []), { t, x: o.x!, y: o.y!, w: o.font.widthOfTextAtSize(t, o.size), h: 0.72 * o.size }]);
+          return real.call(this, t, o as never);
+        });
+        try {
+          await toTiledPdf(sheet, 'a4');
+        } finally {
+          spy.mockRestore();
+        }
+        const hits = [...pages.values()].flatMap((l) => l.flatMap((a, i) => l.slice(i + 1).filter((b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).map((b) => `${a.t} on ${b.t}`)));
+        expect(hits).toEqual([]);
+      }
+    }, 120000);
 });

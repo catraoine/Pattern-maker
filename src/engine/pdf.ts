@@ -339,6 +339,9 @@ interface Summary {
 
 type Side = 'left' | 'right' | 'above' | 'below';
 
+/** How far a taping label keeps from a piece's words, in cm, besides its own room round its letters. */
+const WORDS_ROOM = 0.3;
+
 /** Whether any pattern line or word crosses a box given in page points: a joining mark's label is kept off them. */
 function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; top: number; ph: number }, b: { x: number; y: number; w: number; h: number }) {
   // Page points to sheet cm (the inverse of drawSheet's placing).
@@ -355,6 +358,18 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
     const corners = [side({ x: x0, y: y0 }), side({ x: x1, y: y0 }), side({ x: x0, y: y1 }), side({ x: x1, y: y1 })];
     return Math.min(...corners) <= 0 && Math.max(...corners) >= 0;
   };
+  // A piece's words keep a wider berth than its lines: "UNDER C5" fitted, with its 2.5 pt, into the gap between the
+  // Chocolate Barrel front's name and its PIECE 2 OF 11 line, and read as part of the block (FL walk, Dec 8).
+  const room = WORDS_ROOM;
+  const inWords = (q: P) => q.x >= x0 - room && q.x <= x1 + room && q.y >= y0 - room && q.y <= y1 + room;
+  const crossWords = (a: P, c: P) => {
+    if (inWords(a) || inWords(c)) return true;
+    const [X0, X1, Y0, Y1] = [x0 - room, x1 + room, y0 - room, y1 + room];
+    if (Math.max(a.x, c.x) < X0 || Math.min(a.x, c.x) > X1 || Math.max(a.y, c.y) < Y0 || Math.min(a.y, c.y) > Y1) return false;
+    const side = (p: P) => (c.x - a.x) * (p.y - a.y) - (c.y - a.y) * (p.x - a.x);
+    const corners = [side({ x: X0, y: Y0 }), side({ x: X1, y: Y0 }), side({ x: X0, y: Y1 }), side({ x: X1, y: Y1 })];
+    return Math.min(...corners) <= 0 && Math.max(...corners) >= 0;
+  };
   for (const pr of sheet.prims) {
     if (pr.kind === 'poly') {
       const pts = pr.closed ? [...pr.pts, pr.pts[0]] : pr.pts;
@@ -363,7 +378,7 @@ function inkInBox(sheet: Sheet, view: { ox: number; oy: number; left: number; to
       // The whole of a word, not only where it starts: "OVER D8" sat on a GRAIN whose start was off the box (DS walk,
       // Nov 21).
       const cs = textCorners(pr);
-      if (cs.some((q, i) => cross(q, cs[(i + 1) % 4]))) return true;
+      if (cs.some((q, i) => (pr.piece !== undefined ? crossWords : cross)(q, cs[(i + 1) % 4]))) return true;
       // Or the box wholly inside a big word.
       const mid = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
       const sides = cs.map((q, i) => { const r = cs[(i + 1) % 4]; return (r.x - q.x) * (mid.y - q.y) - (r.y - q.y) * (mid.x - q.x); });
@@ -383,7 +398,11 @@ export const labelRoom = (at: { x: number; y: number }, w: number, size: number)
  * was hard to read (pretend tester, Nov 20). Where none is clear it takes the first, with a thin white edge round the
  * letters so they still read.
  */
-function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, clear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 9) {
+function diamond(page: PDFPage, x: number, y: number, label: string, side: Side, font: PDFFont, inkClear: (b: { x: number; y: number; w: number; h: number }) => boolean, size = 9, placed: { x: number; y: number; w: number; h: number }[] = []) {
+  // Clear of the page's other taping words too: slid in from a left-edge diamond, "OVER A6" printed across "UNDER B7",
+  // slid up from the diamond below (FL walk, Dec 8).
+  const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const clear = (b: { x: number; y: number; w: number; h: number }) => !placed.some((q) => meets(q, b)) && inkClear(b);
   // Larger with its words: three testers found the diamonds too small to pair up when taping (Dec 5).
   const r = (size >= 12 ? 0.6 : 0.5) * CM;
   page.drawSvgPath(`M0 ${-r} L${r} 0 L0 ${r} L${-r} 0 Z`, { x, y, borderColor: rgb(0, 0, 0), borderWidth: 0.6, color: rgb(0.85, 0.85, 0.85) });
@@ -421,6 +440,7 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const halo = [[-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7]].flatMap(([dx, dy]) => [0.7, 1.4].map((r) => [dx * r, dy * r]));
   if (!free) for (const [dx, dy] of halo) page.drawText(label, { x: at.x + dx, y: at.y + dy, size, font, color: rgb(1, 1, 1) });
   page.drawText(label, { ...at, size, font, color: rgb(0, 0, 0) });
+  placed.push(labelRoom(at, w, size));
 }
 
 /**
@@ -584,6 +604,7 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       if (!cutLeft) page.drawLine({ start: { x: x0, y: y0 }, end: { x: x0, y: y1 }, ...edge });
       if (!cutTop) page.drawLine({ start: { x: x0, y: y1 }, end: { x: x1, y: y1 }, ...edge });
       const clear = (b: { x: number; y: number; w: number; h: number }) => !inkInBox(sheet, view, b);
+      const placed: { x: number; y: number; w: number; h: number }[] = [];
       if (cutLeft) {
         page.drawLine({ start: { x: left, y: y0 }, end: { x: left, y: y1 }, ...cutLine });
         cutWords(page, fonts.label, 'left', left, [y0, y1], joinMarks('right', r).map((f) => (PAGE_MARGIN + th * (1 - f)) * CM));
@@ -594,12 +615,12 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       }
       for (const f of joinMarks('right', r)) {
         const y = (PAGE_MARGIN + th * (1 - f)) * CM;
-        if (cutLeft) diamond(page, left, y, `OVER ${pageName(r, c - 1)}`, 'right', fonts.label, clear, mark);
-        if (has(r, c + 1)) diamond(page, right, y, `UNDER ${pageName(r, c + 1)}`, 'left', fonts.label, clear, mark);
+        if (cutLeft) diamond(page, left, y, `OVER ${pageName(r, c - 1)}`, 'right', fonts.label, clear, mark, placed);
+        if (has(r, c + 1)) diamond(page, right, y, `UNDER ${pageName(r, c + 1)}`, 'left', fonts.label, clear, mark, placed);
       }
       // A join's diamonds are placed by the upper page's row, on both its pages (as printCheck reads them).
-      if (cutTop) for (const f of joinMarks('below', r - 1)) diamond(page, (PAGE_MARGIN + tw * f) * CM, top, `OVER ${pageName(r - 1, c)}`, 'below', fonts.label, clear, mark);
-      if (has(r + 1, c)) for (const f of joinMarks('below', r)) diamond(page, (PAGE_MARGIN + tw * f) * CM, bottom, `UNDER ${pageName(r + 1, c)}`, 'above', fonts.label, clear, mark);
+      if (cutTop) for (const f of joinMarks('below', r - 1)) diamond(page, (PAGE_MARGIN + tw * f) * CM, top, `OVER ${pageName(r - 1, c)}`, 'below', fonts.label, clear, mark, placed);
+      if (has(r + 1, c)) for (const f of joinMarks('below', r)) diamond(page, (PAGE_MARGIN + tw * f) * CM, bottom, `UNDER ${pageName(r + 1, c)}`, 'above', fonts.label, clear, mark, placed);
       drawText(page, `PAGE ${name}`, { x: footStart, y: FOOTER_Y * CM, size: 7, font: fonts.label, tracking: 0.2 });
       drawText(page, footerLine, {
         x: footerX,
