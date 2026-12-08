@@ -1152,7 +1152,7 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
       : band
       ? {
           title: 'Attach the sleeve bands',
-          text: `Sew two rows of long gathering stitches round each sleeve hem, inside the seam allowance. Join each band's short ends into a ring, ${seam} from the edge${
+          text: `Sew two rows of long gathering stitches round each sleeve hem, inside the seam allowance. While each sleeve band is still flat, press it in half along its fold line and press one long edge under ${seam}, so the creases are ready when you need them. Join each band's short ends into a ring, ${seam} from the edge${
             // The band closes round the wrist, so a hand has to go through it: worth a try before it is sewn on (Ice
             // Peplum fit audit, Nov 22).
             sl.pieces.some((pc) => pc.meta.overHand) ? '. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open' : ', and press the seam open'

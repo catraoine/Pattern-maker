@@ -421,7 +421,8 @@ describe('sewing in muslin', () => {
   // The cutting layout lays an unlined trouser's back pocket bags in the fabric, and the step says so (DO walk, Nov 20).
   it("says the trouser's back pocket bags may come from the fabric, as the layout lays them", () => {
     const p = made('chocolate-barrel', BODIES.middle);
-    expect(step(p, 'Cut out')).toContain('the four back pocket bags from lining or pocketing, or from the fabric itself: the cutting layout leaves room for them.');
+    // The small pieces are cut in a step of their own since the long steps were split (fit week, Dec 8).
+    expect(step(p, 'Cut the small pieces')).toContain('the four back pocket bags from lining or pocketing, or from the fabric itself: the cutting layout leaves room for them.');
     expect(p.lays?.find((l) => l.fabric === 'self')?.placements.some((pl) => pl.name === 'Back pocket bag')).toBe(true);
   });
   // The trouser's first step says wash the cloth: the line doesn't say it says not to (DO walk, Nov 20).

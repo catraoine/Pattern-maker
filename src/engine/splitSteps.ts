@@ -22,6 +22,10 @@ const SPLITS: Split[] = [
   { title: 'Line the front edges and armholes', from: /^Sew the outer shoulders\b/, next: 'Close the shoulders' },
   // Joining the peplum and letting it hang is one job, hemming it another. Its gathering rows stay with the making.
   { title: 'Make the peplum', from: /^Hem it (with|narrowly)\b/, next: 'Hem the peplum', stays: /^Run two rows\b/, reword: [/^Hem it\b/, 'Hem the peplum'] },
+  // Trousers cut eight kinds of small piece after the legs: a list of its own to tick through.
+  { title: 'Cut out', from: /^Cut the fly facing\b/, next: 'Cut the small pieces' },
+  // Making the belt loop strip is one job, pinning the loops round the waist another.
+  { title: 'Make the belt loops', from: /^Pin the loops to\b/, next: 'Pin the belt loops on', reword: [/^Pin the loops to\b/, 'Pin the belt loops to'] },
 ];
 
 /** The steps with each long one split in two where its second job begins. A step worded another way stays whole. */
