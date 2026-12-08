@@ -23,6 +23,9 @@ test('help: answers, then a note with a screenshot reaches the server', async ({
   await expect(main(page).getByText(/Measure the 10 cm test square on page A2/)).toBeVisible();
   await main(page).getByText('Letter or A4?').click();
   await expect(main(page).getByText(/Letter in North America/)).toBeVisible();
+  // How to put the app on a phone's home screen (a tester asked, Dec 6), with where the work goes.
+  await main(page).getByText('Putting the app on my home screen').click();
+  await expect(main(page).getByText(/tap Share .* then Add to Home Screen/)).toBeVisible();
 
   await main(page).getByRole('button', { name: 'Send us a note' }).click();
   const send = main(page).getByRole('button', { name: 'Send', exact: true });

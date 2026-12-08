@@ -44,7 +44,7 @@ export interface Sheet {
 /** Who and what the pattern is for, printed in each piece's information block. */
 interface SheetInfo {
   pattern: string;
-  /** A short name for the title card, e.g. the collection look's ("Leopard Shirt Dress"). */
+  /** A short name for the title card, e.g. the collection look's ("Mini Shirt Dress"). */
   name?: string;
   madeFor?: string;
   date?: string;
@@ -294,6 +294,63 @@ function crosses(b: Box, a: P, c: P): boolean {
 const crossesLine = (b: Box, pts: P[]) => pts.some((q, i) => i > 0 && crosses(b, pts[i - 1], q));
 
 type TextPrim = Extract<Prim, { kind: 'text' }>;
+
+/** A label's box as drawn, by its anchor, with `pad` round it. */
+function drawnBox(pr: TextPrim, size: number, pad: number): Box {
+  const b = textBox(pr.at, pr.text, size, pr.rotate, pr.tracking ?? 0, pad);
+  return pr.anchor === 'start' ? { ...b, c: add(b.c, mul(b.u, b.hw - pad)) } : b;
+}
+
+/** A projector page's pieces with their small words grown toward `least` (a label's size, in cm), each only as far as
+ *  it crosses no line and no other word that it didn't cross already: a projector's light softens letters a few
+ *  millimetres high on the weave (FK walk; Cat picked bolder, Dec 7). Grown blindly, a seam's name ran off a short
+ *  shoulder across the cutting line and into its neighbours. */
+export function grownWords(sheet: Sheet, least: number): Sheet {
+  const lines = sheet.prims
+    .filter((pr): pr is Extract<Prim, { kind: 'poly' }> => pr.kind === 'poly')
+    .map((pr) => {
+      const pts = pr.closed ? [...pr.pts, pr.pts[0]] : pr.pts;
+      const xs = pts.map((q) => q.x);
+      const ys = pts.map((q) => q.y);
+      return { pts, lo: p(Math.min(...xs), Math.min(...ys)), hi: p(Math.max(...xs), Math.max(...ys)) };
+    });
+  // (Only the lines whose bounds come near a box can cross it.)
+  const crossing = (b: Box, l: (typeof lines)[number]) => {
+    const r = b.hw + b.hh;
+    return b.c.x + r > l.lo.x && b.c.x - r < l.hi.x && b.c.y + r > l.lo.y && b.c.y - r < l.hi.y && crossesLine(b, l.pts);
+  };
+  const prims = [...sheet.prims];
+  const boxOf = (i: number) => drawnBox(prims[i] as TextPrim, (prims[i] as TextPrim).size, 0.05);
+  const words = prims.map((pr, i) => (pr.kind === 'text' ? i : -1)).filter((i) => i >= 0);
+  for (const i of words) {
+    const pr = prims[i] as TextPrim;
+    if (pr.piece === undefined || pr.size >= least) continue;
+    const was = boxOf(i);
+    const crossedLines = new Set(lines.filter((l) => crossing(was, l)));
+    const others = words.filter((j) => j !== i);
+    const crossedWords = new Set(others.filter((j) => overlaps(was, boxOf(j))));
+    // As it grows, a word may also step off its line a little, or slide along it: a seam's name sits just inside its
+    // stitching line, often on a curve, and grown where it was it would run over the line.
+    const n = turn(p(0, 1), pr.rotate);
+    const u = turn(p(1, 0), pr.rotate);
+    grow: for (let size = least; size > pr.size; size -= 0.02) {
+      const dh = (size - pr.size) * 0.76;
+      for (const [k, slide] of [0, 1, -1, 2, -2, 3, -3].flatMap((k) => [0, 1, -1, 2, -2].map((sl) => [k, sl]))) {
+        const at = add(pr.at, add(mul(n, k * dh), mul(u, slide)));
+        const b = drawnBox({ ...pr, at }, size, 0.05);
+        // (Never stepping over a line on the way: the word belongs on its own side of it.)
+        const path = k || slide ? lineBox(was.c, b.c, 0.001) : undefined;
+        const clear =
+          lines.every((l) => crossedLines.has(l) || (!crossing(b, l) && !(path && crossing(path, l)))) && others.every((j) => crossedWords.has(j) || !overlaps(b, boxOf(j)));
+        if (clear) {
+          prims[i] = { ...pr, at, size };
+          break grow;
+        }
+      }
+    }
+  }
+  return { ...sheet, prims };
+}
 
 /** A label on a piece and how freely it moves out of another's way: the name block (rank 0) stays,
  * grain and fold labels (1) slide along their line, the piece's own marks (2), seam names (3) and
@@ -927,13 +984,15 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         let nameSize = l.size;
         let nameLines = [name];
         const tight = !!pc.kind || width(nameLines, nameSize) > Math.max(...span) - Math.min(...span) - 1;
-        if (tight && width(nameLines, nameSize) > free && name.includes(' ')) {
+        // The name broken in two where its lines come out narrowest.
+        const twoLines = (sz: number) => {
           const words = name.split(' ');
           let split = 1;
           for (let k = 2; k < words.length; k++)
-            if (width([words.slice(0, k).join(' '), words.slice(k).join(' ')], nameSize) < width([words.slice(0, split).join(' '), words.slice(split).join(' ')], nameSize)) split = k;
-          nameLines = [words.slice(0, split).join(' '), words.slice(split).join(' ')];
-        }
+            if (width([words.slice(0, k).join(' '), words.slice(k).join(' ')], sz) < width([words.slice(0, split).join(' '), words.slice(split).join(' ')], sz)) split = k;
+          return [words.slice(0, split).join(' '), words.slice(split).join(' ')];
+        };
+        if (tight && width(nameLines, nameSize) > free && name.includes(' ')) nameLines = twoLines(nameSize);
         while (tight && width(nameLines, nameSize) > free && nameSize > 0.5) nameSize = Math.max(0.5, nameSize - 0.05);
         const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
         const extras = [
@@ -962,8 +1021,14 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const nameLines0 = nameLines;
         type Try = { bestS: number; shift: P; lines: string[]; row: string; nameAt: P; block: Box; nameLines: string[]; nameSize: number };
         let kept: Try | undefined;
-        for (const wrapTo of [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])]) {
-          nameSize = nameSize0;
+        // Last, a long name is made smaller to the width a shorter one wraps to, so the block narrows with it: "TOP
+        // CENTRE FRONT" on the Ice Peplum's narrow centre front found nowhere clear at its full width, and pushed PLACE ON
+        // FOLD onto the grain arrow (Top on the piece names, Dec 6).
+        const tries: [number, number][] = [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])].map((w) => [w, nameSize0]);
+        for (const w of [Math.min(free, 8), Math.min(free, 6)])
+          if (nameLines0.length === 1 && nameW0 > w) tries.push([w, Math.max(0.6, (nameSize0 * w) / nameW0)]);
+        for (const [wrapTo, startSize] of tries) {
+          nameSize = startSize;
           nameLines = nameLines0;
           row = '';
           const infoLines = wrapInfo(infoLine, size, 0.12, wrapTo);

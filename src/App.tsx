@@ -74,8 +74,9 @@ import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, l
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
+import { EasierReading, useEyeClosed } from './ui/EasierReading';
 import { LoadingScreen } from './ui/LoadingScreen';
-import type { FormStart } from './ui/ContourForm';
+import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
 import { garmentEase } from './engine/easeMap';
 import { PatternEdit, applyPatternEdits } from './engine/pieceEdit';
@@ -93,7 +94,7 @@ import type { PhotoSource } from './photo/check';
 import type { PhotoBody } from './photo/garments';
 import { testerHeaders } from './ui/testerHeaders';
 import { NEEDS_MEASUREMENTS, PARENT, PLACE_KEY, STEPS, STEP_OF, UNDER_ACCOUNT, ladder, type Step, type View } from './navigation';
-import { carryForm, categoryRows, formHeight, pickerShown } from './categories';
+import { carryForm, categoryRows, pickerShown } from './categories';
 import { CategoryScreen } from './screens/CategoryScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { menswearOpen } from './launch';
@@ -411,8 +412,9 @@ export default function App() {
   // After the place is saved, so a new release shown now opens on this screen.
   const firstScreen = useRef(true);
   useEffect(() => {
-    if (firstScreen.current) firstScreen.current = false;
-    else atNewScreen(RESTORABLE.includes(step));
+    // The first screen only says whether a reload would reopen it: the page has just loaded, so there's nothing to show.
+    atNewScreen(RESTORABLE.includes(step), firstScreen.current);
+    firstScreen.current = false;
   }, [step]);
   // The welcome's dress form waits under the loading screen, which wraps its bodice into the form's outline.
   const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : 'fresh');
@@ -795,15 +797,37 @@ export default function App() {
   // (Dec 5). 63-cement-wall.css draws it.
   // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
   const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps';
+  // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
+  const eyeClosed = useEyeClosed();
+  const showWall = onWall && !eyeClosed;
   useEffect(() => {
     const root = document.documentElement;
-    if (onWall) root.dataset.ground = 'wall';
-    else delete root.dataset.ground;
-  }, [onWall]);
+    if (showWall) {
+      root.dataset.ground = 'wall';
+      return;
+    }
+    // Leaving the wall for a black screen, the wall fades out instead of cutting (Cat, Dec 6): 'fading' keeps its layer
+    // while it eases to nothing, then it goes, so the black screens never load or hold the picture. Closing the eye on
+    // the same screen fades it the same way ('dimming'), but the page itself stays put rather than fading in again.
+    if (root.dataset.ground !== 'wall') return;
+    const how = onWall ? 'dimming' : 'fading';
+    root.dataset.ground = how;
+    const t = setTimeout(() => {
+      if (root.dataset.ground === how) delete root.dataset.ground;
+    }, 650);
+    return () => clearTimeout(t);
+  }, [showWall, onWall]);
   useEffect(() => {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
   }, [step]);
+  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
+  const wallWelcome = step === 'welcome' && !gated;
+  useEffect(() => {
+    const root = document.documentElement;
+    if (wallWelcome) root.dataset.welcome = 'wall';
+    else delete root.dataset.welcome;
+  }, [wallWelcome]);
 
   // A top or dress with sleeves prints them only once the arms are measured. Measuring left with Finish later and
   // carried on from Welcome back printed the Ice Peplum without its sleeves, under a title still naming them (pretend
@@ -916,7 +940,10 @@ export default function App() {
 
   const findForm = () => {
     const r = document.querySelector('.welcome-hero canvas')?.getBoundingClientRect();
-    return r && r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, kind: form } : null;
+    // On a phone the form is drawn taller than its frame, which crops it above Begin (50-full-form.css): the loading
+    // screen's form ends at the same line.
+    const hero = document.querySelector('.welcome.full-form .welcome-hero')?.getBoundingClientRect();
+    return r && r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, kind: form, cut: hero && hero.bottom < r.bottom - 1 ? hero.bottom : undefined } : null;
   };
 
   // The style the fabric is checked against: Print's fabric notes, and the heads up on Style's Fabric step.
@@ -1082,6 +1109,8 @@ export default function App() {
               <PinNotes view={step} garment={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} hide={namesToHide([account.name, account.studio?.name, ...(account.people ?? []).map((p) => p.name)])} />
             </Suspense>
           )}
+          {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
+          {onWall && <EasierReading />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
@@ -1158,7 +1187,7 @@ export default function App() {
                 // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
                 // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
                 // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
-                carryForm(formHeight());
+                carryForm(formAnchor());
                 setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
               }}
               tester={!!account.testerCode && !account.onboarded}
@@ -1210,7 +1239,7 @@ export default function App() {
               form={form}
               onPick={(f) => {
                 setAccount(updatePerson(account, person.id, { form: f }));
-                carryForm(formHeight(), true);
+                carryForm(formAnchor(), true);
                 // A fresh start on the waist, so a second pick after Back never reopens pages built for the other form.
                 openSteps();
               }}
@@ -1266,7 +1295,12 @@ export default function App() {
                 switchGarment(g, { ...(fresh && Object.keys(fresh.patch).length ? { ...fresh.patch, ...newCloth() } : (fresh?.patch ?? {})), ...start }, then ?? 'style');
               }}
               onIdea={(c) => styleChoices(c)}
-              onPhoto={() => setStep('photo')}
+              onPhoto={() => {
+                // Back from the photo lands on the list again, as from the collection: reached by Next from "Do these look
+                // right?", back went to that check (FG walk, Dec 6).
+                setStepsStart({ at: stepsStart.at + 1, start: { kind: 'choose' } });
+                setStep('photo');
+              }}
               onLooks={(shelf = 'house') => {
                 setLookShelf(shelf);
                 // Back from the collection lands on the list again.
@@ -1384,6 +1418,7 @@ export default function App() {
               profile={profile}
               garment={garment}
               onChooseGarment={chooseGarment}
+              onPhoto={() => setStep('photo')}
               unit={saved.unit}
               values={measured}
               checks={checks}

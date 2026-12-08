@@ -279,3 +279,21 @@ input.inline {
 .welcome .fineprint.whisper .inline-link {
   color: #a39983;
 }
+/* On the cement wall the faint browns sank into the grey (release FF walk): the wall's own light word colour, still
+   one small line. Full strength, not a step quieter: at 11px a quieter ivory read 4.2:1 on the wall (release FH walk),
+   full it is about 5.4:1. */
+html[data-ground='wall'] .welcome .fineprint.whisper {
+  letter-spacing: 0;
+  color: #f2ece0;
+}
+html[data-ground='wall'] .welcome .fineprint.whisper .inline-link {
+  color: var(--muted);
+}
+/* On a phone the line sits level with the wall's eye in the bottom-left corner (Cat's G2): it keeps to the right,
+   one line on a 390 phone, so the eye never covers "By". */
+@media (max-width: 760px) {
+  html[data-ground='wall'] .welcome .fineprint.whisper {
+    padding-left: calc(32px + env(safe-area-inset-left, 0px));
+    text-align: right;
+  }
+}

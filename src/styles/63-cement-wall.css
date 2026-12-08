@@ -16,31 +16,74 @@
   }
 }
 
-html[data-ground='wall'] {
-  background: var(--wall-grey);
+/* How much of the wall shows, 0 to 1: it eases between the wall's screens and the black ones (Style, Pattern, Print,
+   Sew) instead of cutting (Cat, Dec 6: "the transition away from grey has to be smooth, fade outs"). The wall and the
+   bar's copy of it both follow it, so they fade as one. Browsers without registered properties simply cut, as before. */
+@property --wall-o {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
+html {
+  --wall-o: 0;
+  transition: --wall-o 550ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+html[data-ground='wall'] {
+  --wall-o: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    transition: none;
+  }
+}
+/* Black under the wall, never the browser's white, while it fades: only the faint grid of the black screens goes. */
 html[data-ground='wall'] body {
-  background: transparent;
+  background-image: none;
 }
 /* The wall itself is a layer fixed to the screen, so a long page (What to make) scrolls over it and it never runs out.
-   A fixed layer, not a fixed background: iPhone Safari draws fixed backgrounds at the full page height. */
-html[data-ground='wall'] body::before {
+   A fixed layer, not a fixed background: iPhone Safari draws fixed backgrounds at the full page height. There on the wall,
+   shown as much as --wall-o says, so a screen change can fade it; kept a moment after leaving the wall ('fading', set in
+   App.tsx) while it fades out. Mid grey under the picture while it loads. */
+html[data-ground] body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--wall) center / cover no-repeat;
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+  opacity: var(--wall-o);
   pointer-events: none;
 }
 .loading {
   background: var(--wall-grey) var(--wall) center / cover no-repeat;
 }
-/* The bar at the top stays put while a long page scrolls under it: frosted, so the words passing under it soften
-   into the wall instead of running through MEASURE STYLE PRINT SEW. */
+/* The bar at the top stays put while a long page scrolls under it. It is the wall itself, not a frosted grey band
+   (Cat, Dec 6: "why showing flat grey at top?"): a copy of the fixed wall layer, cut to the bar's shape, so the wall
+   runs unbroken to the top of the screen and the words passing under the bar are hidden by the same wall. No
+   backdrop filter here: it would make the bar the frame of the fixed copy instead of the screen. */
 html[data-ground='wall'] .topbar {
-  background: rgba(88, 88, 88, 0.42);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  background: transparent;
+}
+/* Leaving the wall, the bar keeps its own black, with the copy fading out over it. */
+html[data-ground] .topbar.steady {
+  clip-path: inset(0);
+}
+html[data-ground] .topbar.steady::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+  opacity: var(--wall-o);
+  pointer-events: none;
+}
+/* Leaving the wall, the next screen comes up with the wall going down: its words, drawings and black panels (Style's
+   choices, its bottom bar, the edges round the drawing) fade in together rather than arriving black at once (Cat,
+   Dec 6: "the black at the bottom of style window needs to have fade treatment"). The bar at the top fades the same way. */
+html[data-ground='fading'] .main {
+  opacity: calc(1 - var(--wall-o));
+}
+html[data-ground='fading'] .topbar {
+  background-color: rgb(0 0 0 / calc(1 - var(--wall-o)));
 }
 html[data-ground='wall'] :is(.app, .main, .card, .welcome-card, .measure-step) {
   background-color: transparent;
@@ -91,15 +134,9 @@ html[data-ground='wall'] .topbar .step {
   html[data-ground='wall'] .measure-step .form-labels li {
     color: #ddd5c4;
   }
-  html[data-ground='wall'] .measure-step .form-labels li::after {
-    border-color: #ddd5c4;
-  }
   html[data-ground='wall'] .measure-step .form-labels li b,
   html[data-ground='wall'] .measure-step .form-labels li.on {
     color: #f3ecdc;
-  }
-  html[data-ground='wall'] .measure-step .form-labels li.on::after {
-    border-color: #f3ecdc;
   }
 }
 
@@ -210,7 +247,79 @@ html[data-ground='wall'] .card.help {
 
 /* What to make on the wall: "Good first make" in the links' light gold and the wall's letter shadow, so the small
    words read as clearly as the headings around them. */
-html[data-ground='wall'] .make-first {
-  color: #ecdcb6;
+html[data-ground='wall'] .make-grid .make-first {
+  color: #f4e8c8;
+  font-weight: 500;
+  font-size: 12.5px;
   text-shadow: 0.5px 0 0 rgba(0, 0, 0, 0.45), -0.5px 0 0 rgba(0, 0, 0, 0.45), 0 0.5px 0 rgba(0, 0, 0, 0.45), 0 -0.5px 0 rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+/* A button that can't be pressed yet (Use code, Tell me) keeps the app's dark disabled grey on black; on the mid-grey
+   wall that grey vanished (release walk, Dec 6). Here it is a pale stone: still plainly dimmer than the live buttons. */
+html[data-ground='wall'] {
+  --disabled: #b3ada2;
+}
+
+/* The welcome's small lowercase line under DRAFTED TO YOU (Cat's F8) stays champagne, lifted to the links' light gold
+   and a touch heavier, so the fine letters hold on the wall (release walk, Dec 6). */
+html[data-ground='wall'] .welcome-card h1 .t-label {
+  color: #f1e3c0;
+  font-weight: 500;
+}
+
+/* Your account sits on the wall as a dark card, as Help does (fit tester, Dec 6: the small words and gold links read
+   too faint on the mid-grey wall, about 2.5 to 4.5 to 1). On the card they read at 8 to 13 to 1; the wall round it
+   stays as it is. */
+html[data-ground='wall'] .main > .account {
+  background: rgba(10, 10, 10, 0.82);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+  padding: 20px 18px;
+}
+/* How to do it on the measuring pages as a small matte silver chalk button (Cat's S2, Dec 6): a cool silver chalk
+   with a fine grain, dark ink letters, a soft shadow under it. */
+html[data-ground='wall'] .main .how-row button.how-link.how-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-height: 34px;
+  margin: -4px 0 -2px;
+  padding: 6px 14px;
+  border: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#d3d6d8, #b9bdc0);
+  color: #1d1a17;
+  font-size: 15px;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+/* On a short phone (iPhone SE and smaller) the measuring page fits one screen to the pixel: the button slims down to
+   about the height the plain link took. */
+@media (max-height: 600px) {
+  html[data-ground='wall'] .main .how-row button.how-link.how-link {
+    min-height: 28px;
+    margin: -8px 0 -6px;
+    padding: 4px 12px;
+    font-size: 14px;
+  }
+}
+
+/* Wall readability sweep (Cat, Dec 6: "full check for visibility issues due to grey wall"). Measured every line of
+   text on every wall screen against the wall behind it at 360, 390 and 1440 wide; these were the ones that sank.
+   The gold quiet links (Or look around first, Change) read about 2:1 on the wall's lighter patches: the wall's
+   light champagne instead, which keeps them gold beside the ivory words. */
+html[data-ground='wall'] .main button.later.go {
+  color: #f1e3c0;
+}
+html[data-ground='wall'] .main button.later.go:hover {
+  color: #fff;
+}
+/* A category not built yet (Kids) was dark brown on the grey, about 1:1, so it vanished. Its name now reads like the
+   others; it stays the quiet row by its paler picture, no arrow and its Not built yet (a paler ivory still fell to
+   about 2.3:1 where the laptop's wall is lightest). */
+html[data-ground='wall'] button.category-row.off .category-word {
+  color: var(--ink);
 }

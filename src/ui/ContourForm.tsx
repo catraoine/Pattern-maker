@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { FormKind, MeasurementId } from '../measurements';
+import { eyeClosedNow, useEyeClosed } from './EasierReading';
 import { CALICO_FORM, DARK, FORM_SEAM, INK, WALL_INK, type Tone } from './palette';
 import { LEG, LEG_FLOOR, LEG_KNEE, LEG_X } from '../engine/form';
 import { lightOf } from './allRoundCloth';
@@ -14,6 +15,9 @@ import { lightOf } from './allRoundCloth';
 // The form's lines and the ground they fade into: black and champagne here, the window's own colours when All round
 // paints the figure (paintFigure's tone). Set only for the length of one painting.
 let ink: Tone = DARK;
+// With the eye closed the wall gives way to black, and the form is the champagne line drawing again rather than calico
+// (Cat's pick 19B, Dec 6), on the welcome and the measuring pages alike.
+const lineForm = () => eyeClosedNow();
 // The tape: an ivory band with tick marks, like a real tape measure.
 /** The tape's own colours, as the first page's strip draws it (--tape and --tape-ink in styles.css), so the tape
  *  round the body is the same tape that was pulled across the top (Cat, 2026-10-24). */
@@ -69,8 +73,18 @@ const R_MENSWEAR = spline([
 // Every drawing below reads the form through R. Each paint picks the person's form first (JS paints one canvas
 // at a time, so two forms on one screen each draw their own).
 let R = R_WOMENSWEAR;
-const pickForm = (kind: FormKind = 'womenswear') => {
-  R = kind === 'menswear' ? R_MENSWEAR : R_WOMENSWEAR;
+// The welcome's own womenswear form is a touch curvier than the true form: fuller at the bust and hips, a little less
+// so at the shoulders, the waist as it is (Cat's pick A, Dec 6: "same distance but slightly fuller body, curvier").
+// The measuring pages keep the true form, and so does menswear.
+const WELCOME_FULLER = 0.06;
+const curvier = (base: (y: number) => number) => (y: number) => {
+  const away = Math.abs(y - 0.1);
+  const shoulders = y < -0.9 ? Math.max(0.4, 1 - ((-0.9 - y) / 0.4) * 0.6) : 1;
+  return base(y) * (1 + WELCOME_FULLER * Math.min(1, away / 0.45) * shoulders);
+};
+const R_WOMENSWEAR_WELCOME = curvier(R_WOMENSWEAR);
+const pickForm = (kind: FormKind = 'womenswear', welcome = false) => {
+  R = kind === 'menswear' ? R_MENSWEAR : welcome ? R_WOMENSWEAR_WELCOME : R_WOMENSWEAR;
   armOff = kind === 'menswear' ? 0.15 : 0;
 };
 // The form's own neck starts at -1.66: short and full, like a dressmaker's form.
@@ -248,30 +262,27 @@ const TAPE_PX = 26;
 /** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
  *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
  *  Menswear's straight form lost its shoulders altogether. */
-function welcomeLayout(w: number, h: number, plain = false) {
+function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?: number) {
   // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
-  const S = plain ? Math.min(w * 0.82, h * 0.46) : Math.min(w * 0.6, h * 0.34);
+  // On a phone the welcome's frame crops the picture above Begin, so the form shows from the shoulders to the hips. On
+  // a computer the whole picture shows (`whole`), and at the phone's scale the form ran on down to the legs with wall to
+  // spare each side. There it is framed the way the phone's crop frames it, and so drawn bigger: it fills the picture
+  // and the legs are out of it (Cat, Dec 6: "on laptop take out legs and zoom in to fill more space").
+  const fill = !plain && whole;
+  // `seen` is how much of a cropped picture's height is in view. On a short phone the words and Begin take a bigger share
+  // of the screen, so less of the picture shows: sized from the whole picture, the form was cut off just under the
+  // waist and read as a vase (Cat, Dec 6: "why form so weird there?"). It is sized to what is in view instead, so the
+  // hips are always in the picture; the numbers give a tall phone the same form as before.
+  // A frame not laid out yet measures nothing: then the picture's own height stands in.
+  const room = seen && seen > 0 ? seen : h * 0.752;
+  const S = plain ? Math.min(w * 0.82, h * 0.46) : fill ? Math.min(w * 0.68, h * 0.448) : Math.min(w * 0.6, h * 0.34, room * 0.452);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
-  // On a computer the picture is wider than tall and the neck's top edge (YS starts at -1.66) ran off the top: there
-  // the form sits lower, its top just inside the picture.
-  const wy = plain ? h * 0.5 : w > h ? Math.max(h * 0.47, 1.76 * S + h * 0.04) : h * 0.47;
+  const wy = plain ? h * 0.5 : fill ? 1.38 * S : Math.min(h * 0.47, room * 0.625);
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
-}
-
-/**
- * The form's outline as one closed loop, clockwise from the top left (across the neck, down the right side,
- * across the hem, up the left side), so the loading screen's bodice can be reshaped into it.
- */
-export function formOutline(w: number, h: number, kind?: FormKind): { pts: [number, number][]; lw: number } {
-  pickForm(kind);
-  const { S, cx, Y, lw } = welcomeLayout(w, h);
-  const left = YS.map((y): [number, number] => [cx - R(y) * S, Y(y)]);
-  const right = YS.map((y): [number, number] => [cx + R(y) * S, Y(y)]);
-  return { pts: [left[0], ...right, ...left.reverse()], lw };
 }
 
 /** The bottom of the form fades into the black from here (a fraction of the canvas height). */
@@ -360,14 +371,36 @@ function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   fadeBottom(g, w, h);
 }
 
+/** Whether all of the welcome's picture is in view: false where its frame crops it from below (a phone). */
+const showsWholeIn = (canvas: HTMLElement, h: number) => {
+  const frame = canvas.parentElement;
+  return !frame || frame.clientHeight >= h - 1;
+};
+const showsWhole = (canvas: HTMLCanvasElement) => showsWholeIn(canvas, canvas.clientHeight);
+/** How much of the welcome's picture is in view where its frame crops it (a phone); nothing where it all shows. */
+const heightInView = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefined : canvas.parentElement?.clientHeight);
+/** The welcome form's scale and waist height on its own canvas as it stands on the page, for the film's opening, whose
+ *  form starts exactly on it. */
+export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
+  const whole = showsWholeIn(canvas, h);
+  const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : canvas.parentElement?.clientHeight);
+  return { S, wy };
+}
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
   const t0 = drawn ? 0 : OUTLINE;
-  const k = inOut(seg(t, t0, t0 + DOWN));
+  // From the loading screen the calico form arrives whole: its paper piece has just become it (paperToForm.ts).
+  const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
-  const { S, cx, lw, Y } = welcomeLayout(w, h);
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
+  anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  if (lineForm()) {
+    paintTorso(g, S, cx, Y, lw, EVEN, drawn ? 1 : inOut(seg(t, 0, OUTLINE - 100)), k);
+    fadeToWall(g, w, h);
+    return;
+  }
   if (k > 0) {
     const l = onLayer(g);
     if (l) {
@@ -399,6 +432,37 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   fadeToWall(g, w, h);
 }
 
+/** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
+ *  it: the scale, the centre line, the height of each body level and the form's half-width there. `whole` says the whole
+ *  picture is in view, not cropped by the welcome's frame; `seen` is the height in view where it is cropped. */
+export function welcomeForm(w: number, h: number, kind: FormKind | undefined, whole: boolean, seen?: number) {
+  const { S, cx, Y, lw } = welcomeLayout(w, h, false, whole, seen);
+  // The true form is put back after each reading: the film's opening and the 3D body read the form without picking it.
+  const side = (y: number) => {
+    pickForm(kind, true);
+    const r = calicoSide(y);
+    pickForm(kind);
+    return r;
+  };
+  return { S, cx, Y, lw, side };
+}
+
+/** The welcome's finished calico form, painted whole and not yet faded into the wall: the loading screen lays it over its
+ *  own paper as the two become one, so the hand-over to the welcome changes nothing on screen. */
+export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind: FormKind | undefined, whole: boolean, seen?: number) {
+  pickForm(kind, true);
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole, seen);
+  const was = ink;
+  ink = CALICO_FORM;
+  try {
+    paintCalicoFigure(g, S, cx, Y, lw, 0);
+  } finally {
+    ink = was;
+    // Back to the true form, for anything that reads the form without picking it.
+    pickForm(kind);
+  }
+}
+
 // When the app opens on the welcome screen, the loading screen reshapes its bodice into this form's outline.
 // 'wait' draws nothing until then; 'drawn' starts with the outline already in place; 'fresh' plays it all.
 export type FormStart = 'wait' | 'drawn' | 'fresh';
@@ -415,7 +479,11 @@ function useCanvas(paintAt: (g: CanvasRenderingContext2D, w: number, h: number, 
     let size = { w: 0, h: 0 };
     let last = 0;
     const fit = () => {
-      const r = canvas.getBoundingClientRect();
+      // Its laid-out size, not what a transform shows: the form carried in from the page before eases from a scale
+      // (Cat's M3), and measured mid-ease the form was drawn for the bigger box, then sat small once the ease ended
+      // (Cat, Dec 5: "Did the tie at the waist screen get shorter?"). The fractional box when nothing is scaling it.
+      const b = canvas.getBoundingClientRect();
+      const r = Math.abs(b.width - canvas.offsetWidth) > 1 || Math.abs(b.height - canvas.offsetHeight) > 1 ? { width: canvas.offsetWidth, height: canvas.offsetHeight } : b;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       size = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
@@ -450,17 +518,25 @@ const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ContourForm({ start: from = 'fresh', kind, plain = false }: { start?: FormStart; kind?: FormKind; plain?: boolean }) {
   const begun = useRef(0);
+  // Redrawn, not replayed, when the eye opens or closes.
+  const closed = useEyeClosed();
   const ref = useCanvas(
     (g, w, h, now) => {
       const drawn = from === 'drawn';
-      const end = (drawn ? 0 : OUTLINE) + DOWN + 300;
+      // From the loading screen the form arrives finished: one paint, nothing to play.
+      const end = drawn ? 0 : OUTLINE + DOWN + 300;
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
-      pickForm(kind);
+      pickForm(kind, !plain);
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
+      // For the carry into measuring: the welcome's own form repainted as the true form, so the still matches the form it
+      // lands on (the welcome draws it a little fuller at bust and hip, which showed as a second outline, FJ walk).
+      if (!plain && anchor?.canvas === g.canvas) anchor.trueForm = () => { pickForm(kind); draw(g, w, h, end, true); };
+      // Back to the true form: the film's opening and the 3D body read the form without picking it.
+      pickForm(kind);
       return t < end;
     },
-    [from, kind, plain],
+    [from, kind, plain, closed],
     from === 'wait',
   );
   useEffect(() => () => void (begun.current = 0), [from, kind, plain]);
@@ -887,18 +963,99 @@ function partial(pts: Pt[], frac: number): Pt[] {
   return out;
 }
 
+/** A dot at each end of a length, its name beside it out on the wall with a fine line in to the dot. Each end shows
+ *  once the tape has reached it; `run` is negative when the tape runs from the second end to the first. */
+function markEnds(g: CanvasRenderingContext2D, w: number, a: Pt, b: Pt, names: Ends, run: number, cx: number, half: (y: number) => number, tw: number, Y: (y: number) => number) {
+  const back = run < 0;
+  const r = Math.abs(run);
+  // Which body level a canvas height is, to find the body's edge beside each end.
+  const levelOf = (py: number) => {
+    let lo = -2.5, hi = 6;
+    for (let i = 0; i < 30; i++) {
+      const mid = (lo + hi) / 2;
+      if (Y(mid) < py) lo = mid;
+      else hi = mid;
+    }
+    return lo;
+  };
+  const ends: [Pt, string, number][] = [
+    [a, names[0], back ? seg(r, 0.85, 1) : seg(r, 0, 0.12)],
+    [b, names[1], back ? seg(r, 0, 0.12) : seg(r, 0.85, 1)],
+  ];
+  // Two ends on the centre line (the back length) put their names on the same side, the right, clear of "Seen from the back"; else each goes out on
+  // its own side, and an end on the centre line takes the side the other end isn't on.
+  const sideOf = (p: Pt, other: Pt) => (Math.abs(p[0] - cx) > 2 ? Math.sign(p[0] - cx) : Math.abs(other[0] - cx) > 2 ? -Math.sign(other[0] - cx) : 1);
+  g.save();
+  // 9px on a phone's picture, up to 12px on a computer's wider one.
+  const px = Math.round(Math.min(12, Math.max(9, w / 75)));
+  g.font = `500 ${px}px 'Chakra Petch', sans-serif`;
+  try {
+    (g as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = `${px / 6}px`;
+  } catch {
+    // Older browsers draw the names without tracking.
+  }
+  g.textBaseline = 'middle';
+  ends.forEach(([p, name, alpha], i) => {
+    if (alpha <= 0) return;
+    g.globalAlpha = alpha;
+    const side = sideOf(p, i ? a : b);
+    const edgeX = cx + side * (half(levelOf(p[1])) + tw * 1.1 + 6);
+    const words = name.toUpperCase();
+    const room = side > 0 ? w - edgeX - 6 : edgeX - 6;
+    const lines = g.measureText(words).width <= room || !words.includes(' ') ? [words] : words.split(' ');
+    const lh = px * 1.25;
+    const wide = Math.max(...lines.map((l) => g.measureText(l).width));
+    const x0 = side > 0 ? edgeX : edgeX - 2 - wide;
+    // A name that would run into something already written (the "Seen from the back" note on a small phone,
+    // pretend-tester walk, release FH) steps down below it, its line slanting up to the dot.
+    let ny = p[1];
+    for (const [l, r, top, bottom] of [...(camera?.names ?? [])].sort((u, v) => u[2] - v[2])) {
+      if (x0 < r && x0 + wide + 2 > l && ny - (lines.length * lh) / 2 < bottom + 3 && ny + (lines.length * lh) / 2 > top - 3) ny = bottom + 3 + (lines.length * lh) / 2;
+    }
+    // Over the eye in a phone picture's corner, a name goes up above it instead.
+    if (eyeBox && x0 < eyeBox[1] && ny + (lines.length * lh) / 2 > eyeBox[2] - 3) ny = eyeBox[2] - 3 - (lines.length * lh) / 2;
+    // The fine line from the name in to the dot.
+    g.strokeStyle = noteInk || ink.gild;
+    g.globalAlpha = alpha * 0.7;
+    g.lineWidth = 1;
+    stroke(g, [edgeX - side * 3, ny], [p[0] + side * 4, p[1]]);
+    g.globalAlpha = alpha;
+    g.fillStyle = noteInk || ink.gild;
+    g.textAlign = side > 0 ? 'left' : 'right';
+    g.shadowColor = 'rgba(0,0,0,.55)';
+    g.shadowBlur = 1.5;
+    lines.forEach((l, n) => g.fillText(l, edgeX + side * 2, ny + (n - (lines.length - 1) / 2) * lh));
+    camera?.names.push([x0, x0 + wide + 2, ny - (lines.length * lh) / 2, ny + (lines.length * lh) / 2]);
+    g.shadowBlur = 0;
+    // The dot: dark on the calico, with a light ring so it holds on the tape too.
+    g.beginPath();
+    g.arc(p[0], p[1], 3.4, 0, Math.PI * 2);
+    g.fillStyle = TAPE_INK;
+    g.fill();
+    g.strokeStyle = '#f4efe4';
+    g.lineWidth = 1.2;
+    g.stroke();
+  });
+  g.restore();
+}
+
 /** Where each measurement's tape goes. Points are [across from the centre, down] in form units. */
 type Tape =
-  | { kind: 'height' }
+  | { kind: 'height'; ends?: Ends }
   | { kind: 'girth'; y: number }
   /** Down your side: in level at `from`, over the curve of the hip to its widest point, then straight down. */
-  | { kind: 'side'; from: number; to: number }
+  | { kind: 'side'; from: number; to: number; ends?: Ends }
   /** Down the centre back, with the figure turned round. */
-  | { kind: 'back'; from: number; to: number }
-  | { kind: 'front'; from: number; to: number }
-  | { kind: 'path'; pts: [number, number][]; back?: boolean }
-  | { kind: 'arm'; at: number | 'length' }
+  | { kind: 'back'; from: number; to: number; ends?: Ends }
+  | { kind: 'front'; from: number; to: number; ends?: Ends }
+  | { kind: 'path'; pts: [number, number][]; back?: boolean; ends?: Ends }
+  | { kind: 'arm'; at: number | 'length'; ends?: Ends }
   | { kind: 'crotch' };
+
+/** What each end of a length is called, start first, marked on the form with a dot and a short name beside it: a
+ *  tester's helper couldn't find the shoulder point, and the tape ran on past the body so its ends didn't show (Clarity
+ *  check, Dec 6). */
+type Ends = [string, string];
 
 /** Points from the flat dress-form figure the drawings were first made on (200 x 420) in form units. */
 const FIG_Y: [number, number][] = [[40, -1.75], [56, -1.5], [76, -1.3], [88, -1.08], [104, -0.78], [150, 0.1], [208, 0.82], [232, 1.3]];
@@ -918,7 +1075,7 @@ const APEX = 114.5;
 export const BUST_POINT_Y = figY(APEX);
 
 const TAPES: Partial<Record<MeasurementId, Tape>> = {
-  height: { kind: 'height' },
+  height: { kind: 'height', ends: ['Floor', 'Top of head'] },
   full_bust: { kind: 'girth', y: -0.58 },
   waist: { kind: 'girth', y: 0.1 },
   full_hip: { kind: 'girth', y: 0.82 },
@@ -929,28 +1086,28 @@ const TAPES: Partial<Record<MeasurementId, Tape>> = {
   // From the shoulder down over the bust to between the legs (the back half is the same again).
   torso_loop: { kind: 'path', pts: fig([[132, 64], [129, APEX], [118, 150], [106, 206], [100, 232]]) },
   neck: { kind: 'girth', y: -1.5 },
-  waist_to_hip: { kind: 'side', from: 0.1, to: 0.82 },
-  front_waist_to_hip: { kind: 'front', from: 0.1, to: 0.82 },
-  waist_to_knee: { kind: 'side', from: 0.1, to: KNEE },
-  waist_to_floor: { kind: 'side', from: 0.1, to: FLOOR },
+  waist_to_hip: { kind: 'side', from: 0.1, to: 0.82, ends: ['Waist', 'Hip'] },
+  front_waist_to_hip: { kind: 'front', from: 0.1, to: 0.82, ends: ['Waist', 'Hip'] },
+  waist_to_knee: { kind: 'side', from: 0.1, to: KNEE, ends: ['Waist', 'Knee'] },
+  waist_to_floor: { kind: 'side', from: 0.1, to: FLOOR, ends: ['Waist', 'Floor'] },
   // Seated, down the side to the chair: the seat is level with the crotch.
-  crotch_depth: { kind: 'side', from: 0.1, to: CROTCH },
+  crotch_depth: { kind: 'side', from: 0.1, to: CROTCH, ends: ['Waist', 'Seat'] },
   crotch_length: { kind: 'crotch' },
-  back_waist_to_hip: { kind: 'back', from: 0.1, to: 0.82 },
+  back_waist_to_hip: { kind: 'back', from: 0.1, to: 0.82, ends: ['Waist', 'Hip'] },
   // From the bone where the neck meets the shoulders.
-  nape_to_waist: { kind: 'back', from: -1.47, to: 0.1 },
+  nape_to_waist: { kind: 'back', from: -1.47, to: 0.1, ends: ['Neck bone', 'Waist'] },
   armscye: { kind: 'path', pts: ARMHOLE },
-  shoulder_width: { kind: 'path', pts: fig([[46, 76], [154, 76]]), back: true },
-  shoulder_length: { kind: 'path', pts: fig([[115, 60], [152, 73]]) },
+  shoulder_width: { kind: 'path', pts: fig([[46, 76], [154, 76]]), back: true, ends: ['Shoulder point', 'Shoulder point'] },
+  shoulder_length: { kind: 'path', pts: fig([[115, 60], [152, 73]]), ends: ['Side of neck', 'Shoulder point'] },
   across_back: { kind: 'path', pts: fig([[54, 96], [146, 96]]), back: true },
   across_front: { kind: 'path', pts: fig([[56, 86], [144, 86]]) },
-  front_hps_to_waist: { kind: 'path', pts: fig([[113, 59], [129, APEX], [129, 150]]) },
-  bust_depth: { kind: 'path', pts: fig([[113, 59], [129, APEX]]) },
-  apex_separation: { kind: 'path', pts: fig([[71, APEX], [129, APEX]]) },
+  front_hps_to_waist: { kind: 'path', pts: fig([[113, 59], [129, APEX], [129, 150]]), ends: ['Side of neck', 'Waist'] },
+  bust_depth: { kind: 'path', pts: fig([[113, 59], [129, APEX]]), ends: ['Side of neck', 'Bust point'] },
+  apex_separation: { kind: 'path', pts: fig([[71, APEX], [129, APEX]]), ends: ['Bust point', 'Bust point'] },
   // From the middle of the waist up to the shoulder point, as the how-to says.
-  front_shoulder_slope: { kind: 'path', pts: fig([[100, 150], [152, 73]]) },
-  back_shoulder_slope: { kind: 'path', pts: fig([[100, 150], [152, 73]]), back: true },
-  arm_length: { kind: 'arm', at: 'length' },
+  front_shoulder_slope: { kind: 'path', pts: fig([[100, 150], [152, 73]]), ends: ['Waist', 'Shoulder point'] },
+  back_shoulder_slope: { kind: 'path', pts: fig([[100, 150], [152, 73]]), back: true, ends: ['Waist', 'Shoulder point'] },
+  arm_length: { kind: 'arm', at: 'length', ends: ['Shoulder point', 'Wrist bone'] },
   upper_arm: { kind: 'arm', at: -0.55 },
   wrist: { kind: 'arm', at: WRIST },
 };
@@ -963,7 +1120,7 @@ const tapeFor = (id: MeasurementId, kind?: FormKind): Tape | undefined => {
   const y = onFormFor(kind)[id];
   if (y !== undefined) return { kind: 'girth', y };
   // No bust point on the menswear form: the front length runs straight from the side of the neck to the waist.
-  if (kind === 'menswear' && id === 'front_hps_to_waist') return { kind: 'path', pts: [[0.135, -1.47], [0.3, 0.1]] };
+  if (kind === 'menswear' && id === 'front_hps_to_waist') return { kind: 'path', pts: [[0.135, -1.47], [0.3, 0.1]], ends: ['Side of neck', 'Waist'] };
   return TAPES[id];
 };
 const isBack = (t: Tape) => t.kind === 'back' || (t.kind === 'path' && !!t.back);
@@ -991,7 +1148,11 @@ export function labelLevel(id: MeasurementId, kind?: FormKind): number | undefin
 
 /** The measuring form's camera as last drawn, for the names beside it: where a body level falls on the canvas,
  *  and how far out the body reaches there. */
-let camera: { canvas: HTMLCanvasElement; Y: (y: number) => number; x: (y: number) => number } | undefined;
+/** `names`: where the end names drawn this frame sit on the canvas, left, right, top and bottom, so the names beside
+ *  the form on a computer can keep clear of them. */
+let camera: { canvas: HTMLCanvasElement; Y: (y: number) => number; x: (y: number) => number; names: [number, number, number, number][] } | undefined;
+/** Where the eye for easier reading sits over a phone's measuring picture, [left, right, top, bottom], if it does. */
+let eyeBox: [number, number, number, number] | undefined;
 export const readCamera = () => (camera?.canvas.isConnected ? camera : undefined);
 
 /** What the camera frames for a tape, top and bottom in form units: always the whole measure. */
@@ -1046,6 +1207,49 @@ function scaleOf(c: Cam, w: number, h: number) {
   return Math.min((h - 2 * pad) / (c.view[1] - c.view[0]), w * 0.42);
 }
 let lastCam: Cam | undefined;
+/** Where the form last drawn on the welcome or a measuring picture has its waist level, and its scale, in its canvas's
+ *  own pixels: the next page's form starts from there (Cat's M3 Form carries through). By the form itself, not the
+ *  picture's box, since the welcome frames the form differently from the measuring pages. */
+let anchor: { canvas: HTMLCanvasElement; S: number; x: number; y: number; trueForm?: () => void } | undefined;
+/** The form as it is on screen now, from the last form drawn, for the page opening next to carry over: a still of it,
+ *  where that still sits, and its waist level and scale (all in screen pixels). */
+export function formAnchor(): FormCarry | undefined {
+  anchor?.trueForm?.();
+  if (!anchor?.canvas.isConnected || !anchor.canvas.width || !anchor.canvas.height) return undefined;
+  const c = anchor.canvas;
+  const b = c.getBoundingClientRect();
+  const k = c.offsetWidth ? b.width / c.offsetWidth : 1;
+  const img = document.createElement('canvas');
+  img.width = c.width;
+  img.height = c.height;
+  img.getContext('2d')?.drawImage(c, 0, 0);
+  const box = { left: b.left, top: b.top, width: b.width, height: b.height };
+  return { S: anchor.S * k, x: b.left + anchor.x * k, y: b.top + anchor.y * k, img, box, seen: seenOf(c, box) };
+}
+/** The part of a picture that shows on screen: on a phone the welcome's canvas runs on below its frame, which crops it
+ *  (50-full-form.css), so the still of it is cut to what was in view (release FJ walk: the uncut still covered the
+ *  waist page's words). */
+function seenOf(c: HTMLElement, box: Box): Box {
+  let l = box.left, t = box.top, r = box.left + box.width, b = box.top + box.height;
+  for (let e = c.parentElement; e && e !== document.body; e = e.parentElement) {
+    const st = getComputedStyle(e);
+    if (st.overflowX === 'visible' && st.overflowY === 'visible') continue;
+    const f = e.getBoundingClientRect();
+    if (st.overflowX !== 'visible') { l = Math.max(l, f.left); r = Math.min(r, f.right); }
+    if (st.overflowY !== 'visible') { t = Math.max(t, f.top); b = Math.min(b, f.bottom); }
+  }
+  return r > l && b > t ? { left: l, top: t, width: r - l, height: b - t } : box;
+}
+type Box = { left: number; top: number; width: number; height: number };
+export type FormCarry = FormAnchor & { img: HTMLCanvasElement; box: Box; seen: Box };
+export type FormAnchor = { S: number; x: number; y: number };
+/** Where a measuring picture this size will first draw the form's waist level, and at what scale, in its own pixels:
+ *  it starts from the camera the page before left (TapeDemo). */
+export function nextAnchor(w: number, h: number): FormAnchor {
+  const from = lastCam ?? { y: 0.1 };
+  const S = scaleOf(from, w, h);
+  return { S, x: w / 2, y: h / 2 - (from.y - 0.1) * S };
+}
 let lastTurn = 0;
 // Cat's speed pick (2026-10-20): the first five pages play in full; after that the camera and tape go about
 // twice as fast, since by then the tape needs less showing.
@@ -1094,15 +1298,25 @@ const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, 
  *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
  *  runs from the hip to the knee in one long curve, the thighs nearly meet under a rounded crotch, and the princess seams
  *  carry on down the middle of each leg, the way a full-length form's cover is sewn. */
+/** The calico form's side, as a half-width at each height. From the widest hip (0.82) to the knee the side is one long,
+ *  gently rounded line that only ever narrows, then it carries on down the calf. The old blend bulged at the hip and
+ *  pinched in where the leg began, so the legs looked stuck on (Cat, Dec 6: "this body doesn't look nice on the legs, it
+ *  just doesn't attach well"; her pick 18B). The loading screen's paper becomes this same side, so the two always match. */
+function calicoSide(y: number) {
+  if (y <= 0.82) return R(y);
+  const hipX = R(0.82);
+  const kneeX = LEG_X + LEG(KNEE);
+  if (y > KNEE) return kneeX - (LEG(KNEE) - LEG(y));
+  return hipX - (hipX - kneeX) * Math.pow(clamp((y - 0.82) / (KNEE - 0.82), 0, 1), 1.55);
+}
+
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
-  // From the widest hip (0.82) the side eases into the thigh in one curve, so there is no corner where the leg starts.
-  const outer = (y: number) => {
-    const q = smooth((y - 0.82) / 0.9);
-    return (1 - q) * R(Math.min(y, 1.3)) + q * (LEG_X + LEG(Math.max(y, 1.2)));
-  };
-  // The inner edge's distance from the centre: a slim gap opening under the crotch, then the leg's own inner side.
-  const gap = (y: number) => Math.max(LEG_X - LEG(y), 0.03 * smooth((y - CROTCH) / 0.18));
+  const outer = calicoSide;
+  // The inner edge's distance from the centre: the thighs part from the crotch in a soft V that is still narrow at the
+  // knee, rather than a slit that runs straight up the middle; below the knee each leg keeps its own inner side.
+  const KNEE_GAP = 0.059;
+  const gap = (y: number) => (y > KNEE ? KNEE_GAP + (LEG(KNEE) - LEG(y)) * 0.5 : 0.004 + (KNEE_GAP - 0.004) * Math.pow(clamp((y - CROTCH) / (KNEE - CROTCH), 0, 1), 0.85));
   const ys = YS.filter((y) => y < 0.82);
   const down = Array.from({ length: Math.round((FLOOR - 0.82) / 0.02) + 1 }, (_, i) => 0.82 + i * 0.02);
   const inner = down.filter((y) => y > CROTCH);
@@ -1147,7 +1361,10 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       const pts = [...ys, ...down.filter((y) => y < 2.1)].map((y): Pt => {
         const [x0, y0] = onBody(Math.min(y, 1.3));
         const q = smooth((y - 0.7) / 0.8);
-        return [x0 + (cx + sx * legMid(y) * S - x0) * q, y < 1.3 ? y0 : Y(y)];
+        // The seam's drop for the body's round eases away by 1.3, where the leg takes over, rather than stopping there: a
+        // sudden stop jumped the line up and drew a short second stroke beside it (release FK walk, laptop hips page).
+        const drop = (y0 - Y(Math.min(y, 1.3))) * (1 - smooth((y - 1.0) / 0.3));
+        return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
       const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= 1.5);
       g.globalAlpha = 0.7;
@@ -1183,10 +1400,11 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
  *  Style window and What to make do. */
 function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam, to: Cam, turn: [number, number], z: number, p: number, t: Tape | undefined) {
   const was = ink;
-  ink = CALICO_FORM;
-  tapeFill = TAPE_CLOTH;
+  const zl = lineForm();
+  ink = zl ? DARK : CALICO_FORM;
+  tapeFill = zl ? TAPE : TAPE_CLOTH;
   // The floor line and "Seen from the back" sit on the wall, so they are the calico's light colour, not its ink.
-  noteInk = WALL_INK;
+  noteInk = zl ? '' : WALL_INK;
   try {
     paintTapeOn(g, w, h, from, to, turn, z, p, t);
   } finally {
@@ -1210,15 +1428,30 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   const cx = w / 2;
   const wy = h / 2 - (cy - 0.1) * S;
   const Y = (y: number) => wy + (y - 0.1) * S;
-  camera = { canvas: g.canvas, Y, x: (y: number) => cx - R(y) * S };
+  camera = { canvas: g.canvas, Y, x: (y: number) => cx - R(y) * S, names: [] };
+  // On a phone the eye for easier reading sits in the bottom-left corner of the picture as it shows (66-eye-dim.css;
+  // the canvas runs on below it, hidden): the tape's end names keep clear of it.
+  eyeBox = undefined;
+  const hero = g.canvas.parentElement;
+  // How much of the picture shows: on a short phone the canvas runs on below a strip only a few form units tall.
+  const foot = hero ? Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top) : h;
+  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches) eyeBox = [0, 46, foot - 46, foot];
+  anchor = { canvas: g.canvas, S, x: cx, y: wy };
   const lw = lineFor(S);
   const spin = turn[0] + (turn[1] - turn[0]) * e;
   const arms = t?.kind === 'arm';
 
-  paintCalicoFigure(g, S, cx, Y, lw, spin);
-  if (arms) paintArms(g, S, cx, lw, Y);
-  // The head plain calico with its outline: no lines across it, as the body has none.
-  paintHead(g, S, cx, Y, lw, () => 0, spin);
+  if (lineForm()) {
+    paintTorso(g, S, cx, Y, lw, EVEN, 1, 1, spin);
+    paintLegs(g, S, cx, Y, lw);
+    if (arms) paintArms(g, S, cx, lw, Y);
+    paintHead(g, S, cx, Y, lw, EVEN, spin);
+  } else {
+    paintCalicoFigure(g, S, cx, Y, lw, spin);
+    if (arms) paintArms(g, S, cx, lw, Y);
+    // The head plain calico with its outline: no lines across it, as the body has none.
+    paintHead(g, S, cx, Y, lw, () => 0, spin);
+  }
   if (t && startsAtWaist(t)) paintWaistString(g, S, cx, Y, lw);
   // The floor, faint and dashed, when the measure goes down to it.
   // The same for the chair seat crotch depth is taken sitting on, and the ruler held level across the front at
@@ -1249,13 +1482,21 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
     if (12 + g.measureText('SEEN FROM THE BACK').width > w * 0.3) {
       g.fillText('SEEN FROM', 12, 22);
       g.fillText('THE BACK', 12, 35);
-    } else g.fillText('SEEN FROM THE BACK', 12, 22);
+      camera.names.push([12, 14 + g.measureText('SEEN FROM').width, 13, 38]);
+    } else {
+      g.fillText('SEEN FROM THE BACK', 12, 22);
+      camera.names.push([12, 14 + g.measureText('SEEN FROM THE BACK').width, 13, 25]);
+    }
     g.restore();
   }
   if (!t || p <= 0) return;
 
-  // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15).
-  const tw = TAPE_PX;
+  // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15),
+  // but never wider than a third of a form unit: in a phone's small pictures, the figure drawn small for an arm, a back
+  // or the height, the 26px tape stood beside it as a thick block (release FI walk). A computer's pictures keep 26px.
+  // Nor wider than an eighth of the picture that shows: on a short phone the waist, bust and hip pictures are a strip,
+  // where the close-in 26px tape stood a third of the torso high (release FJ walk at 375 x 553).
+  const tw = Math.min(TAPE_PX, S * 0.33, Math.max(8, foot * 0.125));
   const edge = w + tw;
   const k = inOut(seg(p, 0, WRAP_FROM));
   const m = inOut(seg(p, WRAP_FROM, 0.85));
@@ -1264,50 +1505,60 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
 
   switch (t.kind) {
     case 'height': {
-      const side = cx + 0.72 * S;
-      tape(g, partial([[side, Y(FLOOR)], [side, Y(HEAD_TOP)]], run), tw);
+      // Beside the body, clear of its widest point: on a phone's small picture the tape, one width everywhere, covered
+      // the figure (pretend-tester walk, release FH).
+      let widest = 0;
+      for (let y = HEAD_TOP; y <= FLOOR; y += 0.05) widest = Math.max(widest, R(y));
+      const off = Math.max(0.72 * S, widest * S + tw * 0.5 + 2);
+      const side = cx + off;
+      const pts: Pt[] = [[side, Y(FLOOR)], [side, Y(HEAD_TOP)]];
+      tape(g, partial(pts, run), tw);
+      // Where it starts and stops, as on the other lengths (pretend-tester walk, release FH).
+      if (t.ends) markEnds(g, w, pts[0], pts[1], t.ends, run, cx, () => off - tw * 0.55, tw, Y);
       return;
     }
     case 'girth':
       return wrap(g, cx, Y(t.y), R(t.y) * S + lw * 0.5, DEPTH, edge, k, m, tw);
     case 'side': {
-      // In at the start, over the curve of the hip to its widest point, then straight down.
+      // From the start, over the curve of the hip to its widest point, then straight down. No tail in level from the
+      // side: the start's name sat on it (pretend-tester walk, release FH), and the other lengths start at their end.
       const widest = 0.8;
-      const pts: Pt[] = [[Math.min(edge, cx + R(t.from) * S + tw * 0.55 + Math.max(40, w * 0.12)), Y(t.from)]];
+      const pts: Pt[] = [];
       for (let y = t.from; y <= Math.min(t.to, widest) + 1e-6; y += 0.02) pts.push([cx + R(y) * S + tw * 0.55, Y(y)]);
       if (t.to > widest) pts.push([cx + R(widest) * S + tw * 0.55, Y(t.to)]);
       tape(g, partial(pts, run), tw);
+      if (t.ends) markEnds(g, w, pts[0], pts[pts.length - 1], t.ends, run, cx, (y) => R(y) * S, tw, Y);
       return;
     }
     case 'back':
-    case 'front':
-      tape(g, partial([[edge, front(t.from)], [cx, front(t.from)], [cx, front(t.to)]], run), tw);
+    case 'front': {
+      // Only between the measure's two ends: a tail in from the picture's edge hid where it started (Clarity, Dec 6).
+      const pts: Pt[] = [[cx, front(t.from)], [cx, front(t.to)]];
+      tape(g, partial(pts, run), tw);
+      if (t.ends) markEnds(g, w, pts[0], pts[1], t.ends, run, cx, (y) => R(y) * S, tw, Y);
       return;
+    }
     case 'path': {
       // Drawn against the womenswear form: on another, each point keeps its share of the width at its height.
-      let pts: Pt[] = t.pts.map(([x, y]): Pt => [cx + x * (R(y) / R_WOMENSWEAR(y)) * S, Y(y)]);
-      // Paths start where the tape starts; one across the body is run from its right-hand end, nearest the edge.
+      const drawn: Pt[] = t.pts.map(([x, y]): Pt => [cx + x * (R(y) / R_WOMENSWEAR(y)) * S, Y(y)]);
+      let pts = drawn;
+      // Paths start where the tape starts; one across the body is run from its right-hand end.
       const [a, b] = [pts[0], pts[pts.length - 1]];
       if (Math.abs(b[1] - a[1]) < Math.abs(b[0] - a[0]) * 0.3 && a[0] < b[0]) pts = [...pts].reverse();
-      const full: Pt[] = [[edge, pts[0][1]], ...pts];
-      tape(g, partial(full, run), tw);
-      // Where the measure starts, once the tape has come in to it: a dark bar across the tape, like its zero.
-      const lead = Math.hypot(full[1][0] - full[0][0], full[1][1] - full[0][1]);
-      const all = full.slice(1).reduce((acc, q, i) => acc + Math.hypot(q[0] - full[i][0], q[1] - full[i][1]), 0);
-      if (run * all >= lead) {
-        g.strokeStyle = TAPE_INK;
-        g.lineWidth = Math.max(1.5, tw * 0.22);
-        g.lineCap = 'butt';
-        stroke(g, [pts[0][0], pts[0][1] - tw * 0.5], [pts[0][0], pts[0][1] + tw * 0.5]);
-        g.lineCap = 'round';
-      }
+      // Only between the measure's two ends, never in from the picture's edge: the tail running on past the body hid
+      // where the measure started and stopped (Clarity, Dec 6). The armhole, a loop, has no ends to mark.
+      tape(g, partial(pts, run), tw);
+      if (t.ends) markEnds(g, w, drawn[0], drawn[drawn.length - 1], t.ends, run * (pts === drawn ? 1 : -1), cx, (y) => R(y) * S, tw, Y);
       return;
     }
     case 'arm': {
       if (t.at === 'length') {
         const ys = Array.from({ length: 61 }, (_, i) => SHOULDER_POINT + ((WRIST - SHOULDER_POINT) * i) / 60);
         const pts = ys.map((y): Pt => [cx + ARM_OUT(y) * S + tw * 0.55, Y(y)]);
-        tape(g, partial([[edge, pts[0][1]], ...pts], run), tw);
+        // Shoulder point to wrist bone only: the tail in level from the picture's edge stuck out past the arm and hid
+        // where the measure starts (pretend-tester walk, release FH).
+        tape(g, partial(pts, run), tw);
+        if (t.ends) markEnds(g, w, pts[0], pts[pts.length - 1], t.ends, run, cx, (y) => ARM_OUT(y) * S, tw, Y);
         return;
       }
       const mid = cx + ((ARM_IN(t.at) + ARM_OUT(t.at)) / 2) * S;
@@ -1376,6 +1627,7 @@ function allTapes(g: CanvasRenderingContext2D, w: number, h: number, kind?: Form
 /** One measurement's how-to: the figure with the tape played once to where it goes. Change `replay` to play it
  *  again from the start. */
 export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: MeasurementId; name?: string; mode?: DemoMode; kind?: FormKind; replay?: number }) {
+  const closed = useEyeClosed();
   const run = useRef<{ start: number; from: Cam; to: Cam; turn: [number, number]; zoom: number; hold: number; play: number } | null>(null);
   const ref = useCanvas(
     (g, w, h, now) => {
@@ -1411,7 +1663,7 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
       paintTape(g, w, h, r.from, r.to, r.turn, z, el < r.zoom + r.hold ? 0 : p, t);
       return p < 1;
     },
-    [id, mode, kind, replay],
+    [id, mode, kind, replay, closed],
   );
   // Each new page or replay starts a fresh run from where the camera is now.
   useEffect(() => () => void (run.current = null), [id, mode, kind, replay]);

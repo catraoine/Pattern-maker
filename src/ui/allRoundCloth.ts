@@ -5,6 +5,7 @@
 // garment reads round, not flat. The same paint as the style sketch (fabricPaint), so the two always agree.
 import type { FabricPaint } from './FabricFill';
 import { FAINT_OPACITY } from './ClothLook';
+import type { TrimBand } from '../engine/trimBands';
 
 /** One patch of cloth: its four corners on the screen and on the cloth (in cm), how far toward you it sits,
  * and how much light it catches (0 dark to 1 lit). */
@@ -46,6 +47,8 @@ export interface ClothTiles {
   kind?: string;
   /** The swatch's mean colour (0 to 1), for a velvet's or a wool's sheen. */
   avg?: [number, number, number];
+  /** An embroidery or trim band on the garment (trimBands.ts). */
+  band?: TrimBand;
 }
 
 /** A box blur of a wrapping grey image, r pixels each way: a running sum along each row, then each column. */
@@ -213,7 +216,7 @@ export async function clothTiles(p: FabricPaint): Promise<ClothTiles> {
   const avg = kind ? cleanCloth(body, kind) : undefined;
   // Lace is thinned to its net once the swatch is clean, so the motifs keep the cleaned colour.
   if (s === 'lace') laceTile(body);
-  const out: ClothTiles = { kind, avg, body, bodySize: p.size, sheer: !!p.look?.sheer, ...(p.look?.faint ? { faint: true } : {}), ...(s === 'lace' ? { lace: true } : {}), sheen: s === 'satin' || s === 'leather' ? 'gloss' : s === 'velvet' ? 'pile' : undefined, lift: p.lift, plain: p.plain, ...(p.turn ? { turn: p.turn } : {}) };
+  const out: ClothTiles = { kind, avg, body, bodySize: p.size, sheer: !!p.look?.sheer, ...(p.look?.faint ? { faint: true } : {}), ...(s === 'lace' ? { lace: true } : {}), sheen: s === 'satin' || s === 'leather' ? 'gloss' : s === 'velvet' ? 'pile' : undefined, lift: p.lift, plain: p.plain, ...(p.turn ? { turn: p.turn } : {}), ...(p.band ? { band: p.band } : {}) };
   const B = p.look?.border;
   if (B) {
     const b = canvas();

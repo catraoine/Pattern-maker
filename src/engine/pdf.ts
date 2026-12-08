@@ -26,7 +26,7 @@ import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
-import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
+import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, grownWords, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
 
 // The page footer sits inside the 1 cm margin: closer to the edge most home printers cannot print, and some
 // drivers then offer to shrink the page, which breaks the scale.
@@ -117,6 +117,10 @@ function drawSheet(
   thin = 1,
   /** The page's own colour, for the patch under a piece's words: white paper, or a projector page's black. */
   paper = 1,
+  /** A projector page. Every word is at full strength: the grey ones (FOLD LINE on a waistband) faded into the cloth
+   *  (wide leg tester, Dec 6). Lines are black and at least 1 pt: a projector's pixel is about 1 mm on the
+   *  cloth, so a grey dash 0.1 mm wide showed faint (FK walk; Cat picked bolder, Dec 7). */
+  projector = false,
 ) {
   const { ox, oy, w, h, left, top, ph } = view;
   // The lines first and the words over them, so a word's patch of paper (below) can clear the lines it crosses.
@@ -130,12 +134,12 @@ function drawSheet(
       if (Math.max(...xs) < ox || Math.min(...xs) > ox + w || Math.max(...ys) < oy || Math.min(...ys) > oy + h) continue;
       const d =
         pr.pts.map((q, i) => `${i ? 'L' : 'M'}${(q.x * CM).toFixed(2)} ${(q.y * CM).toFixed(2)}`).join(' ') + (pr.closed ? ' Z' : '');
-      const g = ink(st.grey);
+      const g = ink(projector ? 0 : st.grey);
       page.drawSvgPath(d, {
         x: (left - ox) * CM,
         y: (ph - top + oy) * CM,
         borderColor: rgb(g, g, g),
-        borderWidth: st.width * CM * thin,
+        borderWidth: projector ? Math.max(st.width * CM * thin, PROJECTOR_LINE) : st.width * CM * thin,
         borderDashArray: st.dash ? st.dash.map((v) => v * CM) : undefined,
       });
     } else {
@@ -175,9 +179,9 @@ function drawSheet(
       drawText(page, own ? pr.inch! : pr.text, {
         worded: own,
         ...at(pr.at),
-        size: pr.size * CM * 0.85,
-        font: fonts[pr.face ?? 'body'],
-        grey: ink(pr.grey ?? 0),
+        size,
+        font,
+        grey: ink(projector ? 0 : (pr.grey ?? 0)),
         tracking: pr.tracking,
         rotate: pr.rotate,
         centre: pr.anchor === 'middle',
@@ -406,7 +410,9 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const shifts = [0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
   // Two steps farther too: with room round its letters, "UNDER B6" beside a slanting cutting line found no place one step
   // out (release walk, Dec 5).
-  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
+  // And on out to 3 cm, before printing over anything: a piece's information running down the page beside the diamond
+  // filled the first two steps, and "OVER E4" printed on its MADE FOR YOU line (FJ walk, Dec 7).
+  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2, 3, 4, 5, 6].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
   const tries = [...places[side], ...slid].filter((at, i) => i === 0 || inBand(at));
   // Clear with room round the letters if it can be; if not, at least not crossed (its letters' own box).
   const free = tries.find((at) => clear(labelRoom(at, w, size))) ?? tries.find((at) => clear({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 }));
@@ -568,8 +574,9 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // the diamonds. The print area's faint edge sat half the overlap outside the diamonds, on no line, so a tester saw
       // two lines on the right of each page and neither went through the diamond (Ice Peplum tester, Nov 29): sewists
       // join pattern pages line to line. The next page's cut line lands on this one. Thinner than a cut line, as it is
-      // not cut.
-      const meetLine = { thickness: 0.8, color: rgb(0.45, 0.45, 0.45) };
+      // not cut. Dashed, as the other place to trim: a tester trimmed her pages on this side too, through the diamonds, and
+      // asked for a line to show it (shift dress tester, Dec 6). Trimmed on both lines, the pages butt edge to edge.
+      const meetLine = { thickness: 0.8, color: rgb(0.45, 0.45, 0.45), dashArray: [6, 3] };
       if (has(r, c + 1)) page.drawLine({ start: { x: right, y: y0 }, end: { x: right, y: y1 }, ...meetLine });
       else page.drawLine({ start: { x: x1, y: y0 }, end: { x: x1, y: y1 }, ...edge });
       // Along the foot, above the footer: the footer's band sits under the overlap, below this line.
@@ -616,7 +623,13 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   return doc.save();
 }
 
-/** One page at true size for projecting onto fabric, in thin lines, light or on black. */
+/** A projector page's thinnest line, in points. */
+const PROJECTOR_LINE = 1;
+/** The size a projector page's small words grow to where they have room, in cm: 0.7 cm drawn, as in projector mode on
+ *  screen (LEAST_WORDS in ProjectorMode). */
+const PROJECTOR_WORDS = 0.7 / 0.85;
+
+/** One page at true size for projecting onto fabric, in lines and words bold enough to see on cloth, light or on black. */
 export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title?: string } = {}): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const fonts = await embedFonts(doc);
@@ -625,12 +638,13 @@ export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title
   if (opts.dark) page.drawRectangle({ x: 0, y: 0, width: sheet.width * CM, height: sheet.height * CM, color: rgb(0, 0, 0) });
   drawSheet(
     page,
-    sheet,
+    grownWords(sheet, PROJECTOR_WORDS),
     fonts,
     { ox: 0, oy: 0, w: sheet.width, h: sheet.height, left: 0, top: 0, ph: sheet.height },
     opts.dark ? (g) => 1 - g * 0.6 : (g) => g,
     0.6,
     opts.dark ? 0 : 1,
+    true,
   );
   return doc.save();
 }
@@ -834,7 +848,7 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
   const { st, write, label, left, width } = flow(doc, paper, fonts);
   label('PAGE LAYOUT');
   write(
-    `Print page A2 first, at 100% (actual size), and measure its 10 cm test square; then print the other ${total - 1} pattern ${total === 2 ? 'page' : 'pages'} (page A1 has your pattern code). Cut each page along the solid line marked CUT on its left and top edges, then lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones (each diamond says whether its page goes OVER or UNDER the page named), and tape.${used.flat().some((u) => !u) ? " Pages with nothing on them aren't printed, so there are gaps in the numbers: leave a gap where a page is missing, as on the map below." : ''}`,
+    `Print page A2 first, at 100% (actual size), and measure its 10 cm test square; then print the other ${total - 1} pattern ${total === 2 ? 'page' : 'pages'} (page A1 has your pattern code). Cut each page along the solid line marked CUT on its left and top edges, then lay it over the page before it, its cut edge on the line there, so the half diamonds make whole ones (each diamond says whether its page goes OVER or UNDER the page named), and tape. Or, if you'd rather butt the pages edge to edge, trim the right and bottom edges as well, on the dashed line through the diamonds there, and tape the edges together so the half diamonds meet.${used.flat().some((u) => !u) ? " Pages with nothing on them aren't printed, so there are gaps in the numbers: leave a gap where a page is missing, as on the map below." : ''}`,
     9.5,
     fonts.body,
     0,
@@ -878,6 +892,8 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
   };
   const nameBoxes = used.flatMap((row, r) => row.flatMap((on, c) => (on ? [nameBox(r, c)] : [])));
   const meets = (a: { x: number; y: number; w: number; h: number }, b: { x: number; y: number; w: number; h: number }) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  // The piece names already on the map, which the next keeps clear of.
+  const onMap: { x: number; y: number; w: number; h: number }[] = [];
   for (const pts of cuts) {
     const mine = words.filter((w) => inPiece(w.at, pts));
     const tag = mine.find((w) => /^PIECE \d/.test(w.text));
@@ -886,13 +902,31 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
     if (!lines.length) continue;
     const mid = at({ x: lines.reduce((t, w) => t + w.at.x, 0) / lines.length, y: lines.reduce((t, w) => t + w.at.y, 0) / lines.length });
     const name = lines.map((w) => w.text).join(' ');
-    const w = fonts.label.widthOfTextAtSize(name, pieceSize) + 0.08 * pieceSize * (name.length - 1);
-    const spots = [0, -1, 1, -2, 2, -3, 3].map((d) => ({ x: mid.x - w / 2, y: mid.y - pieceSize / 2 + d * pieceSize * 1.5 }));
-    const box = (q: { x: number; y: number }) => ({ x: q.x - 1.5, y: q.y - 1.5, w: w + 3, h: pieceSize + 3 });
-    const q = spots.find((sp) => !nameBoxes.some((b) => meets(box(sp), b))) ?? spots[0];
+    const width = (t: string) => fonts.label.widthOfTextAtSize(t, pieceSize) + 0.08 * pieceSize * (t.length - 1);
+    // On one line, or two where one line would run into the page names or a name already on the map: the Ice Peplum's
+    // TOP CENTRE BACK ran into TOP SIDE BACK beside it (FH walk, Dec 6).
+    const words2 = name.split(' ');
+    const halves = words2.length < 2 ? [] : words2.slice(1).map((_, i) => [words2.slice(0, i + 1).join(' '), words2.slice(i + 1).join(' ')]).sort((a, b) => Math.max(...a.map(width)) - Math.max(...b.map(width)));
+    const tries = [[name], ...halves.slice(0, 1)];
+    const lead = pieceSize * 1.15;
+    const box = (q: { x: number; y: number }, ls: string[]) => ({ x: q.x - 1.5, y: q.y - 1.5 - lead * (ls.length - 1), w: Math.max(...ls.map(width)) + 3, h: pieceSize + 3 + lead * (ls.length - 1) });
+    const spotsFor = (ls: string[]) => [0, -1, 1, -2, 2, -3, 3].map((d) => ({ x: mid.x - Math.max(...ls.map(width)) / 2, y: mid.y - pieceSize / 2 + ((ls.length - 1) * lead) / 2 + d * pieceSize * 1.5 }));
+    const free = (q: { x: number; y: number }, ls: string[]) => ![...nameBoxes, ...onMap].some((b) => meets(box(q, ls), b));
+    let ls = tries[0];
+    let q = spotsFor(ls).find((sp) => free(sp, ls));
+    for (const t of tries.slice(1)) {
+      if (q) break;
+      const sp = spotsFor(t).find((x) => free(x, t));
+      if (sp) [ls, q] = [t, sp];
+    }
+    q ??= spotsFor(ls)[0];
+    const b = box(q, ls);
+    onMap.push(b);
     // On a white patch: the piece's own outline or a seam may run through the middle of it.
-    st.page.drawRectangle({ ...((b) => ({ x: b.x, y: b.y, width: b.w, height: b.h }))(box(q)), color: rgb(1, 1, 1) });
-    drawText(st.page, name, { x: q.x, y: q.y, size: pieceSize, font: fonts.label, tracking: 0.08, grey: 0.4 });
+    st.page.drawRectangle({ x: b.x, y: b.y, width: b.w, height: b.h, color: rgb(1, 1, 1) });
+    // Each line centred under the first.
+    const across = Math.max(...ls.map(width));
+    ls.forEach((t, i) => drawText(st.page, t, { x: q!.x + (across - width(t)) / 2, y: q!.y - lead * i, size: pieceSize, font: fonts.label, tracking: 0.08, grey: 0.4 }));
   }
   // Page names as large as the boxes allow, so each taped page can be found on the map at a glance, dark over the grey
   // outlines. Always the same place, each page's top left corner: names moved to dodge the outlines jumped about from
@@ -984,10 +1018,12 @@ function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lay
         if (there) [lines, size, spot] = [small, 5, there];
         else if (!lines) lines = fit((size = 5));
       }
-      if (!lines) {
-        key.push(name);
+      // A piece with no room for its name inside it, nor anywhere its name's box stays on it (a bias strip lying at 45
+      // degrees, whose name ran into the next strip's, Dec 6), carries a number too. Pieces of one name share one.
+      if (!lines || !spot) {
+        if (!key.includes(name)) key.push(name);
         size = 6;
-        lines = [String(key.length)];
+        lines = [String(key.indexOf(name) + 1)];
       }
       const shown = lines;
       const c = spot ?? mid;

@@ -4,11 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FF** (Dec 6, Cat's 12:46 am "Ship"): Cat's cement wall behind the welcome, measuring, What to make, account,
-Help and the error page, with the gold snakeskin stamp, champagne tape, drawing-card drop-down and a new app icon; the
-category picker (form carries on from the welcome, chalk thumbnails, army camo print, Wide sleeves In testing); Draft it on
-the wall; tops say Top; the Leopard Shirt Dress shows the cloth picked after its photo comes off. On top of FE. Rollback =
-release FE. Releases CW to FF went out Nov 17 to Dec 6;
+Live: **release FM** (Dec 8, Cat's 6:35 am "Ship"): bolder projector lines and words; typed measurements full size on phones;
+the back flat shirt collar rolls at the side neck; the band is marked on cuffed sleeve pieces and jackets and coats get a
+sleeve width default; greyed sleeve shapes say why; the All round code is split into smaller files; the weekly fabric
+catalogue refresh. On top of FL. Rollback = release FL. Releases CW to FM went out Nov 17 to Dec 8;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

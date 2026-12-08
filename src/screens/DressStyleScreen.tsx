@@ -16,9 +16,9 @@ import { readBodiceSleeve, sleeveRange } from '../ui/formSleeves';
 import { readCollar, readFront } from '../ui/formCollar';
 import { readFullness, readSkirtPocket, readSlit, skirtHalf, slitLines } from '../ui/formSkirt';
 import { SleeveSlider } from '../ui/SleeveSlider';
-import { SLEEVE_CUTS, sleeveCutBlocked } from '../engine/sleeveCut';
+import { SLEEVE_CUTS, shapesWhy, sleeveCutBlocked } from '../engine/sleeveCut';
 import { Cuff, cuffAllowed, cuffShown } from '../engine/cuffs';
-import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, hasFullness, sleeveOf, topAllowed, validDetails } from '../garments';
 import type { MeasurementValues } from '../measurements';
 import { UndoToast, useUndo } from '../ui/useUndo';
 import { PatternPreview } from '../ui/Preview';
@@ -112,10 +112,10 @@ const noSeamLines = (draft: DressDraft, side: 'front' | 'back') => {
  * bodice with its darts running on through the waist seam.
  */
 /** The dress's skirt choices on one tab of their own. */
-// Named Length & hem as on every other garment (Cat, 2026-10-31); the Cut (waist seam, sheath or shift) is on Shape,
-// with the waist seam's height under it, so the seam is asked about once.
+// Named Length & hem as on every other garment (Cat, 2026-10-31); the Silhouette (waist seam, sheath, shift or bias
+// slip) is on Shape, with the waist seam's height under it, so the seam is asked about once.
 const LEN = 'Length & hem';
-const DRESS_SECTIONS: Record<string, string> = { Cut: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
+const DRESS_SECTIONS: Record<string, string> = { Silhouette: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
 
 
 /** A sheath's sides: plain, or ruched below the hip. */
@@ -174,7 +174,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
 
   const groups: Option[] = [
     DRESS_FIT_GROUP,
-    { id: 'noSeam', label: 'Cut', options: DRESS_CUTS },
+    // Silhouette, not Cut: a step called Cut read as the Cut it part on Print (FH walk; Cat's pick, Dec 6).
+    { id: 'noSeam', label: 'Silhouette', options: DRESS_CUTS },
     ...(noSeam ? [] : [WAIST_SEAM_GROUP]),
     ...BODICE_GROUPS.filter(
       (g) =>
@@ -194,8 +195,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
         g.id === 'sleeve' ||
         // A kimono sleeve is cut on at its named length, with no shape or cuff of its own.
         (g.id === 'sleeveShape' && chosen.length !== 'none' && chosen.cut !== 'kimono') ||
-        // Only a gathered sleeve has a fullness to pick; only a plunge has a depth.
-        (g.id === 'sleeveFullness' && (chosen.shape === 'puff' || chosen.shape === 'bishop')) ||
+        // Only a gathered or flared sleeve has a fullness to pick; only a plunge has a depth.
+        (g.id === 'sleeveFullness' && hasFullness(chosen.shape)) ||
         (g.id === 'plungeDepth' && choices.bodice.neckline === 'plunge' && !choices.bodice.neck) ||
         (g.id === 'sleeveCut' && chosen.length !== 'none') ||
         (g.id === 'sleeveCuff' && cuffShown(chosen) && chosen.cut !== 'kimono'),
@@ -610,6 +611,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             {noSeam && g.id !== 'noSeam' && g.options.some(([id]) => !cutAllows(g.id, id)) && (
               <p className="muted small sleeve-why">The greyed ones need a waist seam. This dress is cut in one piece.</p>
             )}
+            {g.id === 'sleeveShape' && shapesWhy(chosen.length, g.options) && <p className="muted small sleeve-why">{shapesWhy(chosen.length, g.options)}</p>}
             <div className={chipsClass((['noSeam', 'silhouette', 'length', 'asymHem', 'slit', 'gathers'].includes(g.id) ? 'skirt' : 'bodice'), g.id)}>
               {g.options.map(([id, label]) => (
                 <button
@@ -627,6 +629,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {g.id === 'noSeam' && id === 'bias' && <TestingTag tool="bias_dress" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
+                  {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'gathers' && <TestingTag tool="fullness" />}
                   {g.id === 'pockets' && (id === 'patch' || id === 'slant') && <TestingTag tool="front_pockets" />}
                 </button>
@@ -733,10 +737,10 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])], cutSingle(fabric?.special))}
             advice={dressFabrics({ fit: choices.fit, neckline: choices.bodice.neckline, silhouette: choices.skirt.silhouette, length: choices.skirt.length, lengthCm: choices.skirt.lengthCm, structure: valid.structure, asymHem: choices.skirt.asymHem, pleats: choices.skirt.pleats, godets: choices.skirt.godets, flounce: choices.skirt.flounce, noSeam: cutOk ? choices.skirt.noSeam : undefined })}
             fabric={fabric}>
-                {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />}
+                {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details sleeved={sleeveOf(choices.bodice).length !== 'none'} cuffed={!!sleeveOf(choices.bodice).cuff} />}
               </FabricCard>
             ) : (
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details sleeved={sleeveOf(choices.bodice).length !== 'none'} cuffed={!!sleeveOf(choices.bodice).cuff} />
             )}
           </TabPanel>
         )}

@@ -1,10 +1,12 @@
 // Professional pattern markings worked out from a piece: drill holes and notches for darts, notch
 // positions trimmed to the seam allowance, and edge labels naming each seam and its allowance.
 import { P, add, len, lerp, mul, p, sub, unit } from './geometry';
-import { Piece } from './piece';
+import { Piece, cutLine } from './piece';
 
 /** How deep a notch is cut into the seam allowance, the industry 6 mm. */
 const NOTCH_DEPTH = 0.6;
+/** A notch's snip into an edge with no allowance. */
+const FOLD_SNIP = 0.4;
 /** Drill holes sit 1 cm short of a dart point, inside the dart, so they never show on the garment. */
 const DRILL_INSET = 1;
 
@@ -61,11 +63,77 @@ function allowanceAt(pc: Piece, at: P): number {
   return pc.allowances[tag] ?? pc.seamAllowance;
 }
 
-/** A notch as a slit cut in from the cutting line, 6 mm deep (less on a narrow allowance). */
+/** A notch as a slit cut in from the cutting line, 6 mm deep (less on a narrow allowance). On an edge with no allowance
+ *  (a fold, a belt loop strip, a ruffle's edge) it is a 4 mm snip into the piece: worked out inside the allowance, it
+ *  had no length there and printed as nothing, so a step's "cut at the notches" pointed at marks nobody could see (a
+ *  Chocolate Barrel tester, Dec 6). */
 export function notchSlit(pc: Piece, at: P, dir: P): [P, P] {
   const sa = allowanceAt(pc, at);
   const u = unit(dir);
-  return [add(at, mul(u, sa)), add(at, mul(u, Math.max(sa - NOTCH_DEPTH, sa * 0.4)))];
+  if (sa < 0.05) return [add(at, mul(u, sa)), add(at, mul(u, sa - FOLD_SNIP))];
+  const depth = sa - Math.max(sa - NOTCH_DEPTH, sa * 0.4);
+  // The slit starts where it meets the cutting line. Stepping out by the allowance alone stops short wherever the
+  // notch isn't square to the edge, or the cut edge bends out (a dart's shaped end): the Chocolate Barrel's zip notch
+  // stopped 1.3 mm short of the cut edge and the Blush Shift's dart notches 7 to 12 mm, so nobody would snip them.
+  // A notch placed a little off its edge is taken from the edge: the Chocolate Barrel's zip end sat 1 mm inside the
+  // front where the zip runs past the hip onto the crotch curve, and the Black Pleated Skirt's side notch 2 mm.
+  const { seam, cut } = cutOf(pc);
+  const from = onEdge(seam, at, 0.5);
+  // (Only a notch pointing out of the piece: one pointing in would meet the cutting line across the piece.)
+  const outward = !insidePolygon(add(from, mul(u, 0.05)), seam);
+  const out = (outward && rayToCut(cut, from, u, sa * 3 + 1)) || sa;
+  return outward ? [add(from, mul(u, out)), add(from, mul(u, out - depth))] : [add(at, mul(u, sa)), add(at, mul(u, sa - depth))];
+}
+
+// Each piece's cutting line, worked out once: a sheet asks for it at every notch. (Kept only while the piece's outline,
+// cut outline and allowances are the same objects, in case a piece is changed in place.)
+interface Lines {
+  from: unknown[];
+  seam: P[];
+  cut: P[];
+}
+const cuts = new WeakMap<Piece, Lines>();
+function cutOf(pc: Piece): Lines {
+  const from = [pc.outline, pc.cutOutline, pc.allowances, pc.seamAllowance];
+  const had = cuts.get(pc);
+  if (had && had.from.every((x, i) => x === from[i])) return had;
+  const lines = { from, seam: pc.outline.points(), cut: cutLine(pc) };
+  cuts.set(pc, lines);
+  return lines;
+}
+
+/** The nearest point of a closed line to q, when it is within `most`; else q itself. */
+function onEdge(pts: P[], q: P, most: number): P {
+  let best = q;
+  let d = most;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i];
+    const ab = sub(pts[(i + 1) % pts.length], a);
+    const l2 = ab.x * ab.x + ab.y * ab.y;
+    const t = l2 ? Math.max(0, Math.min(1, ((q.x - a.x) * ab.x + (q.y - a.y) * ab.y) / l2)) : 0;
+    const c = add(a, mul(ab, t));
+    if (len(sub(q, c)) < d) {
+      d = len(sub(q, c));
+      best = c;
+    }
+  }
+  return best;
+}
+
+/** How far along a ray from a point of the stitching line it first meets the cutting line, within `most`. */
+function rayToCut(cut: P[], at: P, u: P, most: number): number | undefined {
+  let best: number | undefined;
+  for (let i = 0; i < cut.length; i++) {
+    const a = cut[i];
+    const e = sub(cut[(i + 1) % cut.length], a);
+    const den = u.x * e.y - u.y * e.x;
+    if (Math.abs(den) < 1e-9) continue;
+    const w = sub(a, at);
+    const t = (w.x * e.y - w.y * e.x) / den;
+    const s = (w.x * u.y - w.y * u.x) / den;
+    if (t > 1e-6 && t <= most && s >= 0 && s <= 1 && (best === undefined || t < best)) best = t;
+  }
+  return best;
 }
 
 function distToSeg(q: P, a: P, b: P): number {

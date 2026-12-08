@@ -18,7 +18,7 @@ test('the Maison collection: open it from styling, draw every look, make one', a
   // Making the Ivory Bias Slip opens the dress cut in one on the bias.
   await looks.filter({ has: page.getByRole('heading', { name: 'Ivory Bias Slip' }) }).getByRole('button', { name: 'Make this look' }).click();
   await expectLook(page, 'Ivory Bias Slip');
-  await expect((await openGroup(page, 'Cut')).getByRole('button', { name: 'Bias slip' })).toHaveAttribute('aria-pressed', 'true');
+  await expect((await openGroup(page, 'Silhouette')).getByRole('button', { name: 'Bias slip' })).toHaveAttribute('aria-pressed', 'true');
   // It comes in the cloth it's named for (ivory silk satin, faintly see-through), not the last fabric picked.
   const cloth = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:skirt') ?? '{}').finish?.fabric);
   expect(cloth).toMatchObject({ fibre: 'silk', colour: 'Ivory', special: 'satin', seeThrough: 'faint' });
@@ -49,18 +49,18 @@ test('Look 02, the Black Vest Set: both pieces in one look, each made on its own
   expect(vest.jacket).toMatchObject({ sleeve: 'none', lapel: 'high', yokeCm: 19, buttons: 3 });
 });
 
-test('the Leopard Shirt Dress: made in the house print, with its long-point collar and shirttail', async ({ page }) => {
+test('the Mini Shirt Dress: made in the house print, with its long-point collar and shirttail', async ({ page }) => {
   await startWithExample(page);
   const main = page.getByRole('main');
   await openCollection(page);
-  const look = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Leopard Shirt Dress' }) });
+  const look = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mini Shirt Dress' }) });
   await expect(look.getByRole('img', { name: /Technical flat/ })).toBeVisible();
   if (process.env.SHOTS) await look.screenshot({ path: `${process.env.SHOTS}/leopard-look-${test.info().project.name}.png` });
   await look.getByRole('button', { name: 'Make this look' }).click();
   await changeLook(page);
   // Cut down to a mini, the title calls it a shirt dress, not a bodice (Cat, Nov 12: "How come I'm seeing this dress like
   // this under bodice").
-  await expect(main.getByRole('heading', { name: 'Style Leopard Shirt Dress' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Style Mini Shirt Dress' })).toBeVisible();
   // It comes in the house's own print, photographed from the real cloth, and keeps the house shirt cut.
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:skirt') ?? '{}'));
   expect(saved.finish?.fabric).toMatchObject({ fibre: 'cotton', print: 'oneway', photo: { id: 'house-leopard-python' } });
@@ -76,10 +76,10 @@ test('the Leopard Shirt Dress: made in the house print, with its long-point coll
   expect(after.finish?.fabric).toBeUndefined();
 });
 
-test('the Leopard Shirt Dress: its print runs straight down, from a tile whose address changes with it', async ({ page }) => {
+test('the Mini Shirt Dress: its print runs straight down, from a tile whose address changes with it', async ({ page }) => {
   await startWithExample(page);
   await openCollection(page);
-  const look = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Leopard Shirt Dress' }) });
+  const look = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mini Shirt Dress' }) });
   // The tile the drawing is painted with.
   const tile = look.locator('.garment-fabric pattern').first();
   const href = await tile.locator('image').getAttribute('href');
@@ -185,7 +185,7 @@ test('a collection top with sleeves asks for the arms first, so its pattern has 
   await fillStepPages(page);
   await expectStyle(page, 'Skirt');
   await openCollection(page);
-  await main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Leopard Shirt Dress', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
+  await main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mini Shirt Dress', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
   // The pages it takes, then the look itself, ready to print.
   const made = main.getByRole('button', { name: 'Change a detail' });
   for (let n = 0; n < 4 && !(await made.isVisible()); n++) {
@@ -193,7 +193,7 @@ test('a collection top with sleeves asks for the arms first, so its pattern has 
     else await page.waitForTimeout(300);
   }
   await expect(made).toBeVisible();
-  await expect(main.getByRole('heading', { level: 1, name: /Leopard Shirt Dress/ })).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1, name: /Mini Shirt Dress/ })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:account') ?? '{}'));
   expect(JSON.stringify(saved)).toContain('"arm_length"');
   await goPrint(page);

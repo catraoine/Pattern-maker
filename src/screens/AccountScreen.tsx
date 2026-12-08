@@ -1,3 +1,4 @@
+import { EasierReading } from '../ui/EasierReading';
 import { MakePic } from '../ui/MakePic';
 import { SendToDevice } from '../ui/SendToDevice';
 import { fmtMeasure } from '../units';
@@ -127,6 +128,7 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
 
   return (
     <div className="account">
+      <EasierReading inCard />
       {/* The name is the page's title, and tapping it lets you type a new one there, with a line under it to show it can
           be typed in (Cat, Nov 30: the big initial, Your account, the name and Change name stacked "seems excessive";
           then "taping name just turns on an edit indicator"). The initial is in the top bar. */}

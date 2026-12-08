@@ -650,7 +650,7 @@ function bodiceSteps(draft: BodiceDraft, _style: { length: BodiceLength }, fabri
             },
             {
               title: 'Line the neck and armholes',
-              text: `Pin the lining to the bodice, right sides together. Sew the neckline ${curve} from the edge, from one centre back seam line to the other, then sew each armhole, front and back. The shoulders are still open, so stop every line of stitching 3 cm short of the shoulder edges. Trim to 0.5 cm, clip the curves, understitch as far as you can reach, and turn right side out. Sew the outer shoulders right sides together, keeping the lining out of the way and easing in the extra 1 cm of the back, and press them open. Then turn under the lining shoulders and the last 3 cm of the neck and armhole edges on each side of them, and slip-stitch them closed over the seam. Press so the lining rolls just inside.`,
+              text: `Pin the lining to the bodice, right sides together. The shoulders are still open: stop each line of stitching 3 cm before the shoulder edge, so the shoulders can be sewn after. Sew the neckline ${curve} from the edge, from one centre back seam line to the other, then sew each armhole, front and back. Trim to 0.5 cm, clip the curves, understitch as far as you can reach, and turn right side out. Sew the outer shoulders right sides together, keeping the lining out of the way and easing in the extra 1 cm of the back, and press them open. Then turn under the lining shoulders and the last 3 cm of the neck and armhole edges on each side of them, and slip-stitch them closed over the seam. Press so the lining rolls just inside.`,
             },
             {
               title: 'Finish the lining at the zip',
@@ -777,6 +777,8 @@ function sleeveCutWords(sleeve: SleeveDraft | undefined): string {
     return ` Place the raglan sleeve front and back on both layers too, so you get a pair of each, and snip their notches: one on each front raglan edge, two on each back, and one where the shoulder meets the seam down the arm.${
       sleeve.cuff ? cuffCutWords(sleeve.cuff) : sleeve.pieces.length > 2 ? ' Cut the two sleeve bands.' : ''
     }`;
+  if (sleeve.pieces.some((pc) => pc.meta.lantern))
+    return ' Place the sleeve top and sleeve bottom on both layers too, so you get a pair of each, and snip their notches: one at the top of the crown, one on the front and two on the back of each top, and one in the middle of the lantern seam on both.';
   return ` Place the sleeve on both layers too, so you get a pair, and snip its notches: one at the top of the crown, one on the front, two on the back.${
     sleeve.cuff ? cuffCutWords(sleeve.cuff) : sleeve.pieces.length > 1 ? ' Cut the two sleeve bands.' : ''
   }${sleeve.vent && !sleeve.cuff ? ' Snip the vent notch on the back seam too.' : ''}${sleeve.elbowDart ? ' Chalk-mark the elbow dart.' : ''}`;
@@ -1113,7 +1115,9 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
   if (sl.cut === 'kimono') return [{ title: 'Hem the sleeves', text: 'Press up 1 cm round each sleeve hem, then 1.5 cm more, and stitch by hand or machine.' }];
   const gatheredHead = sl.gathers?.crown ?? sl.gathers?.head;
   const puff = gatheredHead !== undefined;
-  const band = !sl.cuff && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
+  // A lantern's second piece is its bottom, not a band.
+  const lantern = sl.pieces.some((pc) => pc.meta.lantern);
+  const band = !sl.cuff && !lantern && sl.pieces.length > (sl.cut === 'raglan' ? 2 : 1);
   const cuff = sl.cuff;
   const hemAllowance = sl.pieces[0].allowances.hem ?? 2.5;
   return [
@@ -1126,6 +1130,14 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
         ]
       : []),
     ...(cuff?.kind === 'shirt' ? [placketStep(cuff)] : []),
+    ...(lantern
+      ? [
+          {
+            title: 'Join the sleeve tops and bottoms',
+            text: `Pin each sleeve top to its sleeve bottom along the lantern seam, right sides together, matching the middle notches and the underarm edges. Both edges curve outward, so pin often and ease them together as you go. Sew ${seam} from the edge, then cut small V notches into the allowances every few centimetres so the seam lies smooth. Press the allowances up toward the top and finish them together. This seam is what makes the sleeve stand out round the arm.`,
+          },
+        ]
+      : []),
     {
       title: 'Sew the sleeve seams',
       // The sleeve's notches are all on its crown, none on the underarm seam (Fit audit's steps check, Nov 27).
@@ -1146,10 +1158,11 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
             sl.pieces.some((pc) => pc.meta.overHand) ? '. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open' : ', and press the seam open'
           }. Pin one edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (the ${Math.round((sl.gathers!.hem + sl.hemCm) * 10) / 10} cm sleeve hem is drawn up to the ${sl.hemCm} cm band), and sew ${seam} from the edge. Fold the band in half to the inside along its fold line, turn its raw edge under ${seam}, and stitch it down over the seam.`,
         }
-      : sl.pieces[0].meta.flutter
+      : sl.pieces[0].meta.flutter || sl.pieces[0].meta.flared
         ? {
-            title: 'Hem the flutters',
-            text: 'The hem is curved and flared, so it takes a narrow hem only. Staystitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
+            title: sl.pieces[0].meta.flutter ? 'Hem the flutters' : 'Hem the sleeves',
+            // A bell's or trumpet's long flared hem runs partly on the bias and drops once it hangs.
+            text: (sl.pieces[0].meta.flared ? 'Hang each sleeve up by its crown overnight before you hem it: the flared hem runs partly on the bias and drops a little. Trim it level if it has. ' : '') + 'The hem is curved and flared, so it takes a narrow hem only. Staystitch 0.5 cm from the edge, press up along that line, then fold the raw edge in to meet the crease and press again, easing it round the curve. Stitch close to the inner fold. In a fine fabric a rolled hem on an overlocker is lovely here. It is far easier now than once the sleeves are in.',
           }
         : {
           title: 'Hem the sleeves',

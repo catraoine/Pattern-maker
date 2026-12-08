@@ -7,7 +7,7 @@ import { clothFor } from './engine/fabrics';
 import { printableFor } from './printable';
 import { withEstimates } from './estimate';
 import { EXAMPLE_BODY } from './measurements';
-import { bodiceFabricMetres } from './fabricAmounts';
+import { bodiceFabricMetres, topStrips } from './fabricAmounts';
 import { cutSingle } from './engine/specialFabrics';
 import { pickFabric } from './ui/FabricFill';
 import type { BodiceDraft } from './engine/bodice';
@@ -29,7 +29,8 @@ describe('a sheer laid out in one layer', () => {
   // The Style page's fabric card said 2.0 m, from a folded layout, over the booklet's 1.8 m.
   it('asks on the Style page for the fabric its booklet lays out', () => {
     expect(cutSingle(fabric?.special)).toBe(true);
-    expect(bodiceFabricMetres(result.bodice, result.sleeve, true).toFixed(1)).toBe(self.metres.toFixed(1));
+    // As the Style page asks it: with the bias strips the steps cut from the sheer (fit form, Dec 5).
+    expect(bodiceFabricMetres(result.bodice, result.sleeve, true, topStrips(result.bodice, result.sleeve, fabric, finish)).toFixed(1)).toBe(self.metres.toFixed(1));
   });
 
   // A line ran down the middle of each piece opened out from the fold, through its name: the fold, drawn there and back.

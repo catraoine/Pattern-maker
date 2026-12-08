@@ -1,0 +1,157 @@
+/* The eye in the bottom-left corner of the wall's screens (Cat, Dec 6, G2): a chalk square with a green eye; tapped,
+   the wall darkens and the square turns black with the eye shut in white. The wall itself stays the same flat photo,
+   only shaded, so it never reads as a different wall. */
+.eye-dim {
+  position: fixed;
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 35;
+  width: 48px;
+  height: 48px;
+  min-height: 0;
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-shadow: none;
+}
+.eye-dim svg {
+  display: block;
+}
+.eye-dim .eye-sq {
+  fill: #dcd5c7;
+  stroke: #1d1a17;
+}
+.eye-dim .eye-white {
+  fill: #f4efe4;
+  stroke: #1d1a17;
+}
+.eye-dim .eye-iris {
+  fill: #3f7a52;
+  stroke: #1d1a17;
+}
+.eye-dim .eye-pupil {
+  fill: #1d1a17;
+}
+.eye-dim .eye-ink {
+  stroke: #1d1a17;
+}
+.eye-dim.on .eye-sq {
+  fill: #050505;
+  /* No white edge round the black square (Cat, Dec 6); a fine champagne one, like the app's other lines on black, so
+     it can still be found once the wall has gone. */
+  stroke: #cfb98e;
+}
+.eye-dim.on .eye-ink {
+  stroke: #f4efe4;
+}
+.eye-dim:focus-visible {
+  outline: 2px solid #cfb98e;
+  outline-offset: 2px;
+}
+
+/* Closed, the eye swaps the wall for the app's own true black, with its champagne lines and ivory words, for full
+   visibility (Cat, Dec 6: "switch to full black lined with champagne lines etc when closed"). App.tsx simply leaves
+   the wall off (no data-ground 'wall') while it is closed; html[data-dim='on'] keeps the eye's own places below. */
+
+/* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
+   bottom nothing sits behind the eye. */
+html:is([data-ground='wall'], [data-dim='on']) .main:has(.make-grid, .account, .help)::after {
+  content: '';
+  display: block;
+  height: 64px;
+}
+/* On a phone the welcome and the measuring pages are fitted to one screen with words and the box right down to the
+   foot, where the corner eye sat over them (release walks, Dec 6): there it leaves the corner. On the measuring pages
+   it sits instead in the bottom-left corner of the picture (EasierReading inPicture), the wall beside the form. The
+   darker wall, once chosen, still holds everywhere. */
+@media (max-width: 760px) {
+  body:has(.welcome-card) .eye-dim:not(.in-picture) {
+    display: none;
+  }
+}
+.eye-dim.in-picture {
+  display: none;
+}
+/* On a short phone too, where the picture is a strip (release FJ walk: no eye at all at 375 x 553): the tape's names
+   keep clear of it (ContourForm eyeBox). */
+@media (max-width: 760px) {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-picture {
+    display: block;
+    position: absolute;
+    left: 0;
+    bottom: 2px;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    padding: 3px;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-picture svg {
+    width: 34px;
+    height: 34px;
+  }
+}
+/* On a phone the eye tucks below the screen's foot while the page scrolls down under it (EasierReading.tsx), so it
+   never sits over the words being read; back on scrolling up or at the end. Kept while it has the keyboard's focus. */
+@media (max-width: 760px) {
+  .eye-dim {
+    transition:
+      transform 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .eye-dim.tuck:not(:focus-visible) {
+    transform: translateY(calc(100% + 24px));
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .eye-dim {
+    transition: none;
+  }
+}
+/* While typing on a phone the keyboard lifts the page's foot to just above it, where the eye would cover the corner
+   of Next: it steps away until the typing is done. */
+@media (pointer: coarse) {
+  body:has(.main :is(input, textarea):focus) .eye-dim {
+    display: none;
+  }
+}
+
+/* Your account and Help on a phone: the eye sits in the top-right corner of their dark card instead of the screen's
+   corner, where it lay over the card's words as they passed under it (release FJ walk: "YOUR DATA" read "UR DATA",
+   "Every note is read" clipped). Beside Help's close cross when the note page has one. */
+.eye-dim.in-card {
+  display: none;
+}
+@media (max-width: 760px) {
+  html:is([data-ground='wall'], [data-dim='on']) body:has(.main .eye-dim.in-card) .eye-dim:not(.in-card):not(.in-picture) {
+    display: none;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .main :is(.account, .card.help):has(> .eye-dim.in-card) {
+    position: relative;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-card {
+    display: block;
+    position: absolute;
+    top: 12px;
+    right: 10px;
+    bottom: auto;
+    left: auto;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    padding: 3px;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim.in-card svg {
+    width: 34px;
+    height: 34px;
+  }
+  html:is([data-ground='wall'], [data-dim='on']) .card.help:has(.help-top) > .eye-dim.in-card {
+    right: 58px;
+  }
+  /* The title keeps clear of it. */
+  html:is([data-ground='wall'], [data-dim='on']) .main :is(.account > .account-who, .card.help > h1) {
+    padding-right: 46px;
+  }
+}

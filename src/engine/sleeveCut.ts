@@ -28,15 +28,37 @@ export const KIMONO = { angle: 30, under: 6, ease: 12, hem: 2.5, past: 8 };
 
 export type KimonoLength = 'short' | 'elbow' | 'three_quarter';
 
-/** Which shapes each length allows: puff, cap and flutter sleeves are short, bishop sleeves long. Kept
+/** Which shapes each length allows: puff, cap and flutter sleeves are short, bishop sleeves long, a bell elbow or
+ * longer, a trumpet (which flares from the elbow) and a lantern (seamed halfway down) three-quarter or long. Kept
  * here, and re-exported by sleeve.ts, so the bodice can read it without importing the sleeve. */
 export const SHAPES_FOR_LENGTH: Record<SleeveLength, SleeveShape[]> = {
   none: [],
   short: ['straight', 'puff', 'cap', 'flutter'],
-  elbow: ['fitted', 'straight', 'puff'],
-  three_quarter: ['fitted', 'straight', 'bishop'],
-  long: ['fitted', 'straight', 'bishop'],
+  elbow: ['fitted', 'straight', 'puff', 'bell'],
+  three_quarter: ['fitted', 'straight', 'bishop', 'bell', 'trumpet', 'lantern'],
+  long: ['fitted', 'straight', 'bishop', 'bell', 'trumpet', 'lantern'],
 };
+
+const LENGTH_WORDS: Record<SleeveLength, string> = { none: 'no', short: 'short', elbow: 'elbow-length', three_quarter: 'three-quarter', long: 'long' };
+
+/** Why some sleeve shapes are greyed at this length, in words: "Bishop, Trumpet and Lantern need three-quarter or long
+ *  sleeves." Without it Trumpet and Lantern sat greyed at the default elbow length with no reason, and on a phone the
+ *  length is chosen five steps earlier (release walk, Dec 8). Undefined when none is greyed for its length. */
+export function shapesWhy(length: SleeveLength, options: [string, string][]): string | undefined {
+  if (length === 'none') return undefined;
+  const lengths = (id: string) => (Object.keys(SHAPES_FOR_LENGTH) as SleeveLength[]).filter((l) => SHAPES_FOR_LENGTH[l].includes(id as SleeveShape));
+  const greyed = options.filter(([id]) => !SHAPES_FOR_LENGTH[length].includes(id as SleeveShape) && lengths(id).length);
+  if (!greyed.length) return undefined;
+  const list = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
+  const or = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} or ${w[w.length - 1]}`);
+  // Grouped by the lengths that allow them: "Puff, Cap and Flutter need short sleeves; Trumpet and Lantern ...".
+  const groups = new Map<string, string[]>();
+  for (const [id, label] of greyed) {
+    const key = or(lengths(id).map((l) => LENGTH_WORDS[l]));
+    groups.set(key, [...(groups.get(key) ?? []), label]);
+  }
+  return `${[...groups].map(([ls, names]) => `${list(names)} need${names.length > 1 ? '' : 's'} ${ls} sleeves`).join('; ')}.`;
+}
 
 /** The sleeve shape as drafted: the one chosen, or straight when its length doesn't allow it. */
 function shapeFor(length: string | undefined, shape: string | undefined): SleeveShape {

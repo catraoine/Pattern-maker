@@ -33,7 +33,7 @@ const depth = (pc: Piece) => {
 };
 
 describe('the house shirt cut', () => {
-  it('drafts the Leopard Shirt Dress on 30 random bodies, every seam matching', () => {
+  it('drafts the Mini Shirt Dress on 30 random bodies, every seam matching', () => {
     const failures: string[] = [];
     for (let seed = 1; seed <= 30; seed++) {
       const m = body(seed);
