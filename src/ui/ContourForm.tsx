@@ -82,6 +82,7 @@ const curvier = (base: (y: number) => number) => (y: number) => {
   const shoulders = y < -0.9 ? Math.max(0.4, 1 - ((-0.9 - y) / 0.4) * 0.6) : 1;
   return base(y) * (1 + WELCOME_FULLER * Math.min(1, away / 0.45) * shoulders);
 };
+const curvierBy = (base: (y: number) => number, by: number) => (y: number) => base(y) + (curvier(base)(y) - base(y)) * by;
 const R_WOMENSWEAR_WELCOME = curvier(R_WOMENSWEAR);
 const pickForm = (kind: FormKind = 'womenswear', welcome = false) => {
   R = kind === 'menswear' ? R_MENSWEAR : welcome ? R_WOMENSWEAR_WELCOME : R_WOMENSWEAR;
@@ -464,10 +465,12 @@ export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: numb
 }
 
 /** The welcome's calico form at any scale and place, turned by `spin`: the How it works film's opening carries it from
- *  the welcome to the waist page on the wall (filmOpening.ts), the same form the page and the measuring pages draw. */
-export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number, wy: number, spin: number, welcome: boolean) {
-  // The welcome draws its own, a touch curvier form; the measuring pages the true one.
-  pickForm(undefined, welcome);
+ *  the welcome to the waist page on the wall (filmOpening.ts), the same form the page and the measuring pages draw.
+ *  `fuller` runs from 1, the welcome's own curvier form, to 0, the measuring pages' true one: the opening eases between
+ *  them as one form, so no line fades out on the way (Cat, Dec 8: lines disappeared in the cross-fade). */
+export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number, wy: number, spin: number, fuller: number) {
+  pickForm(undefined);
+  if (fuller > 0) R = fuller >= 1 ? R_WOMENSWEAR_WELCOME : curvierBy(R_WOMENSWEAR, fuller);
   const was = ink;
   ink = CALICO_FORM;
   g.lineCap = 'round';

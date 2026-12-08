@@ -102,13 +102,12 @@ type FormPose = { S: number; x: number; y: number; box: { x: number; y: number; 
 // The turn is one whole way round, always the same way (Cat, Dec 8: the turn out and back "kind of changes spin
 // direction"): the form is round, so a whole turn lands its seams exactly where the waist page draws them. The glide eases
 // in and out more gently than a plain sine (Cat, Dec 8: "could be smoother").
-const WALL_OPENING = { glideAt: 0.9, glideS: 3.6, turn: 2 * Math.PI, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 1.5, titleOut: 3.0, titleOutS: 0.6 };
+const WALL_OPENING = { glideAt: 0.9, glideS: 3.2, turn: 0, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 1.5, titleOut: 3.0, titleOutS: 0.6 };
 /** When the wall opening has landed on the waist page: the film carries on from here. */
 export const WALL_OPENING_END = WALL_OPENING.glideAt + WALL_OPENING.glideS;
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 let wallLayer: HTMLCanvasElement | undefined;
-let swapLayer: HTMLCanvasElement | undefined;
 
 /** How far the wall opening's glide has come at t, 0 to 1: the player eases the film's frame to the screen with it. */
 const smoother = (x: number) => {
@@ -138,29 +137,8 @@ export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: Fo
   l.beginPath();
   l.rect(box.x, box.y, box.w, box.h);
   l.clip();
-  // The welcome's curvier form gives way to the waist page's true one as it moves, as the app's own carry does: each
-  // drawn whole on a layer of its own and the two added together, a true cross-fade, so neither shows through the other.
-  const swap = sine((k - 0.3) / 0.5);
-  if (swap <= 0 || swap >= 1) paintCalicoAt(l, S, x, y, spin, swap <= 0);
-  else {
-    swapLayer ??= document.createElement('canvas');
-    if (swapLayer.width !== c.width || swapLayer.height !== c.height) Object.assign(swapLayer, { width: c.width, height: c.height });
-    const s2 = swapLayer.getContext('2d');
-    if (s2) {
-      for (const [welcome, a] of [[true, 1 - swap], [false, swap]] as const) {
-        s2.setTransform(1, 0, 0, 1, 0, 0);
-        s2.clearRect(0, 0, c.width, c.height);
-        s2.setTransform(g.getTransform());
-        paintCalicoAt(s2, S, x, y, spin, welcome);
-        l.save();
-        l.setTransform(1, 0, 0, 1, 0, 0);
-        l.globalCompositeOperation = 'lighter';
-        l.globalAlpha = a;
-        l.drawImage(swapLayer, 0, 0);
-        l.restore();
-      }
-    }
-  }
+  // The welcome's curvier form eases into the waist page's true one as it moves: one form, its lines never fading.
+  paintCalicoAt(l, S, x, y, spin, 1 - sine((k - 0.2) / 0.6));
   if (fade > 0) {
     const top = box.y + box.h * (1 - fade);
     const f = l.createLinearGradient(0, top, 0, box.y + box.h);
