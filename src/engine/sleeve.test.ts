@@ -4,6 +4,8 @@ import { SHAPES_FOR_LENGTH, SLEEVE_EASE, SleeveLength, VENT_CM, draftSleeve } fr
 import { checkPattern } from './qc';
 import { randomArms, randomBody, rng, sweep } from './randomBodies';
 import { DraftError } from './skirt';
+import { flareHem } from './sleeveFlare';
+import { lanternRound } from './sleeveLantern';
 
 const body = { full_bust: 92, high_bust: 86, waist: 76, neck: 35, shoulder_width: 38, shoulder_length: 12, across_back: 35, across_front: 32, nape_to_waist: 41, front_hps_to_waist: 44, bust_depth: 26, apex_separation: 18, armscye: 40 };
 const arms = { arm_length: 59, upper_arm: 29, wrist: 16 };
@@ -161,5 +163,68 @@ describe('sleeve length anywhere, cap and flutter sleeves', () => {
     const long = draftSleeve(b, arms, { ...style, length: 'short', shape: 'flutter', fit: 'regular', lengthCm: 26 });
     expect(long.lengthCm).toBe(26);
     expect(long.hemCm).toBeCloseTo(long.bicep * 2, 0);
+  });
+
+  // Dec 7: a bell spread from the crown like a flutter, and a trumpet close to the elbow then flaring.
+  it('spreads a bell from the crown and flares a trumpet below the elbow, the crown fitting the armhole as a straight sleeve does', () => {
+    const b = draftBodice(body);
+    const straight = draftSleeve(b, arms, { ...style, length: 'long', shape: 'straight', fit: 'regular' });
+    const crown = (d: typeof straight) => d.crownEase.front + d.crownEase.back;
+    for (const shape of ['bell', 'trumpet'] as const) {
+      const soft = draftSleeve(b, arms, { ...style, length: 'long', shape, fit: 'regular' });
+      const full = draftSleeve(b, arms, { ...style, length: 'long', shape, fit: 'regular', fullness: 'full' });
+      expect(soft.hemCm, shape).toBeGreaterThan(soft.bicep * 1.5);
+      expect(full.hemCm, shape).toBeGreaterThan(soft.hemCm + 10);
+      expect(Math.abs(crown(soft) - crown(straight)), shape).toBeLessThan(0.6);
+      // A narrow hem, as a flutter's: the curve won't turn up deeper.
+      expect(soft.pieces[0].allowances.hem, shape).toBe(1);
+      expect(soft.pieces[0].meta.flared, shape).toBe(shape);
+      // The hem comes to the round its fullness promises, and no lower than the sleeve's length: every slash keeps its
+      // length down to the hem (code review, Dec 7: a trumpet's middle hung 6 cm long, a bell's hem came short).
+      for (const [d, fullness] of [[soft, 'soft'], [full, 'full']] as const) {
+        expect(d.hemCm, `${shape} ${fullness}`).toBeCloseTo(flareHem(shape, fullness, d.bicep), 0);
+        const lowest = Math.max(...d.pieces[0].outline.taggedPoints(8).pts.map((q) => q.y));
+        expect(lowest, `${shape} ${fullness}`).toBeLessThan(d.lengthCm + 0.5);
+      }
+    }
+    // On a three-quarter sleeve a full trumpet flares as far as its short drop allows, still hanging level.
+    const short = draftSleeve(b, arms, { ...style, length: 'three_quarter', shape: 'trumpet', fit: 'regular', fullness: 'full' });
+    expect(Math.max(...short.pieces[0].outline.taggedPoints(8).pts.map((q) => q.y))).toBeLessThan(short.lengthCm + 0.5);
+    expect(short.hemCm).toBeLessThanOrEqual(flareHem('trumpet', 'full', short.bicep) + 0.5);
+    const trumpet = draftSleeve(b, arms, { ...style, length: 'long', shape: 'trumpet', fit: 'regular' });
+    const [, elbow] = trumpet.profile!;
+    expect(elbow.round).toBeLessThan(trumpet.bicep);
+    expect(elbow.at).toBeLessThan(trumpet.lengthCm - 8);
+    // A trumpet needs room below the elbow to flare; a bell can be elbow length.
+    expect(() => draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'trumpet', fit: 'regular' })).toThrow(DraftError);
+    expect(draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'bell', fit: 'regular' }).hemCm).toBeGreaterThan(40);
+  });
+  // Dec 7: a lantern, cut across halfway down, the top spread to the crown and the bottom narrowing to the hem.
+  it('cuts a lantern in two at its seam, the edges the same length and the crown fitting as a straight sleeve does', () => {
+    const b = draftBodice(body);
+    const straight = draftSleeve(b, arms, { ...style, length: 'long', shape: 'straight', fit: 'regular' });
+    const crown = (d: typeof straight) => d.crownEase.front + d.crownEase.back;
+    const run = (pc: (typeof straight)['pieces'][number], tag: string) => {
+      const { pts, tags } = pc.outline.taggedPoints(24);
+      const on = pts.filter((_, i) => tags[i] === tag || tags[(i + pts.length - 1) % pts.length] === tag);
+      return on.slice(1).reduce((t, q, i) => t + Math.hypot(q.x - on[i].x, q.y - on[i].y), 0);
+    };
+    for (const length of ['three_quarter', 'long'] as const)
+      for (const fullness of ['soft', 'full'] as const) {
+        const d = draftSleeve(b, arms, { ...style, length, shape: 'lantern', fit: 'regular', fullness });
+        const label = `${length} ${fullness}`;
+        expect(d.pieces.map((pc) => pc.name), label).toEqual(['Sleeve top', 'Sleeve bottom']);
+        const [top, bottom] = d.pieces;
+        // The two sew edge to edge along the lantern seam, and it is as round as the fullness promises.
+        expect(run(top, 'lantern'), label).toBeCloseTo(run(bottom, 'lantern'), 0);
+        expect(run(top, 'lantern'), label).toBeCloseTo(lanternRound(fullness, d.bicep), 0);
+        // Each piece's underseams sew together.
+        for (const pc of [top, bottom]) expect(run(pc, 'sleeve-front'), `${label} ${pc.name}`).toBeCloseTo(run(pc, 'sleeve-back'), 0);
+        // It narrows again to a hem the hand passes through.
+        expect(d.hemCm, label).toBeLessThan(d.bicep);
+        expect(d.profile![1].round, label).toBeGreaterThan(d.bicep * 1.4);
+        expect(Math.abs(crown(d) - crown(straight)), label).toBeLessThan(0.6);
+        expect(checkPattern([...b.pieces, ...d.pieces]).filter((c) => /Sleeve/.test(c.label) && !c.ok), label).toEqual([]);
+      }
   });
 });

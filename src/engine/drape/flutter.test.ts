@@ -52,3 +52,39 @@ describe('a flutter sleeve falls in flutes', () => {
     expect(now.spread).toBeGreaterThan(old.spread);
   }, 120_000);
 });
+
+// A lantern is cut in two across the middle, both pieces spread to the seam. Left to hang free, as a flutter is, it fell
+// down the arm as a plain tube; held to the round it is laid at, it swells out to its seam and narrows to its hem.
+describe('a lantern sleeve stands out at its seam', () => {
+  it('its seam stands further out from the arm than its hem, and the drawing passes', () => {
+    const m = EXAMPLE_BODY as never;
+    const b = validDetails(bodiceChoices({ neckline: 'crew', sleeve: 'long', sleeveShape: 'lantern' } as never));
+    const d = draftBodice(m, b);
+    const { length, shape } = sleeveOf(b);
+    expect(shape).toBe('lantern');
+    const sv = draftSleeve(d, m, { length, shape, fit: b.fit, seamAllowance: d.pieces[0].seamAllowance, armholeAllowance: 1, hemAllowance: 2.5 } as never);
+    const round = roundBodice(d, m, sv);
+    const out = runDrape({ kind: 'bodice', draft: d, sleeve: sv, m, armhole: round.armhole, fibre: 'cotton' });
+    expect(out.quality?.ok).toBe(true);
+    const { a, b: e } = makeSpace(placeOnForm(round, m), m).arm;
+    const v = [e[0] - a[0], e[1] - a[1], e[2] - a[2]];
+    const L = Math.hypot(...v);
+    const dn = v.map((x) => x / L);
+    // Each sleeve point: how far down the arm, and how far out from its middle.
+    const pts = out.panels
+      .filter((p) => p.role === 'sleeve')
+      .flatMap((p) => Array.from({ length: p.uv.length / 2 }, (_, k) => p.base + k))
+      .map((i) => {
+        const w = [0, 1, 2].map((k) => out.pos[i * 3 + k] - a[k]);
+        const t = w[0] * dn[0] + w[1] * dn[1] + w[2] * dn[2];
+        return { t, r: Math.hypot(w[0] - t * dn[0], w[1] - t * dn[1], w[2] - t * dn[2]) };
+      });
+    const ts = pts.map((q) => q.t).sort((x, y) => x - y);
+    const [t0, t1] = [ts[0], ts[ts.length - 1]];
+    const bandOut = (lo: number, hi: number) => {
+      const rs = pts.filter((q) => q.t >= t0 + (t1 - t0) * lo && q.t <= t0 + (t1 - t0) * hi).map((q) => q.r).sort((x, y) => x - y);
+      return rs[rs.length >> 1];
+    };
+    expect(bandOut(0.5, 0.65)).toBeGreaterThan(bandOut(0.93, 1) + 2);
+  }, 120_000);
+});
