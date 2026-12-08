@@ -105,6 +105,11 @@ const wallPic = async () => (wallStill ??= await words('<div></div>', { solid: t
 // Cat's C2 Screen on the wall (Dec 6): a take of one of the app's black screens (Style, Pattern, Print, Sew, All round)
 // is shown as the screen it is, smaller, on the wall, the handwritten line on the wall above it: [scale, top] of the frame.
 const SCREEN = WIDE ? { w: 0.8, top: 0.21 } : { w: 0.9, top: 0.24 }; // under the words, two lines of them on a phone
+// One layout rule for every scene (Cat, Dec 8: "what's below it needs to be placed in the screen properly with equal
+// padding around it... really nicely centered"): the words take the top of the frame down to BAND.top (two lines on a
+// phone), and whatever the scene shows sits in the middle of the rest, the same gap above it as below.
+const BAND = WIDE ? { top: 0.185, pad: 0.035 } : { top: 0.22, pad: 0.03 };
+const bandY = (h) => Math.round(BAND.top * H + ((1 - BAND.top) * H - h) / 2);
 // What each black screen's take is cut to on the wall: [x, y, w, h] as fractions of its frame, the app's tabs and
 // the empty black round its content left out (Dec 8).
 const SHOT_CROP = WIDE
@@ -199,9 +204,10 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
     // rounded like a screen's.
     const [cx, cy, cw, ch] = crop ?? [0, 0, 1, 1];
     const [pw, ph] = [Math.round(W * cw), Math.round(H * ch)];
-    const [top, maxW, maxH] = [Math.round(H * SCREEN.top), W * SCREEN.w, H * (0.975 - SCREEN.top)];
+    const [maxW, maxH] = [W * SCREEN.w, H * (1 - BAND.top - 2 * BAND.pad)];
     const s = Math.min(maxW / pw, maxH / ph);
     const [sw, sh] = [2 * Math.round((pw * s) / 2), 2 * Math.round((ph * s) / 2)];
+    const top = bandY(sh);
     const R = Math.round(Math.min(sw, sh) * 0.035);
     v += `,crop=${pw}:${ph}:${Math.round(W * cx)}:${Math.round(H * cy)},scale=${sw}:${sh},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lte(hypot(max(0,abs(X-${sw / 2})-${sw / 2 - R}),max(0,abs(Y-${sh / 2})-${sh / 2 - R})),${R})',pad=${W}:${H}:${(W - sw) / 2}:${top}:0x00000000`;
   }
@@ -584,7 +590,7 @@ async function note(line0, where) {
 const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1.02, 1.02], at: [0.5, 0.5] } : { from: 4.6, dur: 4.4, speed: 0.85, drop: 0.05, frame: [0.21, 1.1] }; // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
 // The garment grid drawn in a little and sitting right under its line, the page's question left out in the take
 // (Cat, Nov 18: bigger, less empty black); then the Style page's drawing window alone, for the dress the pick opens.
-const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], drop: 0.06, frame: [0.24, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], drop: 0.1, frame: [0.27, 1.1, -1, 2, 0.02, 0.03] }; // on a phone set lower, under the two lines of words (Dec 8 check: "Design your own look," sat over the page's heading)
+const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], drop: 0.045, frame: [0.24, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], drop: 0.1, frame: [0.27, 1.1, -1, 2, 0.02, 0.03] }; // on a phone set lower, under the two lines of words (Dec 8 check: "Design your own look," sat over the page's heading)
 const DRESS_WINDOW = WIDE ? [0.22, 0.9, 0.05, 0.665, 0.02, 0.02] : [0.205, 0.655, -1, 2, 0.02, 0.02];
 // The Sew take (record-tour-shots.mjs): from just before Start sewing is tapped to the second step coming up.
 // On a phone only the step's drawing, its title and the line being ticked show; Close and the rest of the list are
@@ -750,7 +756,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
   const P = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to;
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // On a phone the line goes on two lines, so the form glides down a little as it is written, clear of it.
-  const down = ${WIDE ? 0 : 74} * ease((t - 0.1) / 0.9);
+  const down = ${WIDE ? 0 : `(${BAND.top} * H / a.k + ((1 - ${BAND.top}) * H / a.k - P.box.h) / 2 - P.box.y)`} * ease((t - 0.1) / 0.9);
   g.setTransform(a.k, 0, 0, a.k, 0, a.k * down);
   a.op.paintWallOpening(g, P, P, a.op.WALL_OPENING_END);
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -809,7 +815,7 @@ const printMoment = (dur) => {
   const pic = piecesPic('#1a1714', 0.35);
   return canvasMoment(dur, `
     const aw = ${WIDE ? 1240 : 960};
-    const ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = (H - ah) / 2 + ${WIDE ? 70 : 110};
+    const ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) / 2;
     const cols = 4, rows = 3, pw = aw / cols, ph = ah * 1.16 / rows, top = oy - ah * 0.1;
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     // Only the sheets a piece falls on, as the app prints them (pdf.ts: pages with nothing on them aren't printed), so
@@ -847,7 +853,7 @@ const printMoment = (dur) => {
 const projectMoment = (dur) => {
   const pic = piecesPic('#fff3d6', 0.6);
   return canvasMoment(dur, `
-    const aw = ${WIDE ? 1240 : 960}, ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = (H - ah) / 2 + ${WIDE ? 70 : 110};
+    const aw = ${WIDE ? 1240 : 960}, ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) / 2;
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     const f = ease(t / 0.5);
     g.save(); g.globalAlpha = f; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 40; g.shadowOffsetY = 20;
@@ -868,20 +874,37 @@ const projectMoment = (dur) => {
 // Sew: the step's own picture large on the wall, its edges stitched in blush as if sewn while you watch (Cat, Dec 8:
 // "make the sewing instructions part more wow"). From Sewing mode's step 4, Neaten the edges: the thick lines are where
 // the step neatens, so the stitches run along them (made once from the sew take: scripts/tour/sew-step-*, sew-stitch-*).
+// Where the phone's step picture is cut in two: between the back yoke and the skirt front (sew-step-phone.png).
+const SEW_SPLIT = 0.537;
 const sewMoment = (dur) => {
   const tag = WIDE ? 'wide' : 'phone';
   return canvasMoment(dur, `
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
-    const pic = a.step, aw = ${WIDE ? 'W * 0.66' : 'W * 0.94'}, ah = aw * pic.height / pic.width;
-    const x = (W - aw) / 2, y = ${WIDE ? 'H * 0.56 - ah / 2' : 'H * 0.5 - ah / 2'};
-    const f = ease(t / 0.6);
-    g.save(); g.globalAlpha = f; g.translate(0, (1 - f) * 18);
-    g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
-    g.fillStyle = '#d9d2c4'; g.fillRect(x, y, aw, ah); g.shadowColor = 'transparent';
-    g.drawImage(pic, x, y, aw, ah);
-    const q = ease((t - 0.9) / 2.6);
-    if (q > 0) { g.beginPath(); g.rect(x, y, aw * q, ah); g.clip(); g.drawImage(a.stitch, x, y, aw, ah); }
-    g.restore();
+    const pic = a.step;
+    // Each card: a part of the step's picture [sx, sw] of its width, laid at [x, y, w, h], its stitches wiped on in turn.
+    // On a phone the picture's two halves (the top's pieces, the skirt's) go one above the other, so the step fills
+    // the wall under the words instead of a thin strip across it (Cat, Dec 8: equal padding, nicely centred).
+    let cards;
+    if (${WIDE}) {
+      const aw = W * 0.66, ah = aw * pic.height / pic.width;
+      cards = [[0, 1, (W - aw) / 2, ${bandY(0)} - ah / 2, aw, ah, 0.9, 2.6]];
+    } else {
+      const cut = ${SEW_SPLIT}, gap = 48, s = Math.min(W * 0.92 / (pic.width * Math.max(cut, 1 - cut)), (${(1 - BAND.top - 2 * BAND.pad) * H} - gap) / (2 * pic.height));
+      const ch = pic.height * s, top = ${bandY(0)} - (2 * ch + gap) / 2;
+      cards = [[0, cut, (W - pic.width * cut * s) / 2, top, pic.width * cut * s, ch, 0.8, 1.5], [cut, 1 - cut, (W - pic.width * (1 - cut) * s) / 2, top + ch + gap, pic.width * (1 - cut) * s, ch, 2.1, 1.5]];
+    }
+    cards.forEach(([sx, sw, x, y, w, h, at, len], i) => {
+      const fi = ease((t - i * 0.25) / 0.6);
+      if (fi <= 0) return;
+      const px = sx * pic.width, pw = sw * pic.width;
+      g.save(); g.globalAlpha = fi; g.translate(0, (1 - fi) * 18);
+      g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
+      g.fillStyle = '#d9d2c4'; g.fillRect(x, y, w, h); g.shadowColor = 'transparent';
+      g.drawImage(pic, px, 0, pw, pic.height, x, y, w, h);
+      const q = ease((t - at) / len);
+      if (q > 0) { g.beginPath(); g.rect(x, y, w * q, h); g.clip(); g.drawImage(a.stitch, px, 0, pw, pic.height, x, y, w, h); }
+      g.restore();
+    });
   `, { step: dataUrl(resolve(`scripts/tour/sew-step-${tag}.png`), 'image/png'), stitch: dataUrl(resolve(`scripts/tour/sew-stitch-${tag}.png`), 'image/png') });
 };
 // Describe your vision, made for the film (Cat, Dec 8, 2A): only the page's heading, the idea written in large and the
@@ -890,34 +913,47 @@ const sewMoment = (dur) => {
 const IDEA = 'A midi dress with long sleeves and a round neck';
 const describeMoment = (dur) => canvasMoment(dur, `
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
-  const k = a.k, wide = ${WIDE};
-  const L = wide ? 190 * k : 60 * k, colW = wide ? 720 * k : W - 120 * k;
-  const hy = wide ? 230 * k : 186 * k, hs = wide ? 60 * k : 38 * k;
+  const k = a.k, wide = ${WIDE}, d = a.dress;
+  const hs = wide ? 60 * k : 38 * k, ts = wide ? 62 * k : 36 * k;
+  // Laid out first, then placed: on a computer the words and the dress side by side, the pair in the middle of the
+  // wall under the narration; on a phone the words, then the dress under them, the whole in the middle of it
+  // (Cat, Dec 8: equal padding round what sits under the words).
+  const colW = wide ? 720 * k : W - 120 * k;
+  const idea = ${JSON.stringify(IDEA)}, words = idea.split(' '), lines = [''];
+  g.save(); g.font = ts + "px 'Reenie Beanie'";
+  for (const w of words) { const tryL = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(tryL).width > colW && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tryL; }
+  g.restore();
+  const textH = hs * 2.4 + lines.length * ts * 1.05 + 14 * k;
+  const bandTop = ${BAND.top} * H, bandH = (1 - ${BAND.top}) * H, pad = ${BAND.pad} * H;
+  let L, hy, dh, dx, dy;
+  if (wide) {
+    dh = bandH - 2 * pad; const dw = dh * d.width / d.height, gapX = 110 * k, groupW = colW + gapX + dw;
+    L = (W - groupW) / 2; hy = bandTop + (bandH - textH) / 2; dx = L + colW + gapX; dy = bandTop + pad;
+  } else {
+    const gapY = 22 * k, maxD = bandH - 2 * pad - textH - gapY;
+    dh = maxD; const dw = dh * d.width / d.height;
+    L = 60 * k; hy = bandTop + pad; dx = (W - dw) / 2; dy = hy + textH + gapY;
+  }
   g.save(); g.fillStyle = '#efe4cc'; g.font = '600 ' + hs + "px 'Archivo Variable', 'Archivo', sans-serif";
   try { g.fontStretch = 'semi-condensed'; } catch (e) {}
   g.textBaseline = 'top';
   ['TELL US WHAT YOU', 'HAVE IN MIND.'].forEach((l, i) => g.fillText(l, L, hy + i * hs * 1.02));
   g.restore();
   // The idea, written on as typed, large, in the app's handwriting.
-  const idea = ${JSON.stringify(IDEA)}, n = Math.round(idea.length * Math.max(0, Math.min(1, (t - 0.4) / 2.4)));
-  const ts = wide ? 62 * k : 36 * k, ty = hy + hs * 2.4;
+  const n = Math.round(idea.length * Math.max(0, Math.min(1, (t - 0.4) / 2.4))), ty = hy + hs * 2.4;
   g.save(); g.fillStyle = '#efe4cc'; g.font = ts + "px 'Reenie Beanie'"; g.textBaseline = 'top';
-  const words = idea.split(' '), lines = [['']];
-  let cur = '';
-  for (const w of words) { const tryL = cur ? cur + ' ' + w : w; if (g.measureText(tryL).width > colW && cur) { lines.push(['']); cur = w; } else cur = tryL; lines[lines.length - 1][0] = cur; }
   let left = n;
-  lines.forEach(([l], i) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(part, L, ty + i * ts * 1.05); });
+  lines.forEach((l, i) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(part, L, ty + i * ts * 1.05); });
   const lineY = ty + lines.length * ts * 1.05 + 14 * k;
   g.fillStyle = '#c8b27f'; g.fillRect(L, lineY, colW, Math.max(2, 1.2 * k));
   g.restore();
   // The dress it becomes, drawn big, coming up as the words are written.
-  const d = a.dress, f = ease((t - 1.5) / 1.1);
+  const f = ease((t - 1.5) / 1.1);
   if (f > 0) {
-    const dh = wide ? H * 0.84 : H - lineY - 34 * k, dw = dh * d.width / d.height;
-    const x = wide ? L + colW + 90 * k : (W - dw) / 2, y = wide ? H * 0.53 - dh / 2 : lineY + 22 * k;
+    const dw = dh * d.width / d.height;
     g.save(); g.globalAlpha = f; g.translate(0, (1 - f) * 16);
     g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 16;
-    g.drawImage(d, x, y, dw, dh); g.restore();
+    g.drawImage(d, dx, dy, dw, dh); g.restore();
   }
 `, { dress: dataUrl(resolve('scripts/tour/describe-dress-cut.png'), 'image/png') });
 // A chapter's room (Creative: Chapter art films, Dec 8: the stair on the wall, the door opening, the room): its 4 s cut
