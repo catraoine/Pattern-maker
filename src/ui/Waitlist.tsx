@@ -11,15 +11,16 @@ import { CloudAccount } from './CloudAccount';
 import { FOUNDING_LINE } from '../founding';
 import { keepSigninSent, signinSent } from '../cloud/sent';
 
-/** Founding members' way in, from Mar 16: sign in with the email on the founding list. Before then, on a device that
- *  asked for sign-in (?signin=preview), the same sign-in is the owner's way in (`owner`): the server decides, and the owner
- *  view lets her account past the waitlist (src/ownerView.ts). */
+/** Founding members' way in, from Mar 16: sign in with the email on the founding list. Before then, wherever sign-in shows
+ *  (on for everyone since Dec 2026, or ?signin=preview), the same sign-in is the way in for the owner (`owner`: the server
+ *  decides, and the owner view lets her account past the waitlist, src/ownerView.ts) and for a tester on a new device, whose
+ *  account carries their tester code: it reaches this device as the account joins it, and lets the device in. */
 export interface FoundingSignIn {
   cloud: Cloud;
   founding: Founding;
   /** Asks again after a check that failed. */
   retry: () => void;
-  /** Before founding members come in: the sign-in is for the owner, so it doesn't talk about founding places. */
+  /** Before founding members come in: the sign-in is for account holders (the owner, testers), so it doesn't talk about founding places. */
   forOwner?: boolean;
   /** The server's answer for whoever signed in there (useOwner). */
   owner?: OwnerAnswer;
@@ -36,7 +37,7 @@ const FOUNDING_MESSAGE: Partial<Record<Founding['state'], string>> = {
 const OWNER_MESSAGE: Record<string, string> = {
   undefined: 'Checking your account…',
   true: 'Opening the app…',
-  false: "This account can't come in before launch. Sign out and go back to the waitlist.",
+  false: "This account can't come in before launch. Testing for us? Sign out and use your tester code instead.",
   failed: "Your account couldn't be checked just now.",
 };
 

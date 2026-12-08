@@ -168,3 +168,47 @@ test('a move link with a code that isn\'t a tester code leaves the waitlist in p
   await skipLoading(page);
   await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
 });
+
+// Sign-in on for everyone (Dec 2026): a tester's new phone needs no tester email, as the account carries the code.
+test('signing in on the waitlist lets a tester\'s new device in on the code kept in their account, and keeps others out', async ({ page }) => {
+  await page.route('**/.netlify/functions/tester', async (route) => {
+    const { code } = route.request().postDataJSON() as { code: string };
+    await route.fulfill({ json: { ok: true, tester: code.toLowerCase() === 'toile-one' } });
+  });
+  await page.route('**/.netlify/functions/owner', (route) => route.fulfill({ json: { ok: true, owner: false } }));
+  const now = new Date().toISOString();
+  const backup = (testerCode?: string) => ({ app: 'pattern-maker', version: 1, savedAt: now, skirt: {}, account: { name: '', onboarded: true, people: [], active: 'me', patterns: [], ...(testerCode ? { testerCode } : {}) } });
+  await page.addInitScript(
+    ([k, s]) => {
+      if (sessionStorage.getItem('seeded')) return;
+      sessionStorage.setItem('seeded', '1');
+      localStorage.setItem(k, s);
+    },
+    ['pattern-maker:cloud-fake', JSON.stringify({ users: { 'tester@example.com': { id: 'user-1', backup: backup('TOILE-ONE'), stamp: '1' }, 'stranger@example.com': { id: 'user-2', backup: backup(), stamp: '1' } } })],
+  );
+  await page.goto('/?signin=preview');
+  await skipLoading(page);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
+  await main.getByRole('button', { name: 'Sign in' }).click();
+  await main.getByLabel('Email').fill('stranger@example.com');
+  await main.getByRole('button', { name: 'Email me a sign-in link' }).click();
+  await main.getByLabel('Code from the email').fill('123456');
+  await main.getByRole('button', { name: 'Sign in' }).click();
+  // No tester code in this account, and not the owner: the waitlist stays.
+  await expect(main.getByRole('status').filter({ hasText: "can't come in before launch" })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Begin' })).toHaveCount(0);
+  await main.getByRole('button', { name: 'Sign out and go back to the waitlist' }).click();
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
+
+  await main.getByRole('button', { name: 'Sign in' }).click();
+  await main.getByLabel('Email').fill('tester@example.com');
+  await main.getByRole('button', { name: 'Email me a sign-in link' }).click();
+  await main.getByLabel('Code from the email').fill('123456');
+  await main.getByRole('button', { name: 'Sign in' }).click();
+  // The account's tester code checks out: this device is in, for good.
+  await expect(main.getByRole('button', { name: 'Begin' })).toBeVisible();
+  await page.goto('/');
+  await skipLoading(page);
+  await expect(main.getByRole('button', { name: 'Begin' })).toBeVisible();
+});
