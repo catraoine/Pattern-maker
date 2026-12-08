@@ -4,11 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FK** (Dec 6, Cat's 9:48 pm "Ship"): notches print in the seam allowance on every piece (testers re-download;
-Cat said yes); a new release no longer sends the app back to the welcome from the true size check, toile fitting or Help;
-projected words read on cloth; the welcome to waist hand-off never covers the waist page's words; the embroidery band lies
-straight along the sleeve hem; the form's legs run in one line from hip to knee, with dark lines on more wall screens.
-On top of FJ. Rollback = release FJ. Releases CW to FK went out Nov 17 to Dec 6;
+Live: **release FL** (Dec 8, on Cat's Dec 6 11:20 pm "Ship"; held a day when usage ran out mid-walk): every notch slit starts on
+the cut line (testers re-download; Cat said yes); taping words step clear of piece information; the Blush Shift lining stop
+note comes first; the Mini Shirt Dress collar lies down; the closed eye shows black with champagne lines; Bell, Trumpet and
+Lantern sleeves (In testing); Begin as a tape and a whole welcome form on short phones. On top of FK. Rollback = release FK.
+Releases CW to FL went out Nov 17 to Dec 8;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
