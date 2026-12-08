@@ -536,16 +536,18 @@ const hands = {};
 // Dec 8: the words ran across the form's shoulders).
 async function note(line0, where) {
   const line = line0.replace(/<br>/g, ' ');
-  const beside = WIDE && where === 'beside';
-  const key = beside ? `beside:${line}` : line;
+  // where 'big': the closing line alone, larger, in the middle of the wall (Cat, Dec 8, 3B).
+  const beside = WIDE && where === 'beside', big = where === 'big';
+  const key = beside ? `beside:${line}` : big ? `big:${line}` : line;
   if (hands[key]) return hands[key];
-  const pos = beside ? 'left:780px;top:330px' : HAND.css;
+  const pos = beside ? 'left:780px;top:330px' : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : HAND.size, max = big ? VW - 40 : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
     const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
     document.body.innerHTML = h;
-  }, [CSS + `.hw{position:fixed;${pos};margin:0}.hw span{display:inline-block;color:#f2c2b8;font:400 ${HAND.size}px/1.05 'Reenie Beanie',cursive;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.55)}`, `<p class="hw"><span>${line}</span></p>`]);
+  }, [CSS + `.hw{position:fixed;${pos};margin:0}.hw span{display:inline-block;color:#f2c2b8;font:400 ${size}px/1.05 'Reenie Beanie',cursive;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.55)}`, `<p class="hw"><span>${line}</span></p>`]);
   await page.evaluate(() => document.fonts.load("46px 'Reenie Beanie'").then(() => document.fonts.ready));
   // Too wide for one line: split at the space nearest the middle, one line under the other.
   await page.evaluate(([max]) => {
@@ -556,7 +558,7 @@ async function note(line0, where) {
     for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
     if (at < 0) return;
     el.parentElement.innerHTML = `<span>${t.slice(0, at)}</span><br><span>${t.slice(at + 1)}</span>`;
-  }, [HAND.max]);
+  }, [max]);
   const letters = line.length;
   const frames = Math.ceil((letters / 12) * FPS) + 3;
   for (let f = 0; f <= frames; f++) {
@@ -713,6 +715,7 @@ async function canvasMoment(dur, draw, pics = {}) {
       const a = { op: await import(mod), wall: await load(url), k: W / VW };
       for (const [k, u] of Object.entries(pics)) a[k] = await load(u);
       await document.fonts.load("46px 'Reenie Beanie'");
+      await document.fonts.load("600 40px 'Archivo Variable'").catch(() => {});
       const fn = new Function('g', 't', 'W', 'H', 'a', src);
       const out = [];
       for (let i = i0; i < Math.min(n, i0 + 30); i++) {
@@ -752,6 +755,33 @@ const numbersMoment = (dur) => canvasMoment(dur, `
   a.op.paintWallOpening(g, P, P, a.op.WALL_OPENING_END);
   g.setTransform(1, 0, 0, 1, 0, 0);
   const S = P.S * a.k, cx = P.x * a.k, wy = (P.y + down) * a.k;
+  // On a phone the form stands on a dressmaker's stand in black ink, like the stair, drawn in downwards, so the wall
+  // under it isn't empty (Cat, Dec 8: "looks like there's an element missing").
+  if (${!WIDE && process.env.FORM_STAND === '1'}) { // off: Cat picked none (Dec 8)
+    if (a.fb0 === undefined) {
+      const col = g.getImageData(Math.round(cx) + 30, 0, 1, H).data; a.fb0 = wy;
+      for (let y = Math.round(wy); y < H; y++) if (col[y * 4] > 200 && col[y * 4 + 1] > 190 && col[y * 4 + 2] > 160) a.fb0 = y;
+      a.fb0 -= wy;
+    }
+    const fb = wy + a.fb0, floor = H * 0.93, u = a.k / 2.5, p = ease((t - 0.2) / 1.2);
+    g.save(); g.strokeStyle = '#141414'; g.fillStyle = '#141414'; g.lineCap = 'round'; g.lineJoin = 'round';
+    const capW = S * 0.34, capH = S * 0.05;
+    g.globalAlpha = ease(t / 0.4);
+    g.beginPath(); g.moveTo(cx - capW / 2, fb); g.lineTo(cx + capW / 2, fb); g.quadraticCurveTo(cx + capW * 0.18, fb + capH * 1.6, cx + S * 0.03, fb + capH * 1.9); g.lineTo(cx - S * 0.03, fb + capH * 1.9); g.quadraticCurveTo(cx - capW * 0.18, fb + capH * 1.6, cx - capW / 2, fb); g.fill();
+    g.globalAlpha = 1;
+    const top = fb + capH * 1.9, hub = floor - S * 0.2;
+    g.lineWidth = 9 * u; g.beginPath(); g.moveTo(cx, top); g.lineTo(cx, top + (hub - top) * Math.min(1, p / 0.7)); g.stroke();
+    if (p > 0.35) g.fillRect(cx - 9 * u, top + (hub - top) * 0.45, 18 * u, 22 * u);
+    const q = ease((p - 0.7) / 0.3);
+    if (q > 0) {
+      g.lineWidth = 7 * u;
+      for (const [dx, dy] of [[-S * 0.42, S * 0.2], [S * 0.42, S * 0.2], [S * 0.05, S * 0.12]]) {
+        g.beginPath(); g.moveTo(cx, hub); g.quadraticCurveTo(cx + dx * 0.5, hub + dy * 0.2, cx + dx * q, hub + dy * q); g.stroke();
+        if (q > 0.95) { g.beginPath(); g.arc(cx + dx, hub + dy, 7 * u, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+    g.restore();
+  }
   ${JSON.stringify(TAPE_NUMBERS)}.forEach(([name, v, y, r], i) => {
     const yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = 0.3 + i * 0.75;
     const p = ease((t - at) / 0.7);
@@ -835,6 +865,61 @@ const projectMoment = (dur) => {
     }
   `, { pieces: pic.url, cloth: dataUrl(resolve('scripts/tour/fabric-leopard.jpg'), 'image/jpeg') });
 };
+// Sew: the step's own picture large on the wall, its edges stitched in blush as if sewn while you watch (Cat, Dec 8:
+// "make the sewing instructions part more wow"). From Sewing mode's step 4, Neaten the edges: the thick lines are where
+// the step neatens, so the stitches run along them (made once from the sew take: scripts/tour/sew-step-*, sew-stitch-*).
+const sewMoment = (dur) => {
+  const tag = WIDE ? 'wide' : 'phone';
+  return canvasMoment(dur, `
+    const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    const pic = a.step, aw = ${WIDE ? 'W * 0.66' : 'W * 0.94'}, ah = aw * pic.height / pic.width;
+    const x = (W - aw) / 2, y = ${WIDE ? 'H * 0.56 - ah / 2' : 'H * 0.5 - ah / 2'};
+    const f = ease(t / 0.6);
+    g.save(); g.globalAlpha = f; g.translate(0, (1 - f) * 18);
+    g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
+    g.fillStyle = '#d9d2c4'; g.fillRect(x, y, aw, ah); g.shadowColor = 'transparent';
+    g.drawImage(pic, x, y, aw, ah);
+    const q = ease((t - 0.9) / 2.6);
+    if (q > 0) { g.beginPath(); g.rect(x, y, aw * q, ah); g.clip(); g.drawImage(a.stitch, x, y, aw, ah); }
+    g.restore();
+  `, { step: dataUrl(resolve(`scripts/tour/sew-step-${tag}.png`), 'image/png'), stitch: dataUrl(resolve(`scripts/tour/sew-stitch-${tag}.png`), 'image/png') });
+};
+// Describe your vision, made for the film (Cat, Dec 8, 2A): only the page's heading, the idea written in large and the
+// dress it becomes drawn big beside it; the small labels, help lines and buttons left out ("too repetitive", "we
+// don't need button"). The heading and the idea are the app's own words on that page (MeasureStepsScreen describe).
+const IDEA = 'A midi dress with long sleeves and a round neck';
+const describeMoment = (dur) => canvasMoment(dur, `
+  const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  const k = a.k, wide = ${WIDE};
+  const L = wide ? 190 * k : 60 * k, colW = wide ? 720 * k : W - 120 * k;
+  const hy = wide ? 230 * k : 186 * k, hs = wide ? 60 * k : 38 * k;
+  g.save(); g.fillStyle = '#efe4cc'; g.font = '600 ' + hs + "px 'Archivo Variable', 'Archivo', sans-serif";
+  try { g.fontStretch = 'semi-condensed'; } catch (e) {}
+  g.textBaseline = 'top';
+  ['TELL US WHAT YOU', 'HAVE IN MIND.'].forEach((l, i) => g.fillText(l, L, hy + i * hs * 1.02));
+  g.restore();
+  // The idea, written on as typed, large, in the app's handwriting.
+  const idea = ${JSON.stringify(IDEA)}, n = Math.round(idea.length * Math.max(0, Math.min(1, (t - 0.4) / 2.4)));
+  const ts = wide ? 62 * k : 36 * k, ty = hy + hs * 2.4;
+  g.save(); g.fillStyle = '#efe4cc'; g.font = ts + "px 'Reenie Beanie'"; g.textBaseline = 'top';
+  const words = idea.split(' '), lines = [['']];
+  let cur = '';
+  for (const w of words) { const tryL = cur ? cur + ' ' + w : w; if (g.measureText(tryL).width > colW && cur) { lines.push(['']); cur = w; } else cur = tryL; lines[lines.length - 1][0] = cur; }
+  let left = n;
+  lines.forEach(([l], i) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(part, L, ty + i * ts * 1.05); });
+  const lineY = ty + lines.length * ts * 1.05 + 14 * k;
+  g.fillStyle = '#c8b27f'; g.fillRect(L, lineY, colW, Math.max(2, 1.2 * k));
+  g.restore();
+  // The dress it becomes, drawn big, coming up as the words are written.
+  const d = a.dress, f = ease((t - 1.5) / 1.1);
+  if (f > 0) {
+    const dh = wide ? H * 0.84 : H - lineY - 34 * k, dw = dh * d.width / d.height;
+    const x = wide ? L + colW + 90 * k : (W - dw) / 2, y = wide ? H * 0.53 - dh / 2 : lineY + 22 * k;
+    g.save(); g.globalAlpha = f; g.translate(0, (1 - f) * 16);
+    g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 16;
+    g.drawImage(d, x, y, dw, dh); g.restore();
+  }
+`, { dress: dataUrl(resolve('scripts/tour/describe-dress-cut.png'), 'image/png') });
 // A chapter's room (Creative: Chapter art films, Dec 8: the stair on the wall, the door opening, the room): its 4 s cut
 // for the film's shape, last second held. CHAPTER_ART points at the folder of cuts.
 const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/renders';
@@ -940,7 +1025,7 @@ const CUTS = {
       // No chapter cards on black (Cat, Dec 7: the wall through to the end): the opening lands on the waist page.
       // The opening lands, then the Measure room (Cat, Dec 8: a room for every chapter), the tape, and the numbers in
       // pencil on the form in place of the list on black.
-      released ? shaping : await dissolve(await dissolve(await dissolve(await wallOpening(), await roomMoment('measure'), 0.5), shaping, 0.5), await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: f, notes: [[drafted, 0.3, 4.5]] }), 0.5),
+      released ? shaping : await dissolve(await dissolve(await wallOpening(), shaping, 0.5), /* no Measure room: nothing may come between the form landing and the tape (Cat, Dec 8) */ await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: f, notes: [[drafted, 0.3, 4.5]] }), 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
     const opening = [
@@ -970,17 +1055,17 @@ const CUTS = {
           // after the tap, the page shows without it for a few frames: ER walk, Nov 29), the two eased across.
           // The grid runs to the tap, and the picked garment, filled champagne, is held there a beat so the choice is seen
           // (Cat, Dec 3: "The selection needs to be shown - so hold there longer"): the app turns the page a moment after.
-          const PICK_AT = Number(process.env.PICK_AT ?? C.tap + (WIDE ? 0.5 : 0.55));
-          const grid = span(0.3, PICK_AT, 1);
+          const PICK_AT = Number(process.env.PICK_AT ?? C.tap + 0.4); // still on the doors: the page turns about half a second after the tap (Cat, Dec 8: the page showed twice)
+          const grid = span(0.3, PICK_AT, 0.7); // the doors held longer (Cat, Dec 8: "needs to stay on longer")
           const pickPic = join(work, 'pick-still.png');
           execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(PICK_AT), '-i', join(SHOTS, 'choose.mp4'), '-frames:v', '1', pickPic]);
           // The typing ends as See what we can make is pressed, and the film goes on to the collection: the app's answer
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
-          const typing = span(C.tap + 0.85, C.ask + 0.3, 1.7);
           return [
             await dissolve(
               await dissolve(await piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }), await piece({ onWall: true, still: pickPic, dur: 1.4, ...look, notes: [[said, -1, 2.0]] }), 0.05),
-              await piece({ onWall: true, shot: 'choose', ...typing, ...look, fadeOut: f, notes: [[said, -1, typing.dur - 0.3]] }),
+              // The page made for the film: its heading, the idea written large, the dress beside it (Cat, Dec 8, 2A).
+              await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, fadeOut: f, notes: [[said, -1, 4.3]] }),
               0.3,
             ),
           ];
@@ -1034,12 +1119,13 @@ const CUTS = {
       // Sew, the step after Print (Cat, Nov 22: "Yes, add a Sew ending"): Start sewing tapped, Sewing mode opening on the
       // first step as its picture draws itself in, a line ticked, then on to the next step. Sped up a little so the line
       // still holds 5 s; set lower so the words' band at the top never covers the picture.
-      await piece({ shot: 'sew', soft: 7, ...SEW, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.2, SEW.dur - 0.2]] }),
+      process.env.TOUR_SEW_SCREEN === '1' ? await piece({ shot: 'sew', soft: 7, ...SEW, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.2, SEW.dur - 0.2]] }) : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }),
       // REAL_END=1 closes on her real dress instead (the dress turning dissolving into it), once the shoot's clip is in.
       ...(process.env.REAL_END === '1'
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]
         // E3 (Cat, Nov 22): the title over the dress still turning, faded back, so the last thing seen is the garment;
         // its first word in blush, as on the three lines (B2). No line under it.
+        : process.env.TOUR_END_ROUND !== '1' ? [beats.end = await piece({ onWall: true, still: await wallPic(), dur: 4.2, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] // the line alone, larger, then the name (Cat, Dec 8, 3B)
         : [beats.end = await piece({ shot: 'round', from: 8.6, dur: 4.5, speed: 0.6, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1, 1.04], at: [0.5, 0.5] }), fadeIn: 0.8, fadeOut: 1.2, notes: [[await note('Drafted to your body.'), 0.5, 4.5]] })]),
       await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 }), // a second longer, so the ending lands (Fable's review, Nov 15)
     ];
@@ -1094,7 +1180,7 @@ const piecesMoment = async () => {
 };
 const f0 = 0.5;
 const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), 0.3, (more.dur ?? PATTERN.dur) - 0.2]] });
-const pieces = process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const pieces = process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 writeFileSync(join(work, 'list.txt'), pieces.map((p) => `file '${p}'`).join('\n'));
 const film = join(work, 'film.mp4');

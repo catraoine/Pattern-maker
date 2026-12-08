@@ -835,6 +835,20 @@ if (!JADE) {
 }
 console.log('  dress', await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pattern-maker:skirt')); return JSON.stringify({ dress: d.dress, fabric: d.finish?.fabric }); }));
 if (process.env.TOUR_PROBE_STYLE) {
+  // TOUR_PROBE_STYLE=big: the dress enlarged, for the film's closing picture of it (Cat, Dec 8).
+  // The drawing alone, as big as the screen, on magenta to be keyed out.
+  if (process.env.TOUR_PROBE_STYLE === 'big') {
+    await p.evaluate(() => {
+      const svg = document.querySelector('main svg.form-still') ?? document.querySelector('main svg.sketch');
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#ff00ff;display:flex;align-items:center;justify-content:center';
+      const c = svg.cloneNode(true); c.querySelectorAll('.hem-marks').forEach((e) => e.remove()); c.style.cssText = 'width:100vw;height:100vh;max-width:none;max-height:none;background:none';
+      c.removeAttribute('width'); c.removeAttribute('height');
+      box.appendChild(c); document.body.appendChild(box);
+      const pen = document.getElementById('pen'); if (pen) pen.style.display = 'none';
+    });
+    await wait(800);
+  }
   await p.screenshot({ path: `${OUT}/probe-style.png` });
   console.log('LS', await p.evaluate(() => localStorage.getItem('pattern-maker:skirt')));
   process.exit(0);
