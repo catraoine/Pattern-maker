@@ -106,3 +106,38 @@ html[data-welcome='wall'] .welcome-card .stack > button.primary:active:not(:disa
     margin-top: -52px;
   }
 }
+
+/* Cat's L2 (Dec 8): How it works in her handwriting, in dark pencil on the calico form above the play button, small, as if
+   written on the toile; on play it lifts off the form and rises to where the film's words are written, growing and
+   turning blush (TourPlayer, filmOpening.ts). On a laptop the button and the words are never smaller than on a phone
+   (Cat, Dec 8). */
+html[data-welcome='wall'] .tour-play-label {
+  display: block;
+  margin: 0 0 6px;
+  padding: 0;
+  background: none !important;
+  color: #3b342c;
+  -webkit-text-fill-color: #3b342c;
+  font: 400 34px/1 'Reenie Beanie', cursive;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+@media (min-width: 900px) {
+  html[data-welcome='wall'] .tour-play-ring {
+    width: 96px;
+    height: 96px;
+  }
+  html[data-welcome='wall'] .tour-play-ring::after {
+    border-left-width: 24px;
+    border-top-width: 14px;
+    border-bottom-width: 14px;
+  }
+  html[data-welcome='wall'] .tour-play-label {
+    font-size: 44px;
+  }
+}
+/* The page's own words give way at once: the player draws them rising from here. */
+html[data-welcome='wall'] .welcome.pulling .tour-play-label {
+  visibility: hidden;
+}

@@ -20,6 +20,9 @@ const ctx = await b.newContext(WIDE ? { viewport: { width: 1440, height: 810 }, 
 await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-access', 'tester'); } catch {} });
 // The tape Begin pulls across the first measuring page is the film's alone (Cat, Nov 14; src/ui/filmTape.ts).
 await ctx.addInitScript(() => { window.__filmTape = true; });
+// The film never shows the Easier reading eye (Cat, Dec 8: "take out eye"), and the number typed on the waist page is
+// set brighter on the wall so it reads at film size (Cat, Dec 8: "62 is way too dim").
+await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.eye-dim { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
 const p = await ctx.newPage();
 const main = p.getByRole('main');
 const wait = (ms) => p.waitForTimeout(ms);
@@ -791,7 +794,8 @@ if (PHONE_QS) {
   // Shape: the cut, then the darts; Next on to Neck & sleeves for the neckline; then the Fabric step.
   const row = (name) => main.locator('button').filter({ hasText: new RegExp(`^\\s*${name}`) }).filter({ visible: true }).first();
   await wait(600);
-  await press(row('Cut'), 700);
+  // The Cut row is called Silhouette since the Dec 8 build.
+  await press(row('(Cut|Silhouette)'), 700);
   await press(chip(CUT), 1300);
   await press(row('Darts'), 700);
   await press(chip(DARTS), 1200);

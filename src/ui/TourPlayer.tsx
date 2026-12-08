@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilmBar, useFilm } from './FilmControls';
-import { type FormPose, OPENING_END, WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, wallGlide } from './filmOpening';
+import { OPENING_END, WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, WALL_POSES, wallGlide } from './filmOpening';
 import { welcomeFormOn } from './ContourForm';
 
 // The tour: the walkthrough video, full screen, opened from the play button on the welcome's dress form.
@@ -62,20 +62,6 @@ const FILM_RECT = {
   // Drawn as an iPhone's welcome form: the canvas 408 wide and 408 x 481.5 / 366 tall, from 86 down.
   tall: { vw: 432, vh: 768, r: { x: 12, y: 86, w: 408, h: 408 * (481.5 / 366) } },
   wide: { vw: 1440, vh: 810, r: { x: 290.75, y: 98, w: 421.1875, h: 658 } },
-};
-/** The film's opening on the wall (filmOpening.ts): where the welcome take's page draws its form, and where the waist
- *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
- *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
- *  if the welcome's or the measuring pages' layout changes. */
-const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose }> = {
-  tall: {
-    from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
-    to: { S: 239.2, x: 216, y: 289.91, box: { x: 16, y: 114, w: 400, h: 351.81 }, fade: 0 },
-  },
-  wide: {
-    from: { S: 286.54, x: 468.41, y: 508.25, box: { x: 257.72, y: 112.83, w: 421.19, h: 643.17 }, fade: 0.22 },
-    to: { S: 287.01, x: 515.59, y: 443.97, box: { x: 43.19, y: 110, w: 944.91, h: 668 }, fade: 0 },
-  },
 };
 type Box = { left: number; top: number; width: number; height: number };
 /** The film drawn in the box b (object-fit: contain): its scale, from the take's page pixels, and its corner. */
@@ -150,7 +136,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const g0 = onWall ? { x: fit.x + wp.x * fit.k, y: fit.y + wp.y * fit.k, s: wp.S * fit.k } : { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
     // The wall's opening ends on the waist page, not on black, so it hands over when it lands.
     const END = onWall ? WALL_OPENING_END : OPENING_END;
-    if (onWall) void document.fonts?.load("46px 'Reenie Beanie'");
+    if (onWall) void document.fonts?.load("60px 'Reenie Beanie'");
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
     // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
@@ -213,7 +199,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
         g.setTransform(dpr * fit.k, 0, 0, dpr * fit.k, dpr * (fit.x - box.left), dpr * (fit.y - box.top));
         if (onWall) {
           paintWallOpening(g, WALL_POSES[shape].from, WALL_POSES[shape].to, shown);
-          paintWallTitle(g, f.vw, shown, shape === 'wide' ? 60 : 46, shape === 'wide');
+          paintWallTitle(g, f.vw, shown, shape === 'wide' ? 76 : 60, shape === 'wide', WALL_POSES[shape].label);
         } else {
           paintOpening(g, f.r, f.vw, f.vh, shown);
           paintTitle(g, f.vw, f.vh, shown, shape === 'wide' ? 62 : 52);
