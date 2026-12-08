@@ -90,9 +90,10 @@ function arrowHeads(a: P, b: P, head = 1.2): P[][] {
  * bracket, the joining diamonds), and its word is off `wordOff` too (the page footers). Failing any spot, the arrow
  * is tried shorter, down to 4 cm. Nothing moves when it is already clear; false when it stays on a word.
  */
-function moveGrain(g: { line: Extract<Prim, { kind: 'poly' }>; heads: Extract<Prim, { kind: 'poly' }>[]; word: Lab }, labs: Lab[], keepOff: Box[], wordOff: Box[], stitch: P[], replaced: (from: Box, to: Box) => void): boolean {
+function moveGrain(g: { line: Extract<Prim, { kind: 'poly' }>; heads: Extract<Prim, { kind: 'poly' }>[]; word: Lab }, labs: Lab[], keepOff: Box[], wordOff: Box[], stitch: P[], replaced: (from: Box, to: Box) => void, names: Box[] = []): boolean {
   const [a, b] = g.line.pts;
-  const fixed = labs.filter((l) => l !== g.word && l.rank <= 2).map((l) => l.box);
+  // `names`: seam names that found no place clear of the arrow once the labels were settled; the arrow keeps off them too.
+  const fixed = [...labs.filter((l) => l !== g.word && l.rank <= 2).map((l) => l.box), ...names];
   const clear = (bx: Box, word: Box) => within(bx, stitch) && within(word, stitch) && ![...fixed, ...keepOff].some((o) => overlaps(o, bx) || overlaps(o, word)) && !wordOff.some((o) => overlaps(o, word));
   const arrowBox = (q: P, r: P) => lineBox(q, r, 0.8);
   // A trouser's arrow is its crease line, and stays where the crease is.
@@ -801,8 +802,16 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       const rot = (Math.atan2(u.y, u.x) * 180) / Math.PI;
       lab(text(tl(add(lerp(a, c, 0.75), mul(p(u.y, -u.x), 0.35)), 0.5, rot), b.label, 0.5, rot, 'middle', { face: 'label', tracking: 0.15, grey: 0.35 }), 4, 0.15);
     });
+    // The pages' joining diamonds are printed over the sheet, and one sat on "WAIST · 5/8 IN ALLOWANCE" (pretend tester
+    // DJ walk, Nov 19): where home paper (A4 or Letter, the same sheet for both) puts one, the labels keep off it.
+    const diamonds = opts.paper === 'a0' ? [] : joinDiamonds(laid).map(bring);
     // The finished measurement marks: a bullseye at the level, its words under it on the sheet, turned
     // piece or not (F5, 2026-10-28).
+    // Where each line of a mark's words goes, over the place `w` or under it.
+    const titleAt = (w: P, over: boolean) => add(w, p(0, over ? -1.55 : 1.35));
+    const noteAt = (w: P, over: boolean) => add(w, p(0, over ? -0.9 : 2.0));
+    // Each mark's words, kept to move them as a pair if a joining diamond is left printing over one (below).
+    const markWords: { c: P; own: P[][]; joined?: Prim; title: Lab; note: Lab }[] = [];
     (pc.finished ?? []).forEach((f, k) => {
       const c = t(f.at);
       const [ring, across, down] = bullseyes[k];
@@ -810,23 +819,23 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       // place is on the piece, so on a piece turned upside down on the sheet the words go there, on the sheet's other
       // side of the mark, rather than over the arrow or seam the room was found clear of.
       const turned = f.wordsDy !== undefined && sub(t(add(f.at, p(0, 1))), c).y < -0.5;
-      const above = turned ? !f.above : !!f.above;
       const w = f.wordsDy ? t(add(f.at, p(0, f.wordsDy))) : c;
+      const above = turned ? !f.above : !!f.above;
       // Moved 2 cm or more, a fine line joins them to it, so they read as its words.
+      let joined: Prim | undefined;
       if (Math.abs(f.wordsDy ?? 0) >= 2) {
         const s = above ? -1 : 1;
         poly([add(c, p(0, s * 0.7)), add(w, p(0, above ? -0.55 : 0.7))], 'fine');
+        joined = prims[prims.length - 1];
       }
       poly(ring, 'mark', true);
       poly(across, 'mark');
       poly(down, 'mark');
-      lab(text(add(w, p(0, above ? -1.55 : 1.35)), f.title, MARK_TEXT, 0, 'middle', { face: 'label', tracking: 0.12, inch: f.inch?.title }), 2, 0.12);
-      lab(text(add(w, p(0, above ? -0.9 : 2.0)), f.note, 0.36, 0, 'middle', { face: 'label', tracking: 0.12, grey: 0.35, inch: f.inch?.note }), 2, 0.12);
+      lab(text(titleAt(w, above), f.title, MARK_TEXT, 0, 'middle', { face: 'label', tracking: 0.12, inch: f.inch?.title }), 2, 0.12);
+      lab(text(noteAt(w, above), f.note, 0.36, 0, 'middle', { face: 'label', tracking: 0.12, grey: 0.35, inch: f.inch?.note }), 2, 0.12);
       labs.slice(-2).forEach((l) => (l.offArrow = true));
+      markWords.push({ c, own: [across, down], joined, title: labs[labs.length - 2], note: labs[labs.length - 1] });
     });
-    // The pages' joining diamonds are printed over the sheet, and one sat on "WAIST · 5/8 IN ALLOWANCE" (pretend tester
-    // DJ walk, Nov 19): where home paper (A4 or Letter, the same sheet for both) puts one, the labels keep off it.
-    const diamonds = opts.paper === 'a0' ? [] : joinDiamonds(laid).map(bring);
     // And the page footers: a band was cleared under each to keep it readable, and it cut the labels there short
     // ("SIDE SEA", "PANE", DR walk, Nov 20). The labels that can move keep out of the footer row instead. (The name
     // block doesn't: kept out of it too, a narrow piece's block landed on a diamond. Its words in that row print whole
@@ -1113,6 +1122,44 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     // (The arrow as wide as its heads, as the check for words on it reads it.)
     const grainLine = gm && prims.includes(gm.line) ? [lineBox(gm.line.pts[0], gm.line.pts[1], 0.8)] : [];
     settle(labs, stitch, blockMarks, grainLine);
+    // A seam name can be left on the arrow with nowhere else along its edge to go (a narrow centre front's princess seam,
+    // a back neckline over a centre back arrow): then the arrow moves off it, as it does for the name block above.
+    if (gm && grainLine.length) {
+      const own = labs.filter((l) => !furniture.includes(l));
+      const names = own.filter((l) => l.rank === 3 && l !== gm.word).map((l) => l.box);
+      if (names.some((box) => overlaps(box, grainLine[0])))
+        moveGrain(gm, own, [...fixtures.filter((x) => !arrow.includes(x)), ...diamonds.map((d) => ({ ...d, hw: 0.8, hh: 0.8 }))], footers, stitch, (from, to) => {
+          fixtures.splice(fixtures.indexOf(from), 1, to);
+          arrow.splice(arrow.indexOf(from), 1, to);
+          // The arrow's stand-in among the labels moves with it, or a name beside the old place would be left off below.
+          for (const l of furniture) if (l.box === from) l.box = to;
+          grainLine[0] = to;
+        }, names);
+    }
+    // A finished mark's words can be left under a joining diamond with nowhere to slide to: on a small Ice Peplum side
+    // front the bust note sat between a diamond and the name block (Dec 8). Then both lines go together to the mark's
+    // other side, or up or down the piece to the nearest clear place, joined to the mark by a fine line as moved words are.
+    for (const m of markWords) {
+      const pair = [m.title, m.note];
+      if (!pair.some((l) => diamonds.some((d) => overlaps(l.box, d)))) continue;
+      const others = labs.filter((o) => !pair.includes(o) && !o.soft);
+      const over = m.title.prim.at.y < m.c.y;
+      const tries: [number, boolean][] = [[0, !over], ...[2, 3, 4, 5, 6, 7, 8].flatMap((d): [number, boolean][] => [[-d, true], [d, false]])];
+      for (const [dy, up] of tries) {
+        const w = add(m.c, p(0, dy));
+        const boxes = [textBox(titleAt(w, up), m.title.prim.text, m.title.prim.size, 0, 0.12), textBox(noteAt(w, up), m.note.prim.text, m.note.prim.size, 0, 0.12)];
+        const lines = blockMarks.filter((ln) => dy || !m.own.includes(ln));
+        if (!boxes.every((bx) => within(bx, stitch) && !others.some((o) => overlaps(o.box, bx)) && !lines.some((ln) => crossesLine(bx, ln)) && !grainLine.some((g) => overlaps(g, bx)))) continue;
+        pair.forEach((l, k) => moveLab(l, sub(boxes[k].c, l.box.c)));
+        // The line that joined them to the mark from their old place goes with them.
+        if (m.joined) prims.splice(prims.indexOf(m.joined), 1);
+        if (dy) {
+          order = { piece, step: 'grain' };
+          poly([add(m.c, p(0, up ? -0.7 : 0.7)), add(w, p(0, up ? -0.55 : 0.7))], 'fine');
+        }
+        break;
+      }
+    }
     // A seam name left with no room is left off: the notches and the garment's own labels say it. One left across a
     // page's cut line stays (taped, it reads whole), and one on the grain arrow (better crossed than missing).
     for (const l of [...labs].reverse()) {
