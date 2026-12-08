@@ -186,6 +186,12 @@ export interface BodiceStyle {
   hem?: HemShape;
   /** A dragged fit: ease at the bust in cm, in place of the fit's own. The waist and hip follow. */
   bustEase?: number;
+  /** Room across the chest and the shoulder blades, in cm for the whole width, on a look with set-in sleeves: the
+   *  block's across front and across back are the body's own, which binds when the arms reach forward (fit testers,
+   *  round 1). Looks only; older saves have none. */
+  acrossEase?: { front: number; back: number };
+  /** A princess seam curved gently over the bust on the side front (see shaping.ts SIDE_FRONT_BLEND). Looks only. */
+  softBust?: boolean;
   /** A drawn neckline, in place of the named one. */
   neck?: DrawnNeck;
   /** A front neckline drawn differently on the two sides: the front is then cut whole. */
@@ -535,7 +541,7 @@ function shape(d: BodiceDraft, s: BodiceStyle): BodiceDraft {
     if (s.darts !== 'bust_waist') return d;
     // (A top's or dress's side seam, which no longer flares under the arm, may need its fair curve run further: see
     // manipulate.ts fairSide.)
-    const pp = princessPieces(front, back, d.front.apex, princess, s.lineAt, flat, !s.outer);
+    const pp = princessPieces(front, back, d.front.apex, princess, s.lineAt, flat, !s.outer, s.softBust);
     if (!pp) return d;
     // A dart left open at a peplum seam: the seam round the body is the panels' hems as cut (trued in shaping.ts).
     const openHem = front.meta.dartOpenAtHem || back.meta.dartOpenAtHem;
@@ -941,9 +947,10 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   // added to the bust alone, leaving less room across the upper chest than the fit means (tester report, row 158, Nov 24).
   // Its cup terms below (B - HB) are floored already, so a high bust over the bust drafts like an even one there.
   const B = Math.max(m.full_bust, m.high_bust ?? 0);
-  const { across_front: AF, apex_separation: AS } = m;
+  const AF = m.across_front + (s.acrossEase?.front ?? 0);
+  const AS = m.apex_separation;
   // Lengths the toile corrected.
-  const AB = m.across_back + (fit.acrossBack ?? 0);
+  const AB = m.across_back + (fit.acrossBack ?? 0) + (s.acrossEase?.back ?? 0);
   const NW = m.nape_to_waist + (fit.backLength ?? 0);
   const BD = m.bust_depth + (fit.bustPoint ?? 0);
   let FL = m.front_hps_to_waist;

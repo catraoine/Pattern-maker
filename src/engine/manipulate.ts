@@ -707,7 +707,7 @@ function roundThrough(poly: P[], k: number, r: number): P[] {
 }
 
 /** The two seams of a princess line, blended over the bust (or blade) and walked to the same length. */
-export function trueSeams(centre: P[], side: P[], at: number, extra: number[] = []): { centre: P[]; side: P[] } {
+export function trueSeams(centre: P[], side: P[], at: number, extra: number[] = [], sideBlend?: number): { centre: P[]; side: P[] } {
   const R = 4;
   const R_MIN = 2.5;
   const shape = (poly: P[], r: number) => {
@@ -718,6 +718,15 @@ export function trueSeams(centre: P[], side: P[], at: number, extra: number[] = 
   };
   const c = shape(centre, R);
   const target = polyLen(c);
+  // A set blend for the side (a top's bust, see shaping.ts SIDE_FRONT_BLEND): its length moves by hundredths with the
+  // blend, so the little it comes out over the centre's is eased in over the bust, as panels() already does.
+  // (Each side of the blend is no longer than 0.45 of its own leg: see roundThrough.) Should it ever leave the side
+  // shorter than the centre, or more than a centimetre longer, the matched blend below is used instead.
+  if (sideBlend !== undefined) {
+    const soft = shape(side, sideBlend);
+    const over = polyLen(soft) - target;
+    if (over > -0.05 && over <= 1) return { centre: c, side: soft };
+  }
   // The blend changes the seam's length a little as it widens: the side seam's is sized to match the
   // centre's. It is never narrower than R_MIN, though: when the centre runs nearly straight through
   // the bust point its blend changes nothing, and a side seam blended to match would be left with a

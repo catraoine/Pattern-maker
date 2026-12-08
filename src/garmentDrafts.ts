@@ -63,7 +63,7 @@ function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: Measurem
   const { length, shape, cm, cuff, fullness, headGather } = sleeveOf(choices);
   if (length === 'none' || needsArms(values as SleeveMeasurements)) return undefined;
   return draftSleeve(bodice, values as SleeveMeasurements, {
-    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : {}),
+    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : choices.sleeveEase ? { ease: choices.sleeveEase } : {}),
     length,
     shape,
     ...(cm !== undefined ? { lengthCm: cm } : {}),

@@ -42,6 +42,12 @@ export interface BodiceChoices {
    * cm) and a drawn neckline. Each replaces its named choice until that choice is picked again. */
   dropCm?: number;
   bustEase?: number;
+  /** Set by a look, not in Style: room across the chest and back, a princess seam curved over the bust (see
+   *  BodiceStyle), and a sleeve cut wider with a lower, less eased head (cm round the upper arm and eased into the
+   *  armhole, in place of the fit's own). Older saves have none. */
+  acrossEase?: { front: number; back: number };
+  softBust?: boolean;
+  sleeveEase?: { bicep: number; crown: number };
   neck?: DrawnNeck;
   /** Drawn on the form: a curved, dipped or back-longer hem, on a bodice below the waist; and a front
    * neckline drawn differently on each side, cut across a whole front. */
