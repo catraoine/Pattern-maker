@@ -899,22 +899,22 @@ function flutterSpread(c: Cap, Ub: P, Uf: P, L: number, hemLength: number) {
   const mid = n;
   const rot = (q: P, o: P, a: number) => rotateAbout(q, o, a);
   type Move = { place: (q: P) => P; angle: number };
+  // Each strip's move is one turn and one shift, built from its neighbour's: composed as nested turns instead, placing a
+  // point walked every strip back to the middle, and the bell's and lantern's spread, found by halving, made the sleeve
+  // sweep twice as slow (bug hunt, Dec 8).
+  const move = (angle: number, t: P): Move => ({ angle, place: (q) => add(rotateAbout(q, p(0, 0), angle), t) });
+  const turned = (m: Move, hinge: P, a: number) => {
+    const t = m.place(p(0, 0));
+    return move(m.angle + a, rot(t, hinge, a));
+  };
   const centre = p(0, L / 2);
   const side = (from: P, end: P, q: P) => Math.sign((end.x - from.x) * (q.y - end.y) - (end.y - from.y) * (q.x - end.x));
   const spread = (step: number) => {
     // moves[j] places strip j, between top[j] and top[j + 1].
     const moves: Move[] = [];
-    moves[mid] = { place: (q) => q, angle: 0 };
-    for (let j = mid + 1; j < top.length - 1; j++) {
-      const prev = moves[j - 1];
-      const hinge = prev.place(top[j]);
-      moves[j] = { place: (q) => rot(prev.place(q), hinge, -step), angle: prev.angle - step };
-    }
-    for (let j = mid - 1; j >= 0; j--) {
-      const next = moves[j + 1];
-      const hinge = next.place(top[j + 1]);
-      moves[j] = { place: (q) => rot(next.place(q), hinge, step), angle: next.angle + step };
-    }
+    moves[mid] = move(0, p(0, 0));
+    for (let j = mid + 1; j < top.length - 1; j++) moves[j] = turned(moves[j - 1], moves[j - 1].place(top[j]), -step);
+    for (let j = mid - 1; j >= 0; j--) moves[j] = turned(moves[j + 1], moves[j + 1].place(top[j + 1]), step);
     // Each slash runs straight down; the underseams leave the crown square to it, so the underarm
     // runs smoothly across the sewn seam.
     const last = top.length - 1;

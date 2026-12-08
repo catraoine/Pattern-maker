@@ -67,6 +67,13 @@ describe('the band on the sleeve piece', () => {
     expect(name({ ...DEFAULT_BAND, onEdge: false })).toContain('turned-back cuffs');
   });
 
+  it('marks a band set above the hem on a cuffed sleeve too, keeping the cuff', () => {
+    const r = sleeveOf({ ...DEFAULT_BAND, onEdge: false }, 'turnback')!;
+    expect(r.cuff).toBeDefined();
+    const labels = r.pieces.find((p) => p.name === 'Sleeve')!.balance?.map((b) => b.label) ?? [];
+    expect(labels).toEqual(expect.arrayContaining(['BAND TOP', 'BAND BOTTOM']));
+  });
+
   it('leaves every other piece alone', () => {
     const pc = { name: 'Bodice front', outline: { points: () => [] }, labels: [] };
     expect(markBand(pc, DEFAULT_BAND)).toBe(pc);
