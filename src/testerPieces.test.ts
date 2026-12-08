@@ -241,7 +241,8 @@ describe('the page cut lines', () => {
   // and 4 more words landed on a page join on the small body (Cat chose "Allow 40", Nov 24). 43 since seam names stay
   // beside their seams: 3 that escaped a join by drifting far from their seam now sit across it (Cat chose "Allow 43",
   // Nov 28). 45 since a turned piece's words turn with it: 2 words on turned pieces now land on a join (Cat chose
-  // "Allow 45", Dec 1).
+  // "Allow 45", Dec 1). 46 since the Chocolate Barrel Trouser's round 1 fit fix: its pieces sit a few mm differently on
+  // the pages and 3 of its words cross a join where 2 did (Cat chose "Allow 46", Dec 8).
   it('have few piece words across them', () => {
     const hit = ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'].flatMap((id) =>
       Object.values(BODIES).flatMap((values) => {
@@ -249,7 +250,7 @@ describe('the page cut lines', () => {
         return cutCollisions(layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id })).filter((h) => /ALLOWANCE|^FINISHED |^YOU /.test(h.text));
       }),
     );
-    expect(hit.length).toBeLessThanOrEqual(45);
+    expect(hit.length).toBeLessThanOrEqual(46);
   });
 });
 
