@@ -1182,6 +1182,31 @@ const f0 = 0.5;
 const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), 0.3, (more.dur ?? PATTERN.dur) - 0.2]] });
 const pieces = process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
+// On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
+// 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
+// (the opening, the tape round the waist on the 6 s beat, the numbers) keeps its own pace and is only trimmed or held
+// at its tail, so the tape still lands on that beat. BEAT=0 leaves the timing as cut.
+const BEAT = Number(process.env.BEAT ?? 3);
+if (BEAT > 0 && !process.env.ONLY) {
+  let at = 0;
+  for (let i = 0; i < pieces.length; i++) {
+    const L = length(pieces[i]);
+    if (i === pieces.length - 1) break; // the end card runs as long as it is
+    const ends = [Math.floor((at + L) / BEAT) * BEAT, Math.ceil((at + L) / BEAT) * BEAT].map((e) => e - at).filter((t) => t > 0.5);
+    const fit = (t) => Math.abs(Math.log(t / L));
+    const T = ends.sort((x, y) => fit(x) - fit(y))[0];
+    if (Math.abs(T - L) > 0.03 && (i === 0 || (T / L >= 0.8 && T / L <= 1.25))) {
+      const out = join(work, `beat-${i}.mp4`);
+      const frames = Math.round(T * FPS);
+      const vf = i === 0 ? (T > L ? `tpad=stop_mode=clone:stop_duration=${(T - L + 0.1).toFixed(3)}` : 'null') : `setpts=PTS*${(T / L).toFixed(5)},fps=${FPS}`;
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pieces[i], '-vf', `${vf},format=yuv420p`, '-frames:v', String(frames), '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-r', String(FPS), out]);
+      if (beats.turn === pieces[i]) { beats.turnIn *= T / L; beats.turnLen *= T / L; beats.turn = out; }
+      if (beats.end === pieces[i]) beats.end = out;
+      pieces[i] = out;
+      at += T;
+    } else at += L;
+  }
+}
 writeFileSync(join(work, 'list.txt'), pieces.map((p) => `file '${p}'`).join('\n'));
 const film = join(work, 'film.mp4');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(work, 'list.txt'), '-c', 'copy', film]);

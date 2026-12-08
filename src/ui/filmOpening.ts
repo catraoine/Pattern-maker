@@ -99,10 +99,13 @@ type FormPose = { S: number; x: number; y: number; box: { x: number; y: number; 
  *  writes itself on in her blush handwriting, and the form glides, turning a little and back, to where the waist page
  *  draws it, so the film's first measuring page takes over with the form already in place. The page's wall shows
  *  behind; nothing here paints the wall. */
+// The glide, the turn and the label rising all start together, slowly, so the tape round the waist that follows lands
+// on the music's 6 s beat (Cat, Dec 8: "that move with the font going up happens while the form starts coming closer
+// and spinning in"; "the tape hits around the waist at the same time as the beat drops").
 // The turn is one whole way round, always the same way (Cat, Dec 8: the turn out and back "kind of changes spin
 // direction"): the form is round, so a whole turn lands its seams exactly where the waist page draws them. The glide eases
 // in and out more gently than a plain sine (Cat, Dec 8: "could be smoother").
-const WALL_OPENING = { glideAt: 0.9, glideS: 3.2, turn: 0, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 1.5, titleOut: 3.0, titleOutS: 0.6 };
+const WALL_OPENING = { glideAt: 0.1, glideS: 5.05, turn: 2 * Math.PI, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 2.2, titleOut: 3.0, titleOutS: 0.6 };
 /** When the wall opening has landed on the waist page: the film carries on from here. */
 export const WALL_OPENING_END = WALL_OPENING.glideAt + WALL_OPENING.glideS;
 
