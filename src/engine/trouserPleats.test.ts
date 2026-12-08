@@ -75,4 +75,15 @@ describe('belt loops', () => {
     expect(trousersGuide(d, 2).steps.map((s) => s.title)).toContain('Make the belt loops');
     expect(describeTrousers({ garment: 'trousers', ...base, pleats: 'double', loops: 'loops' })).toBe('68 cm wide-leg trousers with a fly front, two front pleats, belt loops and slant pockets');
   });
+
+  // "Sew the 4 darts … Press front darts toward the centre front" on a pleated front, which has no darts (FO walk, Dec 8).
+  it('the darts step names only the darts the pair has', () => {
+    const d = draftTrousers(m, { pleats: 'single' });
+    const step = (per: { front: number; back: number }) => trousersGuide({ ...d, dartsPerSide: per }, 2).steps.find((s) => /^Sew the \d+ darts$/.test(s.title));
+    expect(step({ front: 0, back: 2 })!.title).toBe('Sew the 4 darts');
+    expect(step({ front: 0, back: 2 })!.text).toMatch(/Press them toward the centre back: on this pair the darts are all on the backs\.$/);
+    expect(step({ front: 0, back: 2 })!.text).not.toMatch(/front darts/);
+    expect(step({ front: 1, back: 1 })!.text).toMatch(/Press front darts toward the centre front and back darts toward the centre back\.$/);
+    expect(step({ front: 0, back: 0 })).toBeUndefined();
+  });
 });
