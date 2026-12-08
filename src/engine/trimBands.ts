@@ -100,9 +100,9 @@ function inside(poly: P[], q: P): boolean {
 /**
  * A sleeve piece with its band marked for cutting: a fine line along each edge of the band, labelled, so the band can be
  * lined up with them on the fabric. On a finished edge (a sheet's hem) the hem line is that edge: the piece takes no hem
- * allowance (left to the draft: `hemAllowance` 0) and says so.
+ * allowance (left to the draft: `hemAllowance` 0) and its hem says so.
  */
-export function markBand<T extends { name: string; outline: { points(): P[] }; allowances?: { hem?: number }; balance?: { pts: P[]; label: string }[]; labels: { at: P; text: string; size: number }[] }>(pc: T, band: TrimBand): T {
+export function markBand<T extends { name: string; outline: { points(): P[] }; allowances?: { hem?: number }; balance?: { pts: P[]; label: string }[]; meta?: Record<string, unknown> }>(pc: T, band: TrimBand): T {
   // (A lantern's hem is on its bottom piece.)
   if (pc.name !== 'Sleeve' && pc.name !== 'Sleeve bottom') return pc;
   const { lower, upper } = bandLines(pc.outline.points(), band);
@@ -110,9 +110,11 @@ export function markBand<T extends { name: string; outline: { points(): P[] }; a
   // Only a hem that really takes no allowance goes on the finished edge: a gathered sleeve's hem is sewn to its band and
   // a flutter's is narrow-hemmed, so they keep theirs and are not cut on the edge.
   const onEdge = band.onEdge && !pc.allowances?.hem;
-  // Between the band and the hem when there is room, otherwise just above the band.
-  const mid = (pts: P[]) => pts[Math.floor(pts.length / 2)];
-  const at = band.above >= 2.4 ? { x: mid(lower).x, y: mid(lower).y + band.above / 2 } : { x: mid(upper).x, y: mid(upper).y - 1.2 };
-  const cut = onEdge ? [{ at, text: 'HEM ON THE FABRIC’S FINISHED EDGE', size: 0.45 }] : [];
-  return { ...pc, balance: [...(pc.balance ?? []), { pts: upper, label: 'BAND TOP' }, { pts: lower, label: 'BAND BOTTOM' }], labels: [...pc.labels, ...cut] };
+  // Said on the hem line itself, in place of HEM: as a label of its own it was pushed off the hem by the tiling marks
+  // and printed inside the band, with the grain arrow running into it (FM walk, Dec 8).
+  const meta = onEdge ? { meta: { ...pc.meta, hemLabel: FINISHED_EDGE } } : {};
+  return { ...pc, ...meta, balance: [...(pc.balance ?? []), { pts: upper, label: 'BAND TOP' }, { pts: lower, label: 'BAND BOTTOM' }] };
 }
+
+/** What the hem of a sleeve cut on the fabric's finished edge is called on the pattern. */
+export const FINISHED_EDGE = 'HEM ON THE FABRIC’S FINISHED EDGE';

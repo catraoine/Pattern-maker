@@ -53,8 +53,11 @@ html[data-ground] body::before {
   opacity: var(--wall-o);
   pointer-events: none;
 }
+/* Black under the loading wall, not the mid grey: iPhone Safari 26 colours its status bar from a fixed layer's background
+   colour, so a grey one showed as a flat grey bar over the top while the app loaded (Cat, Dec 8). Black matches the bar
+   on every other screen. */
 .loading {
-  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+  background: #000 var(--wall) center / cover no-repeat;
 }
 /* The bar at the top stays put while a long page scrolls under it. It is the wall itself, not a frosted grey band
    (Cat, Dec 6: "why showing flat grey at top?"): a copy of the fixed wall layer, cut to the bar's shape, so the wall
@@ -260,12 +263,6 @@ html[data-ground='wall'] {
   --disabled: #b3ada2;
 }
 
-/* The welcome's small lowercase line under DRAFTED TO YOU (Cat's F8) stays champagne, lifted to the links' light gold
-   and a touch heavier, so the fine letters hold on the wall (release walk, Dec 6). */
-html[data-ground='wall'] .welcome-card h1 .t-label {
-  color: #f1e3c0;
-  font-weight: 500;
-}
 
 /* Your account sits on the wall as a dark card, as Help does (fit tester, Dec 6: the small words and gold links read
    too faint on the mid-grey wall, about 2.5 to 4.5 to 1). On the card they read at 8 to 13 to 1; the wall round it
@@ -322,4 +319,10 @@ html[data-ground='wall'] .main button.later.go:hover {
    about 2.3:1 where the laptop's wall is lightest). */
 html[data-ground='wall'] button.category-row.off .category-word {
   color: var(--ink);
+}
+
+/* The plain line under DRAFTED TO YOU (Cat's 24A) keeps a soft shadow under its letters on the wall, as the other small
+   words there do, so the light strokes hold over the pale flecks. */
+html[data-ground='wall'] .welcome-card h1 .t-label {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
