@@ -925,7 +925,7 @@ const describeMoment = (dur) => canvasMoment(dur, `
 const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/renders';
 // After the first, a room starts a moment in, on the stair, so the climb isn't played in full four times (Fable, Dec 8).
 const ROOM_AGAIN = { from: 0.7, dur: 3.3 };
-const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-cut4s-NOT-LOCKED-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.3, fadeOut: 0.4, ...more });
+const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-cut4s-LOCKED-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.3, fadeOut: 0.4, ...more });
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
 const INTRO = process.env.TOUR_INTRO ?? 'wall'; // the wall opening (Dec 8); was W Welcome Push (Cat, 2026-10-30)
 const TITLE = `<h1 class="t" style="font-size:${HEAD}px;white-space:nowrap">How it works</h1>`;
