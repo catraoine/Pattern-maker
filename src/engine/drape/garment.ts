@@ -1727,7 +1727,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: { skirt?: Piece[]; 
         thick,
       );
       if (yk) p.yoke = p.mesh.pts.map((q) => yk.inside(q));
-      if (lantern && fan) holdLantern(lanternRound, p.mesh.pts, p.base, fan, capH);
+      // (Only its top: held round as well, the bottom's underseams came out ragged on the Mini Shirt Dress, release walk
+      // Dec 8. Sewn to the held top, it hangs from it in a curve of its own.)
+      if (lantern && fan && pc !== low) holdLantern(lanternRound, p.mesh.pts, p.base, fan, capH);
       panels.push(p);
     }
     if (rag && under) {
