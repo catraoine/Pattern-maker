@@ -255,8 +255,30 @@ export function outerGuide(
     },
     {
       title: 'Bag the lining',
-      text: `With the ${word} and its lining right sides together, sew the lining to the ${rib ? 'hem band seam allowance' : 'hem allowance'} of the ${word} all round, ${LINING_JUMP_SEW} cm from the lining's edge, so a small fold of lining (the jump hem) stands below the stitching.${vent ? " Sew the back linings' lower edges round the vent: the left one to the underlap's edge, the right one to the vent facing's edge." : ''}${bare ? ` Then the armholes, one at a time. With the hem sewn they can't be pinned flat, so reach in through the gap in the lining side seam, between the ${word} and its lining, take hold of both armhole edges at the shoulder seam and pull them out through the gap, right sides together. Matching the shoulder seams, sew ${curve} from the edge from the shoulder down the front to the side seam, then from the shoulder down the back, pulling more of the armhole out as you go. Trim to 5 mm, clip the curve every 1 cm, and push it back through.` : ` Reach into each sleeve and sew the sleeve lining hems to the ${rib ? 'cuff band seam allowances' : 'sleeve hems'} the same way.`} Turn the ${word} right side out through the gap in the ${bare ? 'lining side seam' : 'sleeve lining'}, then close the gap by machine close to the edge.${bare ? ' Roll each armhole edge so the lining sits 2 mm inside and press it.' : ''}${rib ? '' : ` Last, finish the foot of each front facing, left open until now: turn its hem allowance up level with the ${word}'s hem and slip-stitch it to the hem allowance, then slip-stitch the facing's loose inner edge down as far as the lining.`}`,
+      text: `With the ${word} and its lining right sides together, sew the lining to the ${rib ? 'hem band seam allowance' : 'hem allowance'} of the ${word} all round, ${LINING_JUMP_SEW} cm from the lining's edge, so a small fold of lining (the jump hem) stands below the stitching.${vent ? " Sew the back linings' lower edges round the vent: the left one to the underlap's edge, the right one to the vent facing's edge." : ''}${bare ? '' : ` Reach into each sleeve and sew the sleeve lining hems to the ${rib ? 'cuff band seam allowances' : 'sleeve hems'} the same way.`}`,
     },
+    // One job to a step: this was all one step with the hem, eleven sentences long on the vest (sewing instructions
+    // review, Nov 28).
+    ...(bare
+      ? [
+          {
+            title: 'Sew the armholes',
+            text: `Sew the armholes one at a time. With the hem sewn they can't be pinned flat, so reach in through the gap in the lining side seam, between the ${word} and its lining, take hold of both armhole edges at the shoulder seam and pull them out through the gap, right sides together. Matching the shoulder seams, sew ${curve} from the edge from the shoulder down the front to the side seam, then from the shoulder down the back, pulling more of the armhole out as you go. Trim to 5 mm, clip the curve every 1 cm, and push it back through.`,
+          },
+        ]
+      : []),
+    {
+      title: `Turn the ${word} through`,
+      text: `Turn the ${word} right side out through the gap in the ${bare ? 'lining side seam' : 'sleeve lining'}, then close the gap by machine close to the edge.${bare ? ' Roll each armhole edge so the lining sits 2 mm inside and press it.' : ''}`,
+    },
+    ...(rib
+      ? []
+      : [
+          {
+            title: 'Finish the front facings',
+            text: `Finish the foot of each front facing, left open until now: turn its hem allowance up level with the ${word}'s hem and slip-stitch it to the hem allowance, then slip-stitch the facing's loose inner edge down as far as the lining.`,
+          },
+        ]),
     ...(zip
       ? []
       : [

@@ -1,5 +1,6 @@
 // A pattern piece: a stitching-line outline plus markings, ready for export.
 import { P, Path, len, offsetPolygon, sub } from './geometry';
+import { turnedUpHem } from './hemTurn';
 
 export interface Label {
   at: P;
@@ -37,6 +38,9 @@ export interface Piece {
    * shoulder, a higher hip), cut by trimming that side. Drawn only where it leaves the main line. */
   alternate?: { outline: Path; label: string };
   seamAllowance: number;
+  /** Its hem allowance is cut as the mirror of the seams above the hem line, so it turns up to lie flat on a piece that
+   *  narrows or widens to its hem (see hemTurn.ts). Older drafts have none and are offset straight down. */
+  hemTurnsUp?: boolean;
   /** The cutting line exactly as a pattern file gave it, for a piece read from other software: its
    * allowances are whatever that file drew, so they are kept rather than worked out again. */
   cutOutline?: P[];
@@ -67,9 +71,11 @@ export function cutLine(pc: Piece, outline: Path = pc.outline): P[] {
   if (pc.cutOutline && outline === pc.outline) return [...pc.cutOutline];
   let { pts, tags } = outline.taggedPoints();
   if (len(sub(pts[0], pts[pts.length - 1])) < 1e-6) pts = pts.slice(0, -1);
+  // A hem that turns up is drawn as the mirror of the seams above it (see hemTurn.ts), not offset straight down.
+  if (pc.hemTurnsUp && pc.allowances.hem) ({ pts, tags } = turnedUpHem(pts, tags.slice(0, pts.length), pc.allowances.hem));
   return offsetPolygon(
     pts,
-    tags.map((t) => pc.allowances[t] ?? pc.seamAllowance),
+    tags.map((t) => (t === 'hem-edge' ? 0 : (pc.allowances[t] ?? pc.seamAllowance))),
   );
 }
 

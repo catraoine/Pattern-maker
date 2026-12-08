@@ -217,10 +217,13 @@ def describe(key, p):
         return None
     # The colour's name: Mood puts it after the dash, the others tag it.
     colour = (title.split(' - ', 1)[1] if key == 'mood' and ' - ' in title else tag(p, 'maincolor_') or tag(p, 'color_')).strip()
-    # A stock code in place of a colour name ("30334", "8E695") says nothing, so the card says the photo shows it.
-    if not re.search(r'[A-Za-z]{3}', colour):
+    # A stock code in place of a colour name ("30334", "8E695", "SILKE-39979", "DIS. A14181") says nothing, so the card
+    # says the photo shows it. Real colour names carry no digits (checked Dec 8 across all three shops).
+    if not re.search(r'[A-Za-z]{3}', colour) or re.search(r'\d', colour):
         colour = ''
     name = title.split(' - ', 1)[0] if key == 'mood' else re.sub(r'\s+Fabric$', '', title)
+    # NY Designer Fabrics ends many names with its stock code ("... Silk Satin Chiffon SFC-1019"); the card drops it.
+    name = re.sub(r'[\s-]+(?:[A-Z0-9]+-\d{3,}|\d{4,}[A-Z0-9-]*|[A-Z]{2,}\d{3,})$', '', name.strip())
     img = p['images'][0]['src']
     return {
         'id': f"{key}-{p['id']}",

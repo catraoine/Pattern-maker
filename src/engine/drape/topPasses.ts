@@ -1,0 +1,427 @@
+// The finishing passes for tops and bodices, run by drape() in garment.ts once the sim has settled the cloth: the
+// centre back, straps, an unshaped top's fall, a plunge's taped edge, and a dress's bodice sewn to its skirt. Moved out
+// of garment.ts unchanged when that file was split (Dec 2026).
+import { knob } from './knob';
+import type { V3 } from './drapeTypes';
+import { TAU } from './drapeConsts';
+import type { DrapeState } from './drapeState';
+
+// Down a back cut on the fold the coarse sim leaves a ripple along the centre (the cloth either side pressing on its
+// mirror): there the back is eased over its neighbours a few times, fading out over the first few cm from the centre.
+export function easeCentreBack({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
+  if (!knob('__noCbEase')) {
+    for (const p of B.panels) {
+      if (p.hidden || p.role !== 'back') continue;
+      const pts = p.mesh.pts;
+      const W0 = knob('__cbEaseW') ?? 4;
+      // (Its edges stay where they were sewn: a waist seam or hem eased toward the cloth inside it would rise off it.)
+      const edge = new Set(Object.values(p.mesh.runs).flatMap((rs) => (rs ?? []).flat()));
+      const near = pts.map((_, i) => i).filter((i) => Math.abs(pts[i].x) < W0 && !p.turned[i] && !edge.has(i));
+      if (!near.length) continue;
+      const nb: number[][] = pts.map(() => []);
+      for (const [a, b, c] of p.mesh.tris) {
+        nb[a].push(b, c);
+        nb[b].push(a, c);
+        nb[c].push(a, b);
+      }
+      for (let pass = 0; pass < (knob('__cbEase') ?? 6); pass++) {
+        const next = near.map((i) => {
+          const I = (p.base + i) * 3;
+          const list = nb[i];
+          const m: V3 = [0, 0, 0];
+          for (const j of list) for (let c = 0; c < 3; c++) m[c] += res[(p.base + j) * 3 + c] / list.length;
+          const w = 0.5 * (1 - Math.abs(pts[i].x) / W0);
+          return [I, [0, 1, 2].map((c) => res[I + c] * (1 - w) + m[c] * w)] as [number, number[]];
+        });
+        for (const [I, v] of next) {
+          // (Its centre stays on the centre plane.)
+          res[I] = Math.abs(res[I]) < 0.05 ? res[I] : v[0];
+          res[I + 1] = v[1];
+          res[I + 2] = v[2];
+        }
+      }
+    }
+  }
+}
+
+// A sleeveless bodice hung from straps set out at the shoulder (a plunge's, cut down past the bust front and back)
+// has no cloth across its middle to wrap it round the body: the coarse sim leaves its sides hanging straight down
+// from the strap, standing well off the ribs under the arm. On a body the cut's own shaping lays them in, so below
+// the strap the side is drawn in toward the body until it stands off no more than a sleeveless bodice's ease.
+export function hangFromStraps({ B, extra, res, sp, thick }: Pick<DrapeState, 'B' | 'extra' | 'res' | 'sp' | 'thick'>) {
+  if (!B.panels.some((p) => p.role === 'sleeve' && !p.hidden) && !extra.trousers && !knob('__noHug')) {
+    const CAP = 1;
+    for (const p of B.panels) {
+      if (p.hidden || (p.role !== 'front' && p.role !== 'back') || p.pc.meta.cowl) continue;
+      const pts = p.mesh.pts;
+      const sh = (p.mesh.runs.shoulder ?? []).flat();
+      const waist = (p.mesh.runs.waist ?? []).flat();
+      if (!sh.length || !waist.length) continue;
+      // (By its height on the form, below the shoulder's tip, not by its place on the flat piece: the top of the front
+      // armhole, cut just below the tip but hanging level with it past the form's narrow shoulder, was drawn in to
+      // the body's narrow top and folded up over the shoulder as a wing, All round quality 2026-11-03.)
+      const shY = Math.max(...sh.map((i) => res[(p.base + i) * 3 + 1]));
+      const wY = Math.min(...waist.map((i) => pts[i].y));
+      pts.forEach((q, i) => {
+        if (q.y >= wY) return;
+        const w = Math.min(1, Math.max(0, (res[(p.base + i) * 3 + 1] - shY) / 8));
+        const s = w * w * (3 - 2 * w);
+        if (!s) return;
+        const I = (p.base + i) * 3;
+        const a = Math.atan2(res[I], res[I + 2]);
+        const R = sp.bodyR(a, res[I + 1]) + thick;
+        const rho = Math.hypot(res[I], res[I + 2]) || 1e-9;
+        const off = rho - R;
+        if (off <= CAP) return;
+        const k = (R + CAP + (off - CAP) * (1 - 0.9 * s)) / rho;
+        res[I] *= k;
+        res[I + 2] *= k;
+      });
+    }
+  }
+}
+
+// An unshaped shirt or top (cut as wide at the waist as the bust) hangs from the bust and shoulder blades in a few
+// long folds: below them it falls straight, not back in over the ribs or out over the belly in small ripples. The
+// cloth's own small ripples are eased out first (seams held), then each point down the front and back is kept at
+// least as far out as the cloth above it at that angle (from the bust down), so it falls as a curtain.
+export function fallAsCurtain({ o, edges, seams, centre, sp, res, B }: Pick<DrapeState, 'o' | 'edges' | 'seams' | 'centre' | 'sp' | 'res' | 'B'>) {
+  if (o.curtain && !knob('__noCurtain')) {
+    const nb = new Map<number, number[]>();
+    for (let e = 0; e < edges.length; e += 2) {
+      const [u, v] = [edges[e], edges[e + 1]];
+      (nb.get(u) ?? nb.set(u, []).get(u)!).push(v);
+      (nb.get(v) ?? nb.set(v, []).get(v)!).push(u);
+    }
+    const held = new Set<number>();
+    for (const { i, j, k } of seams) held.add(i).add(j).add(k);
+    for (const c of centre) held.add(c);
+    let bustY = 0;
+    let bR = 0;
+    for (let y = -40; y <= 0; y += 0.5) {
+      const r = sp.bodyR(0.3, y);
+      if (r > bR) {
+        bR = r;
+        bustY = y;
+      }
+    }
+    const smooth = (ids: number[], inP: (g: number) => boolean, n: number) => {
+      for (let it = 0; it < n; it++)
+        for (const g of ids) {
+          const ns = (nb.get(g) ?? []).filter(inP);
+          if (ns.length < 3) continue;
+          for (let d = 0; d < 3; d++) {
+            const m = ns.reduce((acc, q) => acc + res[q * 3 + d], 0) / ns.length;
+            res[g * 3 + d] += (m - res[g * 3 + d]) * 0.5;
+          }
+        }
+    };
+    const NB = 72;
+    for (const p of B.panels) {
+      if (p.hidden || (p.role !== 'front' && p.role !== 'back')) continue;
+      const inP = (g: number) => g >= p.base && g < p.base + p.mesh.pts.length && !p.turned[g - p.base];
+      // (From the bust down, as the curtain is: smoothed to the top, the rows under the shoulder seam were drawn
+      // across the shoulder's bend into the form, and the oversized top's last clamp then slid them 3 cm out along
+      // the shoulder, All round quality 2026-11-04.)
+      const ids = p.mesh.pts.map((_, i) => p.base + i).filter((g) => inP(g) && !held.has(g) && (knob('__curtainTop') || res[g * 3 + 1] >= bustY));
+      smooth(ids, inP, knob('__curtainIt') ?? 12);
+      const run = new Float64Array(NB);
+      const bin = (a: number) => Math.min(NB - 1, Math.max(0, Math.floor(((a + Math.PI) / TAU) * NB)));
+      const order = p.mesh.pts.map((_, i) => p.base + i).filter(inP).sort((g, h) => res[g * 3 + 1] - res[h * 3 + 1]);
+      for (const g of order) {
+        const I = g * 3;
+        const a = Math.atan2(res[I], res[I + 2]);
+        const fwd = p.role === 'front' ? Math.abs(a) : Math.PI - Math.abs(a);
+        if (fwd > (knob('__curtainA') ?? 0.9) || res[I + 1] < bustY) continue;
+        const b = bin(a);
+        const rho = Math.hypot(res[I], res[I + 2]) || 1e-9;
+        // (Fading out toward the sides, which follow the body's turn.)
+        const w = Math.min(1, ((knob('__curtainA') ?? 0.9) - fwd) / 0.3);
+        const want = Math.max(run[b], run[Math.max(0, b - 1)] * 0.5 + run[Math.min(NB - 1, b + 1)] * 0.5);
+        if (rho < want) {
+          const k = (rho + (want - rho) * w) / rho;
+          res[I] *= k;
+          res[I + 2] *= k;
+        }
+        run[b] = Math.max(run[b], Math.hypot(res[I], res[I + 2]));
+      }
+      smooth(ids, inP, 3);
+    }
+  }
+}
+
+// A plunge's edge is stay-taped: it can't stretch or fall away from the body, so it lies where the pattern puts it,
+// as far round the body from the centre front as it is cut, on the body a cloth's thickness off. The cloth within a
+// few cm of it comes with it.
+export function tapePlungeEdge({ B, sp, res }: Pick<DrapeState, 'B' | 'sp' | 'res'>) {
+  if (!knob('__noStay'))
+    for (const p of B.panels) {
+      if (p.hidden || p.role !== 'front' || p.turned.some(Boolean)) continue;
+      const pts = p.mesh.pts;
+      const neck = (p.mesh.runs.neck ?? []).flat();
+      if (!neck.length) continue;
+      const ny = neck.map((i) => pts[i].y);
+      if (Math.max(...ny) - Math.min(...ny) < (knob('__stayDeep') ?? 15)) continue;
+      // (A neckline that plunges: its deepest point is at the centre front. A halter's top edge is tagged neck all the
+      // way from the centre up round the neck and down its cut-in armhole to the side, as deep as a plunge: walked down
+      // the body from its neck point by cut length, that armhole was drawn round toward the centre front, the upper
+      // chest stretched twice its cut and the side seam's top dragged 4 cm, All round quality 2026-11-04.)
+      if (Math.abs(pts[neck[ny.indexOf(Math.max(...ny))]].x) > 2) continue;
+      // (Only a plunge, whose pattern is taped: any neck 15 cm deep was walked this way, and a scoop, a V or a square
+      // neck came out with its edge bent, a hook at the shoulder and a flat, angled foot where the pattern's curve is
+      // smooth. Cat, 2026-11-11, of the bias slip's scoop: "Neckline doesn't seem smooth?". Left to settle they lie as cut.)
+      if (!p.pc.meta.plungeTape && !knob('__stayAll')) continue;
+      // (A plunge to the waist is a narrow V between covered shoulders: settled, its edge lies 4 cm further round the
+      // body than its cut distance from the centre, the front's cloth spread over the bust, and within 2.5 cm of the
+      // body. Walked all the way back to its cut distance it tore the cloth beside it 2.6 times its cut, 2026-11-06,
+      // so it was left to settle, and the V gaped open on the bust where Cat's picture has a narrow V (round 4). Its
+      // tape brings the edge part of the way back, the cloth over a wider band beside it coming with it; a sleeveless
+      // one only half way, since its narrow strap stretched twice its cut when pulled further.)
+      const sleeved = B.panels.some((o) => o.role === 'sleeve' && !o.hidden);
+      const narrow = p.pc.meta.narrowPlunge ? (knob('__narrowStay') ?? (sleeved ? 0.9 : 0.5)) : 1;
+      const arcTo = (y: number, s: number) => {
+        let a = 0;
+        let acc = 0;
+        const da = 0.004;
+        while (acc < s && a < Math.PI) {
+          acc += sp.bodyR(a + da / 2, y) * da;
+          a += da;
+        }
+        return a;
+      };
+      const disp = new Map<number, V3>();
+      // Walked down the body from the neck point along the edge, each step its cut length, at the distance round from
+      // the centre front its pattern puts it: so the edge lies flat on the body, as long as it is cut, and the V's point
+      // lands as deep as it is cut.
+      const order = [...new Set(neck)].sort((a, b) => pts[a].y - pts[b].y);
+      const surf = (s0: number, c: number): V3 => {
+        const a = arcTo(c, Math.max(0, s0));
+        const r = sp.bodyR(a, c) + p.thick[order[0]] + 0.1;
+        return [Math.sin(a) * r, c, Math.cos(a) * r];
+      };
+      const I0 = (p.base + order[0]) * 3;
+      let cur: V3 = [res[I0], res[I0 + 1], res[I0 + 2]];
+      let c = res[I0 + 1];
+      order.forEach((i, k) => {
+        if (k > 0) {
+          const L = Math.hypot(pts[i].x - pts[order[k - 1]].x, pts[i].y - pts[order[k - 1]].y);
+          let nxt = surf(pts[i].x, c);
+          for (let g = 0; g < 400 && Math.hypot(nxt[0] - cur[0], nxt[1] - cur[1], nxt[2] - cur[2]) < L; g++) {
+            c += 0.1;
+            nxt = surf(pts[i].x, c);
+          }
+          cur = nxt;
+        }
+        const I = (p.base + i) * 3;
+        // (Eased in from the strap: up at the shoulder the strap's own hold governs.)
+        const f = Math.min(1, Math.max(0, (pts[i].y - Math.min(...ny)) / (knob('__stayFade') ?? 10)));
+        // (Only ever down: where the cloth already hangs lower over the bust, it stays.)
+        if (cur[1] < res[I + 1]) {
+          c = res[I + 1];
+          cur = surf(pts[i].x, c);
+        }
+        disp.set(i, [(cur[0] - res[I]) * f * narrow, (cur[1] - res[I + 1]) * f * narrow, (cur[2] - res[I + 2]) * f * narrow]);
+      });
+      const W = knob('__stayW') ?? (narrow < 1 ? (knob('__narrowW') ?? 12) : 5);
+      // (Below the V's point the cloth down to the waist eases down with it, over that whole length.)
+      const yV = Math.max(...ny);
+      const yW = Math.min(...(p.mesh.runs.waist ?? p.mesh.runs.hem ?? []).flat().map((i) => pts[i].y), yV + 20);
+      const vBot = order[order.length - 1];
+      pts.forEach((q, i) => {
+        let best = -1;
+        let bd = Infinity;
+        for (const n of neck) {
+          const d = Math.hypot(pts[n].x - q.x, pts[n].y - q.y);
+          if (d < bd) {
+            bd = d;
+            best = n;
+          }
+        }
+        if (q.y > yV && q.x < W) {
+          // Under the point: by how far down toward the waist.
+          const t0 = 1 - (q.y - yV) / Math.max(1, yW - yV);
+          if (t0 > 0 && (bd >= W || t0 > 1 - bd / W)) {
+            best = vBot;
+            bd = (1 - t0) * W;
+          }
+        }
+        if (best < 0 || bd >= W) return;
+        const t = 1 - bd / W;
+        const w = t * t * (3 - 2 * t);
+        const D = disp.get(best)!;
+        const I = (p.base + i) * 3;
+        res[I] += D[0] * w;
+        res[I + 1] += D[1] * w;
+        res[I + 2] += D[2] * w;
+      });
+    }
+}
+
+// A bodice cut whole over a skirt drafted to one half: its waist is sewn to the skirt only on the half the skirt is
+// drafted to (the sim's seams know one skirt half); the other half is drawn over the skirt's mirror, so its waist is
+// set on that mirror's edge here, the cloth just above carried with it. (Left as it settled, it rode a centimetre
+// up off the skirt and the form showed through the gap, All round quality 2026-11-04.)
+export function sewWholeBodiceWaist({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
+  if (!knob('__noMirrorWaist'))
+    for (const p of B.panels) {
+      if (p.hidden || !p.pc.meta.whole || (p.role !== 'front' && p.role !== 'back')) continue;
+      const pts = p.mesh.pts;
+      const waist = [...new Set((p.mesh.runs.waist ?? []).flat())].filter((i) => pts[i].x < -0.05);
+      if (!waist.length) continue;
+      const side = p.role === 'front' ? 'peplum-front' : 'peplum-back';
+      const edge: V3[] = [];
+      for (const q of B.panels) {
+        if (q.hidden || q.role !== side || q.pc.meta.tier) continue;
+        for (const i of new Set((q.mesh.runs.waist ?? []).flat())) {
+          const I = (q.base + i) * 3;
+          edge.push([res[I], res[I + 1], res[I + 2]]);
+        }
+      }
+      if (!edge.length) continue;
+      const disp = new Map<number, V3>();
+      for (const i of waist) {
+        const I = (p.base + i) * 3;
+        const m: V3 = [-res[I], res[I + 1], res[I + 2]];
+        let best = edge[0];
+        let bd = Infinity;
+        for (const e of edge) {
+          const d = Math.hypot(e[0] - m[0], e[1] - m[1], e[2] - m[2]);
+          if (d < bd) {
+            bd = d;
+            best = e;
+          }
+        }
+        if (bd > (knob('__mwFar') ?? 2)) continue;
+        disp.set(i, [-best[0] - res[I], best[1] - res[I + 1], best[2] - res[I + 2]]);
+      }
+      const R = 4;
+      pts.forEach((q, i) => {
+        if (q.x >= -0.05) return;
+        let best = -1;
+        let bd = Infinity;
+        for (const w of disp.keys()) {
+          const d = Math.hypot(pts[w].x - q.x, pts[w].y - q.y);
+          if (d < bd) {
+            bd = d;
+            best = w;
+          }
+        }
+        if (best < 0 || bd >= R) return;
+        const t = 1 - bd / R;
+        const w = t * t * (3 - 2 * t);
+        const D = disp.get(best)!;
+        const I = (p.base + i) * 3;
+        res[I] += D[0] * w;
+        res[I + 1] += D[1] * w;
+        res[I + 2] += D[2] * w;
+      });
+    }
+}
+
+// (A dress's bodice seams and darts closed exactly at the end: the passes above leave a sewn point a hair off the
+// edge it is sewn to, and the gap showed as dark specks down the side seam and at the foot of the dart.)
+export function closeBodiceSeams({ extra, B, seams, res }: Pick<DrapeState, 'extra' | 'B' | 'seams' | 'res'>) {
+  if (extra.skirt?.length && !knob('__noBodClose')) {
+    const own = new Set<number>();
+    for (const p of B.panels) if (!p.hidden && (p.role === 'front' || p.role === 'back')) p.mesh.pts.forEach((_, i) => own.add(p.base + i));
+    for (let it = 0; it < 4; it++)
+    for (const s of seams) {
+      if (!own.has(s.i) || !own.has(s.j) || !own.has(s.k)) continue;
+      for (let d = 0; d < 3; d++) {
+        const e = res[s.j * 3 + d] + (res[s.k * 3 + d] - res[s.j * 3 + d]) * s.t;
+        const m = (res[s.i * 3 + d] + e) / 2;
+        const dd = m - e;
+        res[s.i * 3 + d] = m;
+        res[s.j * 3 + d] += dd * (1 - s.t);
+        res[s.k * 3 + d] += dd * s.t;
+      }
+    }
+  }
+}
+
+// (A dress's bodice under a full skirt: what the passes above leave stretched by the skirt's weight, eased back to
+// near its cut lengths, its seams held.)
+export function relaxBodice({ extra, B, sewn, relax }: Pick<DrapeState, 'extra' | 'B' | 'sewn' | 'relax'>) {
+  if (extra.skirt?.length && !knob('__noBodiceRelax'))
+    for (const p of B.panels) {
+      if (p.hidden || (p.role !== 'front' && p.role !== 'back')) continue;
+      const held = [...new Set([...Object.values(p.mesh.runs).flatMap((rs) => rs.flat()), ...p.mesh.pts.map((_, i) => i).filter((i) => sewn[p.base + i])])];
+      const g = globalThis as unknown as Record<string, number | undefined>;
+      const keepIt = g.__relaxIt;
+      const keepTo = g.__relaxTo;
+      g.__relaxIt = knob('__brIt') ?? 200;
+      g.__relaxTo = knob('__brTo') ?? 1.2;
+      relax(p, held);
+      g.__relaxIt = keepIt;
+      g.__relaxTo = keepTo;
+    }
+}
+
+export function layBodiceWaist({ extra, gatheredSkirt, B, res }: Pick<DrapeState, 'extra' | 'gatheredSkirt' | 'B' | 'res'>) {
+  if (extra.skirt?.length && !knob('__noWaistLay') && !gatheredSkirt) {
+    const sk = B.panels.filter((p) => !p.hidden && /peplum/.test(p.role) && !p.pc.meta.tier);
+    const ring = sk
+      .flatMap((p) => (p.mesh.runs.waist ?? []).flat().map((i) => (p.base + i) * 3))
+      .map((I) => [Math.atan2(res[I], res[I + 2]), Math.hypot(res[I], res[I + 2]), res[I + 1]] as const);
+    if (ring.length) {
+      const near = (a: number) => {
+        let best = ring[0];
+        for (const r of ring) if (Math.abs(r[0] - a) < Math.abs(best[0] - a)) best = r;
+        return best;
+      };
+      const gap = knob('__wlGap') ?? 0.1;
+      const R = knob('__wlR') ?? 3;
+      // (The skirt's top edge round the body, smooth: by angle, its sewn points' level.)
+      const byA = [...ring].sort((u, v) => u[0] - v[0]);
+      const yAt = (a: number) => {
+        let k = 0;
+        while (k < byA.length - 1 && byA[k + 1][0] < a) k++;
+        const [a0, , c0] = byA[k];
+        const [a1, , c1] = byA[Math.min(byA.length - 1, k + 1)];
+        return a1 > a0 ? c0 + (c1 - c0) * Math.min(1, Math.max(0, (a - a0) / (a1 - a0))) : c0;
+      };
+      // (And its edge down to that, a little over it: where it rode up between the gathers sewn to it, the form showed
+      // dark through the notch. The drop is taken smooth round the body, across both pieces and their darts, so the
+      // edge stays one line; the cloth above eased down with it.)
+      const dn = knob('__wlDown') ?? 0.3;
+      const RD = knob('__wlDownR') ?? 4;
+      const tp = B.panels.filter((p) => !p.hidden && (p.role === 'front' || p.role === 'back') && p.mesh.runs.waist?.length);
+      const all = tp.flatMap((p) => [...new Set(p.mesh.runs.waist!.flat())].map((i) => ({ p, i, a: Math.atan2(res[(p.base + i) * 3], res[(p.base + i) * 3 + 2]) }))).sort((u, v) => u.a - v.a);
+      let drop = all.map(({ p, i, a }) => Math.max(0, yAt(a) + dn - res[(p.base + i) * 3 + 1]));
+      for (let it = 0; it < (knob('__wlSm') ?? 8); it++) drop = drop.map((v, k) => Math.max(v, (drop[Math.max(0, k - 2)] + drop[Math.max(0, k - 1)] + v + drop[Math.min(drop.length - 1, k + 1)] + drop[Math.min(drop.length - 1, k + 2)]) / 5));
+      for (const p of tp) {
+        const mine = all.map((u, k) => [u, drop[k]] as const).filter(([u]) => u.p === p);
+        p.mesh.pts.forEach((q, i) => {
+          let e = Infinity;
+          let m = 0;
+          for (const [u, v] of mine) {
+            const d = Math.hypot(p.mesh.pts[u.i].x - q.x, p.mesh.pts[u.i].y - q.y);
+            if (d < e) [e, m] = [d, v];
+          }
+          if (e < RD) res[(p.base + i) * 3 + 1] += m * (1 - e / RD);
+        });
+      }
+      for (const p of B.panels) {
+        if (p.hidden || (p.role !== 'front' && p.role !== 'back')) continue;
+        const w = (p.mesh.runs.waist ?? []).flat().map((i) => p.mesh.pts[i]);
+        if (!w.length) continue;
+        p.mesh.pts.forEach((q, i) => {
+          let e = Infinity;
+          for (const u of w) e = Math.min(e, Math.hypot(u.x - q.x, u.y - q.y));
+          if (e >= R) return;
+          const I = (p.base + i) * 3;
+          const a = Math.atan2(res[I], res[I + 2]);
+          const [, r0, y0] = near(a);
+          if (res[I + 1] < y0 - 1) return;
+          const rho = Math.hypot(res[I], res[I + 2]) || 1e-9;
+          // (Nor left under it: tucked inside, the skirt's own top edge stood out over the bodice as a lip, in steps
+          // round the side. The bodice edge lies just over the skirt's, either way.)
+          if (rho <= r0 + gap && knob('__wlInOnly')) return;
+          const k = (rho + (r0 + gap - rho) * (1 - e / R)) / rho;
+          res[I] *= k;
+          res[I + 2] *= k;
+        });
+      }
+    }
+  }
+}

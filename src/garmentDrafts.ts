@@ -71,7 +71,7 @@ function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: Measurem
   const banded = band?.place === 'sleeve' ? band : undefined;
   const cuff = banded?.onEdge ? undefined : styled;
   const sleeve = draftSleeve(bodice, values as SleeveMeasurements, {
-    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : {}),
+    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : choices.sleeveEase ? { ease: choices.sleeveEase } : {}),
     length,
     shape,
     ...(cm !== undefined ? { lengthCm: cm } : {}),
@@ -83,7 +83,9 @@ function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: Measurem
     armholeAllowance: bodice.pieces[0].allowances.armhole ?? 1,
     hemAllowance: banded?.onEdge ? 0 : 2.5,
   });
-  return banded && !cuff ? { ...sleeve, pieces: sleeve.pieces.map((pc) => markBand(pc, banded)) } : sleeve;
+  // Marked with a cuff too (weekly review, Dec 7): only a band on the finished edge drops the cuff; one set higher sits
+  // above it, and Front and All round already drew it there while the sleeve piece had no band lines.
+  return banded ? { ...sleeve, pieces: sleeve.pieces.map((pc) => markBand(pc, banded)) } : sleeve;
 }
 
 /** The bodice block's corrections: the toile's, a little ease for heavy cloth, and the menswear form's flat front. */
