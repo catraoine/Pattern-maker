@@ -1063,7 +1063,7 @@ const CUTS = {
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
           return [
             await dissolve(
-              await dissolve(await piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }), await piece({ onWall: true, still: pickPic, dur: 1.4, ...look, notes: [[said, -1, 2.0]] }), 0.05),
+              await dissolve(await piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }), await piece({ onWall: true, still: pickPic, dur: 2.6, ...look, notes: [[said, -1, 3.2]] }), 0.05),
               // The page made for the film: its heading, the idea written large, the dress beside it (Cat, Dec 8, 2A).
               await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, fadeOut: f, notes: [[said, -1, 4.3]] }),
               0.3,
