@@ -17,6 +17,8 @@ import { PleatedFront, loopCountFor, TrouserLoops, TrouserPleats, beltLoopsPiece
 export interface TrousersMeasurements {
   waist: number;
   full_hip: number;
+  /** Round the body halfway from the waist to the hip, where measured: a low rise's band is cut from it. */
+  high_hip?: number;
   waist_to_hip: number;
   /** Seated, from the waist down the side to the chair: how far the crotch sits below the waist. */
   crotch_depth: number;
@@ -153,7 +155,13 @@ export function risen(m: TrousersMeasurements, rise: number): TrousersMeasuremen
   const r = riseFor(m, rise);
   if (!r) return m;
   const t = Math.max(0, -r) / m.waist_to_hip;
-  const waist = r < 0 ? m.waist + (m.full_hip - m.waist) * (1 - (1 - t) ** 2) : m.waist + 0.4 * r;
+  // A low rise: the body's round between the waist and the hip, out to the high hip (measured, or 65% of the way to
+  // the hip) halfway down in a straight run, as the bodice and the dress take it (bodice.ts girthBelowWaist). The curve
+  // used before gained 44% of the difference a quarter of the way down, and the low band came out loose on every
+  // low-rise tester (round 1: one measured 2.5 cm, one pinched 5 cm at the centre back).
+  const highHip = m.high_hip ?? m.waist + 0.65 * (m.full_hip - m.waist);
+  const low = t <= 0.5 ? m.waist + (highHip - m.waist) * (t / 0.5) : highHip + (m.full_hip - highHip) * Math.sin((Math.PI / 2) * Math.min(1, (t - 0.5) / 0.5));
+  const waist = r < 0 ? low : m.waist + 0.4 * r;
   return {
     ...m,
     waist,
@@ -412,8 +420,11 @@ function half(f: Frame, a: HalfArgs): Half {
   if (!f.short) out.line(ki, 'inseam');
   const upper = kneeTop.y - fork.y;
   out.curve(sub(kneeTop, mul(iDir, upper * 0.3)), add(fork, p(0, upper * 0.35)), fork, 'inseam');
-  // Crotch curve: leaves the fork square to the inside leg and runs into the centre seam at the hip.
-  out.curve(sub(fork, p(a.fork * 0.75, 0)), add(hipC, mul(down, (fork.y - hd) * 0.6)), hipC, 'crotch');
+  // Crotch curve: leaves the fork square to the inside leg and runs into the centre seam at the hip. The back's
+  // is scooped a little deeper, held closer to the corner, so it sits under the seat without dragging there
+  // (CLO and a toile showed a slight drag under the back seat on the block, Nov 14, finding 16).
+  const [forkHold, seatHold] = a.isFront ? [0.75, 0.6] : [0.82, 0.7];
+  out.curve(sub(fork, p(a.fork * forkHold, 0)), add(hipC, mul(down, (fork.y - hd) * seatHold)), hipC, 'crotch');
   out.line(cw, 'crotch');
   out.closed = true;
 
@@ -594,9 +605,13 @@ export function draftTrousers(body: TrousersMeasurements, style: Partial<Trouser
   const frontUp = clamp((m.front_waist_to_hip ?? m.waist_to_hip) - m.waist_to_hip, -3, 3) - (fit.frontDrop ?? 0);
   const men = s.cut === 'menswear';
   const backUp = clamp((men ? 3 : 2.5) + (m.back_waist_to_hip !== undefined ? m.back_waist_to_hip - m.waist_to_hip : 0) - (fit.backDrop ?? 0), 0, 6);
-  // Pull-on trousers take less in at the centre back (and none past 0.5 cm at the front), so the
-  // waist stays wide enough to pass the hips without the side seams swinging far out above them.
-  const backIn = elastic ? 2 : clamp(0.035 * H, 3, 5);
+  // The back's centre comes in 2 cm, as in Aldrich's block, and the rest of its shaping goes into the darts,
+  // where the seat is. (Taken in 3 to 5 cm at the centre back seam, the back darts came to 0.8 to 1.4 cm, smaller
+  // than the front's, and none at all on a 138 cm hip: the seam was doing the darts' work, and testers found the
+  // back flat with a dent under the band, Dec 2026, finding E14.)
+  const backIn = 2;
+  // Pull-on trousers take no more than 0.5 cm in at the centre front, so the waist stays wide enough to pass the
+  // hips without the side seams swinging far out above them.
   const frontIn = elastic ? 0.5 : 1;
   // Menswear (after Aldrich's menswear trouser block) shares the crotch more evenly: a longer front fork
   // for room at the front, a shorter back one, which with the higher back waist gives a steeper seat seam.
