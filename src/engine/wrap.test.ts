@@ -91,6 +91,8 @@ describe('wrap', () => {
     const st = sg.steps.map((s) => s.title);
     expect(st).toContain('Hem the front edges');
     expect(st).toContain('Make the tie hole');
+    // The ties are caught in the band's ends: without this sentence nothing attaches them.
+    expect(sg.steps.find((s) => s.title === 'Finish the waistband')!.text).toMatch(/with a tie's open end tucked inside/);
     expect(st).not.toContain('Put in the zip');
     expect(sg.steps.filter((s) => /zip|hook and eye|HOOK/i.test(s.text))).toEqual([]);
     expect(ascii(sg)).toEqual([]);

@@ -32,7 +32,7 @@ describe('the EM walk steps', () => {
       const lines = stepLines(zip.text);
       expect(lines[0]).toMatch(/invisible zip goes into the centre back edges/);
       expect(lines[0]).not.toMatch(/^Sew\b/);
-      expect(lines.findIndex((l) => /press its coils/.test(l))).toBeLessThan(lines.findIndex((l) => /sew close beside them/.test(l)));
+      expect(lines.findIndex((l) => /press its coils/.test(l))).toBeLessThan(lines.findIndex((l) => /sew close beside the coils/.test(l)));
     });
 
   // "Clip into the seam allowance just above the hem's depth" didn't say how far up.

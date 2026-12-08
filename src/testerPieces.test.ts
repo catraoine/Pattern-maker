@@ -74,12 +74,27 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     expect(p.spec.find((r) => /centre back$/.test(r.label))).toEqual({ label: 'Buttons and loops, centre back', finished: `${n}` });
   });
 
+  it('spells the French seam out once, then gives it in one line with its numbers', () => {
+    // "Set out the rules once at the start, then each step can be short" (peplum fit form, Dec 5).
+    const all = p.guide.steps.map((s) => s.text);
+    expect(all.filter((t) => t.includes('Fold the pieces right sides together along the stitching')).length).toBe(1);
+    expect(step(p, 'Sew the side seams')).toContain('Sew it in two rows as before: 0.9 cm from the cut edges with wrong sides together, trim to 0.3 cm, then 0.6 cm from the fold with right sides together.');
+  });
+
+  it('cuts the back loops long enough to cross the folded edge and go round the button', () => {
+    // At 3 cm they sat level with the allowance (three peplum testers, Dec 4 to 6).
+    expect(step(p, 'Make the rouleau loops')).toContain('each 4.5 cm long');
+    expect(step(p, 'Close the back with buttons and loops')).toContain('the loops flip out past the fold with their ends shut inside');
+  });
+
   it("finishes the peplum's open edges on the centre back line, as the bodice's are", () => {
     // As halves of the allowance, not lengths: 0.75 cm read as 1/4 in each time in the inch booklet, 1/2 in of a 5/8 in
     // allowance, so the edges overlapped (pretend tester DX walk, Nov 22).
-    expect(step(p, 'Close the back with buttons and loops')).toContain('Turn the 1.5 cm allowance on both backs under twice, half of it each time');
-    expect(step(p, 'Make the peplum')).toContain('Turn the open edges in twice, half the 1.5 cm allowance each time');
-    expect(inInches(step(p, 'Close the back with buttons and loops'))).toContain('Turn the ⅝ in allowance on both backs under twice, half of it each time');
+    expect(step(p, 'Close the back with buttons and loops')).toContain('Press the first half of the 1.5 cm allowance to the wrong side');
+    expect(step(p, 'Close the back with buttons and loops')).toContain("Turn the left back's allowance under twice the same way, half of it each time");
+    expect(step(p, 'Hem the peplum')).toContain('Turn the open edges in twice, half the 1.5 cm allowance each time');
+    expect(inInches(step(p, 'Close the back with buttons and loops'))).toContain('Press the first half of the ⅝ in allowance to the wrong side');
+    expect(inInches(step(p, 'Close the back with buttons and loops'))).not.toContain('¼ in');
   });
 
   it('labels the centre back an opening, as the booklet sews it, never a seam (DX walk, Nov 22)', () => {
@@ -183,7 +198,7 @@ describe.each(Object.entries(BODIES))('the other tester pieces on a %s body', (_
     expect(p.pieces.some((pc) => /sleeve/i.test(pc.name))).toBe(false);
     expect(p.notes.join(' ')).not.toMatch(/Sleeve: bicep/);
     expect(step(p, 'Hem the vest')).toContain('Leave the front facings unfolded at the hem for now');
-    expect(step(p, 'Bag the lining')).toContain('finish the foot of each front facing');
+    expect(step(p, 'Finish the front facings')).toContain('Finish the foot of each front facing');
     // The front and back side seams are still one length.
     const [ft, fb] = sideEnds(piece(p.pieces, 'Vest front'));
     const [bt, bb] = sideEnds(piece(p.pieces, 'Vest back'));
@@ -407,7 +422,8 @@ describe('sewing in muslin', () => {
   // The cutting layout lays an unlined trouser's back pocket bags in the fabric, and the step says so (DO walk, Nov 20).
   it("says the trouser's back pocket bags may come from the fabric, as the layout lays them", () => {
     const p = made('chocolate-barrel', BODIES.middle);
-    expect(step(p, 'Cut out')).toContain('the four back pocket bags from lining or pocketing, or from the fabric itself: the cutting layout leaves room for them.');
+    // The small pieces are cut in a step of their own since the long steps were split (fit week, Dec 8).
+    expect(step(p, 'Cut the small pieces')).toContain('the four back pocket bags from lining or pocketing, or from the fabric itself: the cutting layout leaves room for them.');
     expect(p.lays?.find((l) => l.fabric === 'self')?.placements.some((pl) => pl.name === 'Back pocket bag')).toBe(true);
   });
   // The trouser's first step says wash the cloth: the line doesn't say it says not to (DO walk, Nov 20).

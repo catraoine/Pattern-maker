@@ -29,7 +29,8 @@ export async function takeScanPass(store: CountStore, visitor: string, now = new
 
 /** The scanner's address for a pass, in the tester's own units. */
 export function scanUrl(token: string, unit: 'cm' | 'in'): string {
-  const q = new URLSearchParams({ token, system: unit === 'in' ? 'imperial' : 'metric' });
+  // ScanFlow V2 is the scanner Bodygram recommends (Takeshi, Dec 7), asked for after testers hit blank scanners on V1.
+  const q = new URLSearchParams({ token, system: unit === 'in' ? 'imperial' : 'metric', 'scanflow-v2': 'true' });
   return `${BODYGRAM}/en/${BODYGRAM_ORG}/scan?${q}`;
 }
 
