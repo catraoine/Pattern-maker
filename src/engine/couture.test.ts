@@ -52,6 +52,9 @@ describe('the couture route', () => {
     expect(g.steps.find((s) => s.title === 'Finish the seams')!.diagram).toBe('hongkong');
     expect(g.steps.find((s) => s.title === 'Hem')!.diagram).toBe('catch');
     expect(text(g)).toContain('slash a deep dart');
+    // The band is finished by hand, never stitched in the ditch.
+    expect(g.steps.find((s) => s.title === 'Finish the waistband')!.text).toMatch(/slip-stitch it by hand over the seam inside/);
+    expect(g.steps.find((s) => s.title === 'Finish the waistband')!.text).not.toMatch(/stitch in the ditch|groove/);
     expect(text(g)).toContain('2.5 cm bias strip');
     expect(text(g)).not.toMatch(/invisible|Fuse|Try the skirt on now/);
     expect(text(g)).toContain('wool (about 150 C)');

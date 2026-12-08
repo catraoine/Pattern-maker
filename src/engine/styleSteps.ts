@@ -260,8 +260,8 @@ export function styleBodiceSteps(g: SewingGuide, draft: BodiceDraft, o: { seam: 
       {
         title: 'Attach the ruffle',
         text: buttons
-          ? `Pin the ruffle to the right side of the neckline, raw edges level, its middle at the centre back, its SHOULDER notches at the shoulder seams and its ends at the centre front marks. Pull up the gathers to fit, spread them evenly and baste ${o.curve} from the edge.`
-          : `Pin the ruffle to the right side of the neckline, raw edges level, its middle at the centre front, its SHOULDER notches at the shoulder seams and its ends at the zip seam lines. Pull up the gathers to fit, spread them evenly and baste ${o.curve} from the edge.`,
+          ? `Pin the ruffle to the right side of the neckline, raw edges level, its middle at the centre back, its SHOULDER notches at the shoulder seams and its ends at the centre front marks. Pull up the gathers to fit, spread them evenly and baste just inside the seam line, a little less than ${o.curve} from the edge, so the basting is hidden when the neck is finished.`
+          : `Pin the ruffle to the right side of the neckline, raw edges level, its middle at the centre front, its SHOULDER notches at the shoulder seams and its ends at the zip seam lines. Pull up the gathers to fit, spread them evenly and baste just inside the seam line, a little less than ${o.curve} from the edge, so the basting is hidden when the neck is finished.`,
       },
     );
   } else if (collar === 'cape') {
