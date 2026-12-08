@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 8** The collection's house looks open like a closet on the cement wall: two black doors with champagne pulls slide apart, the six launch pieces sway on the rail, and we step in to the lookbook (Cat picked 22B, sliding doors, over swinging doors and a calico curtain). It plays once a visit, a tap or key skips it, it never plays for someone who asked for less motion, and on a laptop it is drawn larger. Cat kept today's woven label as the profile icon (20E).
 - **Dec 8** Ice Peplum Top after round 1 of fit testing: 6 cm of room at the bust for 4, a little room across the chest and back, the side front curved over the bust, and a wider sleeve with a lower head. Picked from CLO before and after on small, middle and full bodies; round 2 tests it.
 - **Dec 8** Fit week: one fit pick a day, each shown as the whole garment before and after on three CLO bodies with one recommendation. CLO runs again for fit week.
 - **Dec 2** Dress hems turn up flat (Cat picked "Mirror the turn-up, as on trousers", after a fit tester's Blush Shift hem fluted in its bottom 5 cm): on a one-piece dress (the Blush Shift, the Ivory Slip) the hem allowance below the hem line is now the mirror of the side seams above it, as on trousers since Nov 29. It kept flaring with the dress, so the turned-up edge was about 8.5 cm longer round than the dress it was stitched to. A front cut on the fold runs its fold straight on. Goes out with the fit week release.
