@@ -87,7 +87,7 @@ import { DemoGarment } from './ui/demoKinds';
 import { Mode, finishFor, keepFinish, modeOf } from './mode';
 
 import { printableFor } from './printable';
-import { GARMENT_DRAFTING, dressOf, hoodieChoicesOf, jumpsuitChoicesOf, knitDressChoicesOf, lingerieChoicesOf, outerChoicesOf, skirtStyleOf, teeChoicesOf, trousersChoicesOf, trousersStyleOf, type DraftInputs, type Drafts } from './garmentDrafts';
+import { GARMENT_DRAFTING, cutChoices, dressOf, hoodieChoicesOf, jumpsuitChoicesOf, knitDressChoicesOf, lingerieChoicesOf, outerChoicesOf, skirtStyleOf, teeChoicesOf, trousersChoicesOf, trousersStyleOf, type DraftInputs, type Drafts } from './garmentDrafts';
 import { isRangeGarment, rangeSlot, teeFitOf } from './garmentRange';
 import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from './savedWork';
 import { PhotoCheck } from './ui/PhotoCheck';
@@ -574,7 +574,7 @@ export default function App() {
   );
 
   const current = drafting.choices(inputs.saved);
-  const title = drafting.title(inputs.saved, values);
+  const title = drafting.title(cutChoices(inputs), values);
   // The collection look these choices still are, for Style's title and the print's title card.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- current is made fresh from inputs.saved on every render
   const lookName = useMemo(() => lookNameOf(garment, current, values), [garment, inputs.saved, values]);
