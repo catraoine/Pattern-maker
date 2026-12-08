@@ -4,6 +4,8 @@ import { P } from '../geometry';
 import { Piece } from '../piece';
 import { Mesh2D } from './mesh2d';
 import { SimInput } from './sim';
+import type { TrousersDraft } from '../trousers';
+import type { TierBand } from '../skirtVolume';
 
 export type V3 = [number, number, number];
 
@@ -135,3 +137,16 @@ export interface CollarPart {
 }
 
 export type PleatFold = { top: P; hip: P; hem: P };
+
+// The shapes below were written out in full on drape()'s own lines; named here (Dec 2026) so the passes moved out of
+// garment.ts can say what they are handed.
+
+/** What a garment has besides its top: its skirt, sleeves, collars, trousers and the rest, each as the pattern cuts it. */
+export interface DrapeExtra { skirt?: Piece[]; drop?: number; cropped?: boolean; slitCm?: number; sleeve?: Piece[]; collars?: CollarPart[]; trousers?: TrousersDraft; tiers?: TierBand[]; under?: Piece[]; puff?: number; cuff?: number; cuffBand?: Piece; cuffRuffle?: Piece; cuffTurn?: Piece; bishop?: boolean }
+
+/** A side slit's open edges (each point's distance up the seam from the hem), for the parting drawn after the sim. */
+export interface SlitEdge { p: Panel; ids: number[]; toHem: Map<number, number>; sign: number }
+
+/** An interfaced collar or stand, kept in the shape it was set in round the neck: what it is sewn by, its roll line, and
+ * what carries it (a bow, a ruffle or a hood is carried whole by its seam). */
+export interface StiffPanel { p: Panel; by: string; roll?: [P, P]; key: (q: P) => number; target?: Chain; on?: { panel: Panel; key: (q: P) => number }; carry?: (q: P) => boolean; hang?: (q: P, c0: number, fracNeck: number, cSeam: number) => V3 }
