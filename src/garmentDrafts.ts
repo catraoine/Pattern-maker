@@ -101,6 +101,17 @@ const shirtFitting = (i: DraftInputs, f: Fitting | undefined) => {
   return { ...fit, bustEase: (fit.bustEase ?? 0) + MENS_POINTS.shirtEase, waistEase: (fit.waistEase ?? 0) + MENS_POINTS.shirtEase, hipEase: (fit.hipEase ?? 0) + MENS_POINTS.shirtEase, ...(buttoned ? { neck: (fit.neck ?? 0) - MENS_POINTS.neckCloser } : {}) };
 };
 const bodiceStyleOf = (i: DraftInputs, f: Fitting | undefined) => ({ ...validDetails(i.saved.bodice), fitting: shirtFitting(i, f) });
+/**
+ * The choices as the pattern is cut. A band on the sleeves along the fabric's finished edge takes the cuff's place
+ * (sleeveFor), so the pattern's name lets the cuff go too: the cover said "with turned-back cuffs" over sleeves cut
+ * without them (FM walk, Dec 8).
+ */
+export function cutChoices(i: Pick<DraftInputs, 'saved' | 'fabric'>): DraftInputs['saved'] {
+  const band = i.fabric?.band;
+  if (band?.place !== 'sleeve' || !band.onEdge) return i.saved;
+  const uncuffed = <B extends { sleeveCuff?: unknown }>(b: B): B => ({ ...b, sleeveCuff: 'none' });
+  return { ...i.saved, bodice: uncuffed(i.saved.bodice), ...(i.saved.dress ? { dress: { ...i.saved.dress, bodice: uncuffed(i.saved.dress.bodice) } } : {}) };
+}
 /** The dress's choices; until it is styled, it starts from the bodice and the skirt. */
 export const dressOf = (saved: DraftInputs['saved']): DressChoices =>
   saved.dress ?? { garment: 'dress', fit: saved.bodice.fit, bodice: { ...saved.bodice, length: 'waist' }, skirt: saved.choices };

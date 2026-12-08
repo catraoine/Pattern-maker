@@ -90,4 +90,15 @@ describe('shop catalogues', () => {
     expect(matchesSearch(f, 'crepe ny designer')).toBe(true);
     expect(matchesSearch(f, 'ruby wool')).toBe(false);
   });
+
+  // Mood names some colourways by stock code: "SILKE-39979" printed on the cards, and "silk" found cotton twills by it
+  // (FM walk, Dec 8).
+  it("reads a shop's stock code as a colour the photo shows, not a name", () => {
+    for (const code of ['SILKE-39979', 'LYC-017', 'TAS4', 'LEON-54171']) {
+      const f = fromRow(row('mood-9', 'Mood Fabrics', code, '#336699'));
+      expect(f.colours[0].name, code).toBe('As shown');
+      expect(matchesSearch(f, code.toLowerCase()), code).toBe(false);
+    }
+    for (const name of ['Ruby', 'Navy/White', 'Off-White', 'Pantone 19-1664']) expect(fromRow(row('mood-9', 'Mood Fabrics', name, '#336699')).colours[0].name).toBe(name);
+  });
 });

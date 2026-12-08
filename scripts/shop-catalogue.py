@@ -217,8 +217,9 @@ def describe(key, p):
         return None
     # The colour's name: Mood puts it after the dash, the others tag it.
     colour = (title.split(' - ', 1)[1] if key == 'mood' and ' - ' in title else tag(p, 'maincolor_') or tag(p, 'color_')).strip()
-    # A stock code in place of a colour name ("30334", "8E695") says nothing, so the card says the photo shows it.
-    if not re.search(r'[A-Za-z]{3}', colour):
+    # A stock code in place of a colour name ("30334", "8E695", "SILKE-39979") says nothing, so the card says the photo
+    # shows it. (The app reads the codes already in the files the same way: shopCatalogue.ts STOCK_CODE.)
+    if not re.search(r'[A-Za-z]{3}', colour) or re.fullmatch(r'[A-Z]+-?\d+[A-Z]?', colour):
         colour = ''
     name = title.split(' - ', 1)[0] if key == 'mood' else re.sub(r'\s+Fabric$', '', title)
     img = p['images'][0]['src']
