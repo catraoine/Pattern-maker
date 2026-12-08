@@ -28,6 +28,8 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
       await page.addInitScript(() => localStorage.setItem('maison-trace-steady', '1'));
       // How styling works has been seen, so Style opens on its questions; e2e/style-intro.spec.ts checks the screen itself.
       await page.addInitScript(() => localStorage.setItem('maison-trace-style-intro', '1'));
+      // The closet has opened this visit, so the collection opens straight on its looks; e2e/collection.spec.ts checks the closet itself.
+      await page.addInitScript(() => sessionStorage.setItem('maison-trace-closet-seen', '1'));
       await use();
     },
     { auto: true },
