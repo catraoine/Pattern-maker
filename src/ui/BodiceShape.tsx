@@ -240,7 +240,7 @@ export function strokeToNeck(stroke: P[], side: Side, draft: BodiceDraft, curren
   const high = pts.reduce((a, b) => (b.y < a.y ? b : a));
   if (low.y - high.y < 1) return undefined;
   const round1 = (v: number) => Math.round(v * 10) / 10;
-  if (side === 'back') return { ...current, backDepth: round1(Math.min(12, Math.max(0, low.y - block.neckY))) };
+  if (side === 'back') return { ...current, backDepth: round1(Math.min(draft.backNeckMost, Math.max(0, low.y - block.neckY))) };
   const neckX = Math.max(high.x, block.neckX);
   // However far it was drawn, the neckline stays 8 cm above the waist and leaves 3 cm of shoulder.
   const top = worn(draft, 'front').top;
@@ -252,8 +252,10 @@ export function strokeToNeck(stroke: P[], side: Side, draft: BodiceDraft, curren
   const mid = (low.y + high.y) / 2;
   const near = pts.filter((q) => Math.abs(q.y - mid) < (low.y - high.y) * 0.12);
   const u = near.length ? near.reduce((s, q) => s + q.x, 0) / near.length / neckX : 0.75;
+  // A neck she draws herself is cut where she drew it: a look's lift for a fuller bust no longer applies to it.
+  const { rises: _rises, ...kept } = current;
   return {
-    ...current,
+    ...kept,
     frontDepth: round1(Math.min(maxDepth, Math.max(0, low.y - block.neckY))),
     width: round1(Math.min(Math.max(0, shoulderLen - 3), Math.max(0, high.x - block.neckX))),
     fullness: Math.round(Math.min(1, Math.max(0, (u - 0.5) / 0.45)) * 100) / 100,

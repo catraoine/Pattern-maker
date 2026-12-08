@@ -1,6 +1,8 @@
 import { articles } from './units';
 import { finishesNeck } from './engine/collar';
 import { withHouseShirtSeams } from './engine/houseShirtSeams';
+import { fineSeam, withFineSeams } from './engine/fineSeams';
+import { withDenimSeams } from './engine/denimSeams';
 import { withLinedShiftHem } from './engine/linedShift';
 import { sheerDressSuits, withSheerDress } from './engine/sheerDress';
 import { loopsFor, withBackLoops, withSheerTop } from './engine/sheerTop';
@@ -238,7 +240,10 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
       ],
       guide: withFabric(
         ((g) => (lining ? withTrouserLining(g, trousers, { metres: liningM ?? trousersFabricMetres(lining), width: finish.fabricWidth, seam: fmtCm(seams.seam) }) : g))(
-          trousersGuide(trousers, lays.find((l) => l.fabric === 'self')?.metres ?? trousersFabricMetres(trousers), { seams, width: finish.fabricWidth, length: trousersChoices.length, lined: !!lining }),
+          // In denim the inside leg is felled, as its card says (denimSeams.ts).
+          ((g) => (special === 'denim' ? withDenimSeams(g, fmtCm(seams.seam)) : g))(
+            trousersGuide(trousers, lays.find((l) => l.fabric === 'self')?.metres ?? trousersFabricMetres(trousers), { seams, width: finish.fabricWidth, length: trousersChoices.length, lined: !!lining }),
+          ),
         ),
         fabric,
         'trousers',
@@ -342,10 +347,14 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // A shift lined to the hem: a deep hem catch-stitched by hand, the lining hemmed on its own (linedShift.ts).
     const linedShift = (g: SewingGuide) => (fullLining && d.noSeam === 'shift' && finish.route !== 'couture' && !couture ? withLinedShiftHem(g, dressHem) : g);
     // In a sheer, quick route and unlined: French seams where they can go, and hems turned by the 1 cm they are cut with.
+    // A light silk, a satin or lace, unlined: French or narrow seams where the seam is clear (fineSeams.ts).
+    const fine = fineSeam(fabric);
     const sheerDress = (g: SewingGuide) =>
       fabric?.special === 'sheer' && finish.route !== 'couture' && !couture && edges !== 'lined' && sheerDressSuits(d, sleeve)
         ? withSheerDress(g, fmtCm(seams.seam), { plainSides: !!d.skirt.pocket || d.skirt.slit?.at === 'side', narrowHem: dressHem === 1 })
-        : g;
+        : fine && finish.route !== 'couture' && !couture && edges !== 'lined' && sheerDressSuits(d, sleeve)
+          ? withFineSeams(g, fmtCm(seams.seam), fine)
+          : g;
     return {
       pieces,
       notes: [
@@ -423,7 +432,12 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     const sheer = isSheerTop(bodice, fabric, finish);
     const sheerTop = (g: SewingGuide) => {
       const s0 = saved.bodice.shirtCut === 'house' && finish.route !== 'couture' && edges !== 'lined' ? withHouseShirtSeams(g, fmtCm(seams.seam), fmtCm(seams.curve)) : g;
-      const s1 = sheer ? withSheerTop(s0, bodice, fmtCm(seams.seam), fmtCm(seams.curve)) : s0;
+      const fine = fineSeam(fabric);
+      const s1 = sheer
+        ? withSheerTop(s0, bodice, fmtCm(seams.seam), fmtCm(seams.curve))
+        : fine && saved.bodice.shirtCut !== 'house' && finish.route !== 'couture' && edges !== 'lined' && !bodice.top
+          ? withFineSeams(s0, fmtCm(seams.seam), fine)
+          : s0;
       return bodice.backLoops ? withBackLoops(s1, bodice, fmtCm(seams.seam)) : s1;
     };
     return {
