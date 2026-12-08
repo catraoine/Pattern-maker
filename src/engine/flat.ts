@@ -1177,7 +1177,16 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
   // the line from the point out to the rest of the fall, so the point stood out as a long thin spike, reading as a tie
   // more than a collar (Cat, Dec 5, the Leopard Shirt Dress): those are left out, so the edge runs straight from the
   // point out to the fall.
-  if (!front) return [{ a: neck, b: stand }, { a: stand, b: fall }];
+  // At the back the collar's top edge rolls round over the shoulder at each side neck: stood straight up to the end it
+  // made a sharp little point there (release walk FL, the Mini Shirt Dress's back flat).
+  if (!front) {
+    const n = neck.length - 1;
+    const rolled = neck.map((q, i) => {
+      const t = Math.max(0, (i / n - 0.6) / 0.4);
+      return p(q.x + 0.8 * t * t, q.y - 2.6 * (1 - 0.55 * t * t));
+    });
+    return [{ a: neck, b: rolled }, { a: rolled, b: fall }];
+  }
   const tip = add(neck[0], p(2.4, 6));
   return [{ a: neck, b: stand }, { a: stand, b: [tip, ...fall.slice(1).filter((q) => q.x > tip.x + 1.2)] }];
 }
