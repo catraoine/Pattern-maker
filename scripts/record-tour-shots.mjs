@@ -718,7 +718,7 @@ if (process.env.TOUR_OPENER) {
 // long sleeves, as the shift looked bad on the form; Nov 17 a python dress of her own is the film's dress): it opens
 // in calico as a shift with long sleeves, the cut (a waist seam), darts and neckline (crew) are answered one question
 // at a time on camera, then her own cloth drops in from her photo, and the hem is drawn down from the knee to mid-calf.
-await p.evaluate(([H, LEN]) => {
+await p.evaluate(([H, LEN, HLEN]) => {
   const k = 'pattern-maker:skirt';
   const saved = JSON.parse(localStorage.getItem(k) ?? '{}');
   saved.dress = {
@@ -730,11 +730,11 @@ await p.evaluate(([H, LEN]) => {
     // A-line (Cat, Dec 1: "This neckline looks weird").
     // The calico starts as the shift her photo reads as (on the fitted shift with her crew neck already, so no frame shows another neck), and the questions on camera answer Waist seam,
     // Bust and waist, Crew (her dress's round neck). TOUR_LEN sets the fitted shift's length.
-    skirt: H ? { fit: 'regular', silhouette: 'a_line', length: 'knee', flareCm: 6, noSeam: 'shift' } : { fit: 'fitted', silhouette: 'straight', length: LEN },
+    skirt: H ? { fit: 'regular', silhouette: 'a_line', length: HLEN, flareCm: 6, noSeam: 'shift' } : { fit: 'fitted', silhouette: 'straight', length: LEN },
   };
   if (saved.finish) { delete saved.finish.fabric; delete saved.finish.cloth; }
   localStorage.setItem(k, JSON.stringify(saved));
-}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini']);
+}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini', process.env.TOUR_HLEN ?? 'knee']);
 await p.reload();
 await wait(1500);
 {
