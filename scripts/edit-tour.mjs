@@ -645,10 +645,10 @@ const CUTS = {
       // The garment screen up to the pen's tap on Dress, then the moment Dress fills champagne held a beat: the app
       // moves on in a fifth of a second, too quick to see the pick (Cat, Nov 17: show the selection intentionally).
       // CHOOSE_PICK: shot time Dress fills (found in the take).
-      // Design your own garment, as the app does it (Cat picked Something else, Nov 22): the grid, Something else
+      // Design your own look (Cat, Dec 5: look, not garment), as the app does it (Cat picked Something else, Nov 22): the grid, Something else
       // tapped, the idea typed in a little quicker than life (the app's answer left out since Dec 1). Times from the take's choose-marks.json; a take without them (TOUR_GRID=1) cuts the old grid and Dress.
       ...await (async () => {
-        const said = await note(WIDE ? 'Design your own garment,' : 'Design your own<br>garment,', 'low');
+        const said = await note('Design your own look,', 'low');
         const look = CHOOSE_IN;
         const CM = join(SHOTS, 'choose-marks.json');
         if (existsSync(CM)) {
@@ -753,14 +753,22 @@ async function realDress(dur = 5.2) {
 const PIECES_MARKS = join(SHOTS, 'pattern-marks.json');
 const piecesMoment = async () => {
   const M = JSON.parse(readFileSync(PIECES_MARKS, 'utf8'));
-  // The finished pieces are held a little less than the take's end (Cat, Nov 18: hold here slightly less).
-  // Quicker through the moves (Cat, Nov 21: the dart scene was too long), still long enough to read the line.
-  const speed = 1.4;
-  const run = { from: 0.4, dur: Math.max(5, Math.round(((M.end - 1.5 - 0.4) / speed) * 10) / 10), speed };
-  // No shade under this line: the pieces sit below it on black, and a shade dulled the top of the paper.
-  // The app redraws the pieces in one frame as the dart closes and as the yoke comes off; blended over a few frames,
-  // they settle instead of jumping (ER walk, Nov 29).
-  return piece({ shot: 'pattern', soft: 7, ...run, fadeIn: 0.5, fadeOut: f0, notes: [[await note(WIDE ? 'or design straight from your pattern.' : 'or design straight<br>from your pattern.', 'low', false), 0.3, run.dur - 0.3]] });
+  // In three parts, each played clean with no blending (blended over the whole take, the lines being drawn trailed
+  // ghosts: Cat, Dec 3, "it glitches in a messy way make it smooth and super duper slick"): the dart line drawn, the
+  // yoke line drawn, the finished pieces. Where the app redraws the pieces in one frame (the dart closing, the yoke
+  // coming off and the pieces laid out again), the film crosses from one part to the next instead, so nothing jumps.
+  const speed = 1.15;
+  const moved = M['dart moved'] ?? M.cut - 0.8;
+  const cutDone = M['new piece'] ?? M.end - 2;
+  const seg = (from, to) => ({ from, dur: Math.round(((to - from) / speed) * 10) / 10, speed });
+  const line = await note(WIDE ? 'or design straight from your pattern.' : 'or design straight<br>from your pattern.', 'low', false);
+  const parts = [seg(0.4, moved - 0.15), seg(moved + 0.35, cutDone - 0.15), seg(cutDone + 0.45, Math.min(M.end - 0.2, cutDone + 2.6))];
+  const made = [];
+  for (const [k, q] of parts.entries()) {
+    // The line is up throughout: each part carries it from its own start, fading only at the very end.
+    made.push(await piece({ shot: 'pattern', ...q, fadeIn: k ? 0 : 0.5, fadeOut: k === parts.length - 1 ? f0 : 0, notes: [[line, k ? -1 : 0.3, k === parts.length - 1 ? q.dur - 0.3 : q.dur + 1]] }));
+  }
+  return dissolve(await dissolve(made[0], made[1], 0.45), made[2], 0.45);
 };
 const f0 = 0.5;
 const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), 0.3, (more.dur ?? PATTERN.dur) - 0.2]] });

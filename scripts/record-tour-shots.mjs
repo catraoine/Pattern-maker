@@ -103,7 +103,7 @@ async function extras() {
   await p.evaluate(() => window.scrollTo(0, 0));
   await wait(800);
   await main.getByRole('group', { name: 'Garment' }).locator('.drop-button').click();
-  await main.getByRole('menuitemradio', { name: /Start from a photo/ }).click();
+  await main.getByRole('menuitemradio', { name: /(Start from|From) a photo/ }).click();
   await wait(1200);
   await start();
   await wait(1000);
@@ -442,13 +442,10 @@ await main.getByRole('heading', { name: 'What would you like to make?' }).waitFo
 const captionRoom = 'main .testing-tag, main .testing-note, .topbar { display: none !important; } main { padding-top: ' + (WIDE ? 110 : 96) + 'px !important; }';
 // The page's own question left out too, so the grid sits right under the film's line, and the buttons' outlines a
 // little heavier to read on film (Cat, Nov 18: the page looked empty under the line).
-// The picked garment fills champagne, with no box round the tile (Cat, Dec 3: "fill the garment with champagne (no
-// box) - in real app and for film"). Laid over the app until the app's own tile does the same, then it changes nothing.
-const FILL_PICK = ' main .make-grid button.on { background: none !important; border-color: transparent !important; box-shadow: none !important; color: var(--gild-glow) !important; } main .make-grid button.on .make-name { color: var(--gild-glow) !important; } main .make-grid button.on .make-pic .pic-edge { fill: var(--gild) !important; stroke: var(--gild-glow) !important; stroke-dasharray: none !important; } main .make-grid button.on .make-pic path:not(.pic-edge) { stroke: var(--paper) !important; }';
-const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' + FILL_PICK });
+const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' });
 await wait(900);
-// Design your own garment, as the app really does it (Cat picked it, Nov 22: "Something else"): the grid, a tap on
-// Something else, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
+// Design your own look, as the app really does it (Cat picked it, Nov 22; since Dec 6 the Something else tile is the
+// Describe your vision door at the top of the page): the page, a tap on Describe your vision, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
 // pinned to the one the live app gave for these words, so the film never depends on the AI's reply on the night.
 // TOUR_GRID=1 takes the old shot instead, the grid with Dress tapped. Each moment's time goes in choose-marks.json.
 if (process.env.TOUR_GRID) {
@@ -466,7 +463,7 @@ if (process.env.TOUR_GRID) {
   const cmark = (what) => { chooseMarks[what] = Number(((Date.now() - ct0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'choose-marks.json'), JSON.stringify(chooseMarks)); };
   await wait(1100);
   cmark('tap');
-  await press(main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Something else/ }), 0);
+  await press(main.getByRole('button', { name: /^Describe your vision/ }), 0);
   // The describe and answer pages keep their own titles: only the grid's question is left out.
   await chooseOnly.evaluate((el) => el.remove());
   const describeOnly = await p.addStyleTag({ content: captionRoom });
@@ -990,10 +987,12 @@ if (DRAW) {
   const pt0 = Date.now();
   const pmark = (what) => { pm[what] = Number(((Date.now() - pt0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'pattern-marks.json'), JSON.stringify(pm)); };
   const box = (name) => p.locator(`path.pe-piece[data-piece="${name}"]`).boundingBox();
-  const line = async (a, z, steps = 26) => {
+  // Drawn slowly and evenly, so the line reads as a hand drawing it rather than a flick (Cat, Dec 3: "smooth and super
+  // duper slick").
+  const line = async (a, z, steps = 48) => {
     await p.mouse.move(a.x, a.y);
     await p.mouse.down();
-    for (let k = 1; k <= steps; k++) { const t = k / steps; const e = t * t * (3 - 2 * t); await p.mouse.move(a.x + (z.x - a.x) * e, a.y + (z.y - a.y) * e); await wait(30); }
+    for (let k = 1; k <= steps; k++) { const t = k / steps; const e = t * t * (3 - 2 * t); await p.mouse.move(a.x + (z.x - a.x) * e, a.y + (z.y - a.y) * e); await wait(34); }
     await p.mouse.up();
   };
   const hidden = (loc, ms) => loc.evaluate((el) => el.click()).then(() => wait(ms));

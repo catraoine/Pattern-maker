@@ -463,6 +463,23 @@ export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: numb
   }
 }
 
+/** The welcome's calico form at any scale and place, turned by `spin`: the How it works film's opening carries it from
+ *  the welcome to the waist page on the wall (filmOpening.ts), the same form the page and the measuring pages draw. */
+export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number, wy: number, spin: number, welcome: boolean) {
+  // The welcome draws its own, a touch curvier form; the measuring pages the true one.
+  pickForm(undefined, welcome);
+  const was = ink;
+  ink = CALICO_FORM;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  try {
+    paintCalicoFigure(g, S, cx, (y) => wy + (y - 0.1) * S, lineFor(S), spin);
+  } finally {
+    ink = was;
+    pickForm(undefined);
+  }
+}
+
 // When the app opens on the welcome screen, the loading screen reshapes its bodice into this form's outline.
 // 'wait' draws nothing until then; 'drawn' starts with the outline already in place; 'fresh' plays it all.
 export type FormStart = 'wait' | 'drawn' | 'fresh';

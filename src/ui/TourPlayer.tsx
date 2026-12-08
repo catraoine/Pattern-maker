@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilmBar, useFilm } from './FilmControls';
-import { OPENING_END, openingAt, paintOpening, paintTitle } from './filmOpening';
+import { type FormPose, OPENING_END, WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, wallGlide } from './filmOpening';
 import { welcomeFormOn } from './ContourForm';
 
 // The tour: the walkthrough video, full screen, opened from the play button on the welcome's dress form.
@@ -62,6 +62,20 @@ const FILM_RECT = {
   // Drawn as an iPhone's welcome form: the canvas 408 wide and 408 x 481.5 / 366 tall, from 86 down.
   tall: { vw: 432, vh: 768, r: { x: 12, y: 86, w: 408, h: 408 * (481.5 / 366) } },
   wide: { vw: 1440, vh: 810, r: { x: 290.75, y: 98, w: 421.1875, h: 658 } },
+};
+/** The film's opening on the wall (filmOpening.ts): where the welcome take's page draws its form, and where the waist
+ *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
+ *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
+ *  if the welcome's or the measuring pages' layout changes. */
+const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose }> = {
+  tall: {
+    from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
+    to: { S: 239.2, x: 216, y: 289.91, box: { x: 16, y: 114, w: 400, h: 351.81 }, fade: 0 },
+  },
+  wide: {
+    from: { S: 286.54, x: 468.41, y: 508.25, box: { x: 257.72, y: 112.83, w: 421.19, h: 643.17 }, fade: 0.22 },
+    to: { S: 287.01, x: 515.59, y: 443.97, box: { x: 43.19, y: 110, w: 944.91, h: 668 }, fade: 0 },
+  },
 };
 type Box = { left: number; top: number; width: number; height: number };
 /** The film drawn in the box b (object-fit: contain): its scale, from the take's page pixels, and its corner. */
@@ -131,7 +145,12 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const fit = filmFit(shape, box);
     const f = FILM_RECT[shape];
     // Where the film's form is on screen at its first frame, and how much smaller or larger than the page's.
-    const g0 = { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
+    // On the wall the film's form starts where its own welcome page drew it (WALL_POSES); on the waitlist, in its canvas.
+    const wp = WALL_POSES[shape].from;
+    const g0 = onWall ? { x: fit.x + wp.x * fit.k, y: fit.y + wp.y * fit.k, s: wp.S * fit.k } : { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
+    // The wall's opening ends on the waist page, not on black, so it hands over when it lands.
+    const END = onWall ? WALL_OPENING_END : OPENING_END;
+    if (onWall) void document.fonts?.load("46px 'Reenie Beanie'");
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
     // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
@@ -141,7 +160,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const heroBox = hero?.getBoundingClientRect();
     const crop = hero && heroBox && getComputedStyle(hero).overflow === 'hidden' && page.bottom > heroBox.bottom + 1 ? { bottom: heroBox.bottom, fade: heroBox.height * 0.18 } : undefined;
     const lay = (el: HTMLElement, t: number) => {
-      const w = 1 - openingAt(t).p;
+      const w = 1 - (onWall ? wallGlide(t) : openingAt(t).p);
       const [tx, ty, sc] = [(px - g0.x) * w, (py - g0.y) * w, 1 + (k - 1) * w];
       el.style.transform = w > 0 ? `translate(${tx}px, ${ty}px) scale(${sc})` : '';
       if (crop) {
@@ -179,11 +198,11 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
       // again (Cat, Dec 1: "jumpy at the beginning like it starts and then restarts"). One that hasn't started at all is
       // still sent to the moment, so it never plays the opening a second time; so is one the 2 s wait ran out on part way
       // through its opening (the Dec 3 code review), which would otherwise show the rest of the opening again.
-      const late = v.currentTime > 0.2 && v.currentTime < OPENING_END - 0.1 && t < OPENING_END + 2;
-      if (!handed.current && t >= OPENING_END && !late) {
+      const late = v.currentTime > 0.2 && v.currentTime < END - 0.1 && t < END + 2;
+      if (!handed.current && t >= END && !late) {
         handed.current = true;
         gone = now() + 0.5;
-        if (v.currentTime < OPENING_END - 0.1 || v.currentTime > OPENING_END + 0.5) v.currentTime = OPENING_END;
+        if (v.currentTime < END - 0.1 || v.currentTime > END + 0.5) v.currentTime = END;
         if (v.paused || v.readyState < 3) setWaiting(true);
         setArriving(false);
       }
@@ -192,8 +211,13 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, c.width, c.height);
         g.setTransform(dpr * fit.k, 0, 0, dpr * fit.k, dpr * (fit.x - box.left), dpr * (fit.y - box.top));
-        paintOpening(g, f.r, f.vw, f.vh, shown);
-        paintTitle(g, f.vw, f.vh, shown, shape === 'wide' ? 62 : 52);
+        if (onWall) {
+          paintWallOpening(g, WALL_POSES[shape].from, WALL_POSES[shape].to, shown);
+          paintWallTitle(g, f.vw, shown, shape === 'wide' ? 60 : 46, shape === 'wide');
+        } else {
+          paintOpening(g, f.r, f.vw, f.vh, shown);
+          paintTitle(g, f.vw, f.vh, shown, shape === 'wide' ? 62 : 52);
+        }
         lay(c, shown);
       }
       lay(v, t);

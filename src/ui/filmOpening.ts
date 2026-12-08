@@ -1,4 +1,4 @@
-import { FADE_FROM, paintFigure } from './ContourForm';
+import { FADE_FROM, paintCalicoAt, paintFigure } from './ContourForm';
 
 /** The How it works film's opening, O1 Gentle Glide (Cat, 2026-11-08: the old one sat still while the film loaded,
  *  then jumped forward and turned, "creepy"; she wants it "sexy and seductive"). From the tap, the welcome's form
@@ -89,5 +89,118 @@ export function paintTitle(g: CanvasRenderingContext2D, vw: number, vh: number, 
     g.fillStyle = '#000000';
     g.fillRect(0, 0, vw, vh);
   }
+  g.restore();
+}
+
+/** The form's place in the film's own pixels: its scale and waist level, and the box it is seen in (the page crops it),
+ *  with how much of that box's foot fades into the wall (a fraction of its height; 0 is a clean edge). */
+export type FormPose = { S: number; x: number; y: number; box: { x: number; y: number; w: number; h: number }; fade: number };
+
+/** The opening on Cat's cement wall (Dec 7: the film "needs to start completing smoothly from the new welcome screen",
+ *  all on the concrete). No black: the welcome's calico form stays on the wall where the page left it, "How it works"
+ *  writes itself on in her blush handwriting, and the form glides, turning a little and back, to where the waist page
+ *  draws it, so the film's first measuring page takes over with the form already in place. The page's wall shows
+ *  behind; nothing here paints the wall. */
+const WALL_OPENING = { glideAt: 1.2, glideS: 2.7, turn: 0.55, titleAt: 0.5, perLetter: 1 / 12, titleOut: 2.7, titleOutS: 0.5 };
+/** When the wall opening has landed on the waist page: the film carries on from here. */
+export const WALL_OPENING_END = WALL_OPENING.glideAt + WALL_OPENING.glideS;
+
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+let wallLayer: HTMLCanvasElement | undefined;
+let swapLayer: HTMLCanvasElement | undefined;
+
+/** How far the wall opening's glide has come at t, 0 to 1: the player eases the film's frame to the screen with it. */
+export const wallGlide = (t: number) => sine((t - WALL_OPENING.glideAt) / WALL_OPENING.glideS);
+
+/** The wall opening's form at t on g, in the film's pixels: from pose a (the welcome) to pose b (the waist page). */
+export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: FormPose, t: number) {
+  const O = WALL_OPENING;
+  const k = wallGlide(t);
+  const spin = O.turn * Math.sin(Math.PI * k);
+  const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
+  const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
+  // On a layer the size of g's canvas, in the same units, so the foot can fade to see-through, showing the wall.
+  const c = g.canvas;
+  if (!c.width || !c.height) return;
+  wallLayer ??= document.createElement('canvas');
+  if (wallLayer.width !== c.width || wallLayer.height !== c.height) Object.assign(wallLayer, { width: c.width, height: c.height });
+  const l = wallLayer.getContext('2d');
+  if (!l) return;
+  l.setTransform(1, 0, 0, 1, 0, 0);
+  l.clearRect(0, 0, c.width, c.height);
+  l.setTransform(g.getTransform());
+  l.save();
+  l.beginPath();
+  l.rect(box.x, box.y, box.w, box.h);
+  l.clip();
+  // The welcome's curvier form gives way to the waist page's true one as it moves, as the app's own carry does: each
+  // drawn whole on a layer of its own and the two added together, a true cross-fade, so neither shows through the other.
+  const swap = sine((k - 0.3) / 0.5);
+  if (swap <= 0 || swap >= 1) paintCalicoAt(l, S, x, y, spin, swap <= 0);
+  else {
+    swapLayer ??= document.createElement('canvas');
+    if (swapLayer.width !== c.width || swapLayer.height !== c.height) Object.assign(swapLayer, { width: c.width, height: c.height });
+    const s2 = swapLayer.getContext('2d');
+    if (s2) {
+      for (const [welcome, a] of [[true, 1 - swap], [false, swap]] as const) {
+        s2.setTransform(1, 0, 0, 1, 0, 0);
+        s2.clearRect(0, 0, c.width, c.height);
+        s2.setTransform(g.getTransform());
+        paintCalicoAt(s2, S, x, y, spin, welcome);
+        l.save();
+        l.setTransform(1, 0, 0, 1, 0, 0);
+        l.globalCompositeOperation = 'lighter';
+        l.globalAlpha = a;
+        l.drawImage(swapLayer, 0, 0);
+        l.restore();
+      }
+    }
+  }
+  if (fade > 0) {
+    const top = box.y + box.h * (1 - fade);
+    const f = l.createLinearGradient(0, top, 0, box.y + box.h);
+    f.addColorStop(0, 'rgba(0,0,0,0)');
+    f.addColorStop(1, 'rgba(0,0,0,1)');
+    l.globalCompositeOperation = 'destination-out';
+    l.fillStyle = f;
+    l.fillRect(box.x, top, box.w, box.h * fade + 1);
+    l.globalCompositeOperation = 'source-over';
+  }
+  l.restore();
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(wallLayer, 0, 0);
+  g.restore();
+}
+
+/** "How it works" on the wall at t, in the film's narration hand (Reenie Beanie, blush, one line at the top, centred on
+ *  a phone, from the left on a wide screen), written on letter by letter, then gone as the form lands. */
+export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: number, px: number, wide: boolean) {
+  const O = WALL_OPENING;
+  const text = OPENING_TITLE.text;
+  const shown = (t - O.titleAt) / O.perLetter;
+  if (shown <= 0) return;
+  const out = ramp((t - O.titleOut) / O.titleOutS);
+  if (out >= 1) return;
+  g.save();
+  g.font = `${px}px 'Reenie Beanie', cursive`;
+  g.textBaseline = 'alphabetic';
+  g.textAlign = 'left';
+  const w = g.measureText(text).width;
+  const x0 = wide ? 96 : (vw - w) / 2;
+  const base = wide ? 112 : 78;
+  // A soft mask that runs left to right with the letters, a letter wide, so each one comes on as if written.
+  const edge = x0 + (w * Math.min(shown, text.length + 1)) / text.length;
+  const soft = w / text.length;
+  const m = g.createLinearGradient(edge - soft, 0, edge, 0);
+  m.addColorStop(0, 'rgba(242,194,184,1)');
+  m.addColorStop(1, 'rgba(242,194,184,0)');
+  g.globalAlpha = 1 - out;
+  // A hairline of shade hugging the letters, so they read on the wall as the app's wall words do.
+  g.shadowColor = 'rgba(0,0,0,0.55)';
+  g.shadowBlur = 2;
+  g.shadowOffsetY = 1;
+  g.fillStyle = m;
+  g.fillText(text, x0, base);
   g.restore();
 }
