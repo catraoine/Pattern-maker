@@ -78,7 +78,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     // "Set out the rules once at the start, then each step can be short" (peplum fit form, Dec 5).
     const all = p.guide.steps.map((s) => s.text);
     expect(all.filter((t) => t.includes('Fold the pieces right sides together along the stitching')).length).toBe(1);
-    expect(step(p, 'Sew the side seams')).toContain('Sew it in two rows as before: 0.9 cm from the cut edges with wrong sides together, trim to 0.3 cm, then 0.6 cm from the fold with right sides together.');
+    expect(step(p, 'Sew the side seams')).toContain('Sew each one in two rows as before: 0.9 cm from the cut edges with wrong sides together, trim to 0.3 cm, then 0.6 cm from the fold with right sides together.');
   });
 
   it('cuts the back loops long enough to cross the folded edge and go round the button', () => {

@@ -17,6 +17,14 @@ const WORDS: [RegExp, string][] = [
   [/\bedge-stitch/i, 'The word edge-stitch means to sew very close to a fold or seam, about 2 mm from it.'],
   [/\btopstitch/i, 'The word topstitch means to sew from the right side, where the stitching will show.'],
   [/\bslip-stitch/i, 'The slip-stitch is a small hand stitch: the needle runs inside the fold, then picks up a thread or two of the layer beneath, so it barely shows.'],
+  [/\bcatch-stitch/i, 'The catch-stitch is a hand stitch worked from left to right in small crosses, each taking a thread or two of the garment, so a hem holds but can still give.'],
+  [/\b(tailor's )?ham\b/i, "The tailor's ham is a firm, rounded cushion for pressing curved seams and darts over, so they keep the body's shape."],
+  [/\brouleau\b/i, 'The word rouleau means a narrow tube of bias cloth, sewn and turned right side out.'],
+  [/\bthread chain\b/i, 'The thread chain is a short cord of looped thread, like a crochet chain, that links two layers loosely.'],
+  // (Not a tailor's tack or a bar-tack, which are their own things.)
+  [/(?<!tailor's |bar[- ])\btack(s|ed)?\b/i, 'The word tack means a few small hand stitches on the spot, to hold one layer to another.'],
+  [/\broll line\b/i, 'The roll line is the line a collar or lapel folds back along when it is worn.'],
+  [/\bbreak point\b/i, 'The break point is where the lapel starts to fold back, level with the top button.'],
   [/\bbar[- ]tack/i, 'The bar-tack is a short bar of close zigzag stitches, sewn back and forth on the spot, that strengthens a point of strain.'],
 ];
 
@@ -45,6 +53,9 @@ export function saidPlainly(steps: SewStep[]): SewStep[] {
   const pleats = steps.findIndex((s) => s.title === 'Fold and press the pleats');
   return steps.map((st, i) => {
     let text = st.text.replace(/, stitch (from [^,.]* to the point), and press it (down|toward the centre front)\./, (_, a: string, way: string) => `, and stitch ${a}. Press each bust dart ${way === 'down' ? 'down, toward the hem' : way}.`);
+    // A lined dress has its shoulders still open at the side seams: they are pinned for the try-on. (This runs before
+    // the long lining step is split, so the shoulders are found by their sentence as well as by their step.)
+    if (steps.some((s, k) => k > i && (s.title === 'Close the shoulders' || /\bSew the outer shoulders\b/.test(s.text)))) text = text.replace(' Try the dress on now:', ' Pin the shoulders together and try the dress on now:');
     if (pleats >= 0 && i < pleats) text = text.replace(TRY_SKIRT, '');
     if (i === pleats && steps.some((s, k) => k < pleats && s.text.includes(TRY_SKIRT))) {
       // After the folds are basted and before they are pressed: a crease set with steam does not move.
