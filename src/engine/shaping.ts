@@ -191,6 +191,9 @@ interface Split {
   move: (q: P) => P;
   /** The top of the line on the block as drafted (before the bust dart was moved into it). */
   top: P;
+  /** How far either side of the pivot the side panel's seam is blended, in cm, in place of the blend that matches the
+   *  centre's length to the hundredth (see SIDE_FRONT_BLEND). */
+  sideBlend?: number;
 }
 
 /** The most a princess side panel is eased into its centre panel over the bust, in cm: up to a centimetre eases in
@@ -198,6 +201,12 @@ interface Split {
 const PRINCESS_EASE_MAX = 1;
 
 const withoutOpen = ({ dartOpenAtHem: _, ...rest }: Piece['meta']) => rest; // the flag is the block's, not the panel's
+/** How far above and below the bust point a side front's princess seam curves, in cm, where a look asks for a soft
+ *  bust (BodiceStyle.softBust). Blended only as far as its length matched the centre's, the seam ran straight from the
+ *  shoulder, turned in 2.5 cm at the bust point and ran straight on: a corner that held the shaping at one point and
+ *  pulled across the chest (fit testers, round 1, Dec 6). */
+const SIDE_FRONT_BLEND = 8;
+
 /** Cut a piece along a princess line into its centre and side panels. */
 export function panels(pc: Piece, s: Split, names: [string, string], cuts: [string, string], meta: Record<string, unknown>): { centre: Piece; side: Piece; line: P[] } {
   const r = s.ring;
@@ -244,7 +253,7 @@ export function panels(pc: Piece, s: Split, names: [string, string], cuts: [stri
     lowC = [r.pts[at]];
     lowS = [r.pts[at]];
   }
-  const seams = trueSeams([r.pts[s.i1], s.pivot, ...lowC], [r.pts[s.i2], s.pivot, ...lowS], 1, extra);
+  const seams = trueSeams([r.pts[s.i1], s.pivot, ...lowC], [r.pts[s.i2], s.pivot, ...lowS], 1, extra, s.sideBlend);
   const cs = seams.centre;
   const ss = seams.side;
 
@@ -329,6 +338,7 @@ export function princessPieces(
   at?: number,
   flat = false,
   fairFurther = false,
+  softBust = false,
 ): { pieces: Piece[]; lines: { front: P[]; back: P[] } } | undefined {
   // Front: the bust dart moved into the line, opened right to the bust point; `at` is where along the
   // shoulder or armhole it was drawn, and the back's line starts the same way along its own edge. A flat
@@ -350,7 +360,7 @@ export function princessPieces(
   } else {
     const m = moveBustDart(front.outline, apex, line, { princess: true, armholeNotch: front.notches[0]?.[0], belowNotch: 2, at, fairFurther });
     if (!m) return undefined;
-    f = panels(front, { ring: m.ring, i1: m.i1, i2: m.i1 + 1, pivot: apex, move: m.move, top: m.closedAt }, ['Bodice centre front', 'Bodice side front'], ['Cut 1 on fold', 'Cut 2 (1 pair)'], {});
+    f = panels(front, { ring: m.ring, i1: m.i1, i2: m.i1 + 1, pivot: apex, move: m.move, top: m.closedAt, ...(softBust ? { sideBlend: SIDE_FRONT_BLEND } : {}) }, ['Bodice centre front', 'Bodice side front'], ['Cut 1 on fold', 'Cut 2 (1 pair)'], {});
   }
 
   // Back: the line runs from the shoulder or armhole through the waist dart's point.

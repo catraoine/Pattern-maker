@@ -246,7 +246,7 @@ export function toCouture(guide: SewingGuide, c: CoutureContext): SewingGuide {
     } else if (t === 'Face the neckline' || t === 'Face the armholes' || t === 'Line the neck and armholes' || t === 'Face the waist') {
       out.push({
         ...s,
-        text: s.text.replace('trim the seam to 0.5 cm', "grade the seam (the facing's allowance to 0.3 cm, the bodice's to 0.6 cm) so no ridge shows,").replace('Trim to 0.5 cm,', "Grade the seam (the lining's allowance to 0.3 cm, the bodice's to 0.6 cm),"),
+        text: s.text.replace('trim the seam to 0.5 cm', "grade the seam (the facing's allowance to 0.3 cm, the bodice's to 0.6 cm) so no ridge shows,").replace('Trim to 0.5 cm,', "Grade the seam (the lining's allowance to 0.3 cm, the bodice's to 0.6 cm),").replace('Trim to 0.5 cm and clip', "Grade the seam (the lining's allowance to 0.3 cm, the bodice's to 0.6 cm) and clip"),
         diagram: 'understitch',
       });
     } else if (t === 'Join the bodice to the skirt') {
@@ -304,7 +304,7 @@ export function toCouture(guide: SewingGuide, c: CoutureContext): SewingGuide {
     } else if (t === 'Line the neckline' || t === 'Baste the lining to the armholes') {
       out.push(t === 'Line the neckline' ? { ...s, text: s.text.replace('Trim to 0.5 cm,', "Grade the seam (the lining's allowance to 0.3 cm, the bodice's to 0.6 cm),"), diagram: 'understitch' } : s);
     } else if (t === 'Finish the waistband') {
-      out.push(step(t, s.text.replace('then hand-stitch it over the seam inside, or stitch in the ditch from the outside.', 'then slip-stitch it by hand over the seam inside, the stitches just catching the machine line.'), 'slipstitch'));
+      out.push(step(t, s.text.replace(/then hand-stitch it over the seam inside, or stitch in the ditch from the outside[^.]*\./, 'then slip-stitch it by hand over the seam inside, the stitches just catching the machine line.'), 'slipstitch'));
     } else if (t === 'Hem') {
       const words = hemWords(c, finish, s.text);
       out.push(step(t, words, /slip-stitch/.test(words) ? 'slipstitch' : 'catch'));
