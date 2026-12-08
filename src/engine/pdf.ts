@@ -409,7 +409,9 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const shifts = [0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
   // Two steps farther too: with room round its letters, "UNDER B6" beside a slanting cutting line found no place one step
   // out (release walk, Dec 5).
-  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
+  // And on out to 3 cm, before printing over anything: a piece's information running down the page beside the diamond
+  // filled the first two steps, and "OVER E4" printed on its MADE FOR YOU line (FJ walk, Dec 7).
+  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2, 3, 4, 5, 6].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
   const tries = [...places[side], ...slid].filter((at, i) => i === 0 || inBand(at));
   // Clear with room round the letters if it can be; if not, at least not crossed (its letters' own box).
   const free = tries.find((at) => clear(labelRoom(at, w, size))) ?? tries.find((at) => clear({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 }));

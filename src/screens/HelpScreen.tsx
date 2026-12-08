@@ -1,3 +1,4 @@
+import { EasierReading } from '../ui/EasierReading';
 import { CloseX } from '../ui/CloseX';
 import { useEffect, useState } from 'react';
 import { sendNote, shrinkShot } from '../help/note';
@@ -56,6 +57,7 @@ export function HelpScreen({ from, tester, onDone }: Props) {
   if (writing) return <NotePage from={from} tester={tester} onClose={() => setWriting(false)} onDone={onDone} />;
   return (
     <article className="card legal help" aria-labelledby="helptitle">
+      <EasierReading inCard />
       <h1 id="helptitle">Help &amp; feedback</h1>
       <div className="help-answers">
         {ANSWERS.map(([q, a], i) => (
@@ -85,6 +87,7 @@ function NotePage({ from, tester, onClose, onDone }: { from: string; tester: boo
   if (state === 'sent')
     return (
       <article className="card legal help" aria-labelledby="notetitle">
+      <EasierReading inCard />
         <p className="eyebrow">Feedback</p>
         <h1 id="notetitle">Thank you</h1>
         <p>{email.trim() ? 'Your note is in. We’ll reply by email.' : 'Your note is in.'}</p>

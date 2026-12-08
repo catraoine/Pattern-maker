@@ -18,7 +18,7 @@ import { readFullness, readSkirtPocket, readSlit, skirtHalf, slitLines } from '.
 import { SleeveSlider } from '../ui/SleeveSlider';
 import { SLEEVE_CUTS, sleeveCutBlocked } from '../engine/sleeveCut';
 import { Cuff, cuffAllowed, cuffShown } from '../engine/cuffs';
-import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, hasFullness, sleeveOf, topAllowed, validDetails } from '../garments';
 import type { MeasurementValues } from '../measurements';
 import { UndoToast, useUndo } from '../ui/useUndo';
 import { PatternPreview } from '../ui/Preview';
@@ -195,8 +195,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
         g.id === 'sleeve' ||
         // A kimono sleeve is cut on at its named length, with no shape or cuff of its own.
         (g.id === 'sleeveShape' && chosen.length !== 'none' && chosen.cut !== 'kimono') ||
-        // Only a gathered sleeve has a fullness to pick; only a plunge has a depth.
-        (g.id === 'sleeveFullness' && (chosen.shape === 'puff' || chosen.shape === 'bishop')) ||
+        // Only a gathered or flared sleeve has a fullness to pick; only a plunge has a depth.
+        (g.id === 'sleeveFullness' && hasFullness(chosen.shape)) ||
         (g.id === 'plungeDepth' && choices.bodice.neckline === 'plunge' && !choices.bodice.neck) ||
         (g.id === 'sleeveCut' && chosen.length !== 'none') ||
         (g.id === 'sleeveCuff' && cuffShown(chosen) && chosen.cut !== 'kimono'),
@@ -628,6 +628,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {g.id === 'noSeam' && id === 'bias' && <TestingTag tool="bias_dress" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
+                  {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'gathers' && <TestingTag tool="fullness" />}
                   {g.id === 'pockets' && (id === 'patch' || id === 'slant') && <TestingTag tool="front_pockets" />}
                 </button>

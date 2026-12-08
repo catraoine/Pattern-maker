@@ -103,7 +103,8 @@ function inside(poly: P[], q: P): boolean {
  * allowance (left to the draft: `hemAllowance` 0) and says so.
  */
 export function markBand<T extends { name: string; outline: { points(): P[] }; allowances?: { hem?: number }; balance?: { pts: P[]; label: string }[]; labels: { at: P; text: string; size: number }[] }>(pc: T, band: TrimBand): T {
-  if (pc.name !== 'Sleeve') return pc;
+  // (A lantern's hem is on its bottom piece.)
+  if (pc.name !== 'Sleeve' && pc.name !== 'Sleeve bottom') return pc;
   const { lower, upper } = bandLines(pc.outline.points(), band);
   if (lower.length < 2 || upper.length < 2) return pc;
   // Only a hem that really takes no allowance goes on the finished edge: a gathered sleeve's hem is sewn to its band and
