@@ -26,7 +26,7 @@ import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
-import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
+import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, grownWords, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
 
 // The page footer sits inside the 1 cm margin: closer to the edge most home printers cannot print, and some
 // drivers then offer to shrink the page, which breaks the scale.
@@ -117,9 +117,10 @@ function drawSheet(
   thin = 1,
   /** The page's own colour, for the patch under a piece's words: white paper, or a projector page's black. */
   paper = 1,
-  /** Every word at full strength: on a projector the grey ones (FOLD LINE on a waistband) faded into the cloth (wide
-   *  leg tester, Dec 6). */
-  fullWords = false,
+  /** A projector page. Every word is at full strength: the grey ones (FOLD LINE on a waistband) faded into the cloth
+   *  (wide leg tester, Dec 6). Lines are black and at least 1 pt: a projector's pixel is about 1 mm on the
+   *  cloth, so a grey dash 0.1 mm wide showed faint (FK walk; Cat picked bolder, Dec 7). */
+  projector = false,
 ) {
   const { ox, oy, w, h, left, top, ph } = view;
   // The lines first and the words over them, so a word's patch of paper (below) can clear the lines it crosses.
@@ -133,12 +134,12 @@ function drawSheet(
       if (Math.max(...xs) < ox || Math.min(...xs) > ox + w || Math.max(...ys) < oy || Math.min(...ys) > oy + h) continue;
       const d =
         pr.pts.map((q, i) => `${i ? 'L' : 'M'}${(q.x * CM).toFixed(2)} ${(q.y * CM).toFixed(2)}`).join(' ') + (pr.closed ? ' Z' : '');
-      const g = ink(st.grey);
+      const g = ink(projector ? 0 : st.grey);
       page.drawSvgPath(d, {
         x: (left - ox) * CM,
         y: (ph - top + oy) * CM,
         borderColor: rgb(g, g, g),
-        borderWidth: st.width * CM * thin,
+        borderWidth: projector ? Math.max(st.width * CM * thin, PROJECTOR_LINE) : st.width * CM * thin,
         borderDashArray: st.dash ? st.dash.map((v) => v * CM) : undefined,
       });
     } else {
@@ -178,9 +179,9 @@ function drawSheet(
       drawText(page, own ? pr.inch! : pr.text, {
         worded: own,
         ...at(pr.at),
-        size: pr.size * CM * 0.85,
-        font: fonts[pr.face ?? 'body'],
-        grey: ink(fullWords ? 0 : (pr.grey ?? 0)),
+        size,
+        font,
+        grey: ink(projector ? 0 : (pr.grey ?? 0)),
         tracking: pr.tracking,
         rotate: pr.rotate,
         centre: pr.anchor === 'middle',
@@ -409,7 +410,9 @@ function diamond(page: PDFPage, x: number, y: number, label: string, side: Side,
   const shifts = [0.25, -0.25, 0.5, -0.5, 0.75, -0.75];
   // Two steps farther too: with room round its letters, "UNDER B6" beside a slanting cutting line found no place one step
   // out (release walk, Dec 5).
-  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
+  // And on out to 3 cm, before printing over anything: a piece's information running down the page beside the diamond
+  // filled the first two steps, and "OVER E4" printed on its MADE FOR YOU line (FJ walk, Dec 7).
+  const slid = [...shifts.map((d) => slide(0, d)), ...[1, 2, 3, 4, 5, 6].flatMap((far) => [0, ...shifts].map((d) => slide(far, d)))];
   const tries = [...places[side], ...slid].filter((at, i) => i === 0 || inBand(at));
   // Clear with room round the letters if it can be; if not, at least not crossed (its letters' own box).
   const free = tries.find((at) => clear(labelRoom(at, w, size))) ?? tries.find((at) => clear({ x: at.x - 1, y: at.y - 2, w: w + 2, h: size + 2 }));
@@ -620,7 +623,13 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   return doc.save();
 }
 
-/** One page at true size for projecting onto fabric, in thin lines, light or on black. */
+/** A projector page's thinnest line, in points. */
+const PROJECTOR_LINE = 1;
+/** The size a projector page's small words grow to where they have room, in cm: 0.7 cm drawn, as in projector mode on
+ *  screen (LEAST_WORDS in ProjectorMode). */
+const PROJECTOR_WORDS = 0.7 / 0.85;
+
+/** One page at true size for projecting onto fabric, in lines and words bold enough to see on cloth, light or on black. */
 export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title?: string } = {}): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const fonts = await embedFonts(doc);
@@ -629,7 +638,7 @@ export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title
   if (opts.dark) page.drawRectangle({ x: 0, y: 0, width: sheet.width * CM, height: sheet.height * CM, color: rgb(0, 0, 0) });
   drawSheet(
     page,
-    sheet,
+    grownWords(sheet, PROJECTOR_WORDS),
     fonts,
     { ox: 0, oy: 0, w: sheet.width, h: sheet.height, left: 0, top: 0, ph: sheet.height },
     opts.dark ? (g) => 1 - g * 0.6 : (g) => g,

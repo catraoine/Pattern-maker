@@ -955,7 +955,18 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; 
   const lines: FlatView['lines'] = [];
   if (!gathered) {
     const Hi = add(Ho, mul(n, (k * sl.hemCm) / 2));
-    const shape = [...head, Ho, Hi, U, ...[...hole].reverse().slice(1, -1)];
+    // A bell, trumpet or lantern: its width as it runs down the arm, between the bicep and the hem.
+    const along = (d: number) => add(S, add(sub(top, S), mul(a, d - len(sub(top, S)))));
+    const runs = (sl.profile ?? []).filter((q) => q.at > sl.profile![0].at + 1 && q.at < sl.lengthCm - 1);
+    // (What it swells past the plain run from the bicep to the hem shows on both edges, so a lantern bulges evenly; the
+    // inner edge alone carried it all, and it read as a straight sleeve leaning in.)
+    const p0 = sl.profile?.[0];
+    const swell = (q: { at: number; round: number }) => (p0 ? Math.max(0, q.round - (p0.round + ((sl.hemCm - p0.round) * (q.at - p0.at)) / Math.max(1, sl.lengthCm - p0.at))) : 0);
+    const outerRun = runs.map((q) => add(along(q.at), mul(n, (-k * swell(q)) / 4)));
+    const innerRun = runs.map((q) => add(along(q.at), mul(n, (k * q.round) / 2 - (k * swell(q)) / 4))).reverse();
+    // A lantern's seam, across the sleeve where it is widest.
+    if (sl.pieces.some((pc) => pc.meta.lantern) && runs.length) lines.push({ pts: [outerRun[0], innerRun[innerRun.length - 1]], kind: 'seam' });
+    const shape = [...head, ...outerRun, Ho, Hi, ...innerRun, U, ...[...hole].reverse().slice(1, -1)];
     const lift = 2;
     if (ruffle) {
       // A ruffle below the hem, flaring out a little each side, its edge rippling, gathered at the top.
@@ -1173,15 +1184,24 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
   // the line from the point out to the rest of the fall, so the point stood out as a long thin spike, reading as a tie
   // more than a collar (Cat, Dec 5, the Leopard Shirt Dress): those are left out, so the edge runs straight from the
   // point out to the fall.
-  if (!front) return [{ a: neck, b: stand }, { a: stand, b: fall }];
+  // At the back the collar's top edge rolls round over the shoulder at each side neck: stood straight up to the end it
+  // made a sharp little point there (release walk FL, the Mini Shirt Dress's back flat).
+  if (!front) {
+    const n = neck.length - 1;
+    const rolled = neck.map((q, i) => {
+      const t = Math.max(0, (i / n - 0.6) / 0.4);
+      return p(q.x + 0.8 * t * t, q.y - 2.6 * (1 - 0.55 * t * t));
+    });
+    return [{ a: neck, b: rolled }, { a: rolled, b: fall }];
+  }
   const tip = add(neck[0], p(2.4, 6));
   return [{ a: neck, b: stand }, { a: stand, b: [tip, ...fall.slice(1).filter((q) => q.x > tip.x + 1.2)] }];
 }
 
 /** How far below the front neck a shirt's first button has to sit for the collar to be drawn worn open down to it, in cm. */
 const OPEN_COLLAR_CM = 7;
-/** How far an open collar's point lies out from its roll line, over 0.8: the leaf at its widest, in cm. */
-const LEAF_CM = 8;
+/** How far out past the neck point an open collar's point lies, in cm. */
+const LEAF_CM = 3.5;
 /** Where a shirt worn open parts: just above its first button, which lies at `button` (the view's y). */
 const openNeckY = (button: number) => button - 1.3;
 
@@ -1203,16 +1223,18 @@ function openShirtLeaf(neck: P[], button: number): { a: P[]; b: P[] }[] {
   const hp = neck[neck.length - 1];
   const w = hp.x;
   const v = openNeckY(button);
-  // The collar rises a little up the neck at the back, the stand showing behind it.
-  const top = p(hp.x - 0.3, hp.y - 1.4);
+  // The collar rises a little up the neck at the back, the stand showing behind it; only a little, or on the Flat its
+  // top corners stood up above the shoulders.
+  const top = p(hp.x - 0.3, hp.y - 0.6);
   const roll = quad(p(0, v), p(0.74 * w, hp.y + 0.33 * (v - hp.y)), top, 16);
   // A shirt collar's leaf, pointed, not a rounded petal (Cat's pick C, Dec 6): from the roll a little above the opening
   // out to its point, up its straight outer edge to the shoulder, and round behind the neck. Drawn in short steps, as
-  // the form's drawing bends long straight lines.
+  // the form's drawing bends long straight lines. The point lies out past the shoulder corner, so the leaf widens as it
+  // falls and lies down; with its outer edge upright it stood up like an ear on the Flat and Print drawings (FJ walk).
   const low = roll[3];
-  const tip = add(roll[2], p(LEAF_CM * 0.8, 0.6));
-  const shoulder = p(hp.x + 4, hp.y + 0.9);
-  const back = p(hp.x + 0.5, hp.y - 1.3);
+  const tip = p(hp.x + LEAF_CM, roll[2].y + 0.8);
+  const shoulder = p(hp.x + 2, hp.y + 0.6);
+  const back = p(hp.x + 0.3, hp.y - 0.5);
   const line = (a: P, b: P, n: number) => Array.from({ length: n }, (_, j) => lerp(a, b, j / n));
   return [{ a: roll.slice(3), b: [...line(low, tip, 4), ...line(tip, shoulder, 14), ...line(shoulder, back, 4), back] }];
 }

@@ -1,5 +1,5 @@
 import type { Piece } from '../piece';
-import { mirrorPiece } from './garment';
+import { mirrorPiece } from './halves';
 import { knob } from './knob';
 
 /**

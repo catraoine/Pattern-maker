@@ -36,7 +36,7 @@ describe('body scan passes', () => {
   });
 
   it('opens the scanner in the tester\'s own units', () => {
-    expect(scanUrl('abc', 'cm')).toBe(`https://platform.bodygram.com/en/${BODYGRAM_ORG}/scan?token=abc&system=metric`);
+    expect(scanUrl('abc', 'cm')).toBe(`https://platform.bodygram.com/en/${BODYGRAM_ORG}/scan?token=abc&system=metric&scanflow-v2=true`);
     expect(scanUrl('abc', 'in')).toContain('system=imperial');
   });
 

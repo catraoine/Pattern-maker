@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { saidPlainly, wordsExplained } from './plainSteps';
+import { isNote, stepLines } from './stepLines';
+
+const step = (title: string, text: string) => ({ title, text });
+
+describe('steps for a beginner reading them cold', () => {
+  it('explains each sewing word once, in a note after the sentence that first uses it', () => {
+    const out = wordsExplained([step('A', 'Baste the edge. Understitch the facing.'), step('B', 'Baste the hem and slip-stitch it.')]);
+    const a = stepLines(out[0].text);
+    expect(a).toHaveLength(4);
+    expect(a[1]).toMatch(/^The word baste means/);
+    expect(a[3]).toMatch(/^The word understitch means/);
+    // A note has no tick box in Sewing mode: an explanation is not a job.
+    expect(a.filter((ln) => isNote(ln))).toHaveLength(2);
+    const b = stepLines(out[1].text);
+    expect(b).toHaveLength(2);
+    expect(b[1]).toMatch(/^The slip-stitch is/);
+  });
+
+  it('leaves a step with no sewing word in it exactly as it was', () => {
+    const st = step('A', 'Sew 1.5 cm from the edge.');
+    expect(wordsExplained([st])[0]).toBe(st);
+  });
+
+  it("gives a dart's pressing direction its own sentence", () => {
+    const [d] = saidPlainly([step('Sew the bust and waist darts', 'Fold each bust dart with right sides together so the dart lines meet, stitch from the side seam to the point, and press it down. Next.')]);
+    expect(d.text).toBe('Fold each bust dart with right sides together so the dart lines meet, and stitch from the side seam to the point. Press each bust dart down, toward the hem. Next.');
+  });
+
+  it('tries a pleated skirt on once its pleats are folded, not before', () => {
+    const tryOn = ' Try the skirt on now: this is the easiest moment to take it in or let it out at the sides.';
+    const out = saidPlainly([step('Sew the side seams', `Sew the sides.${tryOn}`), step('Fold and press the pleats', 'Fold the pleats.')]);
+    expect(out[0].text).toBe('Sew the sides.');
+    expect(out[1].text).toMatch(/try the skirt on now, before you press/);
+    // A skirt with no pleats keeps its try-on at the side seams.
+    const plain = [step('Sew the side seams', `Sew the sides.${tryOn}`)];
+    expect(saidPlainly(plain)[0]).toBe(plain[0]);
+  });
+
+  it('explains a word first met in a title, and not the everyday ease', () => {
+    const out = wordsExplained([step('Staystitch the waist', 'Machine a line just above the waist line. Ease the layers apart.'), step('B', 'Ease it in to fit.')]);
+    expect(stepLines(out[0].text)[1]).toMatch(/^The word staystitch means/);
+    expect(out[0].text).not.toMatch(/The word ease means/);
+    expect(out[1].text).toMatch(/The word ease means/);
+  });
+});

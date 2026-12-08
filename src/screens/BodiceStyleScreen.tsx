@@ -8,7 +8,7 @@ import { layout } from '../engine/export';
 import { bodiceSpec, sleeveSpec } from '../engine/spec';
 import { FinishedTable, finishedLines } from '../ui/FinishedTable';
 import { BodiceDraft, BodiceMeasurements, bodiceEase, dropRange, hemDrop, needsHip } from '../engine/bodice';
-import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, detailAllowed, hasFullness, sleeveOf, topAllowed, validDetails } from '../garments';
 import { bodiceTitle, isShirtDress } from '../bodiceTitle';
 import { topName } from '../topWords';
 import { isStrapless, isTop } from '../engine/corset';
@@ -21,7 +21,7 @@ import { SHAPES_FOR_LENGTH, SleeveDraft, SleeveMeasurements, needsArms } from '.
 import { readBodiceSleeve, sleeveEndLines, sleeveRange } from '../ui/formSleeves';
 import { readCollar, readFront } from '../ui/formCollar';
 import { SleeveSlider } from '../ui/SleeveSlider';
-import { SLEEVE_CUTS, sleeveCutBlocked } from '../engine/sleeveCut';
+import { SLEEVE_CUTS, shapesWhy, sleeveCutBlocked } from '../engine/sleeveCut';
 import { Cuff, cuffAllowed, cuffShown } from '../engine/cuffs';
 import { MeasurementValues, hasHip } from '../measurements';
 import { PatternPreview } from '../ui/Preview';
@@ -196,8 +196,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     // A kimono sleeve is cut on at its named length, with no shape or cuff of its own.
     (id !== 'sleeveShape' || (chosen.length !== 'none' && chosen.cut !== 'kimono')) &&
     (id !== 'sleeveCut' || chosen.length !== 'none') &&
-    // Only a gathered sleeve has a fullness to pick; only a plunge has a depth.
-    (id !== 'sleeveFullness' || chosen.shape === 'puff' || chosen.shape === 'bishop') &&
+    // Only a gathered or flared sleeve has a fullness to pick; only a plunge has a depth.
+    (id !== 'sleeveFullness' || hasFullness(chosen.shape)) &&
     (id !== 'plungeDepth' || (choices.neckline === 'plunge' && !choices.neck)) &&
     ((id !== 'peplumHem' && id !== 'peplumSize') || detail.peplum !== 'none') &&
     // A balloon's hem is gathered onto its underskirt, level all round: no hem shape to pick.
@@ -388,6 +388,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                 </button>
               </p>
             )}
+            {g.id === 'sleeveShape' && shapesWhy(chosen.length, g.options) && <p className="muted small sleeve-why">{shapesWhy(chosen.length, g.options)}</p>}
             <div className={chipsClass('bodice', g.id)}>
               {g.options.map(([id, label]) => (
                 <button
@@ -414,6 +415,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                   {g.id === 'length' && id === 'cropped' && <TestingTag tool="cropped_top" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
+                  {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'sleeveCuff' && id === 'oversized' && <TestingTag tool="oversized_cuff" />}
                 </button>
               ))}

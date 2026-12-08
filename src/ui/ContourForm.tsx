@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { FormKind, MeasurementId } from '../measurements';
+import { eyeClosedNow, useEyeClosed } from './EasierReading';
 import { CALICO_FORM, DARK, FORM_SEAM, INK, WALL_INK, type Tone } from './palette';
 import { LEG, LEG_FLOOR, LEG_KNEE, LEG_X } from '../engine/form';
 import { lightOf } from './allRoundCloth';
@@ -14,6 +15,9 @@ import { lightOf } from './allRoundCloth';
 // The form's lines and the ground they fade into: black and champagne here, the window's own colours when All round
 // paints the figure (paintFigure's tone). Set only for the length of one painting.
 let ink: Tone = DARK;
+// With the eye closed the wall gives way to black, and the form is the champagne line drawing again rather than calico
+// (Cat's pick 19B, Dec 6), on the welcome and the measuring pages alike.
+const lineForm = () => eyeClosedNow();
 // The tape: an ivory band with tick marks, like a real tape measure.
 /** The tape's own colours, as the first page's strip draws it (--tape and --tape-ink in styles.css), so the tape
  *  round the body is the same tape that was pulled across the top (Cat, 2026-10-24). */
@@ -258,20 +262,26 @@ const TAPE_PX = 26;
 /** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
  *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
  *  Menswear's straight form lost its shoulders altogether. */
-function welcomeLayout(w: number, h: number, plain = false, whole = false) {
+function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?: number) {
   // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
   // On a phone the welcome's frame crops the picture above Begin, so the form shows from the shoulders to the hips. On
   // a computer the whole picture shows (`whole`), and at the phone's scale the form ran on down to the legs with wall to
   // spare each side. There it is framed the way the phone's crop frames it, and so drawn bigger: it fills the picture
   // and the legs are out of it (Cat, Dec 6: "on laptop take out legs and zoom in to fill more space").
   const fill = !plain && whole;
-  const S = plain ? Math.min(w * 0.82, h * 0.46) : fill ? Math.min(w * 0.68, h * 0.448) : Math.min(w * 0.6, h * 0.34);
+  // `seen` is how much of a cropped picture's height is in view. On a short phone the words and Begin take a bigger share
+  // of the screen, so less of the picture shows: sized from the whole picture, the form was cut off just under the
+  // waist and read as a vase (Cat, Dec 6: "why form so weird there?"). It is sized to what is in view instead, so the
+  // hips are always in the picture; the numbers give a tall phone the same form as before.
+  // A frame not laid out yet measures nothing: then the picture's own height stands in.
+  const room = seen && seen > 0 ? seen : h * 0.752;
+  const S = plain ? Math.min(w * 0.82, h * 0.46) : fill ? Math.min(w * 0.68, h * 0.448) : Math.min(w * 0.6, h * 0.34, room * 0.452);
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
-  const wy = plain ? h * 0.5 : fill ? 1.38 * S : h * 0.47;
+  const wy = plain ? h * 0.5 : fill ? 1.38 * S : Math.min(h * 0.47, room * 0.625);
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
 
@@ -362,20 +372,35 @@ function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number,
 }
 
 /** Whether all of the welcome's picture is in view: false where its frame crops it from below (a phone). */
-const showsWhole = (canvas: HTMLCanvasElement) => {
+const showsWholeIn = (canvas: HTMLElement, h: number) => {
   const frame = canvas.parentElement;
-  return !frame || frame.clientHeight >= canvas.clientHeight - 1;
+  return !frame || frame.clientHeight >= h - 1;
 };
+const showsWhole = (canvas: HTMLCanvasElement) => showsWholeIn(canvas, canvas.clientHeight);
+/** How much of the welcome's picture is in view where its frame crops it (a phone); nothing where it all shows. */
+const heightInView = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefined : canvas.parentElement?.clientHeight);
+/** The welcome form's scale and waist height on its own canvas as it stands on the page, for the film's opening, whose
+ *  form starts exactly on it. */
+export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
+  const whole = showsWholeIn(canvas, h);
+  const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : canvas.parentElement?.clientHeight);
+  return { S, wy };
+}
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
   const t0 = drawn ? 0 : OUTLINE;
   // From the loading screen the calico form arrives whole: its paper piece has just become it (paperToForm.ts).
   const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
-  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas));
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
   anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
   g.lineCap = 'round';
   g.lineJoin = 'round';
+  if (lineForm()) {
+    paintTorso(g, S, cx, Y, lw, EVEN, drawn ? 1 : inOut(seg(t, 0, OUTLINE - 100)), k);
+    fadeToWall(g, w, h);
+    return;
+  }
   if (k > 0) {
     const l = onLayer(g);
     if (l) {
@@ -409,9 +434,9 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
 
 /** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
  *  it: the scale, the centre line, the height of each body level and the form's half-width there. `whole` says the whole
- *  picture is in view, not cropped by the welcome's frame. */
-export function welcomeForm(w: number, h: number, kind: FormKind | undefined, whole: boolean) {
-  const { S, cx, Y, lw } = welcomeLayout(w, h, false, whole);
+ *  picture is in view, not cropped by the welcome's frame; `seen` is the height in view where it is cropped. */
+export function welcomeForm(w: number, h: number, kind: FormKind | undefined, whole: boolean, seen?: number) {
+  const { S, cx, Y, lw } = welcomeLayout(w, h, false, whole, seen);
   // The true form is put back after each reading: the film's opening and the 3D body read the form without picking it.
   const side = (y: number) => {
     pickForm(kind, true);
@@ -424,9 +449,9 @@ export function welcomeForm(w: number, h: number, kind: FormKind | undefined, wh
 
 /** The welcome's finished calico form, painted whole and not yet faded into the wall: the loading screen lays it over its
  *  own paper as the two become one, so the hand-over to the welcome changes nothing on screen. */
-export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind: FormKind | undefined, whole: boolean) {
+export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind: FormKind | undefined, whole: boolean, seen?: number) {
   pickForm(kind, true);
-  const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole);
+  const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole, seen);
   const was = ink;
   ink = CALICO_FORM;
   try {
@@ -493,6 +518,8 @@ const stillMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function ContourForm({ start: from = 'fresh', kind, plain = false }: { start?: FormStart; kind?: FormKind; plain?: boolean }) {
   const begun = useRef(0);
+  // Redrawn, not replayed, when the eye opens or closes.
+  const closed = useEyeClosed();
   const ref = useCanvas(
     (g, w, h, now) => {
       const drawn = from === 'drawn';
@@ -509,7 +536,7 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
       pickForm(kind);
       return t < end;
     },
-    [from, kind, plain],
+    [from, kind, plain, closed],
     from === 'wait',
   );
   useEffect(() => () => void (begun.current = 0), [from, kind, plain]);
@@ -1334,7 +1361,10 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       const pts = [...ys, ...down.filter((y) => y < 2.1)].map((y): Pt => {
         const [x0, y0] = onBody(Math.min(y, 1.3));
         const q = smooth((y - 0.7) / 0.8);
-        return [x0 + (cx + sx * legMid(y) * S - x0) * q, y < 1.3 ? y0 : Y(y)];
+        // The seam's drop for the body's round eases away by 1.3, where the leg takes over, rather than stopping there: a
+        // sudden stop jumped the line up and drew a short second stroke beside it (release FK walk, laptop hips page).
+        const drop = (y0 - Y(Math.min(y, 1.3))) * (1 - smooth((y - 1.0) / 0.3));
+        return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
       const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= 1.5);
       g.globalAlpha = 0.7;
@@ -1370,10 +1400,11 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
  *  Style window and What to make do. */
 function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam, to: Cam, turn: [number, number], z: number, p: number, t: Tape | undefined) {
   const was = ink;
-  ink = CALICO_FORM;
-  tapeFill = TAPE_CLOTH;
+  const zl = lineForm();
+  ink = zl ? DARK : CALICO_FORM;
+  tapeFill = zl ? TAPE : TAPE_CLOTH;
   // The floor line and "Seen from the back" sit on the wall, so they are the calico's light colour, not its ink.
-  noteInk = WALL_INK;
+  noteInk = zl ? '' : WALL_INK;
   try {
     paintTapeOn(g, w, h, from, to, turn, z, p, t);
   } finally {
@@ -1402,19 +1433,25 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   // the canvas runs on below it, hidden): the tape's end names keep clear of it.
   eyeBox = undefined;
   const hero = g.canvas.parentElement;
-  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px) and (min-height: 621px)').matches) {
-    const foot = Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top);
-    eyeBox = [0, 46, foot - 46, foot];
-  }
+  // How much of the picture shows: on a short phone the canvas runs on below a strip only a few form units tall.
+  const foot = hero ? Math.min(h, hero.getBoundingClientRect().bottom - g.canvas.getBoundingClientRect().top) : h;
+  if (hero && typeof matchMedia === 'function' && matchMedia('(max-width: 760px)').matches) eyeBox = [0, 46, foot - 46, foot];
   anchor = { canvas: g.canvas, S, x: cx, y: wy };
   const lw = lineFor(S);
   const spin = turn[0] + (turn[1] - turn[0]) * e;
   const arms = t?.kind === 'arm';
 
-  paintCalicoFigure(g, S, cx, Y, lw, spin);
-  if (arms) paintArms(g, S, cx, lw, Y);
-  // The head plain calico with its outline: no lines across it, as the body has none.
-  paintHead(g, S, cx, Y, lw, () => 0, spin);
+  if (lineForm()) {
+    paintTorso(g, S, cx, Y, lw, EVEN, 1, 1, spin);
+    paintLegs(g, S, cx, Y, lw);
+    if (arms) paintArms(g, S, cx, lw, Y);
+    paintHead(g, S, cx, Y, lw, EVEN, spin);
+  } else {
+    paintCalicoFigure(g, S, cx, Y, lw, spin);
+    if (arms) paintArms(g, S, cx, lw, Y);
+    // The head plain calico with its outline: no lines across it, as the body has none.
+    paintHead(g, S, cx, Y, lw, () => 0, spin);
+  }
   if (t && startsAtWaist(t)) paintWaistString(g, S, cx, Y, lw);
   // The floor, faint and dashed, when the measure goes down to it.
   // The same for the chair seat crotch depth is taken sitting on, and the ruler held level across the front at
@@ -1457,7 +1494,9 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   // The tape is one size everywhere, close in on the waist or pulled back for the height (Fable's concept A, Cat, Nov 15),
   // but never wider than a third of a form unit: in a phone's small pictures, the figure drawn small for an arm, a back
   // or the height, the 26px tape stood beside it as a thick block (release FI walk). A computer's pictures keep 26px.
-  const tw = Math.min(TAPE_PX, S * 0.33);
+  // Nor wider than an eighth of the picture that shows: on a short phone the waist, bust and hip pictures are a strip,
+  // where the close-in 26px tape stood a third of the torso high (release FJ walk at 375 x 553).
+  const tw = Math.min(TAPE_PX, S * 0.33, Math.max(8, foot * 0.125));
   const edge = w + tw;
   const k = inOut(seg(p, 0, WRAP_FROM));
   const m = inOut(seg(p, WRAP_FROM, 0.85));
@@ -1588,6 +1627,7 @@ function allTapes(g: CanvasRenderingContext2D, w: number, h: number, kind?: Form
 /** One measurement's how-to: the figure with the tape played once to where it goes. Change `replay` to play it
  *  again from the start. */
 export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: MeasurementId; name?: string; mode?: DemoMode; kind?: FormKind; replay?: number }) {
+  const closed = useEyeClosed();
   const run = useRef<{ start: number; from: Cam; to: Cam; turn: [number, number]; zoom: number; hold: number; play: number } | null>(null);
   const ref = useCanvas(
     (g, w, h, now) => {
@@ -1623,7 +1663,7 @@ export function TapeDemo({ id, mode = 'play', kind, replay = 0 }: { id: Measurem
       paintTape(g, w, h, r.from, r.to, r.turn, z, el < r.zoom + r.hold ? 0 : p, t);
       return p < 1;
     },
-    [id, mode, kind, replay],
+    [id, mode, kind, replay, closed],
   );
   // Each new page or replay starts a fresh run from where the camera is now.
   useEffect(() => () => void (run.current = null), [id, mode, kind, replay]);

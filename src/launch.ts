@@ -61,12 +61,15 @@ export type TestingTool =
   | 'polo_collar'
   | 'trouser_ruffle'
   | 'slip_slit'
+  | 'shift_waist'
   | 'oversized_cuff'
   | 'trouser_pleats'
   | 'belt_loops'
   | 'balloon_peplum'
   | 'waist_plunge'
   | 'full_sleeve'
+  | 'flared_sleeves'
+  | 'lantern_sleeves'
   | 'lace'
   | 'cropped_top'
   | 'sleeveless_outer'
@@ -128,7 +131,10 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   // Four from Cat's two SS27 runway pictures for Look 09 (2026-11-06): a puffed peplum top and a sheer lace plunge blouse.
   balloon_peplum: { name: 'Balloon peplum', where: 'the Balloon chip under Peplum on a top', proof: 'two testers sew a balloon peplum in a crisp cloth and it puffs out and turns under all round' },
   waist_plunge: { name: 'Plunge to the waist', where: 'the To the waist chip under Plunge depth on a plunge neckline', proof: 'two testers sew a plunge to the waist and the V lies flat without gaping' },
-  full_sleeve: { name: 'Full puff and bishop sleeves', where: 'the Full chip under Sleeve fullness on a puff or bishop sleeve', proof: 'two testers sew a full bishop sleeve and it gathers evenly into its cuff' },
+  // Cat, Dec 7: bell and trumpet sleeves, from a slash-and-spread drawing; she asked for every option on the sheet.
+  flared_sleeves: { name: 'Bell and trumpet sleeves', where: 'the Bell and Trumpet chips under Sleeve shape', proof: 'two testers sew a bell and a trumpet sleeve and each sets into the armhole without puckers and hangs evenly to a level hem' },
+  lantern_sleeves: { name: 'Lantern sleeves', where: 'the Lantern chip under Sleeve shape', proof: 'two testers sew a lantern sleeve and its two pieces join smoothly at the lantern seam, the sleeve standing out round the arm and setting into the armhole without puckers' },
+  full_sleeve: { name: 'Full puff, bishop, bell, trumpet and lantern sleeves', where: 'the Full chip under Sleeve fullness on a puff, bishop, bell, trumpet or lantern sleeve', proof: 'two testers sew a full bishop sleeve and it gathers evenly into its cuff, and two a full bell or trumpet and it hangs to a level hem without dragging at the armhole, and two a full lantern and it stands out evenly at its seam' },
   lace: { name: 'Lace drawn on the turning garment', where: 'All round, with a lace fabric picked', proof: 'the lace drawing matched against two bought laces' },
   // Cat's SS27 balloon-top picture again (2026-11-06, round 4): the top cut off under the bust, the peplum hanging from there.
   cropped_top: { name: 'Cropped top', where: 'the Cropped chip under Length on a top', proof: 'two testers sew a cropped top and its hem sits under the bust without riding up' },
@@ -145,6 +151,7 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   trouser_ruffle: { name: 'Ruffled trouser hem', where: 'the Hem chips on trousers', proof: 'two testers sew ruffled hems and the gathers sit evenly round each leg, the trousers ending where they set them' },
   // For the SS27 lavender bias slip (Cat, 2026-11-02: "Can the lavender skirt have a high side slit").
   slip_slit: { name: 'Bias slip side slit', where: 'the Side chip under Slit on a bias slip skirt', proof: 'two testers sew a slit bias slip and the slit edges hang straight without stretching or flaring, the top holding' },
+  shift_waist: { name: 'Shift waist darts', where: 'the Waist darts chip under Waist on a shift dress', proof: 'two testers sew a shift with the waist darts and the front hangs clean under the bust, the back skimming, the hem level' },
   // For the SS27 gold python Bermuda, loose and pleated like the season's runway shorts (Cat, 2026-11-05: "R1 with pleats").
   trouser_pleats: { name: 'Front pleats on trousers', where: 'the Front pleats chips on trousers', proof: 'two testers sew a pleated front and the pleats lie flat and even from the waistband, releasing into the leg without pulling' },
   // Cat's styling options round 1 (Nov 7 2026: "Apply your picks", P1 and P3).
