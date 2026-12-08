@@ -1359,9 +1359,39 @@ export function createRoundView(): RoundView | undefined {
       }
     }
     const slimFrom = Math.min(NECK_SLIM_TOP + NECK_SLIM_EASE, clothTop - 0.02);
-    const bodyAt = (a: number, y: number): V3 => {
+    // The form's shoulders slope in at the sides to a slim rounded cap, as a dress form's do (Cat's pick C, Dec 5): the
+    // body's own shoulder width read as broad and blocky under a sleeveless top. Half-widths at the side, from the neck
+    // down to below the underarm, eased back to the body's own width over the last 0.12.
+    const SHOULDER: [number, number][] = [[-1.47, 0.29], [-1.42, 0.34], [-1.36, 0.47], [-1.3, 0.57], [-1.22, 0.62], [-1.12, 0.645], [-1.0, 0.665], [-0.9, 0.685]];
+    const shoulderIn = (y: number) => {
+      const t = SHOULDER;
+      if (y <= t[0][0] || y >= t[t.length - 1][0] + 0.12) return 1;
+      let w = t[t.length - 1][1];
+      for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const u = (y - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); w = t[i - 1][1] + (t[i][1] - t[i - 1][1]) * u * u * (3 - 2 * u); break; }
+      const f = Math.min(1, w / bodyHalf(y));
+      const tail = y > t[t.length - 1][0] ? 1 - smooth((y - t[t.length - 1][0]) / 0.12) : 1;
+      return 1 - (1 - f) * tail;
+    };
+    /** The form's distance from its centre at angle a and height y: `shaped` false gives the body as the cloth settled on it. */
+    const formR = (a: number, y: number, shaped = true) => {
       const slim = 1 - (1 - NECK_SLIM) * smooth(clamp((slimFrom - y) / NECK_SLIM_EASE, 0, 1));
-      const q = P(a, slim * bodyReach(bodyHalf(Math.min(y, 1.3)), a, y) * (o.formK?.(Math.abs(Math.atan2(Math.sin(a), Math.cos(a))), y) ?? 1), y);
+      const yy = Math.min(y, 1.3), hh = bodyHalf(yy);
+      let rr = bodyReach(hh, a, y);
+      const sn = Math.sin(a);
+      if (shaped) {
+        // Round the shoulders and upper arm the cross-section is a smooth oval from the front's and back's own depth to
+        // the side, in place of the scanned arm's lumps.
+        const roundW = smooth(clamp((y + 1.46) / 0.08, 0, 1)) * (1 - smooth(clamp((y + 0.95) / 0.2, 0, 1)));
+        if (roundW > 0) {
+          const cs = Math.cos(a), d = bodyReach(hh, cs >= 0 ? 0 : Math.PI, yy);
+          rr += (1 / Math.sqrt((sn / hh) ** 2 + (cs / d) ** 2) - rr) * roundW;
+        }
+        rr *= 1 - (1 - shoulderIn(y)) * sn * sn;
+      }
+      return slim * rr * (o.formK?.(Math.abs(wrap(a)), y) ?? 1);
+    };
+    const bodyAt = (a: number, y: number): V3 => {
+      const q = P(a, formR(a, y), y);
       if (o.formX) q[0] = o.formX(q[0], y, q[2]);
       return q;
     };
@@ -1412,10 +1442,23 @@ export function createRoundView(): RoundView | undefined {
 
     if (o.draped && o.draped !== 'pending') {
       const sewn = o.draped;
+      const toForm0 = sewn.toForm;
       sewAs = (fit: boolean) => {
         const into = new THREE.Group();
         turning.add(into);
-        buildDraped(sewn, cloth, adder(into), (style) => {
+        // The cloth was settled on the body at its own width: over the slimmer shoulders it is moved in by as much as the
+        // form was, so a strap or a shoulder seam lies on the form rather than standing off it (Cat, Dec 5).
+        const toForm: DrapedView['toForm'] = (x, c, z, scale) => {
+          const q = toForm0(x, c, z, scale);
+          const y = q[1];
+          if (y <= SHOULDER[0][0] - 0.05 || y >= SHOULDER[SHOULDER.length - 1][0] + 0.12) return q;
+          const a = Math.atan2(q[0], q[2]), r = Math.hypot(q[0], q[2]);
+          if (r < 1e-6) return q;
+          const by = formR(a, y) - formR(a, y, false);
+          const s = Math.max(0, r + by) / r;
+          return [q[0] * s, y, q[2] * s];
+        };
+        buildDraped({ ...sewn, toForm }, cloth, adder(into), (style) => {
           const l = new Lines(style, into);
           lineSets.push(l);
           return l;

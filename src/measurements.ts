@@ -734,6 +734,12 @@ function proportions(v: MeasurementValues, mode: 'out' | 'near'): CrossCheck[] {
   ratio('across_back', 'full_bust', 0.24, 0.5,
     'Just checking your across back against your bust. If both are right, carry on; if not, measure from crease to crease where the arms meet the back, with your arms relaxed.',
     'Just checking your across back against your bust. If both are right, carry on; if not, measure between the arm creases, halfway between the shoulder and the underarm, arms relaxed.');
+  // Against the shoulders too (a peplum tester's back was drafted 3.8 cm narrow from a typed across back, Nov 25): the
+  // back's width sits a little inside the shoulder points on nearly every body, so far narrower or any wider is
+  // most often the tape's place.
+  ratio('across_back', 'shoulder_width', 0.8, 1.02,
+    'Just checking your across back against your shoulder width. If both are right, carry on; if not, measure from crease to crease where the arms meet the back, halfway between the shoulder and the underarm, arms relaxed.',
+    'Just checking your across back against your shoulder width. If both are right, carry on; if not, across back stops at the creases where the arms meet the back, and shoulder width runs between the shoulder bones.');
   ratio('upper_arm', 'full_bust', 0.2, 0.45,
     'Just checking your upper arm against your bust. If both are right, carry on; if not, measure round the fullest part of the arm, relaxed at your side, the tape just touching.',
     'Just checking your upper arm against your bust. If both are right, carry on; if not, measure round the arm itself, not over the shoulder or a sleeve.');
@@ -785,6 +791,16 @@ export function secondLooks(v: MeasurementValues, garment: Garment = 'skirt', fo
       id: 'front_waist_to_hip',
       with: 'back_waist_to_hip',
       message: "Your front waist to hip is longer than the back. That's common with a rounder front or a flatter seat, and the pattern follows it. If you measured both straight down from the waist ribbon to the level of the fullest part of your seat, they're right as they are.",
+    });
+  // The back is the wider of the two on most bodies. The other way round by a little is a shape some shoulders have,
+  // and also what a back taken too high or with the arms forward gives; the back's width decides how freely the arms
+  // reach, so it gets one more look (by more than 4 cm the cross-check above already asks).
+  const { across_front, across_back } = v;
+  if (across_front && across_back && across_front > across_back + 1.5 && across_front <= across_back + 4)
+    out.push({
+      id: 'across_back',
+      with: 'across_front',
+      message: "Your across back is narrower than your across front. Some shoulders are shaped that way, and the pattern follows it. It's worth one more look, because this width decides how freely you can reach forward. Measure from crease to crease where the arms meet the back, halfway between the shoulder and the underarm, arms relaxed at your sides.",
     });
   return out.filter((c) => asked.has(c.id) && asked.has(c.with)).map((c) => ({ ...c, message: worded(c.message, form) }));
 }

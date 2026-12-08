@@ -118,6 +118,11 @@ const LEN = 'Length & hem';
 const DRESS_SECTIONS: Record<string, string> = { Silhouette: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
 
 
+/** A shift's waist: hanging straight, or taken in a little by darts front and back (engine/shiftWaist.ts). */
+const SHIFT_WAISTS: [string, string][] = [
+  ['straight', 'Straight'],
+  ['shaped', 'Waist darts'],
+];
 /** A sheath's sides: plain, or ruched below the hip. */
 const SHEATH_SIDES: [string, string][] = [
   ['plain', 'Plain'],
@@ -209,6 +214,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     })),
     // A sheath can be ruched at the sides below the hip.
     ...(noSeam === 'sheath' ? [{ id: 'ruched', label: 'Sides', options: SHEATH_SIDES }] : []),
+    // A shift can be taken in a little at the waist (a fit tester's ask, Nov 27).
+    ...(noSeam === 'shift' ? [{ id: 'shiftWaist', label: 'Waist', options: SHIFT_WAISTS }] : []),
     ...(noSeam
       ? []
       : [
@@ -238,6 +245,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       ? skirtDetailOf(choices.skirt)
       : id === 'ruched'
       ? (choices.skirt.ruched ? 'ruched' : 'plain')
+      : id === 'shiftWaist'
+      ? (choices.bodice.shiftWaist ?? 'straight')
       : id === 'fit'
       ? choices.fit
       : id === 'waistSeam'
@@ -363,6 +372,11 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     if (id === 'ruched') {
       const { ruched: _r, ...skirt } = choices.skirt;
       onChoices({ ...choices, skirt: opt === 'ruched' ? { ...skirt, ruched: true } : skirt });
+      return;
+    }
+    if (id === 'shiftWaist') {
+      const { shiftWaist: _w, ...bodice } = choices.bodice;
+      onChoices({ ...choices, bodice: opt === 'shaped' ? { ...bodice, shiftWaist: 'shaped' } : bodice });
       return;
     }
     const fit = id === 'fit' ? (opt as DressChoices['fit']) : choices.fit;
@@ -627,6 +641,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {optionInTesting(g.id, id) && <TestingTag tool="new_details" />}
                   {g.id === 'neckline' && id === 'plunge' && <TestingTag tool="plunge" />}
                   {g.id === 'noSeam' && id === 'bias' && <TestingTag tool="bias_dress" />}
+                  {g.id === 'shiftWaist' && id === 'shaped' && <TestingTag tool="shift_waist" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
                   {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
@@ -636,7 +651,10 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                 </button>
               ))}
             </div>
-            <Explain set={['noSeam', 'silhouette', 'length', 'asymHem', 'slit', 'gathers', 'volume', 'pockets', 'belt'].includes(g.id) ? 'skirt' : 'bodice'} group={g.id} options={g.options} pick={value(g.id)} say={g.id === 'darts' && noSeam === 'shift' && value(g.id) === 'bust' ? 'Darts at the bust on the front, and the back keeps its two waist darts, so it follows your back.' : undefined} />
+            <Explain set={['noSeam', 'silhouette', 'length', 'asymHem', 'slit', 'gathers', 'volume', 'pockets', 'belt'].includes(g.id) ? 'skirt' : 'bodice'} group={g.id} options={g.options} pick={value(g.id)} say={g.id === 'darts' && noSeam === 'shift' && value(g.id) === 'bust' ? 'Darts at the bust on the front, and the back keeps its two waist darts, so it follows your back.' : g.id === 'shiftWaist' ? (value(g.id) === 'shaped' ? 'Four long darts, two front and two back, take the waist in a little. It still slips on and hangs as a shift.' : 'Hangs straight from the bust.') : undefined} />
+            {g.id === 'shiftWaist' && value(g.id) === 'shaped' && draft && draft.bodice.waistDarts.front < 0.3 && (
+              <p className="muted small">On your measurements this shift is already close at the waist, so it needs no waist darts and is drafted without them.</p>
+            )}
             {g.id === 'sleeveCut' && SLEEVE_CUTS.map(([c]) => sleeveCutBlocked({ ...choices.bodice, closure }, c)).find(Boolean) && (
               <p className="muted small">{SLEEVE_CUTS.map(([c]) => sleeveCutBlocked({ ...choices.bodice, closure }, c)).find(Boolean)}</p>
             )}

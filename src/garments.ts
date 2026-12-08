@@ -42,6 +42,12 @@ export interface BodiceChoices {
    * cm) and a drawn neckline. Each replaces its named choice until that choice is picked again. */
   dropCm?: number;
   bustEase?: number;
+  /** Set by a look, not in Style: room across the chest and back, a princess seam curved over the bust (see
+   *  BodiceStyle), and a sleeve cut wider with a lower, less eased head (cm round the upper arm and eased into the
+   *  armhole, in place of the fit's own). Older saves have none. */
+  acrossEase?: { front: number; back: number };
+  softBust?: boolean;
+  sleeveEase?: { bicep: number; crown: number };
   neck?: DrawnNeck;
   /** Drawn on the form: a curved, dipped or back-longer hem, on a bodice below the waist; and a front
    * neckline drawn differently on each side, cut across a whole front. */
@@ -64,6 +70,10 @@ export interface BodiceChoices {
   shirtCut?: ShirtCut;
   /** A shift's back with a small fish-eye dart each side (see SHIFT_BACK in bodice.ts), set by a look: older saves have none. */
   shiftBack?: 'shaped';
+  /** A slip whose scoop and armhole come up on a fuller bust (engine/slipRise.ts), set by a look: older saves have none. */
+  riseWithBust?: boolean;
+  /** A shift taken in a little at the waist by darts front and back (engine/shiftWaist.ts): older saves have none. */
+  shiftWaist?: 'shaped';
   /** A house look's own armhole, this many cm lower than the body's measurements draft it (engine/bodice.ts). */
   armholeLower?: number;
   sides?: 'straight';

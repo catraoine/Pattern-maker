@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FM** (Dec 8, Cat's 6:35 am "Ship"): bolder projector lines and words; typed measurements full size on phones;
-the back flat shirt collar rolls at the side neck; the band is marked on cuffed sleeve pieces and jackets and coats get a
-sleeve width default; greyed sleeve shapes say why; the All round code is split into smaller files; the weekly fabric
-catalogue refresh. On top of FL. Rollback = release FL. Releases CW to FM went out Nov 17 to Dec 8;
+Live: **release FO** (Dec 8, Cat's 3:51 pm "Ship"): Chocolate Barrel Trouser fit fix with back darts on every trouser;
+sliding closet doors on the collection; slimmer All round form shoulders; back collar drawing; welcome page and laptop width
+fixes; clearer numbers on the wall; barrel taping words; projector lines 1 mm; walk fixes (inch square link, Lapels with the
+collar, page map names); embroidery band label. On top of FN. Rollback = release FN. Releases CW to FO went out Nov 17 to Dec 8;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

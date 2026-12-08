@@ -38,6 +38,9 @@ describe('inches', () => {
     expect(inInches('Measure the test square: it should be exactly 10 cm.')).toBe('Measure the test square: it should be exactly 10 cm (3.94 in).');
     expect(inInches('measure the 10 cm test square on page A2')).toBe('measure the 10 cm (3.94 in) test square on page A2');
     expect(inInches('10 CM')).toBe('10 CM · 3.94 IN');
+    // The link under Print's square said 3⅞ in under a step that says 3.94 in (FN walk, Dec 8).
+    expect(inInches('Square not 10 cm?')).toBe('Square not 10 cm (3.94 in)?');
+    expect(inInches(inInches('Square not 10 cm?'))).toBe('Square not 10 cm (3.94 in)?');
     // Seam labels on the pieces are in capitals (Nov 17: they stayed in cm in an inch PDF).
     expect(inInches('SHOULDER · 1.5 CM ALLOWANCE')).toBe('SHOULDER · ⅝ IN ALLOWANCE');
     expect(inInches('HEM · 4 CM ALLOWANCE')).toBe('HEM · 1⅝ IN ALLOWANCE');
