@@ -74,12 +74,27 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     expect(p.spec.find((r) => /centre back$/.test(r.label))).toEqual({ label: 'Buttons and loops, centre back', finished: `${n}` });
   });
 
+  it('spells the French seam out once, then gives it in one line with its numbers', () => {
+    // "Set out the rules once at the start, then each step can be short" (peplum fit form, Dec 5).
+    const all = p.guide.steps.map((s) => s.text);
+    expect(all.filter((t) => t.includes('Fold the pieces right sides together along the stitching')).length).toBe(1);
+    expect(step(p, 'Sew the side seams')).toContain('Sew it in two rows as before: 0.9 cm from the cut edges with wrong sides together, trim to 0.3 cm, then 0.6 cm from the fold with right sides together.');
+  });
+
+  it('cuts the back loops long enough to cross the folded edge and go round the button', () => {
+    // At 3 cm they sat level with the allowance (three peplum testers, Dec 4 to 6).
+    expect(step(p, 'Make the rouleau loops')).toContain('each 4.5 cm long');
+    expect(step(p, 'Close the back with buttons and loops')).toContain('the loops flip out past the fold with their ends shut inside');
+  });
+
   it("finishes the peplum's open edges on the centre back line, as the bodice's are", () => {
     // As halves of the allowance, not lengths: 0.75 cm read as 1/4 in each time in the inch booklet, 1/2 in of a 5/8 in
     // allowance, so the edges overlapped (pretend tester DX walk, Nov 22).
-    expect(step(p, 'Close the back with buttons and loops')).toContain('Turn the 1.5 cm allowance on both backs under twice, half of it each time');
+    expect(step(p, 'Close the back with buttons and loops')).toContain('Press the first half of the 1.5 cm allowance to the wrong side');
+    expect(step(p, 'Close the back with buttons and loops')).toContain("Turn the left back's allowance under twice the same way, half of it each time");
     expect(step(p, 'Hem the peplum')).toContain('Turn the open edges in twice, half the 1.5 cm allowance each time');
-    expect(inInches(step(p, 'Close the back with buttons and loops'))).toContain('Turn the ⅝ in allowance on both backs under twice, half of it each time');
+    expect(inInches(step(p, 'Close the back with buttons and loops'))).toContain('Press the first half of the ⅝ in allowance to the wrong side');
+    expect(inInches(step(p, 'Close the back with buttons and loops'))).not.toContain('¼ in');
   });
 
   it('labels the centre back an opening, as the booklet sews it, never a seam (DX walk, Nov 22)', () => {

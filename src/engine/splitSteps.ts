@@ -40,3 +40,20 @@ export function splitLongSteps(steps: SewStep[]): SewStep[] {
     ];
   });
 }
+
+// How a French seam is sewn, as sheerTop.ts words it. A sheer top says it in six steps, and testers read the same four
+// sentences each time: "set out the rules once at the start, then each step can be short" (peplum fit form, Dec 5).
+const FRENCH_HOW = /With the pieces wrong sides together, sew ([\d.]+ cm) from the cut edges\. Trim the allowance to (0\.3 cm) from that stitching and press it to one side\. Fold the pieces right sides together along the stitching, so it sits right on the fold, and press\. Sew (0\.6 cm) from the fold, shutting the raw edges in: the finished seam is a narrow ridge on the inside\./;
+
+/** The steps with the French seam spelled out in full the first time only: after that, one line with its numbers. */
+export function frenchSaidOnce(steps: SewStep[]): SewStep[] {
+  let said = false;
+  return steps.map((st) => {
+    if (!FRENCH_HOW.test(st.text)) return st;
+    if (!said) {
+      said = true;
+      return st;
+    }
+    return { ...st, text: st.text.replace(FRENCH_HOW, 'Sew it in two rows as before: $1 from the cut edges with wrong sides together, trim to $2, then $3 from the fold with right sides together.') };
+  });
+}

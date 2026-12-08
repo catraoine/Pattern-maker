@@ -6,7 +6,7 @@ export const DART_POINT = 'At the point of every dart, run the stitching off the
 
 /** How an invisible zip goes in. The step named the zip and where it ends and no more, the barest step in the booklet
  *  for the part most sewists find hardest (sewing instructions review, Nov 28). */
-export const INVISIBLE_ZIP_LAY = ' Open the zip and press its coils flat with a cool iron. Lay each tape face down on the right side of its edge, the coils on the stitching line, and sew close beside them with an invisible zip foot, from the top down to where the opening ends.';
+export const INVISIBLE_ZIP_LAY = ' Open the zip and press its coils flat with a cool iron. Lay each tape face down on the right side of its edge, the coils where the seam will be, the seam allowance in from the cut edge, and sew close beside them with an invisible zip foot, from the top down to where the opening ends.';
 
 /** The seam under an invisible zip is started with the other foot. A zip that runs to the hem has no seam below it,
  *  and a side zip's seam is sewn before the zip goes in. */

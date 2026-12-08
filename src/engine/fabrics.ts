@@ -13,7 +13,7 @@ import type { Leg } from './trousers';
 import type { Structure } from './corset';
 import type { Cloth } from './couture';
 import type { SewingGuide } from './instructions';
-import { splitLongSteps } from './splitSteps';
+import { frenchSaidOnce, splitLongSteps } from './splitSteps';
 import { VolumeStyle, volumeFabrics, volumeWarnings, volumeWords } from './skirtVolume';
 import { LingerieFabricStyle, TeeFabricStyle, lingerieFabrics, teeFabrics, teeWarnings } from './knits';
 import { BIG_PRINT, PrintKind, bigPrintCut, printCut, printLines, printOf } from './prints';
@@ -768,7 +768,7 @@ export function withFabric(guide: SewingGuide, f: MyFabric | undefined, garment:
       return lines.length ? [...lines, ...muslinLine(guide, lines, /muslin|calico|toile/i.test(f?.name ?? ''))] : lines;
     })(),
     notions: name ? guide.notions.map((n, i) => (i === 0 ? n.replace('woven fabric', name) : n)) : guide.notions,
-    steps: splitLongSteps(guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [prepareStep(f), ...afterPrint(cutSingle(f?.special) ? guide.steps.map(unfolded) : guide.steps, cutStep(f))]),
+    steps: frenchSaidOnce(splitLongSteps(guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [prepareStep(f), ...afterPrint(cutSingle(f?.special) ? guide.steps.map(unfolded) : guide.steps, cutStep(f))])),
   };
 }
 
