@@ -29,7 +29,14 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
       // How styling works has been seen, so Style opens on its questions; e2e/style-intro.spec.ts checks the screen itself.
       await page.addInitScript(() => localStorage.setItem('maison-trace-style-intro', '1'));
       // The closet has opened this visit, so the collection opens straight on its looks; e2e/collection.spec.ts checks the closet itself.
-      await page.addInitScript(() => sessionStorage.setItem('maison-trace-closet-seen', '1'));
+      // In a try: on a blank page (a test leaving the app) storage can't be reached, and that must not count as a fault.
+      await page.addInitScript(() => {
+        try {
+          sessionStorage.setItem('maison-trace-closet-seen', '1');
+        } catch {
+          /* not the app's page */
+        }
+      });
       await use();
     },
     { auto: true },
