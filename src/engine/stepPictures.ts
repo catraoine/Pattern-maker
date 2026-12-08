@@ -113,7 +113,8 @@ export function stepPicture(step: SewStep, pieces: Piece[]): StepPicture {
       pieces.map((pc, i) => (cutting || !banded(pc, words)) && (own && !cutting ? name.test(pc.name) && !pocketPart(pc) : name.test(pc.name) || (pc.kind && name.test(pc.kind))) ? i : -1).filter((i) => i >= 0),
     ))];
   if (/^cut\b/.test(title)) {
-    const these = named(title, true);
+    // "Cut the small pieces" names them in its sentences, not its title.
+    const these = named(/small pieces/.test(title) ? step.text.toLowerCase() : title, true);
     // "Cut out": the garment's own pieces; "Cut the lining" or "Cut the waistband": just those.
     const cut = these.length ? these : pieces.map((pc, i) => (isGarment(pc) ? i : -1)).filter((i) => i >= 0);
     const names = [...new Set(cut.map((i) => pieces[i].name))];

@@ -1,6 +1,6 @@
 // Plain-language sewing steps for the drafted skirt and bodice, shown in the app and added to the end of the PDF.
 // Keep to plain ASCII punctuation: the PDF uses a standard font without curly quotes.
-import { DART_POINT, INVISIBLE_ZIP_LAY, SEAM_BELOW_ZIP, boundAllRound } from './stepWords';
+import { DART_POINT, INVISIBLE_ZIP_LAY, INVISIBLE_ZIP_LAY_WAIST, SEAM_BELOW_ZIP, boundAllRound } from './stepWords';
 import { longBandInterfacing, curvedBandOf } from './finishing';
 import { buttonFrontSteps, yokeSteps } from './skirtFront';
 import { taggedLength } from './geometry';
@@ -872,7 +872,7 @@ function dressSteps(draft: DressDraft, style: { silhouette: Silhouette; length: 
     },
     {
       title: 'Put in the zip',
-      text: `The ${draft.zipCm} cm invisible zip goes into the centre back edges, the top of its teeth ${curve} below the neck edge, across the waist seam and down to the ZIP ENDS notch on the skirt.${INVISIBLE_ZIP_LAY} Sew one side, close the zip and mark where the waist seam crosses the other tape, so the waist meets exactly when you sew the second side.${SEAM_BELOW_ZIP}${OVER_HEAD(draft)}`,
+      text: `The ${draft.zipCm} cm invisible zip goes into the centre back edges, the top of its teeth ${curve} below the neck edge, across the waist seam and down to the ZIP ENDS notch on the skirt.${INVISIBLE_ZIP_LAY_WAIST}${SEAM_BELOW_ZIP}${OVER_HEAD(draft)}`,
     },
     {
       title: 'Close the centre back',
@@ -1152,11 +1152,11 @@ function sleeveSteps(sl: SleeveDraft, seam: string, curve: string, lined: boolea
       : band
       ? {
           title: 'Attach the sleeve bands',
-          text: `Sew two rows of long gathering stitches round each sleeve hem, inside the seam allowance. While each sleeve band is still flat, press it in half along its fold line and press one long edge under ${seam}, so the creases are ready when you need them. Join each band's short ends into a ring, ${seam} from the edge${
+          text: `Sew two rows of long gathering stitches round each sleeve hem, inside the seam allowance. Join each band's short ends into a ring, ${seam} from the edge${
             // The band closes round the wrist, so a hand has to go through it: worth a try before it is sewn on (Ice
             // Peplum fit audit, Nov 22).
-            sl.pieces.some((pc) => pc.meta.overHand) ? '. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open' : ', and press the seam open'
-          }. Pin one edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (the ${Math.round((sl.gathers!.hem + sl.hemCm) * 10) / 10} cm sleeve hem is drawn up to the ${sl.hemCm} cm band), and sew ${seam} from the edge. Fold the band in half to the inside along its fold line, turn its raw edge under ${seam}, and stitch it down over the seam.`,
+            sl.pieces.some((pc) => pc.meta.overHand) ? `. Before you press it, slip the ring over your closed hand. It should pass easily. If it is tight, cut the band a little longer and join it again. Then press the seam open. Press the ring in half along its fold line, and press one long edge under ${seam}` : `, and press the seam open. Press the ring in half along its fold line, and press one long edge under ${seam}`
+          }. Pin the unpressed edge of the band to the sleeve hem, right sides together, with its seam at the underarm and its notch at the middle of the sleeve, pull up the gathers to fit (the ${Math.round((sl.gathers!.hem + sl.hemCm) * 10) / 10} cm sleeve hem is drawn up to the ${sl.hemCm} cm band), and sew ${seam} from the edge. Fold the band to the inside along its pressed fold, so the pressed-under edge just covers the seam, and stitch it down over the seam.`,
         }
       : sl.pieces[0].meta.flutter || sl.pieces[0].meta.flared
         ? {

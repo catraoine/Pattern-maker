@@ -13,6 +13,8 @@ interface Split {
   stays?: RegExp;
   /** The new step's first words, where they pointed back at the step they were in. */
   reword?: [RegExp, string];
+  /** The fewest sentences worth a step of their own (one, unless said). */
+  min?: number;
 }
 
 const SPLITS: Split[] = [
@@ -23,7 +25,7 @@ const SPLITS: Split[] = [
   // Joining the peplum and letting it hang is one job, hemming it another. Its gathering rows stay with the making.
   { title: 'Make the peplum', from: /^Hem it (with|narrowly)\b/, next: 'Hem the peplum', stays: /^Run two rows\b/, reword: [/^Hem it\b/, 'Hem the peplum'] },
   // Trousers cut eight kinds of small piece after the legs: a list of its own to tick through.
-  { title: 'Cut out', from: /^Cut the fly facing\b/, next: 'Cut the small pieces' },
+  { title: 'Cut out', from: /^Cut the (fly facing|pocket facings|belt loop strip|two back welts)\b/, next: 'Cut the small pieces', min: 3 },
   // Making the belt loop strip is one job, pinning the loops round the waist another.
   { title: 'Make the belt loops', from: /^Pin the loops to\b/, next: 'Pin the belt loops on', reword: [/^Pin the loops to\b/, 'Pin the belt loops to'] },
 ];
@@ -35,7 +37,7 @@ export function splitLongSteps(steps: SewStep[]): SewStep[] {
     if (!split) return [st];
     const lines = stepLines(st.text);
     const at = lines.findIndex((ln) => split.from.test(ln));
-    if (at <= 0) return [st];
+    if (at <= 0 || lines.length - at < (split.min ?? 1)) return [st];
     const tail = lines.slice(at);
     const first = [...lines.slice(0, at), ...tail.filter((ln) => split.stays?.test(ln))];
     const second = tail.filter((ln) => !split.stays?.test(ln));

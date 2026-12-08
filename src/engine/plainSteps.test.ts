@@ -32,9 +32,16 @@ describe('steps for a beginner reading them cold', () => {
     const tryOn = ' Try the skirt on now: this is the easiest moment to take it in or let it out at the sides.';
     const out = saidPlainly([step('Sew the side seams', `Sew the sides.${tryOn}`), step('Fold and press the pleats', 'Fold the pleats.')]);
     expect(out[0].text).toBe('Sew the sides.');
-    expect(out[1].text).toMatch(/try the skirt on now, before the pleats are stitched/);
+    expect(out[1].text).toMatch(/try the skirt on now, before you press/);
     // A skirt with no pleats keeps its try-on at the side seams.
     const plain = [step('Sew the side seams', `Sew the sides.${tryOn}`)];
     expect(saidPlainly(plain)[0]).toBe(plain[0]);
+  });
+
+  it('explains a word first met in a title, and not the everyday ease', () => {
+    const out = wordsExplained([step('Staystitch the waist', 'Machine a line just above the waist line. Ease the layers apart.'), step('B', 'Ease it in to fit.')]);
+    expect(stepLines(out[0].text)[1]).toMatch(/^The word staystitch means/);
+    expect(out[0].text).not.toMatch(/The word ease means/);
+    expect(out[1].text).toMatch(/The word ease means/);
   });
 });
