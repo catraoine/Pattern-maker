@@ -413,8 +413,9 @@ export default function App() {
   // After the place is saved, so a new release shown now opens on this screen.
   const firstScreen = useRef(true);
   useEffect(() => {
-    if (firstScreen.current) firstScreen.current = false;
-    else atNewScreen(RESTORABLE.includes(step));
+    // The first screen only says whether a reload would reopen it: the page has just loaded, so there's nothing to show.
+    atNewScreen(RESTORABLE.includes(step), firstScreen.current);
+    firstScreen.current = false;
   }, [step]);
   // The welcome's dress form waits under the loading screen, which wraps its bodice into the form's outline.
   const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : 'fresh');

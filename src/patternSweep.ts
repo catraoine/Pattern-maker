@@ -15,6 +15,7 @@ import { checkPattern } from './engine/qc';
 import { isWaistRow } from './engine/spec';
 import { P, len, sub } from './engine/geometry';
 import { Piece, cutLine } from './engine/piece';
+import { allNotches, insidePolygon, notchSlit } from './engine/marks';
 
 /** One design whose pattern is walked: the garment, its choices as a saved pattern keeps them, and how it's finished. */
 export interface PatternDesign {
@@ -271,6 +272,15 @@ export function patternProblems(pieces: Piece[], finishedWaist?: number): string
     for (const [q] of pc.notches) {
       const d = nearest(whole, q)?.d ?? Infinity;
       if (d > NOTCH_OFF) out.push(`${pc.name}: a notch at (${r1(q.x)}, ${r1(q.y)}) is ${r1(d)} cm off the edge of the piece`);
+    }
+    // And every notch prints as a slit you can see, cut in from the cutting line through the allowance: the Chocolate
+    // Barrel's knee and zip notches pointed into the piece, so they printed inside it where nobody cuts, and a belt loop
+    // strip's notches (no allowance) printed as nothing (tester, Dec 6). On an edge with no allowance the snip goes in.
+    for (const [q, dir] of allNotches(pc)) {
+      const [a, b] = notchSlit(pc, q, dir);
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (!(len(sub(a, b)) > 0.1)) out.push(`${pc.name}: a notch at (${r1(q.x)}, ${r1(q.y)}) prints as nothing`);
+      else if (len(sub(a, q)) > 0.05 && insidePolygon(mid, outline)) out.push(`${pc.name}: a notch at (${r1(q.x)}, ${r1(q.y)}) prints inside the piece, not in its allowance`);
     }
   }
   // The seam walk the print screen shows: the garment's own pieces, its collar and its pockets.

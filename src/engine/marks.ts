@@ -5,6 +5,8 @@ import { Piece } from './piece';
 
 /** How deep a notch is cut into the seam allowance, the industry 6 mm. */
 const NOTCH_DEPTH = 0.6;
+/** A notch's snip into an edge with no allowance. */
+const FOLD_SNIP = 0.4;
 /** Drill holes sit 1 cm short of a dart point, inside the dart, so they never show on the garment. */
 const DRILL_INSET = 1;
 
@@ -61,10 +63,14 @@ function allowanceAt(pc: Piece, at: P): number {
   return pc.allowances[tag] ?? pc.seamAllowance;
 }
 
-/** A notch as a slit cut in from the cutting line, 6 mm deep (less on a narrow allowance). */
+/** A notch as a slit cut in from the cutting line, 6 mm deep (less on a narrow allowance). On an edge with no allowance
+ *  (a fold, a belt loop strip, a ruffle's edge) it is a 4 mm snip into the piece: worked out inside the allowance, it
+ *  had no length there and printed as nothing, so a step's "cut at the notches" pointed at marks nobody could see (a
+ *  Chocolate Barrel tester, Dec 6). */
 export function notchSlit(pc: Piece, at: P, dir: P): [P, P] {
   const sa = allowanceAt(pc, at);
   const u = unit(dir);
+  if (sa < 0.05) return [add(at, mul(u, sa)), add(at, mul(u, sa - FOLD_SNIP))];
   return [add(at, mul(u, sa)), add(at, mul(u, Math.max(sa - NOTCH_DEPTH, sa * 0.4)))];
 }
 

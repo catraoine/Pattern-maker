@@ -117,6 +117,9 @@ function drawSheet(
   thin = 1,
   /** The page's own colour, for the patch under a piece's words: white paper, or a projector page's black. */
   paper = 1,
+  /** Every word at full strength: on a projector the grey ones (FOLD LINE on a waistband) faded into the cloth (wide
+   *  leg tester, Dec 6). */
+  fullWords = false,
 ) {
   const { ox, oy, w, h, left, top, ph } = view;
   // The lines first and the words over them, so a word's patch of paper (below) can clear the lines it crosses.
@@ -177,7 +180,7 @@ function drawSheet(
         ...at(pr.at),
         size: pr.size * CM * 0.85,
         font: fonts[pr.face ?? 'body'],
-        grey: ink(pr.grey ?? 0),
+        grey: ink(fullWords ? 0 : (pr.grey ?? 0)),
         tracking: pr.tracking,
         rotate: pr.rotate,
         centre: pr.anchor === 'middle',
@@ -632,6 +635,7 @@ export async function toProjectorPdf(sheet: Sheet, opts: { dark?: boolean; title
     opts.dark ? (g) => 1 - g * 0.6 : (g) => g,
     0.6,
     opts.dark ? 0 : 1,
+    true,
   );
   return doc.save();
 }

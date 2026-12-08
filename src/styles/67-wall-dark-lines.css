@@ -1,0 +1,41 @@
+/* The dark lines of the category list carried on to more of the wall's screens, so the rules on the wall match
+   (Cat, Dec 6: "pull in more of the darker lines for consistence"; she chose screen by screen, picks 17a to 17d).
+   What shows a choice, a state or where you are stays champagne: the chosen cm or in, the step bar's lit part, the
+   tab underline, a box while you type in it, filled buttons, hover. */
+
+/* Measuring pages (17a C): the rules and the answer line go dark; the outlined Next keeps its champagne. */
+html[data-ground='wall'] .measure-step.has-hero:not(.category-pick) {
+  --line: var(--guide);
+  --line-strong: var(--guide);
+}
+html[data-ground='wall'] .measure-step.has-hero:not(.category-pick) .entry-box:not(:focus-within):not(.error) {
+  border-bottom-color: var(--guide);
+}
+html[data-ground='wall'] .measure-step.has-hero:not(.category-pick) button.step-next {
+  --line-strong: var(--gild);
+}
+
+/* "Do these look right?" (17b B): the lines between the rows go dark. */
+html[data-ground='wall'] .measure-step:not(.has-hero):not(.centred):has(.check-list) {
+  --line: var(--guide);
+  --line-strong: var(--guide);
+}
+
+/* What to make (17c A) keeps its champagne outlines. */
+
+/* Your account (17d B): the outlined buttons and the lines under its boxes go dark. */
+html[data-ground='wall'] .account {
+  --line: var(--guide);
+  --line-strong: var(--guide);
+}
+html[data-ground='wall'] .account button.secondary:not(:disabled) {
+  border-color: var(--guide);
+}
+html[data-ground='wall'] .account :is(input, textarea):not(:focus):not([type='checkbox']):not([type='radio']) {
+  border-bottom-color: var(--guide);
+}
+@media (hover: hover) {
+  html[data-ground='wall'] .account button.secondary:hover:not(:disabled) {
+    border-color: var(--gild-glow);
+  }
+}
