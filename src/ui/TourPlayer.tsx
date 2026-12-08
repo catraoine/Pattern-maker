@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilmBar, useFilm } from './FilmControls';
-import { OPENING_END, WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, WALL_POSES, wallGlide } from './filmOpening';
+import { WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, WALL_POSES, wallGlide } from './filmOpening';
 import { welcomeFormOn } from './ContourForm';
 
 // The tour: the walkthrough video, full screen, opened from the play button on the welcome's dress form.
@@ -25,8 +25,8 @@ const WIDE_SCREEN = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
 /** says: what the part shows, in words, for anyone who can't see the film (the accessibility review, 2026-10-30). */
 const PARTS: FilmPart[] = [
   { name: 'Measure', from: 0, says: 'Enter your measurements just once, taken with a soft tape: every pattern is drafted from your numbers.' },
-  { name: 'Choose', from: 13.6, says: 'Then what to make: design your own garment by describing it, choose from a collection, or start with a photo of a piece you love.' },
-  { name: 'Style', from: 27.6, says: 'Select your style details: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
+  { name: 'Choose', from: 13.6, says: 'Then what to make: design your own look by describing it, choose a house look, or start from a photo of a piece you love.' },
+  { name: 'Style', from: 27.6, says: 'Pick every detail: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
   { name: 'Print', from: 56.4, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
 ];
 export const TOUR_LABEL = '1:20';
@@ -134,8 +134,10 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     // On the wall the film's form starts where its own welcome page drew it (WALL_POSES); on the waitlist, in its canvas.
     const wp = WALL_POSES[shape].from;
     const g0 = onWall ? { x: fit.x + wp.x * fit.k, y: fit.y + wp.y * fit.k, s: wp.S * fit.k } : { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
-    // The wall's opening ends on the waist page, not on black, so it hands over when it lands.
-    const END = onWall ? WALL_OPENING_END : OPENING_END;
+    // The wall's opening ends on the waist page, not on black, so it hands over when it lands. The film itself now always
+    // opens on the wall, so the plain grounds (the waitlist, the closed eye) hold their black once it has faded in (3.9 s) and hand
+    // over at the same moment: the film then comes in on the waist page, never part way through its wall glide.
+    const END = WALL_OPENING_END;
     if (onWall) void document.fonts?.load("60px 'Reenie Beanie'");
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
