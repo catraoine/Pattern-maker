@@ -71,7 +71,7 @@ function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: Measurem
   const banded = band?.place === 'sleeve' ? band : undefined;
   const cuff = banded?.onEdge ? undefined : styled;
   const sleeve = draftSleeve(bodice, values as SleeveMeasurements, {
-    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : {}),
+    ...(form === 'menswear' ? { ease: menswearSleeveEase(choices.fit), cuffPleats: true } : choices.sleeveEase ? { ease: choices.sleeveEase } : {}),
     length,
     shape,
     ...(cm !== undefined ? { lengthCm: cm } : {}),

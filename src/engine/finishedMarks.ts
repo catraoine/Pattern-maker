@@ -32,6 +32,8 @@ function waistSeam(pc: Piece): number | undefined {
 const EDGE_WORDS = 1;
 /** How far the words keep off the grain arrow's line, in cm. */
 const GRAIN_CLEAR = 0.9;
+/** How far the words keep off the piece's own label, in cm. */
+const LABEL_CLEAR = 1;
 
 /**
  * Where across the piece a mark at level y sits: the middle of the widest stretch that no dart, grain
@@ -56,9 +58,20 @@ function across(pc: Piece, y: number, band: [number, number]): { x: number; w: n
     const e = crossings(pc.outline.points(), yy);
     if (e.length >= 2) cuts.push(e[0] + EDGE_WORDS, e[e.length - 1] - EDGE_WORDS);
   }
+  // The piece's own name and cutting words, and the lines printed under them: the words keep off those too. On a wider
+  // side front the waist words, moved up to where they fitted whole, printed over the piece's label (Ice Peplum Top
+  // with more room at the bust, Dec 8).
+  const taken: [number, number][] = [];
+  for (const l of pc.labels) {
+    const long = textWidth(l.text, l.size, 0.12) / 2 + LABEL_CLEAR;
+    const [hx, hy] = l.rotate ? [l.size * 2 + LABEL_CLEAR, long] : [long, l.size * 2 + LABEL_CLEAR];
+    if (y + band[1] > l.at.y - hy && y + band[0] < l.at.y + hy) taken.push([l.at.x - hx, l.at.x + hx]);
+  }
+  for (const [a, b] of taken) cuts.push(Math.max(x0, a), Math.min(x1, b));
   const xs = [x0, ...cuts.filter((x) => x > x0 && x < x1).sort((u, v) => u - v), x1];
   let best = { w: 0, x: (x0 + x1) / 2 };
-  for (let i = 0; i + 1 < xs.length; i++) if (xs[i + 1] - xs[i] > best.w) best = { w: xs[i + 1] - xs[i], x: (xs[i] + xs[i + 1]) / 2 };
+  const free = (x: number) => !taken.some(([a, b]) => x > a && x < b);
+  for (let i = 0; i + 1 < xs.length; i++) if (xs[i + 1] - xs[i] > best.w && free((xs[i] + xs[i + 1]) / 2)) best = { w: xs[i + 1] - xs[i], x: (xs[i] + xs[i + 1]) / 2 };
   return best;
 }
 
