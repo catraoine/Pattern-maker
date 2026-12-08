@@ -792,9 +792,10 @@ button.later.name-edit {
     margin: 0;
   }
   .welcome-card:not(.measure-step) h1 .t-big {
-    /* 80px cap before: "overwhelming" on a big screen (Cat, Nov 6). Capped where the title is as wide as its label, so
-       Begin, which takes the column's width, matches the label on every screen. */
-    font-size: clamp(40px, 3.6vw, 52px);
+    /* 80px cap before: "overwhelming" on a big screen (Cat, Nov 6). 52px left the words a small column in the middle
+       of a laptop (Cat, Dec 8: "so tiny in the middle"; Fable read the same), so a step up, still well under 80. Begin
+       takes the column's width, so it grows with the title. */
+    font-size: clamp(40px, 4vw, 60px);
   }
   .welcome-card:not(.measure-step) > .stack {
     grid-column: 2;
