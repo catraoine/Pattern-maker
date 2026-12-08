@@ -32,14 +32,8 @@ export type Row = [
  * the price at the shop rather than show a wrong one. */
 const PRICE_AT_SHOP = new Set(['Fashion Fabrics Club']);
 
-/** A shop's stock code where its colour's name should be ("SILKE-39979", "LYC-017", "TAS4"): a word in capitals run
- * into a number. It printed on the fabric cards and a search for "silk" found cotton twills by it (FM walk, Dec 8). */
-const STOCK_CODE = /^[A-Z]+-?\d+[A-Z]?$/;
-
 export function fromRow(r: Row): ShopFabric {
-  const [id, name, shop, price, fibre, special, weight, drape, widthCm, named, hex, url, img, suits, print, cart] = r;
-  // Read as a colour with no name, which the shop's photo shows (as the catalogue script says for a bare number).
-  const colour = STOCK_CODE.test(named.trim()) ? 'As shown' : named;
+  const [id, name, shop, price, fibre, special, weight, drape, widthCm, colour, hex, url, img, suits, print, cart] = r;
   return {
     id,
     name,

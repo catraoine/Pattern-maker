@@ -158,7 +158,7 @@ export function wholeGuide(draft: SkirtDraft, fabricM: number, finish: SkirtFini
           },
           {
             title: 'Finish the waistband',
-            text: `Fold the band along its fold line, right sides together, and sew across each end ${seam} in. Trim the corners and turn it right side out. Press under ${seam} on the loose edge, then hand-stitch it over the seam inside, or stitch in the ditch from the outside.`,
+            text: `Fold the band along its fold line, right sides together, and sew across each end ${seam} in from the raw end, from the fold down to the waist seam, so each end finishes level with its edge of the opening. Trim the corners and turn it right side out. Press under ${seam} on the loose edge, then hand-stitch it over the seam inside, or stitch in the ditch from the outside: sew in the groove of the waist seam, catching the loose edge underneath.`,
           },
         ]),
     {

@@ -6,7 +6,13 @@ export const DART_POINT = 'At the point of every dart, run the stitching off the
 
 /** How an invisible zip goes in. The step named the zip and where it ends and no more, the barest step in the booklet
  *  for the part most sewists find hardest (sewing instructions review, Nov 28). */
-export const INVISIBLE_ZIP_LAY = ' Open the zip and press its coils flat with a cool iron. Lay each tape face down on the right side of its edge, the coils on the stitching line, and sew close beside them with an invisible zip foot, from the top down to where the opening ends.';
+export const INVISIBLE_ZIP_LAY = ' Open the zip and press its coils flat with a cool iron, so they unroll away from the tape. Sew one side at a time. Lay one tape face down on the right side of its edge, the tape toward the cut edge and the coils one seam allowance in from it, where the seam will be. Pin it, then sew close beside the coils with an invisible zip foot, the coils running in the groove under the foot, from the top down to where the opening ends. Close the zip to see that it lies flat and is not twisted, then open it and sew the other tape to the other edge the same way, the two top ends level.';
+
+/** The same where the zip crosses a waist seam: the seam is marked on the second tape before that side is sewn. */
+export const INVISIBLE_ZIP_LAY_WAIST = INVISIBLE_ZIP_LAY.replace(
+  ' Close the zip to see that it lies flat and is not twisted, then open it and sew the other tape to the other edge the same way, the two top ends level.',
+  ' Close the zip to see that it lies flat and is not twisted, and mark where the waist seam crosses the other tape. Open it and sew the other tape to the other edge the same way, the mark on the waist seam and the two top ends level, so the waist meets exactly.',
+);
 
 /** The seam under an invisible zip is started with the other foot. A zip that runs to the hem has no seam below it,
  *  and a side zip's seam is sewn before the zip goes in. */

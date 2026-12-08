@@ -324,9 +324,12 @@ const LINING: Frame[] = [
       ...armR().filter((_, i) => i % 2 === 0 && i > 1).map((q) => line('edge', q, p(q.x - 0.9, q.y))),
     ], [{ at: p(20, 18), text: 'CLIP THE CURVES', mid: true }]),
   },
+];
+// Closing the shoulders through the lining is its own step, with its own drawings.
+const LINING_SHOULDERS: Frame[] = [
   {
     match: /^Sew the outer shoulders\b/i,
-    dg: dg('The dress shoulders sewn right sides together, the lining held out of the way, then pressed open.', [
+    dg: dg('The outer shoulders sewn right sides together, the lining held out of the way, then pressed open.', [
       ...as('wrong', ...top()),
       ...as('lining', { pts: [p(4, 23), p(4, 16), ...curve(p(4, 16), p(11, 13), p(16, 10), 6), ...curve(p(16, 10), p(20, 15), p(24, 10), 8), ...curve(p(24, 10), p(29, 13), p(36, 16), 6), p(36, 23)], kind: 'fold', closed: true }),
       line('machine', p(8.4, 5.6), p(14.8, 3.6)),
@@ -334,7 +337,7 @@ const LINING: Frame[] = [
       ...SHOULDERS,
     ], [
       { at: p(20, 20), text: 'LINING HELD BACK', mid: true },
-      { at: p(5, 2.6), text: 'DRESS ONLY' },
+      { at: p(5, 2.6), text: 'OUTER ONLY' },
     ]),
   },
   {
@@ -520,47 +523,72 @@ const ROULEAU: Frame[] = [
   },
 ];
 
-// The back opening of a top, the right back (as worn) on the left of the drawing.
+// The back opening of a top. The loops are sewn from the wrong side, where the right back (as worn) has its centre back
+// edge on the right; the buttons are sewn from the right side, seen from behind, where the left back is on the left.
+// (The last drawing once showed the two backs the other way round: a tester took the loops for mirrored, Dec 6.)
 const marks = [5, 9, 13, 17, 21];
 const LOOPS: Frame[] = [
   {
-    match: /\bmark\b.*\bpoints down the centre back line\b/i,
-    dg: dg('Points marked down the centre back line of the right back, evenly spaced, the first just below the neck.', [...as('right', rect(2, 2, 24, 24)), line('chalk', p(21, 2), p(21, 24)), ...marks.map((y) => line('edge', p(20, y), p(22, y)))], [
-      { at: p(18.6, 3.6), text: 'CENTRE BACK', end: true },
+    match: /^Press the first half of the\b/i,
+    dg: dg('The right back, wrong side up: the first half of the allowance pressed to the wrong side down the centre back edge.', [...as('wrong', rect(2, 2, 24, 24)), rect(22, 2, 24, 24, 'under'), line('chalk', p(20, 2), p(20, 24))], [
+      { at: p(19, 3.6), text: 'CENTRE BACK', end: true },
+      { at: p(10, 11), text: 'RIGHT BACK', mid: true },
+      { at: p(10, 14), text: 'WRONG SIDE', mid: true },
+      { at: p(25, 13), text: 'PRESSED EDGE' },
+    ]),
+  },
+  {
+    match: /\bmark\b.*\bpoints\b/i,
+    dg: dg('Points marked down the pressed edge, evenly spaced, the first just below the neck.', [...as('wrong', rect(2, 2, 24, 24)), rect(22, 2, 24, 24, 'under'), line('chalk', p(20, 2), p(20, 24)), ...marks.map((y) => line('edge', p(22, y), p(24, y)))], [
       { at: p(10, 13), text: 'RIGHT BACK', mid: true },
       { at: p(11, 23.2), text: 'ALL THE WAY DOWN', mid: true },
     ]),
   },
   {
-    match: /\bbaste its ends\b/i,
-    dg: dg('Each loop folded in half and basted at a mark, its ends in the allowance and the loop pointing toward the side seam.', [
-      ...as('right', rect(2, 2, 24, 24)),
-      line('chalk', p(21, 2), p(21, 24)),
-      ...marks.map((y) => ({ pts: [p(23.6, y - 0.6), ...curve(p(18.6, y - 0.6), p(16.2, y), p(18.6, y + 0.6), 6), p(23.6, y + 0.6)], kind: 'edge' as const })),
-      line('thread', p(22.6, 3), p(22.6, 23)),
+    match: /\blay it at a mark\b/i,
+    dg: dg('Each loop folded in half and laid at a mark, its ends level with the pressed fold and the loop pointing toward the side seam.', [
+      ...as('wrong', rect(2, 2, 24, 24)),
+      rect(22, 2, 24, 24, 'under'),
+      line('chalk', p(20, 2), p(20, 24)),
+      ...marks.map((y) => ({ pts: [p(24, y - 0.6), ...curve(p(18.6, y - 0.6), p(16.2, y), p(18.6, y + 0.6), 6), p(24, y + 0.6)], kind: 'edge' as const })),
     ], [
       { at: p(9, 13), text: 'POINT IN', mid: true },
     ]),
   },
   {
-    match: /\bunder twice\b/i,
-    dg: dg('The allowance turned under twice so the fold falls on the centre back line, the loops standing out from the fold.', [
-      ...as('right', rect(2, 2, 21, 24)),
-      rect(18, 2, 21, 24, 'under'),
-      ...marks.map((y) => ({ pts: [p(21, y - 0.6), ...curve(p(23, y - 0.6), p(25.4, y), p(23, y + 0.6), 6), p(21, y + 0.6)], kind: 'edge' as const })),
-      ...[4, 8, 12, 16, 20].map((y) => line('hand', p(18, y), p(18.6, y + 0.8))),
-    ], [{ at: p(9, 13), text: 'STAND OUT', mid: true }]),
+    match: /^Stitch down the middle of the pressed edge\b/i,
+    dg: dg('A row of stitching down the middle of the pressed edge, through the loop ends and the allowance only.', [
+      ...as('wrong', rect(2, 2, 24, 24)),
+      rect(22, 2, 24, 24, 'under'),
+      line('chalk', p(20, 2), p(20, 24)),
+      ...marks.map((y) => ({ pts: [p(24, y - 0.6), ...curve(p(18.6, y - 0.6), p(16.2, y), p(18.6, y + 0.6), 6), p(24, y + 0.6)], kind: 'edge' as const })),
+      line('machine', p(23, 2.6), p(23, 23.4)),
+    ], [
+      { at: p(25, 13), text: 'STITCH HERE' },
+    ]),
   },
   {
-    match: /\bcovered button\b/i,
-    dg: dg('A covered button on the left back opposite each loop, just in from the fold, so the edges meet with no gap.', [
+    match: /^Turn the pressed edge under again\b/i,
+    dg: dg('The pressed edge turned under again on the centre back line: the loops flip out past the fold, their ends shut inside.', [
+      ...as('wrong', rect(2, 2, 20, 24)),
+      rect(18, 2, 20, 24, 'under'),
+      ...marks.map((y) => ({ pts: [p(20, y - 0.6), ...curve(p(22, y - 0.6), p(24.4, y), p(22, y + 0.6), 6), p(20, y + 0.6)], kind: 'edge' as const })),
+      ...[4, 8, 12, 16, 20].map((y) => line('hand', p(18, y), p(18.6, y + 0.8))),
+    ], [
+      { at: p(9, 13), text: 'RIGHT BACK', mid: true },
+      { at: p(26, 13), text: 'STAND OUT' },
+    ]),
+  },
+  {
+    match: /^Turn the left back's allowance\b|\bcovered button\b/i,
+    dg: dg('Seen from behind, right side out: a covered button on the left back opposite each loop on the right back, just in from the fold, so the edges meet with no gap.', [
       ...as('right', rect(2, 2, 20, 24)),
       ...as('right', rect(20, 2, 38, 24)),
-      ...marks.map((y) => ({ pts: [p(20, y - 0.6), ...curve(p(22.4, y - 0.6), p(24.4, y), p(22.4, y + 0.6), 6), p(20, y + 0.6)], kind: 'edge' as const })),
-      ...marks.map((y) => ({ pts: Array.from({ length: 13 }, (_, i) => p(22.6 + 1.2 * Math.cos((i / 12) * 2 * Math.PI), y + 1.2 * Math.sin((i / 12) * 2 * Math.PI))), kind: 'fold' as const, closed: true })),
+      ...marks.map((y) => ({ pts: [p(20, y - 0.6), ...curve(p(17.6, y - 0.6), p(15.6, y), p(17.6, y + 0.6), 6), p(20, y + 0.6)], kind: 'edge' as const })),
+      ...marks.map((y) => ({ pts: Array.from({ length: 13 }, (_, i) => p(17.4 + 1.2 * Math.cos((i / 12) * 2 * Math.PI), y + 1.2 * Math.sin((i / 12) * 2 * Math.PI))), kind: 'fold' as const, closed: true })),
     ], [
-      { at: p(11, 13), text: 'RIGHT BACK', mid: true },
-      { at: p(31, 13), text: 'LEFT BACK', mid: true },
+      { at: p(9, 13), text: 'LEFT BACK', mid: true },
+      { at: p(31, 13), text: 'RIGHT BACK', mid: true },
     ]),
   },
 ];
@@ -806,6 +834,7 @@ export const FRAME_SETS: FrameSet[] = [
   { title: /^Put in the fly zip$/i, frames: FLY },
   { title: /^Put in the zip$/i, frames: ZIP },
   { title: /^Line the neck and armholes$/i, frames: LINING },
+  { title: /^Close the shoulders$/i, frames: LINING_SHOULDERS },
   { title: /^Fold and press the pleats$/i, frames: PLEATS_WITH_SIDE },
   { title: /^Fold and press the pleats$/i, frames: PLEATS },
   { title: /^Stitch the pleats down$/i, frames: PLEAT_STITCH },

@@ -89,6 +89,24 @@ describe('the dress and cross-checks', () => {
     expect(secondLooks(v, 'bodice')).toEqual([]);
   });
 
+  it('offers one more look at an across back narrower than the across front, or far from the shoulders', () => {
+    // A top tester's typed across back (34.3) was under her across front (38.1), and her back was drafted narrow (Nov 25).
+    const top = { ...EXAMPLE_VALUES, across_front: 38.1, across_back: 34.3 };
+    const [look] = secondLooks(top, 'bodice').filter((c) => c.id === 'across_back');
+    expect(look.with).toBe('across_front');
+    // About the tape and what the width does, never the body, and it can be right as it is.
+    expect(look.message).toMatch(/the pattern follows it/);
+    expect(look.message).not.toMatch(/less usual|Please check|should be|wrong|too (narrow|small)/i);
+    // The usual way round, or level, says nothing.
+    expect(secondLooks({ ...EXAMPLE_VALUES, across_front: 34, across_back: 36 }, 'bodice').filter((c) => c.id === 'across_back')).toEqual([]);
+    expect(secondLooks({ ...EXAMPLE_VALUES, across_front: 36, across_back: 35 }, 'bodice').filter((c) => c.id === 'across_back')).toEqual([]);
+    // Against the shoulders: a back wider than the shoulder points, or far inside them, is asked about once.
+    const sw = EXAMPLE_VALUES.shoulder_width!;
+    expect(crossChecks({ ...EXAMPLE_VALUES, across_back: sw + 2 }).filter((c) => c.id === 'across_back' && c.with === 'shoulder_width')).toHaveLength(1);
+    expect(crossChecks({ ...EXAMPLE_VALUES, across_back: sw * 0.75 }).filter((c) => c.id === 'across_back' && c.with === 'shoulder_width')).toHaveLength(1);
+    expect(crossChecks({ ...EXAMPLE_VALUES, across_back: sw - 3 }).filter((c) => c.with === 'shoulder_width' && c.id === 'across_back')).toEqual([]);
+  });
+
   it('catches a measurement taken wrong, and names the one to retake', () => {
     const v = { ...EXAMPLE_VALUES };
     const flag = (changes: Partial<typeof v>) => checkMeasurements({ ...v, ...changes }, 'cm', 'dress').filter((c) => c.level === 'warning').map((c) => c.id);
