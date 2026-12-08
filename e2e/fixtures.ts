@@ -137,7 +137,7 @@ export async function asMan(page: Page, values: Record<string, number>) {
 /** Begin, then the quiet Skip link under the first measuring page's buttons. */
 export async function skipToExample(page: Page) {
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await main(page).getByRole('button', { name: 'Try it with an example body' }).click();
+  await main(page).getByRole('button', { name: 'Or look around first with an example body' }).click();
 }
 
 /** "Me" on the first measuring page, with the form to draft on beside it (Cat's F1 Form Joins In): womenswear unless given. */
@@ -145,7 +145,7 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
   // Begin goes straight to the waist (Cat, Nov 15); the quiet line over it says who and which form, and Change
   // opens the window that switches them.
   const line = main(page).locator('.who-line');
-  await expect(line).toContainText('For me');
+  await expect(line).toContainText('for me');
   // Case matters: "Womenswear" holds "menswear" but not "Menswear".
   if (!((await line.textContent()) ?? '').includes(form)) {
     await line.getByRole('button', { name: 'Change' }).click();
@@ -160,7 +160,8 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
 }
 
 /** The one-measurement-per-page flow: fill each page until the button that ends it. */
-export async function fillStepPages(page: Page): Promise<number> {
+/** `onPage`, if given, looks at each measuring page before its box is filled (the fold check, FH walk). */
+export async function fillStepPages(page: Page, onPage?: (label: string) => Promise<void>): Promise<number> {
   let last = '';
   let filled = 0;
   for (let n = 0; n < 40; n++) {
@@ -170,6 +171,7 @@ export async function fillStepPages(page: Page): Promise<number> {
     // The optional weight page's Next lands on the check page, which has no box.
     if (last && (await checked.count())) return filled;
     const label = await labelOf(input);
+    if (onPage) await onPage(label);
     const value = MEASUREMENTS[label];
     expect(value, `a test value for "${label}" (add it to MEASUREMENTS in e2e/fixtures.ts)`).toBeDefined();
     // No placeholder text in the boxes (the owner's rule): the label says what goes in.
@@ -212,7 +214,7 @@ export async function changeLook(page: Page) {
 /** The garment drop-down on the Style title: pick another, measuring for it first when it needs more. */
 export async function switchGarment(page: Page, g: GarmentName) {
   // The title's drop-down starts a new garment from the list with pictures (Cat's four lines, Nov 12).
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await pickToMake(page, g);
   const style = heading(page, `Style your ${lower(g)}`);
   const measuring = main(page).getByRole('textbox');
@@ -274,7 +276,7 @@ export async function addCloserFit(page: Page, g: GarmentName) {
   }
   await add.click();
   await expect(heading(page, /measurements$/)).toBeVisible();
-  await expect(main(page).locator('.garment-eyebrow')).toContainText(new RegExp(g === 'Tee' ? 't-shirt' : lower(g), 'i'));
+  await expect(main(page).locator('.measure-head .garment-drop')).toContainText(new RegExp(g === 'Tee' ? 't-shirt' : lower(g), 'i'));
   await main(page).getByRole('button', { name: /^Add .* for a closer fit$/ }).click();
   await fillStepPages(page);
   await main(page).getByRole('button', { name: /^Style your / }).click();
@@ -317,14 +319,11 @@ async function fromGarmentDrop(page: Page, item: string) {
   await main(page).getByRole('menuitemradio', { name: item }).click();
 }
 
-/** From a style screen, the "The collection ›" link under the garment's name (the drop-down has a line for it too). */
-export async function openCollection(page: Page) {
-  await page.evaluate(() => window.scrollTo(0, 0));
-  await main(page).locator('button.collection-go').click();
-}
+/** From a style screen, "The collection ›" in the garment's drop-down (its own link under the name went, Cat, Nov 29). */
+export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection');
 
 /** From a style screen, "Start from a photo" in the garment's drop-down: straight to the photo page. */
-export const openPhoto = (page: Page) => fromGarmentDrop(page, 'Start from a photo ›');
+export const openPhoto = (page: Page) => fromGarmentDrop(page, 'From a photo');
 
 /** On a phone the bar says "See the choices" until the step's questions have been in view (Cat's N3, 2026-11-06):
  *  tap it, so the bar turns into Next or Review. */
@@ -425,7 +424,14 @@ export async function goCut(page: Page) {
     await goPrint(page);
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
   }
-  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
+  // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;
+  // the cloud can't open the run's trace, so a miss says where the page was instead.
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' }))
+    .toBeVisible()
+    .catch(async (e: Error) => {
+      const where = await page.evaluate(() => ({ url: location.href, state: JSON.stringify(history.state), headings: [...document.querySelectorAll('main h1, main h2')].map((h) => h.textContent?.trim()).slice(0, 6) })).catch(() => undefined);
+      throw new Error(`${e.message}\nThe page instead: ${JSON.stringify(where)}`);
+    });
 }
 
 /** Tap a style chip in a named group (Fit, Length, ...), and check it took. */

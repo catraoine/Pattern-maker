@@ -6,14 +6,32 @@ import { OuterDraft } from './engine/outerwear';
 import { SleeveDraft } from './engine/sleeve';
 import { TrousersDraft } from './engine/trousers';
 import { layPlan } from './engine/layplan';
+import type { Piece } from './engine/piece';
+import { selfBiasStrips } from './engine/sheerTop';
+import { edgesFor } from './engine/corsetGuide';
+import { finishesNeck } from './engine/collar';
+import type { Finish } from './savedWork';
+import type { MyFabric } from './engine/fabrics';
 import { piecesLengthCm, toMetres } from './engine/fabric';
 
-// The fabric each garment needs, read from its cutting layout, for the Style screens' Fabric tab and the print.
+// The fabric each garment needs, read from its cutting layout, for the Style screens' Fabric tab and the print. `single`
+// lays a sheer or a satin out in one layer, as its booklet does: the card said 2.0 m over a booklet's 1.8 (release walk, Dec 4).
 
-/** Fabric needed on 140 cm wide fabric, from the cutting layout. */
-export const bodiceFabricMetres = (draft: BodiceDraft, sleeve?: SleeveDraft) => {
-  const pieces = [...draft.pieces, ...(sleeve?.pieces ?? [])];
-  return layPlan(pieces, 140)?.metres ?? toMetres(piecesLengthCm(pieces) + 10);
+/** A top in a sheer, sewn the quick way with bound edges, binds them in the sheer itself (sheerTop.ts). */
+export const isSheerTop = (draft: BodiceDraft, fabric: MyFabric | undefined, finish: Pick<Finish, 'route' | 'bodiceEdges'>) =>
+  fabric?.special === 'sheer' && finish.route !== 'couture' && edgesFor(draft, finish.bodiceEdges) === 'binding' && !draft.top;
+
+/** The bias strips a top cuts from its own cloth (sheer bindings, rouleau loops), for its cutting layout and amount. */
+export function topStrips(draft: BodiceDraft, sleeve: SleeveDraft | undefined, fabric: MyFabric | undefined, finish: Pick<Finish, 'route' | 'bodiceEdges'>): Piece[] {
+  const sheer = isSheerTop(draft, fabric, finish);
+  const neckDone = draft.closure === 'front_buttons' || finishesNeck(draft.collar);
+  return selfBiasStrips(draft, { neck: sheer && !neckDone, armholes: sheer && !!sleeve, peplum: sheer && !!draft.peplum });
+}
+
+/** Fabric needed on 140 cm wide fabric, from the cutting layout, with the top's own bias strips (`strips`). */
+export const bodiceFabricMetres = (draft: BodiceDraft, sleeve?: SleeveDraft, single = false, strips: Piece[] = []) => {
+  const pieces = [...draft.pieces, ...(sleeve?.pieces ?? []), ...strips];
+  return layPlan(pieces, 140, 'self', false, false, false, single)?.metres ?? toMetres(piecesLengthCm(pieces) + 10);
 };
 
 /** Bias binding for the neck and armholes; with sleeves, for the neck, or for the armhole seams of a lined bodice.
@@ -23,8 +41,8 @@ export const bindingMetres = (draft: BodiceDraft, binds: { neck: boolean; armhol
 
 /** Fabric for the dress on 140 cm wide fabric, from the cutting layout, or a rough estimate. */
 // Whole bias pieces too wide for 140 cm cloth are bought 150 cm wide.
-export const dressFabricMetres = (pieces: DressDraft['pieces']) =>
-  (layPlan(pieces, 140) ?? (pieces.some((pc) => pc.meta.bias) ? layPlan(pieces, 150) : undefined))?.metres ?? toMetres(piecesLengthCm(pieces) + 10);
+export const dressFabricMetres = (pieces: DressDraft['pieces'], single = false) =>
+  (layPlan(pieces, 140, 'self', false, false, false, single) ?? (pieces.some((pc) => pc.meta.bias) ? layPlan(pieces, 150, 'self', false, false, false, single) : undefined))?.metres ?? toMetres(piecesLengthCm(pieces) + 10);
 
 /** Knit on 150 cm wide fabric, from the cutting layout; swimwear needs the same again in lining. */
 export const lingerieFabricMetres = (draft: LingerieDraft) => layPlan(draft.pieces, 150)?.metres ?? toMetres(piecesLengthCm(draft.pieces) + 10);
@@ -39,4 +57,4 @@ export const outerFabricMetres = (draft: OuterDraft) => {
 export const teeFabricMetres = (draft: TeeDraft) => layPlan(draft.pieces, 150)?.metres ?? toMetres(piecesLengthCm(draft.pieces) + 10);
 
 /** Fabric needed on 140 cm wide fabric, from the cutting layout. */
-export const trousersFabricMetres = (draft: TrousersDraft) => layPlan(draft.pieces, 140)?.metres ?? toMetres(piecesLengthCm(draft.pieces) + 10);
+export const trousersFabricMetres = (draft: TrousersDraft, single = false) => layPlan(draft.pieces, 140, 'self', false, false, false, single)?.metres ?? toMetres(piecesLengthCm(draft.pieces) + 10);

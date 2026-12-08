@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { TestingTag } from '../ui/TestingTag';
 import { matchKind } from '../engine/prints';
 import { useMemo, useState } from 'react';
@@ -182,9 +183,9 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
           return r.choices ? { ...r, choices: keepWaist(keepWrap(r.choices)) } : r;
         }}
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           onChoices(onForm);
@@ -221,7 +222,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
       label="your skirt"
       garment="skirt"
       name={title}
-      metres={draft ? fabricMetres(draft) : undefined}
+      metres={draft ? fabricMetres(draft, cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -552,7 +553,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
         </Group>
         {draft && (
           <TabPanel tab={FABRIC}>
-            <FabricCard metres={fabricMetres(draft)} advice={skirtFabrics(choices)} look={currentLook(choices)} fabric={fabric}>
+            <FabricCard metres={fabricMetres(draft, cutSingle(fabric?.special))} advice={skirtFabrics(choices)} look={currentLook(choices)} fabric={fabric}>
               <FabricSwatches finish={finish} onFinish={onFinish} garment="skirt" details />
             </FabricCard>
           </TabPanel>
@@ -598,37 +599,40 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
             </InCorner>
           )}
           <InCorner>
-            {view === 'sketch' && draft &&
-              (drawing ? (
-                <>
-                  <button type="button" className="ghost on" aria-pressed="true" onClick={() => setDrawing(false)}>
-                    Done
+            {view === 'sketch' && draft && drawing && (
+              <>
+                <button type="button" className="ghost on" aria-pressed="true" onClick={() => setDrawing(false)}>
+                  Done
+                </button>
+                {/* Clear takes the drawn line away, back to the plain one (Cat, 2026-10-31). */}
+                {isShaped(choices.hem) && (
+                  <button type="button" className="ghost draw-clear" onClick={() => change({ ...choices, hem: undefined })}>
+                    Clear
                   </button>
-                  {/* Clear takes the drawn line away, back to the plain one (Cat, 2026-10-31). */}
-                  {isShaped(choices.hem) && (
-                    <button type="button" className="ghost draw-clear" onClick={() => change({ ...choices, hem: undefined })}>
-                      Clear
-                    </button>
-                  )}
-                </>
-              ) : (
-                <DrawMenu>
-                  <button type="button" onClick={() => setOnForm(choices)}>
-                    Draw on your form
+                )}
+              </>
+            )}
+          </InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
+            {view === 'sketch' && draft && !drawing && (
+              <DrawMenu>
+                <button type="button" onClick={() => setOnForm(choices)}>
+                  Draw on your form
+                </button>
+                {/* Pleats, godets and flounces are drafted on a level hem. */}
+                {volumeOf(choices) === 'none' && (
+                  <button type="button" onClick={() => setDrawing(true)}>
+                    Draw hem
                   </button>
-                  {/* Pleats, godets and flounces are drafted on a level hem. */}
-                  {volumeOf(choices) === 'none' && (
-                    <button type="button" onClick={() => setDrawing(true)}>
-                      Draw hem
-                    </button>
-                  )}
-                  {isShaped(choices.hem) && (
-                    <button type="button" onClick={() => change({ ...choices, hem: undefined })}>
-                      Straighten hem
-                    </button>
-                  )}
-                </DrawMenu>
-              ))}
+                )}
+                {isShaped(choices.hem) && (
+                  <button type="button" onClick={() => change({ ...choices, hem: undefined })}>
+                    Straighten hem
+                  </button>
+                )}
+              </DrawMenu>
+            )}
           </InCorner>
         </div>
         <div className="preview">
@@ -636,7 +640,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {draft && round && view === 'round' && (
@@ -693,7 +697,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
             </li>
           ))}
         </PiecesList>
-        {draft && <FabricSummary metres={fabricMetres(draft)} fabric={fabric} />}
+        {draft && <FabricSummary metres={fabricMetres(draft, cutSingle(fabric?.special))} fabric={fabric} />}
         <SummaryActions ready={!!draft} onNext={onNext} saveState={saveState} onSave={onSave} onAccount={onAccount} onEditMeasurements={onEditMeasurements} />
       </aside>
     </StyleLayout>

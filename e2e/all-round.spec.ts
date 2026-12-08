@@ -8,8 +8,8 @@ test('all round shows the skirt on the form, quietly checked, with only Drag to 
   const main = page.getByRole('main');
   await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
   await expect(main.getByRole('img', { name: /on your form, turning/ })).toBeVisible();
-  // While it settles, a thin line with no words; then Drag to turn.
-  await expect(main.locator('.all-round-settling').or(main.getByText('Drag to turn', { exact: true }))).toBeVisible();
+  // While it is sewn and drawn, a loading ring in the middle with no words (Cat, Dec 1); then Drag to turn.
+  await expect(main.locator('.all-round-loading').or(main.getByText('Drag to turn', { exact: true }))).toBeVisible();
   await expect(main.getByText(/checked$/)).toHaveCount(0);
   await expect(main.getByText('A shape preview, not a cloth simulation.')).toHaveCount(0);
   // No hem chart under the form: its CF / Left / CB / Right labels were drawn on the canvas, so the figure fills it.
@@ -20,20 +20,20 @@ test('all round shows the skirt on the form, quietly checked, with only Drag to 
   await expect(main.getByText(/problem|fix/i)).toHaveCount(0);
 });
 
-// Not only skirts: every garment turns on the form, from the neck (or the waist) to the hem.
-test('all round works for every garment', async ({ page }) => {
-  test.setTimeout(120_000);
-  await startWithExample(page);
-  const main = page.getByRole('main');
-  const reads: GarmentName[] = ['Bodice', 'Dress', 'Tee', 'Jacket', 'Coat', 'Trousers'];
-  for (const g of reads) {
+// Not only skirts: every garment turns on the form, from the neck (or the waist) to the hem. One test for each garment:
+// all six in one ran past its 2 minutes on GitHub's slower machines (Cat picked splitting it, Dec 1), and the same checks
+// still run on every one.
+const READS: GarmentName[] = ['Bodice', 'Dress', 'Tee', 'Jacket', 'Coat', 'Trousers'];
+for (const g of READS)
+  test(`all round works for the ${g.toLowerCase()}`, async ({ page }) => {
+    await startWithExample(page);
+    const main = page.getByRole('main');
     await switchGarment(page, g);
     await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
     await expect(main.getByRole('img', { name: /on your form, turning/ })).toBeVisible();
     await expect(main.getByText(/checked$/)).toHaveCount(0);
     await expect(main.getByText(/problem|fix/i)).toHaveCount(0);
-  }
-});
+  });
 
 // In the maker's fabric (Cat, 2026-10-26): with a print picked, the garment turns in it, the jade python of the
 // one-way swatch wrapped round it; with none, it turns in plain calico (Cat's Q2, 2026-10-31).
@@ -61,18 +61,20 @@ test('all round shows the garment in the fabric picked', async ({ page }) => {
   await expect.poll(tealAt).toBeGreaterThan(40);
 });
 
-// Closer look (Cat's C, 2026-11-05): the button zooms in on the turning garment so its cloth's weave shows, and says
-// how to go back; a double tap does the same.
-test('look closer zooms in on the garment and back', async ({ page }) => {
+// Closer look (Cat's C, 2026-11-05): a double tap zooms in on the turning garment so its cloth's weave shows, and
+// Whole garment goes back. The bigger look is Enlarge in the window's top-right corner, as on every view (Cat, Nov 29).
+test('a double tap looks closer, Whole garment goes back, and All round enlarges', async ({ page }) => {
   await startWithExample(page);
   const main = page.getByRole('main');
   await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
-  await main.getByRole('button', { name: 'Look closer' }).click();
-  await main.getByRole('button', { name: 'Whole garment' }).click();
-  await expect(main.getByRole('button', { name: 'Look closer' })).toBeVisible();
-  // A double tap on the view goes closer too.
+  await expect(main.getByRole('button', { name: 'Look closer' })).toHaveCount(0);
   await main.locator('canvas.all-round-canvas').dblclick();
-  await expect(main.getByRole('button', { name: 'Whole garment' })).toBeVisible();
+  await main.getByRole('button', { name: 'Whole garment' }).click();
+  await expect(main.getByRole('button', { name: 'Whole garment' })).toHaveCount(0);
+  const enlarge = page.locator('.preview-corner > .enlarge');
+  await enlarge.click();
+  await expect(enlarge).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('section.live-big canvas.all-round-canvas')).toBeVisible();
 });
 
 // The fit map (Cat's D, 2026-11-07): once the garment is sewn, its button colours it by the room it leaves the body,
@@ -88,4 +90,57 @@ test('the fit map shows the room the garment leaves, and a second tap puts the c
   await main.getByRole('button', { name: 'Fit map' }).click();
   await expect(main.getByRole('button', { name: 'Fit map' })).toHaveAttribute('aria-pressed', 'false');
   await expect(main.locator('.all-round-key')).toHaveCount(0);
+});
+
+// A finger's double tap looks closer, with the fit map on too: the first tap re-rendered the window, which forgot it,
+// so the second tap a fifth of a second later did nothing on a phone (ER walk, Nov 29).
+test('a finger double tap on the turning garment looks closer', async ({ page }) => {
+  test.skip(!test.info().project.use.hasTouch, 'a touch screen only');
+  await startWithExample(page);
+  const main = page.getByRole('main');
+  await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
+  await page.locator('canvas.all-round-canvas[data-sewn="ready"]').waitFor({ state: 'attached', timeout: 120_000 });
+  await main.getByRole('button', { name: 'Fit map', exact: true }).click();
+  await page.waitForTimeout(1500);
+  const b = (await main.locator('canvas.all-round-canvas').boundingBox())!;
+  const x = b.x + b.width / 2;
+  const y = b.y + b.height * 0.4;
+  // Both taps are sent from inside the page, 80 ms apart, so the gap is the finger's and not the test runner's: two
+  // separate taps from the runner could land over 350 ms apart on a slow CI machine, past what counts as a double tap.
+  // They still go through the canvas's own pointer handlers, with the window re-rendering between them.
+  await page.evaluate(
+    ([cx, cy]) =>
+      new Promise<void>((done) => {
+        const cv = document.querySelector<HTMLCanvasElement>('canvas.all-round-canvas')!;
+        // A pointer made in the page has no real finger behind it, so capturing it throws; the canvas takes it as it is.
+        for (const name of ['setPointerCapture', 'releasePointerCapture'] as const) {
+          const real = cv[name].bind(cv);
+          cv[name] = (id: number) => {
+            try {
+              real(id);
+            } catch {
+              /* no real pointer to capture */
+            }
+          };
+        }
+        // A real finger's events carry the time the glass was touched. A made one carries the time it was sent, which on a
+        // busy test machine drawing the fit map can be long after the 80 ms wait was due (release EU CI, Dec 1), so each
+        // carries the finger's own time: the second tap 80 ms after the first, however late it is sent.
+        const t0 = performance.now();
+        const tap = (at: number) => {
+          for (const [type, dt] of [['pointerdown', 0], ['pointerup', 40]] as const) {
+            const ev = new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: cx, clientY: cy, bubbles: true });
+            Object.defineProperty(ev, 'timeStamp', { value: at + dt });
+            cv.dispatchEvent(ev);
+          }
+        };
+        tap(t0);
+        setTimeout(() => {
+          tap(t0 + 80);
+          done();
+        }, 80);
+      }),
+    [x, y],
+  );
+  await expect(main.getByRole('button', { name: 'Whole garment', exact: true })).toBeVisible();
 });

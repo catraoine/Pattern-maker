@@ -50,21 +50,21 @@ test('the garment drop-down offers a new garment, the collection, a photo and sa
     await drop.locator('.drop-button').click();
   };
   await open();
-  // The collection is both the link under the name and a line in the menu: the open menu covers the link, and Cat
-  // looked for it here (Nov 22).
-  await expect(drop.getByRole('menuitemradio')).toHaveText(['Start a new garment ›', 'The collection ›', 'Start from a photo ›', 'Saved patterns ›']);
-  await page.keyboard.press('Escape');
-  await main.getByRole('button', { name: 'The collection ›' }).click();
-  await expect(main.getByRole('heading', { name: 'Leopard Shirt Dress' })).toBeVisible();
+  // The collection is a line in the menu, where Cat looked for it (Nov 22), and no longer a link of its own under the
+  // name as well (Cat, Nov 29: "it already is in the drop down above it").
+  await expect(drop.getByRole('menuitemradio')).toHaveText(['A new garment', 'The collection', 'From a photo', 'Saved patterns']);
+  await drop.getByRole('menuitemradio', { name: 'The collection' }).click();
+  await expect(main.getByRole('heading', { name: 'Mini Shirt Dress' })).toBeVisible();
   await page.goBack();
   await expectStyle(page, 'Skirt');
+  await expect(main.getByRole('button', { name: /^Browse the collection/ })).toHaveCount(0);
   await open();
-  await drop.getByRole('menuitemradio', { name: 'Saved patterns ›' }).click();
+  await drop.getByRole('menuitemradio', { name: 'Saved patterns' }).click();
   await expect(main.getByRole('heading', { name: 'Saved patterns' })).toBeVisible();
   await page.goBack();
   await expectStyle(page, 'Skirt');
   await open();
-  await drop.getByRole('menuitemradio', { name: 'Start a new garment ›' }).click();
+  await drop.getByRole('menuitemradio', { name: 'A new garment' }).click();
   await expect(main.getByRole('heading', { name: 'What would you like to make?' })).toBeVisible();
 });
 

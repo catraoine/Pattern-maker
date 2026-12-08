@@ -128,6 +128,9 @@ section.live-big:has(.pe-open-tool.on) .enlarge[aria-pressed='true'],
 /* B7: nothing under 11px, and the phone's side margin is 16px on every screen. */
 body .card-name,
 body .shopfab-text,
+/* The shop cards' own lines had sizes of their own, 8 and 6.5 px, so the rule above never reached them (walk ET). */
+body .shopfab-text b,
+body .shopfab-text span,
 .example-tag,
 .example-tag * {
   font-size: 11px;
@@ -298,21 +301,17 @@ body .shopfab-text,
 }
 
 /* C8 (Cat's call, applied Nov 22): on a phone the Style window is about 30% shorter, and the drawing is cropped to the
-   garment so it still fills it. That leaves room for the choices under it without scrolling. */
+   garment so it still fills it. That leaves room for the choices under it without scrolling. Back to 44% (Cat, Nov 29:
+   "Style window has gotten too small now"): once it stopped growing into the room a short question left, 31% left a
+   wide empty gap under the choices. */
 @media (max-width: 760px) {
   .style-layout .style-pin > section:not(.live-big) > .preview {
-    --view-h: 31dvh;
-  }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    --view-h: 23dvh;
+    --view-h: 44dvh;
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {
   .style-layout .style-pin > section:not(.live-big) > .preview {
     --view-h: 25dvh;
-  }
-  .style-layout.compact .style-pin > section:not(.live-big) > .preview {
-    --view-h: 20dvh;
   }
 }
 
@@ -358,11 +357,29 @@ body .shopfab-text,
   text-transform: none;
   white-space: nowrap;
 }
+/* The picked garment (Cat, Dec 3: "fill the garment with champagne (no box)"): no frame round the tile, the garment's
+   own drawing fills with champagne, its seams and darts drawn over in the page's black, its name in champagne. The
+   outline pick before it (Nov 22) and the gold tile before that both read as a box round a picture. */
 .make-grid > button.on {
   background: transparent;
-  border-color: var(--gild);
-  box-shadow: inset 0 0 0 1px var(--gild);
+  border-color: transparent;
+  box-shadow: none;
   color: var(--gild-glow);
+}
+.make-grid > button.on .make-pic,
+.make-grid > button.on .make-pic path {
+  stroke: var(--gild-glow);
+}
+.make-grid > button.on .make-pic .pic-edge {
+  fill: var(--gild);
+}
+.make-grid > button.on .make-pic :is(.pic-seam, .pic-dart, .pic-stitch, .pic-zip, .pic-plus) {
+  stroke: var(--paper);
+}
+/* Something else has no garment to fill: its dashed outline fills champagne all the same, its plus drawn in black. */
+.make-grid > button.on .make-pic.other .pic-edge {
+  fill: var(--gild);
+  stroke: var(--gild-glow);
 }
 
 /* Release walk (#7): Change beside "For me · Womenswear" is a 44px tall tap target, its words where they were. */
@@ -414,14 +431,14 @@ body .watch-draft > .watch-play .demo-play-words {
   }
 }
 
-/* The window takes the room a short step leaves under it (StyleLayout sets --view-target), never taller than before C8.
-   The same height in every view (Cat, Nov 7). Not while Move points is open: its tools sit under the window and need
-   the room. */
+/* The window is one height on every question (it used to grow into the room a short step left, set by StyleLayout,
+   and so grew and shrank between questions and moved everything under it: tester walk EQ, Nov 29). The same height in
+   every view (Cat, Nov 7). Not while Move points is open: its tools sit under the window and need the room. */
 @media (max-width: 760px) {
-  .style-layout:not(.compact) .style-pin:not(:has(.point-svg)) > section:not(.live-big) > .preview {
+  .style-layout .style-pin:not(:has(.point-svg)) > section:not(.live-big) > .preview {
     /* Never under 216 px (Cat, Nov 24: "Floor of about 210 px"): on a short phone 25% of the screen was 166 px, and
        the pattern pieces were a grey strip, Look closer a sliver. */
-    height: max(216px, calc(var(--view-h) + 6px), min(var(--view-target, 0px), calc(44dvh + 6px)));
+    height: max(216px, calc(var(--view-h) + 6px));
   }
 }
 
@@ -898,8 +915,8 @@ body .style-layout .style-pin > section > .preview > .preview-corner > .pe-open-
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 1px solid #d9c49b;
-  color: #d9c49b;
+  border: 1px solid #cfb98e;
+  color: #cfb98e;
   background: var(--paper);
 }
 .form-draw.big .screen-head .enlarge svg {
@@ -960,8 +977,8 @@ body .style-layout .style-pin > section.live-big > .preview > .preview-corner > 
   right: 16px;
   z-index: 50;
   height: 44px;
-  border-color: #d9c49b;
-  color: #d9c49b;
+  border-color: #cfb98e;
+  color: #cfb98e;
   background: #000;
 }
 body .pattern-pane:has(> .point-editor) {

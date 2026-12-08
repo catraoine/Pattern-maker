@@ -1,0 +1,101 @@
+/* Smooth the whole app (Cat, Nov 29: "every possible view and journey needs to be smooth"): nothing on a page jumps
+   when a choice is made. */
+
+/* Draw your lines: every hint the garment can show sits unseen in the same spot as the one showing (DrawOnForm.tsx),
+   so the box is always the height of the longest and the line kinds and sides under it hold still. */
+.form-draw .form-said-box {
+  display: grid;
+}
+.form-draw .form-said-box > .form-said {
+  grid-area: 1 / 1;
+  /* The hint sits on the line kinds under it, so a short one (the reading after a line is drawn) leaves no empty gap
+     between its words and the buttons it is about (Cat's phone finds, Dec 1); the box's spare room falls under the
+     drawing instead, and the buttons still hold still. */
+  align-self: end;
+}
+.form-draw .form-said-box > .form-said-room {
+  visibility: hidden;
+}
+/* The turning garment is kept ready under the flat form; shown, it takes the flat form's place in the window. */
+.form-draw .round-keep {
+  display: contents;
+}
+.form-draw .round-keep[hidden] {
+  display: none;
+}
+
+/* Style on a phone: a note that comes and goes under the garment window (a measurement warning) takes its room out of
+   the window (StyleLayout sets --pin-notes), so the choices below it hold still. */
+@media (max-width: 760px) {
+  .style-layout .style-pin:not(:has(.point-svg)) > section:not(.live-big):has(> .msg) > .preview {
+    height: max(160px, calc(max(216px, calc(var(--view-h) + 6px)) - var(--pin-notes, 0px)));
+  }
+}
+
+/* Measuring: "Estimate it for me" keeps its room once a number is typed, so the page doesn't slide as it goes. */
+.estimate-link.kept-room {
+  visibility: hidden;
+}
+
+/* All round in the Style window (and enlarged): its buttons, the fit map's key and Feel lie over the foot of the view instead of
+   under it, so switching Fit map or Feel never changes the view's size. Sized under them, the view snapped shorter
+   and the skirt shrank and the buttons jumped from under the finger (Cat, Nov 29: choppy). The figure eases up out
+   of their way instead (AllRound.tsx). */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+/* The buttons at the very foot, where the finger is, with the key and Feel opening above them. */
+.style-layout .style-pin > section > .preview > .all-round > .all-round-quiet > .all-round-tools {
+  order: 9;
+}
+
+/* Style on a computer: Next and the step back beside it are one width on every step, Next the width of the longest
+   ("Next: Neck & sleeves"), so neither grows, shrinks or slides sideways from step to step (tester walk ER, Nov 29).
+   Next still gives way in a narrow panel and wraps there, as before. */
+.step-next {
+  gap: 10px;
+}
+.step-next .step-back-arrow.named {
+  /* As tall as Next beside it (Cat, Nov 29: "Buttons should be same height"), as the phone's bar already has it. */
+  align-self: stretch;
+  height: auto;
+  width: 86px;
+  padding: 0 6px;
+  justify-content: center;
+}
+.step-next .step-go {
+  flex: 0 1 256px;
+  width: 256px;
+}
+/* The longest next step's words (stacked in StyleLayout) on one line (FE walk, Dec 6). Grown to the words' own width
+   Next didn't fit beside the step back in the 352 px panel, the row wrapped, and the step back was squashed to 17 px
+   tall on a line of its own (FG walk, Dec 6). So the step back is as narrow as its longest name ("‹ Peplum") allows,
+   and Next takes the rest of the row, the same width on every step: room for "Next: Sleeve fullness ›" with some to
+   spare, as it measured a few pixels wider in the checks' browser than here. */
+.step-next {
+  gap: 8px;
+}
+.step-next .step-back-arrow.named {
+  width: 78px;
+  padding: 0 4px;
+}
+.step-next .step-go {
+  flex: 0 1 266px;
+  width: 266px;
+  min-width: 0;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+.step-go-words {
+  display: grid;
+  justify-items: center;
+}
+.step-go-words > span {
+  grid-area: 1 / 1;
+}
+.step-go-words > .step-go-ghost {
+  visibility: hidden;
+}

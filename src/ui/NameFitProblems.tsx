@@ -41,8 +41,10 @@ export function NameFitProblems({ garment: open, hasBustDart, testerCode }: { ga
   const found = foundIn(reading, issues);
   return (
     <div className="describe-fit name-fit">
+      {/* Named in words above the row, so the picked piece reads as a question answered, not a default (EP walk, Nov 29). */}
+      {!open && <p className="small" id="namefit-piece">Which piece did you sew?</p>}
       {!open && (
-        <div className="seg" role="group" aria-label="Which piece">
+        <div className="seg" role="group" aria-labelledby="namefit-piece">
           {PIECES.map((p) => (
             <button key={p.garment} type="button" className={garment === p.garment ? 'on' : ''} aria-pressed={garment === p.garment} onClick={() => {
                 setPicked(p.garment);

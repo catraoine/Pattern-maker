@@ -1,0 +1,144 @@
+/* What are you sewing? (Cat picked E Big type, then 7 Chalk thumbnails and M3 Form carries through, Dec 5 2026): laid
+   out as the waist page is, the form above (beside, on a computer) and the question where the waist's words will go,
+   in smaller type. The names sit one to a ruled line, each with a small chalk window of its garment, the collection's
+   way of drawing. One not built yet steps back in a darker tone with its reason at the right. */
+.category-pick .step-words h1 {
+  font-size: 22px;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+.category-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--guide);
+}
+.category-list li {
+  border-bottom: 1px solid var(--guide);
+}
+button.category-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.category-name {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 5px;
+}
+/* The name in the heading's own type: Archivo capitals at the app's one heading width, never narrowed to fit. */
+.category-word {
+  font-family: var(--display);
+  font-stretch: var(--display-width);
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: var(--head-tracking);
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.category-also,
+.category-tag {
+  font-family: var(--sans);
+  font-size: 14px;
+  color: var(--muted);
+}
+.category-also-tag {
+  font-size: 11px;
+}
+.category-tag {
+  flex: none;
+  text-align: right;
+}
+.category-go {
+  flex: none;
+  color: var(--gild);
+  font-size: 20px;
+}
+button.category-row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+button.category-row.off .category-word {
+  color: #6b6252;
+}
+button.category-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The chalk window: every garment at one scale (CategoryPic.tsx), its label hidden. Width over height is WINDOW there. */
+.category-pic.house-flat {
+  flex: none;
+  width: 64px;
+  height: 78px;
+  min-height: 0;
+  padding: 4px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.category-pic .flat-label {
+  display: none;
+}
+/* Hand-drawn until built: a child's dress drawn smaller than a grown-up's, the window near the window's height. */
+.category-pic .category-hand {
+  height: 62%;
+}
+.category-pic:has(.category-hand) {
+  align-items: center;
+}
+button.category-row.off .category-pic > * {
+  opacity: 0.4;
+}
+
+/* In from the welcome: the words come up after the form has begun its glide to the waist. On a pick, the waist page's
+   words rise in under the form that stayed. */
+.category-pick .step-words,
+.measure-step.arrive .step-words {
+  animation: category-words 600ms 250ms both cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes category-words {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .category-pick .step-words,
+  .measure-step.arrive .step-words {
+    animation: none;
+  }
+}
+
+@media (min-width: 900px) {
+  .category-pick .step-words h1 {
+    font-size: 28px;
+  }
+  .category-word {
+    font-size: 26px;
+  }
+  .category-pic.house-flat {
+    width: 84px;
+    height: 102px;
+  }
+  button.category-row {
+    min-height: 88px;
+  }
+}

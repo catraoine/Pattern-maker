@@ -31,7 +31,7 @@ test('garment range stills', async ({ page, consoleErrors }) => {
   page.setDefaultTimeout(20_000);
   for (const [garment, looks] of RANGE) {
     console.log('garment', garment);
-    await chooseDrop(page, 'Garment', 'Start a new garment ›');
+    await chooseDrop(page, 'Garment', 'A new garment');
     await main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: new RegExp(`^${garment}\\b`) }).click();
     await page.waitForTimeout(800);
     if (await main.getByRole('textbox').count()) await fillStepPages(page);

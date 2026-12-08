@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { TestingTag } from '../ui/TestingTag';
 import { matchKind } from '../engine/prints';
 import { optionInTesting, oversizedInTesting } from '../launch';
@@ -7,7 +8,9 @@ import { layout } from '../engine/export';
 import { bodiceSpec, sleeveSpec } from '../engine/spec';
 import { FinishedTable, finishedLines } from '../ui/FinishedTable';
 import { BodiceDraft, BodiceMeasurements, bodiceEase, dropRange, hemDrop, needsHip } from '../engine/bodice';
-import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, describeBodice, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { BODICE_GROUPS, BodiceChoices, DARTS_FOR_FIT, dartsFor, detailAllowed, hasFullness, sleeveOf, topAllowed, validDetails } from '../garments';
+import { bodiceTitle, isShirtDress } from '../bodiceTitle';
+import { topName } from '../topWords';
 import { isStrapless, isTop } from '../engine/corset';
 import { SHIRR } from '../engine/shirred';
 import { bodiceFlat, wornShapes, wornLines } from '../engine/flat';
@@ -50,7 +53,7 @@ import { PiecesList, SummaryActions } from '../ui/StyleSummary';
 /** Moving the shaping is a pro tool, so these groups sit on the Pro tab. */
 const PRO_GROUPS: string[] = ['princess', 'bustDart'];
 
-import { bodiceFabricMetres } from '../fabricAmounts';
+import { bodiceFabricMetres, topStrips } from '../fabricAmounts';
 
 interface Props {
   /** Start from a photo, and the photo this garment was matched to while the app is open. */
@@ -99,7 +102,7 @@ function friendly(w: string) {
   return `One of your measurements looks unusual (${w}). Please double-check it.`;
 }
 
-const NECK_NAMES: Record<BodiceChoices['neckline'], string> = {
+export const NECK_NAMES: Record<BodiceChoices['neckline'], string> = {
   crew: 'crew neck',
   scoop: 'scoop neck',
   v: 'V-neck',
@@ -123,6 +126,9 @@ export const REPLACES: Record<string, (keyof BodiceChoices)[]> = {
   princess: ['lineAt'],
   bustDart: ['lineAt'],
 };
+/** A neckline drawn on the form, even or uneven: its question shows no named neckline picked (ER walk, Nov 29: an uneven
+ *  neckline drawn on the Blush Shift left Crew picked). */
+export const drawnNeck = (c: BodiceChoices) => c.neck !== undefined || c.unevenNeck !== undefined;
 const handShaped = (c: BodiceChoices, id: string) => (REPLACES[id] ?? []).some((k) => c[k] !== undefined);
 
 type View = 'sketch' | 'round' | 'flat' | 'pattern';
@@ -142,6 +148,10 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   const m = values as BodiceMeasurements;
   const pieces = useMemo(() => (draft ? [...draft.pieces, ...(sleeve?.pieces ?? [])] : []), [draft, sleeve]);
   const sheet = useMemo(() => (draft ? layout(pieces, '', [], undefined, { upright: true }) : undefined), [draft, pieces]);
+  // The pieces in the top's words, as they print: the list and Draft it's captions said "Bodice side front" (Creative's
+  // drafting film, Dec 6). The drafting names stay "Bodice ...".
+  const kind = isShirtDress(choices, values) ? 'Dress' : 'Top';
+  const named = useMemo(() => pieces.map((pc) => ({ ...pc, name: topName(pc.name, kind) })), [pieces, kind]);
   const valid = validDetails(choices);
   const ease = bodiceEase(valid);
   const top = isTop(choices.neckline);
@@ -151,11 +161,11 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   // "Waist", the named length it starts from (pretend tester, Nov 18). Said as the draft makes it, not as typed.
   const setDrop = choices.dropCm !== undefined ? hemDrop(m, choices) : 0;
   // The title says the drafted drop too, so it agrees with the measurements table when the draft stops short of the
-  // look's asked length (Leopard Shirt Dress read 47 cm above a table saying 39, Nov 29).
-  const title = describeBodice(choices, choices.dropCm !== undefined ? setDrop : undefined);
+  // look's asked length (Leopard Shirt Dress read 47 cm above a table saying 39, Nov 29), as the PDFs do.
+  const title = bodiceTitle(choices, values);
   // The house shirt can be let down to the longest top's hem and past it to a mini (the Leopard Shirt Dress), so the
   // title calls it what it is then, rather than "Your bodice" over a dress (Cat, Nov 12).
-  const dressLength = choices.shirtCut === 'house' && hemDrop(m, choices) >= dropRange(m, choices.length).max;
+  const dressLength = isShirtDress(choices, values);
   const hip = hasHip(values);
   const arms = !needsArms(values);
   const chosen = sleeveOf(choices);
@@ -186,8 +196,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     // A kimono sleeve is cut on at its named length, with no shape or cuff of its own.
     (id !== 'sleeveShape' || (chosen.length !== 'none' && chosen.cut !== 'kimono')) &&
     (id !== 'sleeveCut' || chosen.length !== 'none') &&
-    // Only a gathered sleeve has a fullness to pick; only a plunge has a depth.
-    (id !== 'sleeveFullness' || chosen.shape === 'puff' || chosen.shape === 'bishop') &&
+    // Only a gathered or flared sleeve has a fullness to pick; only a plunge has a depth.
+    (id !== 'sleeveFullness' || hasFullness(chosen.shape)) &&
     (id !== 'plungeDepth' || (choices.neckline === 'plunge' && !choices.neck)) &&
     ((id !== 'peplumHem' && id !== 'peplumSize') || detail.peplum !== 'none') &&
     // A balloon's hem is gathered onto its underskirt, level all round: no hem shape to pick.
@@ -298,9 +308,9 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                     : readBodiceHemShape(stroke, draft, m, choices, side)
         }
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           onChoices(onForm);
@@ -336,10 +346,11 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
       onPrint={onNext}
       flat={flat}
       undo={undoer}
-      label={dressLength ? 'your shirt dress' : 'your top'}
+      // A collared button front is named as a shirt, as the Shirt tile on What to make starts it (Dec 5).
+      label={dressLength ? 'your shirt dress' : choices.collar === 'shirt' && choices.closure === 'front_buttons' ? 'your shirt' : 'your top'}
       garment="bodice"
       name={title}
-      metres={draft ? bodiceFabricMetres(draft, sleeve) : undefined}
+      metres={draft ? bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -353,7 +364,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
               ...bodiceSpec(values as BodiceMeasurements, draft, choices.length, choices.dropCm),
               ...(sleeve ? sleeveSpec(values as SleeveMeasurements, sleeve) : []),
             ])}
-            noun="Top"
+            noun={dressLength ? 'Dress' : 'Top'}
           >
             {(ease.waist + extra.waist < 0 || extra.bust > 0) && (
               <p className="muted small">
@@ -367,7 +378,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     >
       <section className="card numbered" aria-labelledby="opts">
         {BODICE_GROUPS.filter((g) => shown(g.id)).map((g) => (
-          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
+          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : g.id === 'neckline' && drawnNeck(choices) ? 'Drawn by hand' : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
             {/* Above the pictures, not under them: greyed sleeves read as locked until the reason is seen (cold read, Nov 14). */}
             {g.id === 'sleeve' && !arms && (
               <p className="muted small sleeve-why">
@@ -403,6 +414,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                   {g.id === 'length' && id === 'cropped' && <TestingTag tool="cropped_top" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
+                  {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'sleeveCuff' && id === 'oversized' && <TestingTag tool="oversized_cuff" />}
                 </button>
               ))}
@@ -413,7 +426,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             ) : (
               <Explain set="bodice" group={g.id} options={g.options} pick={handShaped(choices, g.id) ? undefined : valueOf(g.id)} />
             )}
-            {g.id === 'neckline' && choices.neck && (
+            {g.id === 'neckline' && drawnNeck(choices) && (
               <p className="muted small">
                 Drawn by hand.{' '}
                 <button type="button" className="link inline-link" onClick={() => choose({ ...choices }, 'neckline')}>
@@ -453,7 +466,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
               </p>
             )}
             {g.id === 'sleeve' && !choices.neck && choices.neckline === 'one_shoulder' && <p className="muted small">A one-shoulder top is sleeveless.</p>}
-            {g.id === 'peplum' && (choices.length !== 'waist' && choices.length !== 'cropped' || (choices.dropCm !== undefined && choices.dropCm >= 3)) && <p className="muted small">A peplum sits on a waist-length or cropped bodice.</p>}
+            {g.id === 'peplum' && (choices.length !== 'waist' && choices.length !== 'cropped' || (choices.dropCm !== undefined && choices.dropCm >= 3)) && <p className="muted small">A peplum sits on a waist-length or cropped top.</p>}
             {g.id === 'structure' && !top && <p className="muted small">Boning and a shirred back need a strapless, sweetheart or cami top.</p>}
             {g.id === 'structure' && isStrapless(choices.neckline) && <p className="muted small">A strapless top needs something to hold it up: boning, or a shirred back.</p>}
             {g.id === 'structure' && valid.structure === 'shirred' && (
@@ -491,8 +504,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
         )}
         {draft && (
           <TabPanel tab={FABRIC}>
-            <FabricCard metres={bodiceFabricMetres(draft, sleeve)} advice={bodiceFabrics(valid)} fabric={fabric}>
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details />
+            <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} advice={bodiceFabrics(valid)} fabric={fabric}>
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="bodice" details sleeved={sleeveOf(choices).length !== 'none'} cuffed={!!sleeveOf(choices).cuff} />
             </FabricCard>
           </TabPanel>
         )}
@@ -530,22 +543,26 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             </InCorner>
           )}
           <InCorner>
-            {view === 'sketch' && draft &&
-              (drawing ? (
-                <>
-                  <button type="button" className="ghost on" aria-pressed="true" onClick={() => setDrawing(false)}>
-                    Done
+            {view === 'sketch' && draft && drawing && (
+              <>
+                <button type="button" className="ghost on" aria-pressed="true" onClick={() => setDrawing(false)}>
+                  Done
+                </button>
+                {/* Clear takes the drawn line away, back to the plain one (Cat, 2026-10-31). */}
+                {choices.neck && (
+                  <button type="button" className="ghost draw-clear" onClick={() => change({ ...choices, neck: undefined })}>
+                    Clear
                   </button>
-                  {/* Clear takes the drawn line away, back to the plain one (Cat, 2026-10-31). */}
-                  {choices.neck && (
-                    <button type="button" className="ghost draw-clear" onClick={() => change({ ...choices, neck: undefined })}>
-                      Clear
-                    </button>
-                  )}
-                </>
-              ) : top ? (
+                )}
+              </>
+            )}
+          </InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
+            {view === 'sketch' && draft && !drawing &&
+              (top ? (
                 <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-                  <span className="tool-word">Draw on it</span>
+                  <span className="tool-word">Draw</span>
                 </button>
               ) : (
                 <DrawMenu>
@@ -569,7 +586,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             </GarmentFabric>
           )}
           {draft && sheet && view === 'pattern' && !(fit && canFit) && (
-            <PatternPane onPlay={() => setPlay(play + 1)}><PatternPreview paper sheet={sheet} play={play} names={pieces.map((pc) => pc.name)} label={`Front and back pattern pieces for a ${title}`} /></PatternPane>
+            <PatternPane onPlay={() => setPlay(play + 1)}><PatternPreview paper sheet={sheet} play={play} names={named.map((pc) => pc.name)} label={`Front and back pattern pieces for a ${title}`} /></PatternPane>
           )}
           {view === 'pattern' && fit && canFit && <EaseMapView views={easeMap!} label={`The fit of the ${title}, on its pattern pieces`} />}
           <UndoToast undo={undoer} />
@@ -602,8 +619,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
 
       <aside className="card" aria-labelledby="sum">
         <h2 id="sum">Summary</h2>
-        <PiecesList pieces={pieces} />
-        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve)} fabric={fabric} />}
+        <PiecesList pieces={named} />
+        {draft && <FabricSummary metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} fabric={fabric} />}
         <p className="muted small">
           {detail.closure === 'front_buttons'
             ? `Buttons down the centre front${draft?.buttons ? ` (${draft.buttons.count})` : ''}, with front facings.`

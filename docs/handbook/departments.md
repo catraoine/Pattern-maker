@@ -51,6 +51,26 @@ Scheduled routines: Mon/Wed/Fri email check (routes each email to the owning thr
 report reader, Sunday "waiting on Cat" digest, Monday social + community actions, weekly SR&ED log,
 Jan 1 + Aug 1 trend check for the next collection, nightly All round sweep read (3:37am), nightly Quality checks read, weekly Fable All round eye check (Wed 11:13am), Monday code review of the week's merges, Jan 18 In testing review, tax reminders.
 
+## Two checks every department runs (Cat, Dec 4)
+
+From the one-person biotech Mithril Medicine, run with Claude (Cat: "apply what is suitable"). In its best week, 3 of 6
+errors went out in emails the founder had read himself, and two wrong production numbers went unnoticed for four days.
+A founder's read catches tone and judgment, not numbers. And its best habit was one decision updating every linked
+document and unsent draft at once.
+
+- **Facts check before Cat reads a draft.** Anything going to a person outside the project (tester, applicant, waitlist,
+  partner, press, a paid sewist) gets a separate pass before Cat sees it: every number, date, price, measurement, name, link
+  and promise is checked against its source (decisions log, promises list, live app, memory, the owning thread), and the
+  message to Cat says "facts checked against ..." with what was used. Cat's read is for tone and judgment; she is not
+  the number check. Builds on "check every number" and the email cold read; it does not replace them.
+- **Ripple check after Cat decides.** When Cat decides something that changes a date, price, name, rule or plan, the
+  owning department, the same day, searches for everything that still says the old version and updates it: handbook
+  pages, project memory, project files, scheduled tasks, unsent drafts, open cards and other threads' plans. Scheduled
+  tasks can only be changed from their own thread, so it messages that thread with the exact fix. Anything only Cat can
+  change (project settings) goes to her as one line with the text to paste. Then it tells Cat in one line what it
+  updated. Found Dec 4: the Nov 25 launch move to Mar 18 had left Feb 11 in the project's goal line and two scheduled
+  tasks, and the Nov 29 payment date had left Apr 1 in another.
+
 ## Expert standards (Cat, Nov 29)
 
 Every department is the same Claude, so a course would not make any of them sharper. What raises the bar is a written

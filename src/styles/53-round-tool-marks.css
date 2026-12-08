@@ -1,0 +1,25 @@
+/* All round's Fit map and Feel each start with a small picture of what they do (Cat picked B, Nov 29: the buttons
+   "should look more intentional"): a short bar in the fit map's own colours, tight to loose, and a cloth's hanging
+   curve for Feel. The words stay plain, and the one switched on keeps the picked outline. Not a third tool word:
+   Whole garment, shown only when looking closer, stays a plain word. */
+.style-layout .style-pin > section > .preview .all-round-tools .all-round-closer.all-round-closer:is([aria-pressed]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.style-layout .style-pin > section > .preview .all-round-tools .all-round-closer.all-round-closer[aria-pressed]::before {
+  content: '';
+  flex: none;
+  width: 18px;
+  height: 8px;
+  /* The fit map key's colours (12-later-layouts.css .all-round-key-bar): change both together. */
+  background: linear-gradient(90deg, #c81e32, #f2c23a 35%, #49a85a 60%, #2f5bbf);
+}
+.style-layout .style-pin > section > .preview .all-round-tools .all-round-closer.all-round-feel-toggle[aria-pressed]::before {
+  width: 14px;
+  height: 10px;
+  background: none;
+  border: 1.5px solid var(--gild);
+  border-top: 0;
+  border-radius: 0 0 7px 7px;
+}

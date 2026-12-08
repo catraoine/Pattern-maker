@@ -1,12 +1,23 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const UNDO_LIMIT = 40;
 
 // Undo and Redo for every style screen that keeps its choices as one object (skirt, bodice, dress,
 // trousers, T-shirt, jacket and coat): two buttons that stay in one place, and a short toast.
-export function useUndo<T>(choices: T, onChoices: (c: T) => void) {
-  const [past, setPast] = useState<T[]>([]);
-  const [future, setFuture] = useState<T[]>([]);
+/** Where a view that comes and goes keeps its Undo and Redo, with the state they were for. */
+export type KeptUndo<T> = { past: T[]; future: T[]; at: string };
+
+export function useUndo<T>(choices: T, onChoices: (c: T) => void, kept?: { current: KeptUndo<T> | undefined }, whose = '') {
+  // A kept history comes back only for the same state it was left at, on the same garment (`whose`): the pattern's Move
+  // points loses its pane when another view is picked, and came back with Start again but no Undo (Cat, Nov 30: "did
+  // the undo redo disappear?"). Without the garment, a second garment with no edits would take the first one's Undo.
+  const at = whose + JSON.stringify(choices);
+  const fresh = () => (kept?.current && kept.current.at === at ? kept.current : undefined);
+  const [past, setPast] = useState<T[]>(() => fresh()?.past ?? []);
+  const [future, setFuture] = useState<T[]>(() => fresh()?.future ?? []);
+  useEffect(() => {
+    if (kept) kept.current = { past, future, at };
+  }, [kept, past, future, at]);
   const [toast, setToast] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
   const say = (text: string) => {

@@ -7,8 +7,9 @@ export function DrawMenu({ children }: { children: ReactNode }) {
   return (
     <details className="drawmenu" ref={menu}>
       <summary>
-        {/* "Draw on it": "Draw" alone didn't say what it draws (cold read EE, Nov 24; Cat applied). */}
-        <span className="tool-word">Draw on it</span>
+        {/* "Draw" alone, in the drawing's bottom-right corner (Cat, Nov 29), where "Draw on it" had been since a cold
+            read (EE, Nov 24): the list it opens names what it draws on. */}
+        <span className="tool-word">Draw</span>
       </summary>
       <div className="drawmenu-list" onClick={() => menu.current?.removeAttribute('open')}>
         {children}

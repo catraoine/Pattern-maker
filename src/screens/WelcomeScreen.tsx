@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ShareLink } from '../ui/ShareLink';
 import { OWNER } from '../legal';
 import { ContourForm, type FormStart } from '../ui/ContourForm';
@@ -33,7 +33,7 @@ interface Props {
   tester?: boolean;
 }
 
-// The welcome has one button (Cat, 2026-10-17): Begin. The tour plays from the dress form, a close crop of the
+// The welcome has one button (Cat, 2026-10-17): Begin, and nothing else under it: the line to look around on the example body first moved to What are you sewing? and the waist page (Cat, Dec 5: keep this one clean). The tour plays from the dress form, a close crop of the
 // form with no head (Cat went back to this from C1 Light Pass, 2026-10-20). Trying an example is the quiet Skip
 // link on the measuring pages.
 // The name is asked only when measuring someone else, on the first measuring page.
@@ -72,7 +72,7 @@ const BRING = {
     field: 'Link you copied',
   },
   phone: {
-    ask: 'Measured on your phone? Bring your work here',
+    ask: 'Already measured on your phone? Bring your work here',
     lead: 'Your measurements stay on the phone you took them on. To print from this computer:',
     steps: [
       'On your phone, open your tester link and tap Print.',
@@ -89,7 +89,7 @@ const BRING = {
  *  its size and named only Safari in one long sentence (Cat, Nov 15).
  *  `browser`: "Started in your browser?", on the app added to the home screen only, which keeps its own copy of
  *  everything, apart from the browser's (an iPhone does this whatever the browser).
- *  `phone`: "Measured on your phone?", for a tester on a computer with nothing here yet. */
+ *  `phone`: "Already measured on your phone?", for a tester on a computer with nothing here yet. */
 function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => Promise<boolean>; from?: keyof typeof BRING }) {
   const say = BRING[from];
   const [open, setOpen] = useState(false);
@@ -174,10 +174,17 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   useLayoutEffect(() => {
     const el = hero.current;
     if (!el) return;
-    const keep = () => el.clientHeight && document.documentElement.style.setProperty('--welcome-hero-h', `${el.clientHeight}px`);
+    // The canvas's height, not the hero's: on a phone the form is drawn larger than the hero and cropped (see fullForm).
+    const keep = () => {
+      const h = el.querySelector('canvas')?.clientHeight || el.clientHeight;
+      if (h) document.documentElement.style.setProperty('--welcome-hero-h', `${h}px`);
+    };
     keep();
     const ro = new ResizeObserver(keep);
     ro.observe(el);
+    // The canvas grows past the hero when the form is drawn large (fullForm), with the hero staying put.
+    const c = el.querySelector('canvas');
+    if (c) ro.observe(c);
     return () => ro.disconnect();
   }, []);
 
@@ -205,6 +212,30 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());
   }, [formStart]);
+
+  // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
+  // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
+  // opens (Cat, Nov 29: "stay consistent with the larger size"; it had fitted the whole form above Begin, about a
+  // third smaller). Measured before the first paint with the button and fine print out of the way, as the waitlist's
+  // curtain is.
+  const [fullForm, setFullForm] = useState<number>();
+  useLayoutEffect(() => {
+    if (waitlist) return;
+    const el = hero.current;
+    const page = el?.closest('.welcome');
+    if (!el || !page) return;
+    const measure = () => {
+      if (matchMedia(SIDE_BY_SIDE).matches) return setFullForm(undefined);
+      const now = el.clientHeight;
+      page.classList.add('form-room');
+      const room = el.clientHeight;
+      page.classList.remove('form-room');
+      setFullForm(room > now ? room : undefined);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [waitlist]);
 
   // Down, the waitlist is out of the way and the form takes Begin's room. Up, the form's canvas keeps that full height
   // and the hero shrinks over it, cropping the form from the bottom while the waitlist rises into the room.
@@ -271,11 +302,11 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   );
 
   return (
-    <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, atOnce && 'curtain-now', waitlistNow && 'waitlist-now'].filter(Boolean).join(' ')}>
+    <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, atOnce && 'curtain-now', waitlistNow && 'waitlist-now', fullForm && 'full-form'].filter(Boolean).join(' ')}>
       <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
-        <div className="welcome-hero" ref={hero}>
-          <ContourForm start={formStart} kind={form} />
+        <div className="welcome-hero" ref={hero} style={fullForm ? ({ '--full-form-h': `${fullForm}px` } as CSSProperties) : undefined}>
+          <ContourForm start={formStart} kind={form} plain={!!waitlist} />
           <button type="button" className="tour-play" onClick={() => setTouring(true)} aria-label={`Watch how it works, ${TOUR_LABEL}`}>
             {/* The label above the ring, off the waist lines and without the running time (Cat, 2026-10-25) */}
             <span className="tour-play-label">How it works</span>
@@ -285,11 +316,13 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
         {waitlist && joined ? (
           <Title id="wtitle" big="You're on the list" label="We'll write when it opens" />
         ) : (
-          <Title
-            id="wtitle"
-            big="Drafted to you"
-            label={resume ? 'Welcome back' : 'Sewing patterns for the piece you have in mind'}
-          />
+          // Coming back, the heading is just Welcome back: they know what the app does by now (Cat, Nov 30: "This can just
+          // say welcome back don't need drafted to you anymore"). First visits keep the headline and its line.
+          resume ? (
+            <Title id="wtitle" big="Welcome back" />
+          ) : (
+            <Title id="wtitle" big="Drafted to you" label="Sewing patterns for the piece you have in mind" />
+          )
         )}
         {waitlist ? (
           joined ? (
@@ -340,6 +373,10 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
               Begin
             </button>
             {onBringLink && standalone && <BringWork onBring={onBringLink} />}
+            {/* A tester on a computer can start right here. The emails said to open the link on a phone, and the only line
+                under Begin was about bringing work from one, so a tester who prints from a computer took it that they had
+                to start on a phone (shift tester, Nov 29). */}
+            {!standalone && tester && !onPhone() && <p className="resume-more muted small">You can measure and print on this computer, start to finish.</p>}
             {onBringLink && !standalone && tester && !onPhone() && <BringWork onBring={onBringLink} from="phone" />}
           </div>
         )}
@@ -354,8 +391,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
             </button>
           </p>
         ) : !resume && (
-          <p className="fineprint">
-            By continuing you agree to our{' '}
+          // One small line at the foot of the page (Cat's T2, Dec 5: the two lines under Begin cluttered the welcome).
+          <p className="fineprint whisper">
+            By beginning you agree to the{' '}
             <button type="button" className="inline-link" onClick={() => onLegal('terms')}>
               Terms
             </button>{' '}

@@ -1,7 +1,9 @@
+import { madeForOf } from '../madeFor';
 import { DropMenu } from '../ui/DropMenu';
 import { TesterReport } from '../ui/TesterReport';
 import { useTablet, useWide } from '../ui/StyleLayout';
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useContext, useEffect, useMemo, useRef, useState, type SyntheticEvent } from 'react';
+import { DiagramColour } from '../ui/diagramColourContext';
 import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
@@ -37,6 +39,7 @@ import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
 import { cloud } from '../cloud/api';
+import { signinShown } from '../cloud/flag';
 import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
@@ -151,6 +154,8 @@ const printedDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric
 const FRACTION_WORDS: Record<string, string> = { '⅛': '1-8', '¼': '1-4', '⅜': '3-8', '½': '1-2', '⅝': '5-8', '¾': '3-4', '⅞': '7-8' };
 
 export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
+  // The booklet's sewing drawings take the garment's colour, as on screen (Cat's colour by side, Dec 5).
+  const colour = useContext(DiagramColour);
   const can = (t: ProTool) => shows(mode, t);
   // The paper starts on what was picked before, else on US Letter for a sewist measuring in inches or on a
   // North American browser (the tester walk, 2026-10-27: an inch tester printed A4 tiles on Letter paper). The pick
@@ -168,7 +173,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const paper: Output = picked;
   // The pattern to print and, apart from it, the instructions booklet (Cat, Nov 15: what they download is what they
   // print, so the cover, layouts and steps are a file of their own). A projector's booklet is on A4 or Letter paper.
-  const [pdf, setPdf] = useState<{ paper: Output; bytes: Uint8Array; booklet: { bytes: Uint8Array; pages: number } | null } | null>(null);
+  // Kept with what it was made from, so a pattern changed since is never offered from the one before (code review).
+  const [pdfMade, setPdfMade] = useState<{ key?: string; made: MadePdf } | null>(null);
   // A PDF that couldn't be made says so, instead of "Making your PDF…" for ever (Anna, Nov 10).
   const [pdfFailed, setPdfFailed] = useState(false);
   const [shareNote, setShareNote] = useState('');
@@ -192,10 +198,11 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     const own = fieldsFor(garment).some((f) => f.id === 'high_bust') ? values ?? {} : { ...values, high_bust: undefined };
     return patternCode(made.pieces, own, __APP_VERSION__);
   }, [made, values, garment]);
+  const madeFor = madeForOf(profile, example);
   const sheet = useMemo(
     () =>
-      made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor: profile, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
-    [made, toPrint, title, lookName, profile, date, finish.atelier, edition, credit, code, paper],
+      made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
+    [made, toPrint, title, lookName, madeFor, date, finish.atelier, edition, credit, code, paper],
   );
   // The seam check walks the garment's own pieces and its pockets; its lining and facings follow them.
   const checks = useMemo(() => {
@@ -222,35 +229,45 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const summary = useMemo(
     () =>
       made
-        ? { rows: made.spec.filter((r) => typeof r.finished === 'number'), checks, madeFor: profile, date, edition, credit, code, drafting: finish.atelier ? drafting : undefined, byHand, lays, flat: made.flat, fabric: made.guide.fabric }
+        ? { rows: made.spec.filter((r) => typeof r.finished === 'number'), checks, madeFor, date, edition, credit, code, drafting: finish.atelier ? drafting : undefined, byHand, lays, flat: made.flat, fabric: made.guide.fabric }
         : undefined,
-    [made, checks, profile, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
+    [made, checks, madeFor, date, edition, credit, code, drafting, finish.atelier, lays, byHand],
   );
 
+  // What this pattern's PDF is made from, and the one already made from the same, shown from the first frame.
+  const key = useMemo(() => (sheet && guide ? pdfKey([sheet, paper, title, lookName, guide, summary, unit, home, colour]) : undefined), [sheet, paper, title, lookName, guide, summary, unit, home, colour]);
+  const pdf = pdfMade && (pdfMade.key === key || !key) ? pdfMade.made : key && lastPdf?.key === key ? lastPdf.made : null;
   // Build the PDF ahead of time, so share and print run straight from the tap (phones require that).
   useEffect(() => {
     if (!sheet || !guide) return;
     let live = true;
-    setPdf(null);
     setPdfFailed(false);
+    if (key && lastPdf?.key === key) {
+      setPdfMade(lastPdf);
+      return;
+    }
+    setPdfMade(null);
     import('../engine/pdf')
       .then(async ({ toTiledPdf, toProjectorPdf, pdfPageCount }) => {
         const [bytes, book] = await Promise.all([
           isProjector(paper) ? toProjectorPdf(sheet, { dark: paper === 'projectorDark', title: lookName ?? (unit === 'in' ? inInches(title) : title) }) : toTiledPdf(sheet, paper, { title, name: lookName, unit, part: 'pattern' }),
           // On home paper: for a projector or the copy shop's A0, the sewist's own size, Letter for inches (an inch tester's
           // A0 booklet came on A4, EM walk, Nov 28).
-          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet' }),
+          toTiledPdf(sheet, isProjector(paper) ? (unit === 'in' ? 'letter' : 'a4') : paper === 'a0' ? home : paper, { title, name: lookName, guide, summary, unit, part: 'booklet', colour }),
         ]);
         const pages = await pdfPageCount(book);
         // A booklet with nothing in it isn't offered.
         return { paper, bytes, booklet: pages ? { bytes: book, pages } : null };
       })
-      .then((made) => live && setPdf(made))
+      .then((made) => {
+        if (key) lastPdf = { key, made };
+        if (live) setPdfMade({ key, made });
+      })
       .catch(() => live && !reloadPending() && setPdfFailed(true));
     return () => {
       live = false;
     };
-  }, [sheet, paper, title, lookName, guide, summary, unit, home]);
+  }, [sheet, paper, title, lookName, guide, summary, unit, home, colour, key]);
 
   // These hooks sit above the early return below so every render calls them in the same order.
   // Once the pattern has left the app (downloaded, shared or opened to print), the fit question comes up.
@@ -264,6 +281,16 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   // On the example body, the first print asks once whether to measure first or print the example anyway.
   const [asking, setAsking] = useState<(() => void) | undefined>();
   const [exampleOk, setExampleOk] = useState(false);
+  // Download seemed to do nothing when the ask opened out of view (EO walk, Nov 29): it opens under Download and is
+  // brought into view, as little as it takes, and its first button takes the focus.
+  const askRef = useRef<HTMLDivElement>(null);
+  // Whether the sewist has just opened Print only some pieces (see showAboveBar).
+  const openedNow = useRef(false);
+  useEffect(() => {
+    if (!asking) return;
+    askRef.current?.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    askRef.current?.querySelector('button')?.focus({ preventScroll: true });
+  }, [asking]);
   // On a computer the pages sit in their own column beside the controls, so they stay open there.
   const wide = useWide();
   // On an iPad the pages have the room to show from the start, under the cover and the print buttons (the iPad check, 2026-10-30).
@@ -335,6 +362,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
   const emailable = !imported && !!(emailTo?.signedIn || emailTo?.testerCode);
   // Whether this is a phone (a touch screen) decides which of the Other ways it gets.
   const phone = onPhone();
+  /** Signed in on a phone, with the sign-in line showing: the account carries the work to the computer, so no link. */
+  const toAccount = phone && !imported && signinShown && !!emailTo?.signedIn;
 
   const openToPrint = () => {
     if (!ready) return;
@@ -355,6 +384,20 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     download(booklet.bytes, 'application/pdf', bookletName);
   };
   const paperChoice = projector ? 'projector' : paper;
+  // On a phone Download rides in a bar at the foot of the screen, and Print only some pieces opened its list under it:
+  // on a 360 by 640 phone every piece was hidden behind the bar (walk before release ET). Opened, the list is scrolled
+  // up clear of the bar.
+  // (Only when the sewist opens it: a list drawn open, with pieces left out, also fires a toggle as the page loads.)
+  const showAboveBar = (e: SyntheticEvent<HTMLDetailsElement>) => {
+    const list = e.currentTarget;
+    if (!list.open || !openedNow.current) return;
+    openedNow.current = false;
+    const bar = list.closest('.print-controls')?.querySelector('.print-go');
+    if (!bar || getComputedStyle(bar).position !== 'sticky') return;
+    const covered = list.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8;
+    const room = list.getBoundingClientRect().top - 8;
+    if (covered > 0 && room > 0) window.scrollBy({ top: Math.min(covered, room) });
+  };
 
   // Files for a dressmaker, under the Dressmaker's pack row of More for this pattern.
   const makerPack = (
@@ -424,8 +467,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 </label>
               )}
               {made.pieces.length > 1 && (
-                <details className="small fold-link print-some" open={leftOut.length > 0 || undefined}>
-                  <summary>{leftOut.length ? `Printing ${made.pieces.length - leftOut.length} of ${made.pieces.length} pieces` : 'Print only some pieces'}</summary>
+                <details className="small fold-link print-some" open={leftOut.length > 0 || undefined} onToggle={showAboveBar}>
+                  <summary onClick={() => (openedNow.current = true)}>{leftOut.length ? `Printing ${made.pieces.length - leftOut.length} of ${made.pieces.length} pieces` : 'Print only some pieces'}</summary>
                   {made.pieces.map((pc, i) => (
                     <label className="check" key={i}>
                       <input
@@ -456,54 +499,10 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               </button>
             </div>
             <div className="stack">
-              {booklet && (
-                <button type="button" className="secondary" onClick={checked(downloadBooklet)}>
-                  {`Download instructions (${booklet.pages} ${booklet.pages === 1 ? 'page' : 'pages'})`}
-                </button>
-              )}
-              {/* The one rule that spoils a print, said where you download, not further down under How to print (EM walk,
-                  Nov 28). */}
-              <p className="print-rule">
-                <b>Print at 100%</b> (actual size), never “fit to page”.
-              </p>
-              {/* Said here too, not only in the small page preview: nothing on Print said there was a code, or that the
-                  tester form asks for it (pretend tester, Nov 18). */}
-              {tester && !imported && code && (
-                <p className="small muted">
-                  Your pattern code is <span data-keep-cm>{code}</span>. It&rsquo;s at the top of the first page of your pattern, and the tester form asks for it.
-                </p>
-              )}
-              {pdfFailed && (
-                <p className="msg error" role="alert">
-                  The PDF couldn't be made. Reload the page to try again: you'll stay on Print.
-                </p>
-              )}
-              {/* Download is the one filled button and every other way sits in a plain list under it, so the main way
-                  stands out at a glance (Cat picked A1 Quiet list, Nov 14: all five were the same gold capitals). */}
-              <p className="eyebrow other-ways-label" id="other-ways">
-                Other ways
-              </p>
-              {/* One row for each different job (Cat, Nov 28: "some seem to overlap"; she picked Trim as proposed). On a
-                  phone that can share, the share menu prints too, so opening the PDF to print is for everything else;
-                  on a computer the share menu did what Email me does, so it's only offered where Email me isn't. */}
-              <div className="other-ways" role="group" aria-labelledby="other-ways">
-                {(!phone || !canShareFiles) && (
-                  <button type="button" className="way" onClick={checked(openToPrint)} disabled={!ready}>
-                    Print it now
-                  </button>
-                )}
-                {emailable && emailTo && <EmailPdf who={emailTo} ready={ready} fileName={fileName} booklet={booklet?.bytes ?? null} bookletName={bookletName} title={title} onSent={left} checked={checked} />}
-                {canShareFiles && (phone || !emailable) && (
-                  <button type="button" className="way" onClick={checked(share)} disabled={!ready}>
-                    Share the files
-                  </button>
-                )}
-                <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />
-                {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
-                {sendLink && phone && <SendToDevice link={sendLink} className="way" />}
-              </div>
+              {/* The example ask opens straight under Download, not after Other ways, where it was scrolled to 400 px
+                  down the page, away from the button pressed (EQ walk, Nov 29). */}
               {asking && (
-                <div className="example-ask" role="alertdialog" aria-labelledby="example-ask-title">
+                <div ref={askRef} className="example-ask" role="alertdialog" aria-labelledby="example-ask-title">
                   <p id="example-ask-title" className="small">
                     This is drafted to an example body, not yours, so it won't fit you.
                   </p>
@@ -525,6 +524,84 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                   </button>
                 </div>
               )}
+              {booklet ? (
+                <button type="button" className="secondary" onClick={checked(downloadBooklet)}>
+                  {`Download instructions (${booklet.pages} ${booklet.pages === 1 ? 'page' : 'pages'})`}
+                </button>
+              ) : (
+                // Its place is held while the PDFs are made, so the print rule and Other ways under it don't drop 66 px
+                // a few seconds after the page opens (jumpiness sweep, Nov 29).
+                !ready &&
+                !pdfFailed && (
+                  <button type="button" className="secondary" disabled>
+                    Making the instructions…
+                  </button>
+                )
+              )}
+              {/* The one rule that spoils a print, said where you download, not further down under How to print (EM walk,
+                  Nov 28). */}
+              {/* A projector file is never printed, so the projector's own line takes the print rule's place, straight under
+                  Download (ES walk, Nov 29: on a phone it came after every paper way). */}
+              {projector ? (
+                <p className="print-rule">One page at true size, for a projector app such as Pattern Projector. Line your projector up with the 10 cm test square.</p>
+              ) : (
+                <p className="print-rule">
+                  <b>Print at 100%</b> (actual size), never “fit to page”.
+                </p>
+              )}
+              {/* Said here too, not only in the small page preview: nothing on Print said there was a code, or that the
+                  tester form asks for it (pretend tester, Nov 18). */}
+              {tester && !imported && code && (
+                <p className="small muted">
+                  Your pattern code is <span data-keep-cm>{code}</span>. It&rsquo;s at the top of the first page of your pattern, and the tester form asks for it.
+                </p>
+              )}
+              {pdfFailed && (
+                <p className="msg error" role="alert">
+                  The PDF couldn't be made. Reload the page to try again: you'll stay on Print.
+                </p>
+              )}
+              {/* Download is the one filled button and every other way sits in a plain list under it, so the main way
+                  stands out at a glance (Cat picked A1 Quiet list, Nov 14: all five were the same gold capitals). */}
+              <p className="eyebrow other-ways-label" id="other-ways">
+                Other ways
+              </p>
+              {/* One row for each different job (Cat, Nov 28: "some seem to overlap"; she picked Trim as proposed). On a
+                  phone that can share, the share menu prints too, so opening the PDF to print is for everything else;
+                  on a computer the share menu did what Email me does, so it's only offered where Email me isn't. */}
+              <div className="other-ways" role="group" aria-labelledby="other-ways">
+                {(!phone || !canShareFiles) && !projector && (
+                  <button type="button" className="way" onClick={checked(openToPrint)} disabled={!ready}>
+                    Print it now
+                  </button>
+                )}
+                {emailable && emailTo && <EmailPdf who={emailTo} ready={ready} fileName={fileName} booklet={booklet?.bytes ?? null} bookletName={bookletName} title={title} onSent={left} checked={checked} />}
+                {canShareFiles && (phone || !emailable) && (
+                  <button type="button" className="way" onClick={checked(share)} disabled={!ready}>
+                    Share the files
+                  </button>
+                )}
+                {/* Paper ways only: a projector file is never printed. */}
+                {!projector && <CopyShopWay a0={paper === 'a0'} onA0={() => setPaper('a0')} onHome={() => setPaper(home)} home={home === 'letter' ? 'US Letter' : 'A4'} sheets={pages} unit={unit} />}
+                {/* It moves the measurements and styling, not the files, so it's named for why you'd use it. */}
+                {/* From a phone to the computer that prints (Cat picked "sign-in + wording", Dec 3, after a tester measured on
+                    her phone, emailed herself a link that then ran out, and signed in on her laptop to print). Signed in,
+                    the work is already in the account, so there is nothing to send: sign in on the computer too. Until
+                    then the link carries it, with the sign-in way beside it once sign-in is on. */}
+                {sendLink && phone && !toAccount && <SendToDevice link={sendLink} className="way" />}
+                {phone && !imported && signinShown && (
+                  <p className="small muted to-computer">
+                    {emailTo?.signedIn ? (
+                      <>
+                        <b>Print from your computer:</b> sign in there with {emailTo.signedIn}, and your measurements and this pattern are there.
+                      </>
+                    ) : (
+                      'Or sign in under Your data, then on your computer with the same email, and your measurements and this pattern go with you.'
+                    )}{' '}
+                    Next time you can measure there too, start to finish.
+                  </p>
+                )}
+              </div>
               {shareNote && <p className="msg small">{shareNote}</p>}
               {kept && (
                 <p className="small muted" role="status">
@@ -552,13 +629,9 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 </button>
               </div>
             )}
-            {projector || paper === 'a0' ? (
-              <p>
-                {projector
-                  ? 'One page at true size, for a projector app such as Pattern Projector. Line your projector up with the 10 cm test square.'
-                  : // What to ask the copy shop for is in Print at a copy shop, open above whenever the paper is A0.
-                    'Measure the 10 cm test square before you cut.'}
-              </p>
+            {projector ? null : paper === 'a0' ? (
+              // What to ask the copy shop for is in Print at a copy shop, open above whenever the paper is A0.
+              <p>Measure the 10 cm test square before you cut.</p>
             ) : (
               // Each step opens in bold, like How styling works (copy review, Nov 14), so the one that matters is found at a glance.
               <div className="stack print-steps">
@@ -568,6 +641,24 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 <p>
                   <b>Check the size.</b> The test square on page A2 (its footer says PAGE A2) must measure exactly 10 cm before you cut.
                 </p>
+                {/* A tester gave up when her square came out a little under 10 cm and her printer had no size setting
+                    (Dec 1). The setting is in the app that prints, not the printer, and a phone's own print has none. */}
+                <details className="small fold-link square-small">
+                  <summary>Square not 10 cm?</summary>
+                  <p>The page was shrunk to fit. Even a few millimetres short means it was. The size setting is in the app you print from, not on the printer.</p>
+                  <ul>
+                    <li>
+                      <b>Mac.</b> Open the PDF in Preview, choose File, then Print, and set Scale to 100%.
+                    </li>
+                    <li>
+                      <b>Windows.</b> Open the PDF in Adobe Acrobat Reader (free), choose Print, and pick Actual size.
+                    </li>
+                    <li>
+                      <b>iPhone, iPad or Android.</b> A phone&rsquo;s print has no size setting. Send the PDF to a computer and print it from there, or take it to a copy shop and ask for 100%.
+                    </li>
+                  </ul>
+                  <p>Then measure the square again.</p>
+                </details>
                 {pages < grid.rows * grid.cols && (
                   <p>
                     <b>Blank pages are left out.</b> Leave a gap where a page number is missing when you tape.
@@ -581,14 +672,18 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                   Projector mode <TestingTag tool="projector" />
                 </h3>
                 <p className="muted small">
-                  Plug your projector into this computer or tablet. Line it up with your cutting mat once, then show one piece at a time at true
-                  size, in thick lines on black. Move and turn each piece on the cloth.
+                  Connect your projector to this phone, tablet or computer. Line it up once on a sheet of paper or your cutting mat, then show one
+                  piece at a time at true size, in thick lines on black. Move and turn each piece on the cloth, open out a piece cut on the fold,
+                  and tick each one off as you cut.
                 </p>
                 <button type="button" className="secondary" onClick={() => setProjecting(true)}>
                   Open projector mode
                 </button>
                 {/* Its own clip (Cat, 2026-10-29): the line-up is the part that needs showing. */}
-                <DemoButton demo="projector" />
+                {/* In a row of its own: loose in the card it landed on the instructions button at the foot of a phone (ES walk, Nov 29). */}
+                <div className="demo-inline">
+                  <DemoButton demo="projector" />
+                </div>
                 <details className="small fold-link projector-kit">
                   <summary>What you'll need</summary>
                   <ul>
@@ -702,6 +797,21 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
+
+type MadePdf = { paper: Output; bytes: Uint8Array; booklet: { bytes: Uint8Array; pages: number } | null };
+/** The last PDFs made, by what went into them. Coming back to Print from Style without a change made them all over
+ *  again, "Making your PDF..." each time (Cat's recording, Nov 29): the same pattern now comes back at once. One is
+ *  kept, so a phone holds no more than the pattern on screen. What goes in (sheet, guide, summary) is plain data, so
+ *  the string tells one pattern from another. */
+let lastPdf: { key: string; made: MadePdf } | undefined;
+/** What a PDF is made from, as one string; undefined where it can't be written out, and then it is made afresh. */
+const pdfKey = (parts: unknown[]) => {
+  try {
+    return JSON.stringify(parts);
+  } catch {
+    return undefined;
+  }
+};
 
 /** The note that goes with the files when they are sent to a dressmaker. */
 export function makerNote(title: string, profile: string, imported = false): string {
@@ -842,7 +952,7 @@ function MakerPack({
         <p className="muted small">Opens your share menu with the files and a short note for the maker.</p>
         {note && <p className="msg small">{note}</p>}
         <FindAMaker title={title} />
-        <InterestCard offer="cutforme" pattern={title} inset>
+        <InterestCard offer="cutforme" pattern={title} inset quiet>
           <ol className="cutsteps small">
             <li>Post your fabric to the studio.</li>
             <li>They cut every piece from your pattern.</li>
@@ -860,7 +970,7 @@ function MakerPack({
           For a dressmaker or factory, send both files. The tech pack has the measurements, ease, piece list, fabric and sewing steps. The DXF opens
           in pattern software such as Gerber, Lectra, Optitex and CLO 3D.
         </p>
-        <div className="row wrap">
+        <div className="row wrap files">
           <button type="button" className="secondary" onClick={() => pack && download(pack, 'application/pdf', packName)} disabled={!pack}>
             Tech pack (PDF)
           </button>
@@ -877,7 +987,7 @@ function MakerPack({
               Your measurements, for drafting in other software: a file Seamly2D and Valentina open, and a table in cm and inches to enter into CLO 3D
               or Browzwear.{alterations.length > 0 && ' The alterations from your toile, for a pattern cutter to make on their own block, are in the tech pack and as a table.'}
             </p>
-            <div className="row wrap">
+            <div className="row wrap files">
               <button type="button" className="secondary" onClick={() => saveMeasurements(values, profile, fileBase, 'vit')}>
                 Measurements (Seamly2D)
               </button>
@@ -894,7 +1004,7 @@ function MakerPack({
               Your body in 3D: a dress form made from your measurements, the same form as in the app. CLO 3D and Browzwear open it as an avatar,
               so you can try the pattern on before you cut.
             </p>
-            <div className="row wrap">
+            <div className="row wrap files">
               <button type="button" className="secondary" onClick={() => saveBody(values, profile, fileBase)}>
                 3D body (OBJ)
               </button>
@@ -933,6 +1043,8 @@ type Sent = 'idle' | 'sending' | 'sent' | 'failed';
 
 /** Sign-up for the dressmaker pilot: the email goes to Netlify Forms (the "find-a-maker" form in index.html). */
 function FindAMaker({ title }: { title: string }) {
+  // A quiet link until tapped, so Send to a dressmaker stays the card's one box (messy buttons sweep, Cat's apply, Dec 5).
+  const [open, setOpen] = useState(false);
   const [email, setEmail] = useState('');
   const [state, setState] = useState<Sent>('idle');
 
@@ -957,13 +1069,19 @@ function FindAMaker({ title }: { title: string }) {
       ) : (
         <>
           <p className="muted">We're trying this with a few dressmakers in Vancouver. Leave your email and we'll introduce you to one.</p>
+          {!open ? (
+            <button type="button" className="later go" onClick={() => setOpen(true)}>
+              Find me a maker ›
+            </button>
+          ) : (
           <form className="row" onSubmit={submit}>
             <label htmlFor="maker-email" className="small">Email</label>
-            <input id="maker-email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id="maker-email" type="email" required autoFocus autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
             <button type="submit" className="secondary" disabled={state === 'sending'}>
               {state === 'sending' ? 'Sending…' : 'Find me a maker'}
             </button>
           </form>
+          )}
           {state === 'failed' && <p className="msg small">That didn't go through. Please try again in a moment.</p>}
         </>
       )}

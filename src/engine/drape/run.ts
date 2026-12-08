@@ -11,6 +11,7 @@ import type { TeeDraft } from '../tee';
 import { drapeTee } from './tee';
 import type { Fibre } from '../fabrics';
 import { cardOf, type ClothCard } from './clothCard';
+import { fallOf, type Fall } from './fall';
 import type { RoundGarment } from '../allRound';
 import { placeOnForm, type RoundMeasurements } from '../../ui/allRoundShape';
 import { widensForm } from './widen';
@@ -34,7 +35,6 @@ import { layLapelFoot } from './lapelFoot';
 import { fairStraps } from './strapFair';
 import { fairCowl } from './cowlFair';
 import { fairSkirtHem, fairTorsoHem } from './hemFair';
-import { pressDartCaps } from './dartCap';
 import { pickBody } from '../body';
 import type { FormKind } from '../../measurements';
 
@@ -68,6 +68,10 @@ export interface DrapedLite {
   fit?: Float32Array;
   /** The fit map's labels: the pattern's own ease at the bust, waist and hip, each at the front of the cloth there. */
   fitTags?: { name: string; ease: number; at: [number, number, number] }[];
+  /** How the skirt's cloth hangs in All round: the share of its flare it keeps and its folds' width (fall.ts). */
+  fall?: Fall;
+  /** The body's radius under each point, in cm, round the same centre as the points. */
+  bodyR?: Float32Array;
 }
 
 /** The pattern's own ease at the bust, waist and hip, where the draft gives a finished measurement there: what the fit
@@ -214,9 +218,6 @@ function sewDrape(job: DrapeJob, sleevedHoldZ?: number, tierFoldCap?: number): D
   // A skirt's diagonal or high-low hem likewise, on a skirt or a dress (hemFair.ts).
   if (sk?.asym && !knob('__noSkirtHemFair')) fairSkirtHem(d);
   const quality = drapeQuality(d, sp, { seams: d.seams, levelHem: !!sk && !sk.asym && !sk.hem, legs: job.kind === 'trousers' });
-  // A dart's cap, sewn closed on itself, pressed flat into its seam (dartCap.ts). After the score, which has judged the
-  // cap's own seam: laid on the seam line, its sewn pairs land a little apart along it, out of sight.
-  if (job.kind === 'bodice' || job.kind === 'dress') pressDartCaps(d);
   // A sleeve piece the drape left out (a raglan's back half) is cloth missing from the drawing, which no measure of the
   // cloth that is there can see: the eye check's oversized raglan jacket passed with its shoulders open (2026-11-02).
   const sleevePieces = (job.kind === 'outer' ? job.draft.pieces : job.kind === 'tee' ? (job.draft.sleeveless ? [] : job.draft.sleeve.pieces) : job.kind === 'bodice' || job.kind === 'dress' ? (job.sleeve?.pieces ?? []) : []).filter((pc) => isShell(pc) && /sleeve/i.test(pc.name) && !/band|cuff|facing/i.test(pc.name));
@@ -335,5 +336,10 @@ function sewDrape(job: DrapeJob, sleevedHoldZ?: number, tierFoldCap?: number): D
     quality,
     fit,
     fitTags,
+    // How a skirt hangs in All round (allRoundFolds.ts): its cloth's stiffness, and the body's radius under each point.
+    // (A skirt's or a dress's only: trousers' legs don't hang round the body's middle, and a jacket's fronts part.)
+    ...(job.kind === 'skirt' || job.kind === 'dress'
+      ? { fall: fallOf(c.bendK * c.skirtBend, !!c.crisp), bodyR: Float32Array.from({ length: pos.length / 3 }, (_, i) => sp.bodyR(Math.atan2(Math.abs(pos[i * 3]), pos[i * 3 + 2]), pos[i * 3 + 1])) }
+      : {}),
   };
 }

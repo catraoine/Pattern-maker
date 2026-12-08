@@ -13,6 +13,11 @@ const SCAN_MESSAGE: Record<ScanError, string> = {
   failed: "The scan couldn't start just now. Check you're online and try again.",
 };
 
+// Opened from the home screen, the app's links open in a small built-in browser that may not run the camera, which
+// fits the testers who saw a blank scanner (Dec 4-6). There the scanner's address is copied for Safari instead.
+const fromHomeScreen = () =>
+  typeof window !== 'undefined' && (!!window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true);
+
 /**
  * Your account > Tester, for the testers who asked to try a body scan (Cat, Nov 14). Our server gets a pass for
  * one scan; the scan itself runs on Bodygram's site in a new tab, so the photos go to Bodygram and never to us. The
@@ -20,6 +25,7 @@ const SCAN_MESSAGE: Record<ScanError, string> = {
  */
 export function BodyScan({ code, unit }: { code: string; unit: Unit }) {
   const [url, setUrl] = useState<string>();
+  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no');
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -44,9 +50,46 @@ export function BodyScan({ code, unit }: { code: string; unit: Unit }) {
       </p>
       {url ? (
         <>
-          <a className="link" href={url} target="_blank" rel="noopener noreferrer">
-            Open the scanner ›
-          </a>
+          {/* Two testers got stuck at the outline (Dec 2-3): the scan only starts once the whole body fills it, which
+              Bodygram's page doesn't say in words. So the how-to sits right above the link. */}
+          <ul className="muted small scan-tips">
+            <li>Use Safari or Chrome, and allow the camera when asked.</li>
+            <li>Stand the phone upright at hip height, not tilted.</li>
+            <li>Step closer or further back until your head and feet touch the top and bottom of the outline. The scan starts by itself.</li>
+            <li>
+              Bodygram's{' '}
+              <a className="link" href="https://youtu.be/sbVALm25xJI" target="_blank" rel="noopener noreferrer">
+                2-minute guide
+              </a>{' '}
+              shows how.
+            </li>
+          </ul>
+          {fromHomeScreen() ? (
+            <>
+              <p className="small">
+                You opened Maison Tracé from your home screen, where the camera may not start. Copy the scanner's link, then open Safari or Chrome and paste it into the address bar.
+              </p>
+              <button
+                type="button"
+                className="secondary sm"
+                onClick={() => {
+                  // No clipboard (or it's refused): the link is shown instead, to copy by hand.
+                  if (!navigator.clipboard) return setCopied('failed');
+                  navigator.clipboard.writeText(url).then(
+                    () => setCopied('yes'),
+                    () => setCopied('failed'),
+                  );
+                }}
+              >
+                {copied === 'yes' ? 'Link copied' : 'Copy the scanner link'}
+              </button>
+              {copied === 'failed' && <input className="small" readOnly value={url} aria-label="Scanner link" onFocus={(e) => e.currentTarget.select()} />}
+            </>
+          ) : (
+            <a className="link" href={url} target="_blank" rel="noopener noreferrer">
+              Open the scanner ›
+            </a>
+          )}
           <p className="muted small">
             When it's done, screenshot your measurements and email just the numbers to {OWNER.email}.
           </p>

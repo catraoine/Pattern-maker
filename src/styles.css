@@ -54,3 +54,29 @@
 @import './styles/48-pin-notes.css'; /* Hold to leave a note, testers only (Cat's pick, Nov 26): the ring, the pin and its Help & feedback box. */
 @import './styles/49-fabric-chips.css'; /* The fabric types as small chips of cloth in the picked colour (Cat's A1.1, Nov 28). */
 @import './styles/49-describe-fit.css'; /* Describe your toile in your own words, on the fitting page (Cat, Nov 28). */
+@import './styles/50-full-form.css'; /* Begin's form as large as the waitlist's on a phone (Cat, Nov 29). */
+@import './styles/50-draw.css'; /* Draw alone in the drawing's bottom-right corner, and its page in a chalk window like Style's (Cat, Nov 29). */
+@import './styles/51-testing-star.css'; /* In testing as a small star on a choice, explained once per question (Cat picked A, Nov 29). */
+@import './styles/51-smooth.css'; /* Smooth the whole app (Cat, Nov 29): nothing jumps when a choice is made. */
+@import './styles/52-all-round-enlarge.css'; /* All round enlarges from the top-right corner like every other view (Cat, Nov 29). */
+@import './styles/53-round-tool-marks.css'; /* Fit map and Feel each start with a small picture of what they do (Cat picked B, Nov 29). */
+@import './styles/54-measure-head.css'; /* Measure's header is Style's: the garment's name, and Example body with Measure me at the right (Cat, Nov 29). */
+@import './styles/55-quiet-house.css'; /* The quiet house (Cat picked D4, Nov 29): quieter type, only the pick framed, and light in the chalk windows. */
+@import './styles/55-corners-and-padding.css'; /* Move points bottom right, the paper under Move points, room under the way out, one padding (Cat, Nov 30). */
+@import './styles/56-all-round-light.css'; /* All round in the quiet house (Cat picked D4, Dec 2): the light pool round the 3D dress, and Drag to turn and the corner words in quiet type. */
+@import './styles/58-category-pick.css'; /* What are you sewing? before the first measurement (Cat picked E Big type, Dec 5). */
+@import './styles/59-home.css'; /* Home: a window's numbers and its cutting plan, Cat only while it's built (Dec 5). */
+@import './styles/59-make-starts.css'; /* What to make: The collection and Eras as two long buttons, then the blocks under "Or, design from a block:" (Cat, Dec 5). */
+@import './styles/60-tidy-buttons.css'; /* Messy buttons sweep (Dec 6): email sign-ups keep their button on one line, download rows an even grid, Next on one line. */
+@import './styles/61-chalk-buttons.css'; /* What to make on chalk sheets: calico blocks, the collection and Eras doors each with one piece in its own cloth (Cat picked B, Dec 5). */
+@import './styles/60-read-aloud.css'; /* Read this step aloud in Sewing mode, in the device's own voice (Cat, Dec 5). */
+@import './styles/61-step-colour.css'; /* The sewing drawings in colour by side, stitching in thread red (Cat picked B, Dec 5). */
+@import './styles/64-draft-on-wall.css'; /* Draft it on Cat's cement wall: white lines, the step drafting now in colour, handwritten steps (Cat picked E, Dec 5). */
+@import './styles/63-cement-wall.css'; /* Cat's cement wall behind loading, welcome, measuring, account, help and the error page, and the snakeskin stamp (Dec 5). */
+@import './styles/64-garment-cards.css'; /* The garment title and its drop-down as drawing cards (Cat, Dec 5). */
+@import './styles/65-scribble-fields.css'; /* What you type, in Cat's scribble hand; saved numbers stay plain (Cat picked A, Dec 6). */
+@import './styles/66-eye-dim.css'; /* The eye in the wall's corner: tap for a darker wall, easier reading (Cat picked G2, Dec 6). */
+@import './styles/67-next-on-screen.css'; /* A long measuring page on a phone: the picture steps aside so Next is on the screen (Cat's B, Dec 6). */
+@import './styles/68-move-points-sheet.css'; /* Enlarged Move points: the how-to line steps aside while a sheet is open, so Cancel never sits over it (Dec 6). */
+@import './styles/67-welcome-screen.css'; /* The welcome on the wall: small gold How it works label and play button (Cat, Dec 6). */
+@import './styles/67-wall-dark-lines.css'; /* Dark lines on the measuring pages, the check and Your account, as on the category list (Cat, Dec 6, picks 17a-d). */

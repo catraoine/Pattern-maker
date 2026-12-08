@@ -44,7 +44,7 @@ export interface Sheet {
 /** Who and what the pattern is for, printed in each piece's information block. */
 interface SheetInfo {
   pattern: string;
-  /** A short name for the title card, e.g. the collection look's ("Leopard Shirt Dress"). */
+  /** A short name for the title card, e.g. the collection look's ("Mini Shirt Dress"). */
   name?: string;
   madeFor?: string;
   date?: string;
@@ -730,14 +730,21 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     const [x0, y0] = boxes[piece];
     const at = add(packed.at[piece], p(MARGIN, MARGIN));
     const off = sub(at, p(x0, y0));
-    // Onto the sheet: a piece the packer turned end to end goes round within its box first.
+    // Onto the sheet. A piece the packer turned end to end is drawn the way up it is drafted, words and all, and then
+    // turned half round about its box's middle, so its words read the right way up on the piece, not the sheet: cut out
+    // and held waist up, the Chocolate Barrel's back read upside down when its words were kept upright on the sheet (fit
+    // tester, Dec 1; Cat picked "words turn with the piece").
     const turned = packed.turned[piece];
-    const t = (q: P) => add(turned ? turnedInBox(q, boxes[piece]) : q, off);
-    // A label's baseline point onto the sheet. A label is set a little to one side of its mark, and
-    // turning the piece would put its letters on the mark's other side, so on a turned piece the
-    // baseline moves down by the letters' height: the letters then sit where the turn put the label.
-    const tl = (q: P, size: number, rotate = 0) => (turned ? add(t(q), mul(turn(p(0, 1), rotate), size * 0.64)) : t(q));
+    const t = (q: P) => add(q, off);
+    // (A label's baseline point: where it is drafted, now that a turned piece is turned after its words are set.)
+    const tl = (q: P, ..._sizeAndTurn: number[]) => t(q);
+    const [bx0, by0, bx1, by1] = boxes[piece];
+    const C = add(p((bx0 + bx1) / 2, (by0 + by1) / 2), off);
+    const half = (q: P) => sub(mul(C, 2), q);
     const stitch = pc.outline.points().map(t);
+    // The page marks the words keep off lie where the turned piece will be, so they are found there and brought round.
+    const laid = turned ? stitch.map(half) : stitch;
+    const bring = (b: Box): Box => (turned ? { ...b, c: half(b.c) } : b);
     const labs: Lab[] = [];
     const lab = (prim: TextPrim, rank: number, tracking = 0, along?: [P, P], edge?: P[]) =>
       labs.push({ prim, box: textBox(prim.at, prim.text, prim.size, prim.rotate, tracking), rank, ...(along ? { along } : {}), ...(edge ? { edge } : {}) });
@@ -819,15 +826,15 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     });
     // The pages' joining diamonds are printed over the sheet, and one sat on "WAIST · 5/8 IN ALLOWANCE" (pretend tester
     // DJ walk, Nov 19): where home paper (A4 or Letter, the same sheet for both) puts one, the labels keep off it.
-    const diamonds = opts.paper === 'a0' ? [] : joinDiamonds(stitch);
+    const diamonds = opts.paper === 'a0' ? [] : joinDiamonds(laid).map(bring);
     // And the page footers: a band was cleared under each to keep it readable, and it cut the labels there short
     // ("SIDE SEA", "PANE", DR walk, Nov 20). The labels that can move keep out of the footer row instead. (The name
     // block doesn't: kept out of it too, a narrow piece's block landed on a diamond. Its words in that row print whole
     // on the page below, which is laid over this strip.)
-    const footers = opts.paper === 'a0' ? [] : footerRows(stitch);
+    const footers = opts.paper === 'a0' ? [] : footerRows(laid).map(bring);
     // And the lines the pages are cut on: a label across one is cut in two, half of it on the strip cut away
     // ("ALLOWANCE", "BAG", DR walk, Nov 20). Labels that can move keep off them where they can, and so does the name block.
-    const cuts = opts.paper === 'a0' ? [] : cutLines(stitch);
+    const cuts = opts.paper === 'a0' ? [] : cutLines(laid).map(bring);
     // The grain arrow and the fold bracket: labels keep off them.
     const fixtures: Box[] = [];
     // The seam names keep off the grain arrow too: the peplum ruffle's "NECKLINE · 1 CM ALLOWANCE" ran through its
@@ -850,10 +857,10 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       grainMarks = { line, heads, word: labs[labs.length - 1] };
     }
     if (pc.fold) {
-      // Top to bottom on the sheet; a turned piece has its fold edge on the right, so the bracket
-      // reaches in to the left and its label reads up the piece.
+      // Top to bottom, the fold edge on the left as drafted, so the bracket reaches in to the right. (A piece laid turned
+      // is turned after, bracket and all.)
       const [a, b] = pc.fold.map(t).sort((q, r) => q.y - r.y);
-      const side = turned ? -1 : 1;
+      const side = 1;
       // The bracket reaches 2 cm into the piece, less on a narrow one (a fly shield), so its label
       // and the grain arrow have room beside it.
       const xs = stitch.map((q) => q.x);
@@ -861,9 +868,10 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       const inset = p(side * reach, 0);
       const long = b.y - a.y > 9;
       poly([a, add(a, inset), add(b, inset), b], 'mark');
-      if (long) {
-        arrowHeads(add(add(a, mul(inset, 0.5)), p(0, 1)), sub(add(b, mul(inset, 0.5)), p(0, 1)), 0.9).forEach((h) => poly(h, 'mark'));
-      }
+      // The arrows are on the bracket's two legs, pointing at the fold. They were on its long side, pointing up and down
+      // along the fold, and a tester couldn't tell which edge went on it (fly shield, fit testers, Dec 1).
+      const head = Math.min(0.9, reach);
+      [a, b].forEach((end) => poly(arrowHeads(add(end, inset), end, head)[0], 'mark'));
       fixtures.push({ c: lerp(add(a, mul(inset, 0.5)), add(b, mul(inset, 0.5)), 0.5), u: p(0, 1), n: p(1, 0), hw: (b.y - a.y) / 2, hh: reach / 2 });
       lab(text(p(a.x + side * (reach + 0.6), (a.y + b.y) / 2), long ? 'PLACE ON FOLD' : 'FOLD', 0.7, side * 90, 'middle', { face: 'label', tracking: 0.2 }), 1, 0.2, [a, b]);
     }
@@ -919,13 +927,15 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         let nameSize = l.size;
         let nameLines = [name];
         const tight = !!pc.kind || width(nameLines, nameSize) > Math.max(...span) - Math.min(...span) - 1;
-        if (tight && width(nameLines, nameSize) > free && name.includes(' ')) {
+        // The name broken in two where its lines come out narrowest.
+        const twoLines = (sz: number) => {
           const words = name.split(' ');
           let split = 1;
           for (let k = 2; k < words.length; k++)
-            if (width([words.slice(0, k).join(' '), words.slice(k).join(' ')], nameSize) < width([words.slice(0, split).join(' '), words.slice(split).join(' ')], nameSize)) split = k;
-          nameLines = [words.slice(0, split).join(' '), words.slice(split).join(' ')];
-        }
+            if (width([words.slice(0, k).join(' '), words.slice(k).join(' ')], sz) < width([words.slice(0, split).join(' '), words.slice(split).join(' ')], sz)) split = k;
+          return [words.slice(0, split).join(' '), words.slice(split).join(' ')];
+        };
+        if (tight && width(nameLines, nameSize) > free && name.includes(' ')) nameLines = twoLines(nameSize);
         while (tight && width(nameLines, nameSize) > free && nameSize > 0.5) nameSize = Math.max(0.5, nameSize - 0.05);
         const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
         const extras = [
@@ -935,7 +945,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
             : // The look's own name where it has one: the whole description ("Ruffled crew neck princess top with long
               // bishop sleeves…") made the block too big for its piece, and it ran into the cut strip (DS walk, Nov 21).
               // The cover and the booklet keep the description.
-              [(info.name ?? info.pattern).toUpperCase(), [info.madeFor && `MADE FOR ${info.madeFor}`, info.date, info.edition].filter(Boolean).join(' · ').toUpperCase()]),
+              [(info.name ?? info.pattern).toUpperCase(), [info.madeFor && madeForWords(info.madeFor), info.date, info.edition].filter(Boolean).join(' · ').toUpperCase()]),
         ].filter(Boolean);
         const trace = pc.meta.threadTrace ? 'THREAD-TRACE THE STITCHING LINE' : '';
         // The name block keeps off the diamonds themselves only: kept off their words as well, the skirt's side front
@@ -954,8 +964,14 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const nameLines0 = nameLines;
         type Try = { bestS: number; shift: P; lines: string[]; row: string; nameAt: P; block: Box; nameLines: string[]; nameSize: number };
         let kept: Try | undefined;
-        for (const wrapTo of [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])]) {
-          nameSize = nameSize0;
+        // Last, a long name is made smaller to the width a shorter one wraps to, so the block narrows with it: "TOP
+        // CENTRE FRONT" on the Ice Peplum's narrow centre front found nowhere clear at its full width, and pushed PLACE ON
+        // FOLD onto the grain arrow (Top on the piece names, Dec 6).
+        const tries: [number, number][] = [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])].map((w) => [w, nameSize0]);
+        for (const w of [Math.min(free, 8), Math.min(free, 6)])
+          if (nameLines0.length === 1 && nameW0 > w) tries.push([w, Math.max(0.6, (nameSize0 * w) / nameW0)]);
+        for (const [wrapTo, startSize] of tries) {
+          nameSize = startSize;
           nameLines = nameLines0;
           row = '';
           const infoLines = wrapInfo(infoLine, size, 0.12, wrapTo);
@@ -1105,6 +1121,15 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       prims.splice(prims.indexOf(l.prim), 1);
     }
     labs.splice(0, labs.length, ...labs.filter((l) => !furniture.includes(l)));
+    if (turned)
+      for (const pr of prims) {
+        if (pr.piece !== piece) continue;
+        if (pr.kind === 'poly') pr.pts = pr.pts.map(half);
+        else if (pr.kind === 'text') {
+          pr.at = half(pr.at);
+          pr.rotate = pr.rotate > 0 ? pr.rotate - 180 : pr.rotate + 180;
+        }
+      }
     order = {};
   });
 
@@ -1119,7 +1144,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
   const nameLines = wrapped.length > 2 ? [wrapped[0], `${wrapped[1].replace(/[ ,]+\S*$/, '')}…`] : wrapped;
   nameLines.forEach((ln, i) => text(add(cc, p(1, 2.9 + i * nameSize * 1.15)), ln, nameSize, 0, 'start', { face: 'bodyMedium' }));
   // Who and when, made smaller to stay on the card (and on page 1); a name too long even then keeps only itself.
-  const whoParts = info ? [info.madeFor && `MADE FOR ${info.madeFor}`, info.date].filter(Boolean).map((w) => String(w).toUpperCase()) : [];
+  const whoParts = info ? [info.madeFor && madeForWords(info.madeFor), info.date].filter(Boolean).map((w) => String(w).toUpperCase()) : [];
   const whoFits = (t: string) => [0.4, 0.33, 0.28].find((sz) => textWidth(t, sz, 0.2) <= CODE_W - 2);
   const who = whoParts.join('   ·   ');
   const whoShown = whoFits(who) ? who : whoParts[0] ?? '';
@@ -1304,6 +1329,10 @@ function cutLines(near: P[]): Box[] {
   }
   return out;
 }
+
+/** "MADE FOR YOU" on a pattern made for the account's own person ("Me"), as the screens and the booklet's cover say
+ *  "Drafted to you": the print said "MADE FOR ME" (ES walk, Nov 29). Anyone else by name. */
+export const madeForWords = (madeFor: string) => `MADE FOR ${madeFor === 'Me' ? 'you' : madeFor}`;
 
 export const OVERLAP = 1; // cm shared by neighbouring pages for taping
 

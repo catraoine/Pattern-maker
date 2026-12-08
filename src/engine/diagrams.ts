@@ -27,11 +27,20 @@ export type DiagramId =
  */
 export type PartKind = 'cloth' | 'fold' | 'edge' | 'machine' | 'hand' | 'thread' | 'under' | 'chalk';
 
+/** Which side of which cloth a filled shape shows (Cat picked colour by side, Dec 5): the right side of the fabric in
+ *  the garment's colour, the wrong side pale, the lining sage. Left out, the shape stays plain calico, so a drawing
+ *  never claims a side it doesn't show. */
+export type Side = 'right' | 'wrong' | 'lining';
+
 export interface DiagramPart {
   pts: P[];
   kind: PartKind;
   closed?: boolean;
+  side?: Side;
 }
+
+/** The same shapes, filled as the given side. */
+export const as = (side: Side, ...parts: DiagramPart[]): DiagramPart[] => parts.map((pt) => (pt.kind === 'cloth' || pt.kind === 'fold' ? { ...pt, side } : pt));
 
 export interface Diagram {
   w: number;
@@ -48,16 +57,19 @@ const H = 24;
 
 /** What each kind of line means, in the order a key lists them. Only kinds a reader might misread are here: the cloth,
  *  its edges, the arrows and the hand stitches (each stroke drawn, as the zip teeth are) read as themselves (cold read, Nov 27: "no key for the dashed and grey lines"). */
-const KEY: [PartKind, string][] = [
-  ['machine', 'Black dashes: machine stitching'],
+const KEY: [PartKind | Side, string][] = [
+  ['right', 'Coloured: right side of the fabric'],
+  ['wrong', 'Pale: wrong side'],
+  ['lining', 'Sage: lining'],
+  ['machine', 'Red dashes: machine stitching'],
   ['thread', 'Long dashes: basting'],
   ['under', 'Grey dashes: underneath'],
   ['chalk', 'Fine dots: chalked from the pattern'],
   ['fold', 'Shaded: a second layer, or turned back'],
 ];
 
-/** The key for a drawing, or a row of them: only the lines they have, so a short key stays short. */
-export const keyFor = (...dgs: Diagram[]): string[] => KEY.filter(([k]) => dgs.some((dg) => dg.parts.some((pt) => pt.kind === k))).map(([, t]) => t);
+/** The key for a drawing, or a row of them: only the lines and sides they have, so a short key stays short. */
+export const keyFor = (...dgs: Diagram[]): string[] => KEY.filter(([k]) => dgs.some((dg) => dg.parts.some((pt) => pt.kind === k || pt.side === k))).map(([, t]) => t);
 
 
 export const rect = (x0: number, y0: number, x1: number, y1: number, kind: PartKind = 'cloth'): DiagramPart => ({
@@ -90,7 +102,7 @@ const range = (a: number, b: number, step: number) => Array.from({ length: Math.
 
 /** A seam pressed open, seen from the inside: the two allowances either side of the seam line. */
 function pressedOpen(edge: (x: number, side: -1 | 1) => DiagramPart[]): DiagramPart[] {
-  return [rect(2, 2, 38, 22), rect(13, 2, 27, 22, 'fold'), line('edge', p(20, 2), p(20, 22)), ...edge(13, -1), ...edge(27, 1)];
+  return [...as('wrong', rect(2, 2, 38, 22), rect(13, 2, 27, 22, 'fold')), line('edge', p(20, 2), p(20, 22)), ...edge(13, -1), ...edge(27, 1)];
 }
 
 export const DIAGRAMS: Record<DiagramId, Diagram> = {
@@ -121,7 +133,7 @@ export const DIAGRAMS: Record<DiagramId, Diagram> = {
     w: W,
     h: H,
     caption: 'Basting to fit: the seam tacked by hand along the traced line, to try on before machining.',
-    parts: [rect(2, 7, 38, 22), rect(2, 2, 38, 17, 'fold'), line('thread', p(4, 12), p(36, 12))],
+    parts: [...as('right', rect(2, 7, 38, 22)), ...as('wrong', rect(2, 2, 38, 17, 'fold')), line('thread', p(4, 12), p(36, 12))],
   },
   press: {
     w: W,
@@ -141,8 +153,7 @@ export const DIAGRAMS: Record<DiagramId, Diagram> = {
     caption: 'A hand-picked zip: the folded edges meet over the teeth, held by tiny prick stitches.',
     parts: [
       rect(14.5, 1, 25.5, 23, 'under'),
-      rect(2, 2, 19.7, 22),
-      rect(20.3, 2, 38, 22),
+      ...as('right', rect(2, 2, 19.7, 22), rect(20.3, 2, 38, 22)),
       ...range(3.5, 20.5, 2.2).flatMap((y) => [line('hand', p(17.6, y), p(17.6, y + 0.5)), line('hand', p(22.4, y), p(22.4, y + 0.5))]),
     ],
   },
@@ -150,7 +161,7 @@ export const DIAGRAMS: Record<DiagramId, Diagram> = {
     w: W,
     h: H,
     caption: 'A French seam: the raw edges sewn inside a narrow second seam, pressed to one side.',
-    parts: [rect(2, 2, 38, 22), rect(20, 2, 23, 22, 'fold'), line('edge', p(20, 2), p(20, 22)), line('machine', p(22.2, 2), p(22.2, 22))],
+    parts: [...as('wrong', rect(2, 2, 38, 22), rect(20, 2, 23, 22, 'fold')), line('edge', p(20, 2), p(20, 22)), line('machine', p(22.2, 2), p(22.2, 22))],
   },
   hongkong: {
     w: W,
@@ -163,9 +174,12 @@ export const DIAGRAMS: Record<DiagramId, Diagram> = {
     h: H,
     caption: 'Pinked: the allowances pressed open and their edges cut with pinking shears, for a lined garment or a firm wool.',
     parts: [
-      rect(2, 2, 38, 22),
-      { pts: [p(20, 2), ...range(2, 22, 1).map((y, i) => p(i % 2 ? 13.6 : 12.8, y)), p(20, 22)], kind: 'fold', closed: true },
-      { pts: [p(20, 2), ...range(2, 22, 1).map((y, i) => p(i % 2 ? 26.4 : 27.2, y)), p(20, 22)], kind: 'fold', closed: true },
+      ...as(
+        'wrong',
+        rect(2, 2, 38, 22),
+        { pts: [p(20, 2), ...range(2, 22, 1).map((y, i) => p(i % 2 ? 13.6 : 12.8, y)), p(20, 22)], kind: 'fold', closed: true },
+        { pts: [p(20, 2), ...range(2, 22, 1).map((y, i) => p(i % 2 ? 26.4 : 27.2, y)), p(20, 22)], kind: 'fold', closed: true },
+      ),
       line('edge', p(20, 2), p(20, 22)),
     ],
   },
@@ -187,15 +201,14 @@ export const DIAGRAMS: Record<DiagramId, Diagram> = {
     w: W,
     h: H,
     caption: 'Understitching: the facing stitched to the seam allowances just beside the seam, so it rolls out of sight.',
-    parts: [rect(2, 2, 38, 10), rect(2, 10, 38, 14.5, 'under'), rect(2, 10, 38, 22, 'fold'), line('edge', p(2, 10), p(38, 10)), line('machine', p(2, 11.4), p(38, 11.4))],
+    parts: [...as('right', rect(2, 2, 38, 10)), rect(2, 10, 38, 14.5, 'under'), ...as('right', rect(2, 10, 38, 22, 'fold')), line('edge', p(2, 10), p(38, 10)), line('machine', p(2, 11.4), p(38, 11.4))],
   },
   slipstitch: {
     w: W,
     h: H,
     caption: 'Slip-stitching: a folded edge sewn down by hand, the thread running inside the fold between stitches.',
     parts: [
-      rect(2, 12, 38, 22),
-      rect(2, 2, 38, 12.2, 'fold'),
+      ...as('wrong', rect(2, 12, 38, 22), rect(2, 2, 38, 12.2, 'fold')),
       line('edge', p(2, 13.4), p(38, 13.4)),
       ...strokes(range(4, 36, 3).map((x) => p(x, 11.6)), range(4, 36, 3).map((x) => p(x + 0.4, 13.4))),
     ],
@@ -231,8 +244,7 @@ export const DIAGRAMS: Record<DiagramId, Diagram> = {
     h: H,
     caption: 'A catch-stitched hem: crossed stitches over the hem edge, each catching a single thread of the skirt.',
     parts: [
-      rect(2, 2, 38, 22),
-      rect(2, 10, 38, 22, 'fold'),
+      ...as('wrong', rect(2, 2, 38, 22), rect(2, 10, 38, 22, 'fold')),
       line('edge', p(2, 10), p(38, 10)),
       // A zigzag whose strokes run a little past each turn, so they cross in small Xs.
       ...range(4, 33.5, 2.5).map((x, i) => {

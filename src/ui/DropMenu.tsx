@@ -6,7 +6,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
  * garment on the Style title, the paper and the fabric width on Print), so a row of buttons becomes one line.
  * Items that share a `group` get its name once, as a quiet heading above them.
  */
-export function DropMenu({ name, label, value, items, onPick, className }: { name: string; label?: string; value: ReactNode; items: { id: string; text: ReactNode; on?: boolean; note?: string; group?: string }[]; onPick: (id: string) => void; className?: string }) {
+// `lead` goes before the value inside the button, and an item's `pic` above its words: the garment title's drawing cards
+// (Cat, Dec 5).
+export function DropMenu({ name, label, value, lead, items, onPick, className }: { name: string; label?: string; value: ReactNode; lead?: ReactNode; items: { id: string; text: ReactNode; on?: boolean; note?: string; group?: string; pic?: ReactNode }[]; onPick: (id: string) => void; className?: string }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -24,6 +26,7 @@ export function DropMenu({ name, label, value, items, onPick, className }: { nam
     <div className={className ? `drop ${className}` : 'drop'} ref={root} role="group" aria-label={name}>
       {label && <span className="drop-label">{label}</span>}
       <button type="button" className="drop-button" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)}>
+        {lead}
         <span>{value}</span>
         <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
           <path d={open ? 'M1 7l5-5 5 5' : 'M1 1l5 5 5-5'} fill="none" stroke="currentColor" strokeWidth="1.2" />
@@ -50,6 +53,7 @@ export function DropMenu({ name, label, value, items, onPick, className }: { nam
                 onPick(it.id);
               }}
             >
+              {it.pic}
               {it.text}
               {it.note && <span className="drop-note">{it.note}</span>}
             </button>,

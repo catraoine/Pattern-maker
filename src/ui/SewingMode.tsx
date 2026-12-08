@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Piece } from '../engine/piece';
@@ -9,6 +10,7 @@ import { readAt, readTicks, saveAt, saveDone, saveTicks } from './sewPlace';
 import { isNote, stepLines } from '../engine/stepLines';
 import { framesFor } from '../engine/stepFrames';
 import { DiagramKey, StepDiagram } from './StepDiagram';
+import { ReadAloud } from './ReadAloud';
 
 // Sewing mode (Cat's C, Nov 21): the steps one at a time, each with a drawing of the garment's own pieces where the
 // edges being sewn draw themselves in, so it reads at arm's length beside the machine. The words are the steps' own.
@@ -40,6 +42,8 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
   // The lines ticked off so far, by step (Cat's A Tick list, Nov 21): each one fades back once done, so after looking
   // down at the machine your eye lands on the next.
   const [ticks, setTicks] = useState(() => readTicks(keep));
+  // The line being read aloud (-1 the title), so it stays bright while the others dim; null when nothing is read.
+  const [reading, setReading] = useState<number | null>(null);
   const tick = (line: number) => {
     const these = ticks[at] ?? [];
     const next = { ...ticks, [at]: these.includes(line) ? these.filter((l) => l !== line) : [...these, line] };
@@ -53,6 +57,7 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
   const go = (n: number) => {
     const to = Math.max(0, Math.min(steps.length - 1, n));
     setAt(to);
+    setReading(null);
     saveAt(keep, to);
     // Each step opens at its picture, not part way down the last one's words.
     box.current?.scrollTo(0, 0);
@@ -122,9 +127,9 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
         <span className="eyebrow visually-hidden">
           Step {at + 1} of {steps.length}
         </span>
-        <button type="button" className="later sewmode-close" onClick={onClose}>
-          Close <span aria-hidden="true">×</span>
-        </button>
+        {/* Keyed by the step, so moving on stops the voice and the next step starts from its title (Cat, Dec 5). */}
+        <ReadAloud key={at} title={`Step ${at + 1}. ${step.title}`} lines={lines} onLine={setReading} />
+        <CloseX className="sewmode-close" onClick={onClose} />
       </div>
       <div className="sewmode-bar" aria-hidden="true">
         {steps.map((s, i) => (
@@ -145,17 +150,18 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
         </div>
         <div className="sewmode-words">
           {/* Step and title on one line in the heading capitals, the number in champagne (Cat's A, Nov 21). */}
-          <h2 className="sewmode-title" aria-live="polite">
+          <h2 className={reading === null ? 'sewmode-title' : reading === -1 ? 'sewmode-title reading-now' : 'sewmode-title reading-not'} aria-live="polite">
             <span className="sew-num">{at + 1}</span>
             <span className="sew-title-words">{step.title}</span>
           </h2>
           {/* One action per line, split at each full stop: the step's own words, nothing reworded (Cat's A, Nov 21). */}
-          <ul className="sew-lines" aria-label="Tick each one as you do it">
+          <ul className={reading === null ? 'sew-lines' : 'sew-lines reading'} aria-label="Tick each one as you do it">
             {lines.map((line, i) => {
               const on = (ticks[at] ?? []).includes(i);
-              if (isNote(line)) return <li key={`${at}-${i}`} className="note">{line}</li>;
+              const lit = reading === i ? ' reading-now' : '';
+              if (isNote(line)) return <li key={`${at}-${i}`} className={`note${lit}`}>{line}</li>;
               return (
-                <li key={`${at}-${i}`} className={on ? 'done' : undefined}>
+                <li key={`${at}-${i}`} className={[on && 'done', lit.trim()].filter(Boolean).join(' ') || undefined}>
                   <label>
                     <input type="checkbox" checked={on} onChange={() => tick(i)} />
                     <span>{line}</span>

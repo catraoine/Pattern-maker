@@ -4,10 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release EP** (Nov 29, Cat's 8:57 am "Ship"): fit testers get a name-only describe-your-toile box under Tester on
-Your account and after Sew it's last step; photo reading takes up to two close-ups with a calmer result screen; the Leopard
-Shirt Dress Style text gives its drafted length; handbook says everything paid starts May 19, 2027; on top of EO (the EN
-walk fixes: copy shop paper, seam labels, Blush form lines, FOLD on piece pictures). Rollback = release EO. Releases CW to EP went out Nov 17 to 29;
+Live: **release FL** (Dec 8, on Cat's Dec 6 11:20 pm "Ship"; held a day when usage ran out mid-walk): every notch slit starts on
+the cut line (testers re-download; Cat said yes); taping words step clear of piece information; the Blush Shift lining stop
+note comes first; the Mini Shirt Dress collar lies down; the closed eye shows black with champagne lines; Bell, Trumpet and
+Lantern sleeves (In testing); Begin as a tape and a whole welcome form on short phones. On top of FK. Rollback = release FK.
+Releases CW to FL went out Nov 17 to Dec 8;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

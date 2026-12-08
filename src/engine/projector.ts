@@ -2,6 +2,7 @@
 // four corners onto a cutting mat's grid once; a perspective map (a homography) then draws every piece at
 // true size on the mat, however the projector leans.
 import type { P } from './geometry';
+import { bounds, type Piece } from './piece';
 
 /** A 3 × 3 perspective map, row by row, with the last entry 1. */
 type Homography = [number, number, number, number, number, number, number, number, number];
@@ -268,4 +269,32 @@ export function lensAt(target: P, r: number, zoom: number, screenW: number, scre
   const x = target.x + gap + r <= screenW ? target.x + gap : target.x - gap;
   const lo = r + 8, hi = screenH - bottom - r - 8;
   return { x: Math.min(screenW - r - 8, Math.max(r + 8, x)), y: hi < lo ? screenH / 2 : Math.min(hi, Math.max(lo, target.y)) };
+}
+
+const TICKS_KEY = 'pattern-maker:projector-cut';
+// Ticks are for one cutting session: closing projector mode mid-cut keeps them, but a day later the same pattern
+// starts clean, so a second garment from it isn't shown as already cut.
+const TICKS_LAST = 24 * 60 * 60 * 1000;
+
+/** What the cut ticks are kept against: each piece's name and size to the millimetre (weekly review, Nov 30), so two
+ *  skirts both cut as "Front, Back, Waistband" don't open with the first one's pieces already ticked. */
+export const tickNames = (pieces: Piece[]) => pieces.map((p) => `${p.name} ${bounds(p).map((n) => Math.round(n * 10)).join(',')}`);
+
+/** The pieces ticked off as cut for this set of pieces (named in order), if ticked within the last day. */
+export function loadTicks(names: string[], now = Date.now()): Set<number> {
+  try {
+    const t = JSON.parse(localStorage.getItem(TICKS_KEY) ?? 'null') as { names?: string[]; done?: number[]; at?: number } | null;
+    if (!t || t.names?.join('\n') !== names.join('\n') || typeof t.at !== 'number' || now - t.at > TICKS_LAST) return new Set();
+    return new Set((t.done ?? []).filter((i) => Number.isInteger(i) && i >= 0 && i < names.length));
+  } catch {
+    return new Set();
+  }
+}
+
+export function saveTicks(names: string[], done: ReadonlySet<number>, now = Date.now()): void {
+  try {
+    localStorage.setItem(TICKS_KEY, JSON.stringify({ names, done: [...done], at: now }));
+  } catch {
+    // Kept until projector mode closes.
+  }
 }

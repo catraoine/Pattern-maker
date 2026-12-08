@@ -10,12 +10,12 @@ describe('title card', () => {
     expect(titleCard('knee a-line skirt')).toEqual([{ text: 'Knee a-line skirt', size: 1.3, y: 3.3 }]);
   });
   it('never prints wider than the card', () => {
-    for (const [d, n] of [[LONG, undefined], [LONG, 'Leopard Shirt Dress'], [`${LONG} ${LONG}`, undefined]] as const)
+    for (const [d, n] of [[LONG, undefined], [LONG, 'Mini Shirt Dress'], [`${LONG} ${LONG}`, undefined]] as const)
       for (const l of titleCard(d, n)) expect(textWidth(l.text, l.size)).toBeLessThanOrEqual(ROOM);
   });
   it('heads a long description with the look name, the description small beneath', () => {
-    const [head, ...rest] = titleCard(LONG, 'Leopard Shirt Dress');
-    expect(head).toMatchObject({ text: 'Leopard Shirt Dress' });
+    const [head, ...rest] = titleCard(LONG, 'Mini Shirt Dress');
+    expect(head).toMatchObject({ text: 'Mini Shirt Dress' });
     expect(head.size).toBeGreaterThanOrEqual(0.9);
     expect(rest.length).toBeGreaterThan(0);
     expect(rest.length).toBeLessThanOrEqual(2);

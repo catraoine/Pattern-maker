@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { START_LOOK, apply, convex, homography, invert, lensAt, loadLook, localMatrix, matToScreen, onScreenArea, paperSize, placePoint, pxPerCm, startCorners } from './projector';
+import { Path } from './geometry';
+import type { Piece } from './piece';
+import { START_LOOK, apply, convex, homography, invert, lensAt, loadLook, loadTicks, localMatrix, matToScreen, onScreenArea, paperSize, placePoint, pxPerCm, saveTicks, startCorners, tickNames } from './projector';
 
 const mat = { w: 60, h: 45 };
 // A projector leaning to one side: the mat lands as a lopsided shape on the screen.
@@ -125,5 +127,28 @@ describe('how the lines look', () => {
     kept.set('pattern-maker:projector-look', JSON.stringify({ mm: 99, ink: 'red', show: { labels: false }, dim: true }));
     expect(loadLook()).toEqual({ ...START_LOOK, show: { ...START_LOOK.show, labels: false }, dim: true });
     vi.unstubAllGlobals();
+  });
+});
+
+describe('pieces ticked off as cut', () => {
+  it('keeps the ticks for the same pieces for a day, then starts clean', () => {
+    const kept = new Map<string, string>();
+    vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) });
+    const names = ['Skirt front', 'Skirt back', 'Waistband'];
+    const at = 1_000_000;
+    saveTicks(names, new Set([0, 2]), at);
+    expect([...loadTicks(names, at + 60_000)]).toEqual([0, 2]);
+    // Another pattern's pieces, or the next day, start with nothing ticked.
+    expect(loadTicks(['Top front', 'Top back'], at + 60_000).size).toBe(0);
+    expect(loadTicks(names, at + 25 * 60 * 60 * 1000).size).toBe(0);
+    vi.unstubAllGlobals();
+  });
+  it('tells apart two patterns whose pieces share their names', () => {
+    const rect = (name: string, w: number, h: number) =>
+      ({ name, outline: new Path({ x: 0, y: 0 }).line({ x: w, y: 0 }).line({ x: w, y: h }).line({ x: 0, y: h }).line({ x: 0, y: 0 }), lines: [], notches: [], labels: [], cut: 'Cut 1', seamAllowance: 0, allowances: {} }) as unknown as Piece;
+    const aLine = tickNames([rect('Front', 30, 60), rect('Back', 30, 60)]);
+    const pencil = tickNames([rect('Front', 24, 60), rect('Back', 24, 60)]);
+    expect(aLine).not.toEqual(pencil);
+    expect(tickNames([rect('Front', 30, 60), rect('Back', 30, 60)])).toEqual(aLine);
   });
 });

@@ -82,7 +82,9 @@ describe('the Ice Peplum booklet agrees with its pattern', () => {
     it(`${name}: the French seam's fold is the 0.6 cm between its two rows of stitching`, () => {
       const t = step(/^Sew French seams$/);
       expect(t).toMatch(/0\.6 cm fold inside/);
-      expect(t).toMatch(/sew 0\.6 cm outside the stitching line/);
+      // Both rows are given from where the sewist measures, and add up to the 1.5 cm allowance.
+      expect(t).toMatch(/sew 0\.9 cm from the cut edges/);
+      expect(t).toMatch(/Sew 0\.6 cm from the fold/);
     });
   }
 });
@@ -125,7 +127,7 @@ describe('the Ice Peplum finished marks', () => {
     // on past the waist, and is marked there.
     it(`${name}: the waist the booklet lists is marked on the top, at the waist`, () => {
       const w = marks.find((f) => f.title.startsWith('FINISHED WAIST '));
-      expect(w?.piece).toMatch(/^Bodice/);
+      expect(w?.piece).toMatch(/^Top/);
       // The bullseye on the drafted waist, wherever its words had room: it had moved down with its words, up to 3 cm
       // below the waist, so a tester measured the side front's width in the wrong place (EM walk, Nov 28).
       const waistY = pieces.find((pc) => pc.name === w!.piece)!.draft!.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))!.at.y;

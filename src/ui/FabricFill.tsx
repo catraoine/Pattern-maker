@@ -18,6 +18,8 @@ import { TestingTag } from './TestingTag';
 import { FabricLook, FabricLookContext } from './ClothLook';
 import { darkCloth } from './clothTone';
 import { fabricPhotoUrl, isHousePhoto, photoTurn, saveFabricPhoto, useFabricPhoto } from '../fabricPhoto';
+import type { TrimBand } from '../engine/trimBands';
+import { BandChoice } from './BandChoice';
 
 /** One tile, in the sketch's own centimetres: larger than life, so ribs and twill read on a phone. */
 const TILE = 16;
@@ -53,6 +55,15 @@ export const fabricLabel = (f: MyFabric | undefined): string | undefined =>
 
 const withFabric = (finish: Finish, fabric: MyFabric): Finish => ({ ...finish, fabric, cloth: clothFor(fabric, finish.cloth) });
 
+/** The fabric with its photo taken off. A house print's photo is its print, so its one-way print and its repeat go with
+ *  it: left behind, the Leopard Shirt Dress stayed a grey one-way print whatever cloth and colour were picked after
+ *  (From above film walk, Dec 6). The maker's own photo leaves the print they picked. */
+export const photoOff = (fabric: MyFabric): MyFabric => {
+  if (!isHousePhoto(fabric.photo?.id)) return { ...fabric, photo: undefined };
+  const { photo: _photo, print: _print, motif: _motif, ...rest } = fabric;
+  return rest;
+};
+
 /** A swatch tapped on the style screen, as the finish to keep. Tapping the chosen one again clears it, as None does.
  * A plain swatch leaves any shop fabric behind. A knit (the T-shirt's swatches) brings the fibre, weight and drape it
  * usually comes in, so the fabric check can speak to it. */
@@ -60,14 +71,19 @@ export function pickFabric(finish: Finish, id: string | undefined): Finish {
   const { shop, ...rest } = finish.fabric ?? {};
   // Picking a cloth by hand leaves a look's sateen lustre behind with the cloth it came on.
   const now: MyFabric = { ...(shop ? { ...rest, name: undefined } : rest), sheen: undefined };
-  if (!id) return withFabric(finish, { ...now, fibre: undefined, special: undefined, knit: undefined, photo: undefined });
+  // None takes a house print off with its photo, as Take the photo off does: it left the Leopard Shirt Dress's one-way
+  // print behind, so the dress stayed snakeskin whatever colour came after (release walk FF, Dec 6).
+  if (!id) return withFabric(finish, photoOff({ ...now, fibre: undefined, special: undefined, knit: undefined }));
   if (isKnit(id)) {
     if (now.knit === id && !shop) return withFabric(finish, { ...now, knit: undefined, fibre: undefined });
     const k = KNITS[id];
     return withFabric(finish, { ...now, special: undefined, knit: id, fibre: k.fibre, weight: k.weight, drape: k.drape });
   }
+  // Tapped again, a cloth like sheer is taken off as a knit is, fibre and all: it left the fibre under it, so the chosen
+  // Sheer, tapped again, read as a switch to Silk (release walk, Dec 4).
+  if (now.special === id && !shop) return withFabric(finish, { ...now, special: undefined, fibre: undefined });
   const fabric: MyFabric = (SPECIAL_IDS as string[]).includes(id)
-    ? { ...now, knit: undefined, special: now.special === id && !shop ? undefined : (id as Special) }
+    ? { ...now, knit: undefined, special: id as Special }
     : { ...now, knit: undefined, special: undefined, fibre: now.fibre === id && !now.special && !shop ? undefined : (id as MyFabric['fibre']) };
   return withFabric(finish, fabric);
 }
@@ -233,10 +249,17 @@ export interface FabricPaint {
   lift?: number;
   /** How far the swatch is drawn turned, in degrees clockwise: a house print's tile set square (fabricPhoto.ts). */
   turn?: number;
+  /** An embroidery or trim band on the garment (trimBands.ts). */
+  band?: TrimBand;
 }
 
-/** The paint for a fabric, or undefined when the garment is left in lines. */
+/** The paint for a fabric, or undefined when the garment is left in lines. With a trim band, the band goes with it. */
 export function fabricPaint(fabric: MyFabric | undefined, base: string): FabricPaint | undefined {
+  const paint = clothPaint(fabric, base);
+  return paint && fabric?.band ? { ...paint, band: fabric.band } : paint;
+}
+
+function clothPaint(fabric: MyFabric | undefined, base: string): FabricPaint | undefined {
   // The maker's own photo, once loaded: in its own colours, at the size picked, over whatever else is picked.
   const photo = fabricPhotoUrl(fabric?.photo?.id);
   if (photo && fabric?.photo) {
@@ -279,7 +302,8 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
   useFabricPhoto(fabric?.photo?.id);
   const paint = fabricPaint(fabric, import.meta.env.BASE_URL);
   const ready = useTileLoaded(paint?.drawn ? undefined : paint?.href);
-  if (!paint) return <>{children}</>;
+  // A band picked with no cloth yet is still drawn, on the garment's plain cloth.
+  if (!paint) return fabric?.band ? <FabricLookContext.Provider value={{ sheer: false, band: fabric.band }}>{children}</FabricLookContext.Provider> : <>{children}</>;
   // (Named afresh once the tile has loaded, so the drawings that use it paint again: see useTileLoaded.)
   const body = `fab${uid}${ready ? 'l' : ''}`;
   const band = `fabband${uid}${ready ? 'l' : ''}`;
@@ -326,7 +350,7 @@ export function GarmentFabric({ fabric, children }: { fabric: MyFabric | undefin
           {tile(band, true)}
         </defs>
       </svg>
-      <FabricLookContext.Provider value={look}>{children}</FabricLookContext.Provider>
+      <FabricLookContext.Provider value={paint.band ? { ...(look ?? { sheer: false }), band: paint.band } : look}>{children}</FabricLookContext.Provider>
     </div>
   );
 }
@@ -385,7 +409,7 @@ const SHOP_PAGE = 12;
  * One list, no Fabrics / Shop switch (Cat's D + C, 2026-11-02): cotton shows only the cottons you can buy, and the
  * colours under them are always the ones for what's picked. */
 /** The Fabric tab's swatches; `details` adds the folded "About your fabric" under them, the one place it's asked. */
-export function FabricSwatches({ finish, onFinish, garment, details }: { finish: Finish; onFinish: (f: Finish) => void; garment: FabricGarment; details?: boolean }) {
+export function FabricSwatches({ finish, onFinish, garment, details, sleeved, cuffed }: { finish: Finish; onFinish: (f: Finish) => void; garment: FabricGarment; details?: boolean; /** A top or dress with sleeves: offers the embroidery band, which goes on them. */ sleeved?: boolean; /** Its sleeves have a cuff, which a band replaces. */ cuffed?: boolean }) {
   const fabric = finish.fabric;
   const chosen = flatId(fabric);
   const label = fabricLabel(fabric);
@@ -454,7 +478,6 @@ export function FabricSwatches({ finish, onFinish, garment, details }: { finish:
           <span className="muted">See it in your fabric</span>
         )}
       </p>
-      <FabricHeadsUp fabric={fabric} />
       <div className="swatches" role="radiogroup" aria-label="Fabric for the sketch">
         <button
           type="button"
@@ -495,6 +518,9 @@ export function FabricSwatches({ finish, onFinish, garment, details }: { finish:
           );
         })}
       </div>
+      {/* Under the cards, not above them: above, a heads up arriving with a low-stretch knit pushed the cards down 170 px
+          from under the finger (jumpiness sweep, Nov 29). */}
+      <FabricHeadsUp fabric={fabric} />
       {allToBuy.length > 0 && typeLabel && (
         <div className="shopwrap">
           <p className="shopwrap-q">
@@ -548,6 +574,7 @@ export function FabricSwatches({ finish, onFinish, garment, details }: { finish:
         </div>
       )}
       {photoOn && <PhotoSize finish={finish} onFinish={onFinish} named={!!chosen} />}
+      {sleeved && <BandChoice fabric={fabric} cuffed={cuffed} onFabric={(f) => onFinish(withFabric(finish, f))} />}
       {chosen && !photoOn && (
         <div className="colourdots" role="radiogroup" aria-label="Colour">
           {colours.map((c) => {
@@ -604,13 +631,17 @@ function PhotoSwatch({ finish, onFinish }: { finish: Finish; onFinish: (f: Finis
   const id = finish.fabric?.photo?.id;
   const url = useFabricPhoto(id);
   const on = !!id;
+  // A look's house print rides on this swatch as its photo: named "Your photo" it said the print was the maker's own
+  // (release walk FJ, the Mini Shirt Dress). Tapping it still takes or picks the maker's own photo.
+  const house = isHousePhoto(id);
+  const name = house ? 'House print' : 'Your photo';
   return (
     <>
       <button
         type="button"
         aria-pressed={on}
-        aria-label={on ? 'Your photo: take or pick another' : 'Your photo: photograph your own fabric'}
-        title="Your photo"
+        aria-label={house ? 'House print: photograph your own fabric instead' : on ? 'Your photo: take or pick another' : 'Your photo: photograph your own fabric'}
+        title={name}
         className={on ? 'swatch photo on' : 'swatch photo'}
         disabled={busy}
         onClick={() => input.current?.click()}
@@ -622,7 +653,7 @@ function PhotoSwatch({ finish, onFinish }: { finish: Finish; onFinish: (f: Finis
             </svg>
           )}
         </span>
-        <span className="card-name" aria-hidden="true">{busy ? 'Reading' : 'Your photo'}</span>
+        <span className="card-name" aria-hidden="true">{busy ? 'Reading' : name}</span>
       </button>
       <input
         ref={input}
@@ -675,7 +706,7 @@ function PhotoSize({ finish, onFinish, named }: { finish: Finish; onFinish: (f: 
       <p className="muted small">
         {named ? 'Lay it flat in daylight and fill the frame for the truest match.' : 'Tap what it is made of above, so the advice and the cutting suit it.'} Your photo stays on this device and is never sent.
       </p>
-      <button type="button" className="later" onClick={() => onFinish(withFabric(finish, { ...finish.fabric, photo: undefined }))}>
+      <button type="button" className="later" onClick={() => onFinish(withFabric(finish, photoOff(finish.fabric ?? {})))}>
         Take the photo off
       </button>
     </div>

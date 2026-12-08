@@ -37,7 +37,7 @@ test('someone who is not a tester sees no tester offer', async ({ page }) => {
   await skipLoading(page);
   await skipToExample(page);
   await expectStyle(page, 'Skirt');
-  await expect(main(page).getByRole('button', { name: /The collection/ })).toBeVisible();
+  await expect(main(page).getByRole('group', { name: 'Garment', exact: true })).toBeVisible();
   await expect(offer(page)).toHaveCount(0);
 });
 

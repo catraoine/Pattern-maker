@@ -122,6 +122,11 @@ const DETAILS: Record<ExplainSet, Record<string, Record<string, ReactNode>>> = {
       bishop: on('M14 8Q20 2 26 8L31 38Q20 42 9 38z', 'M10 38Q20 42 30 38M14 40h12v4H14zM16 38v2M20 39v1.5M24 38v2'),
       cap: on('M13 8Q20 2 27 8L28 14Q20 17 12 14z', 'M13 8Q20 2 27 8M12 14Q20 17 28 14'),
       flutter: on('M13 8Q20 2 27 8L33 22Q30 25 27 22Q24 26 20 23Q16 26 13 22Q10 25 7 22z', 'M13 8Q20 2 27 8M7 22Q10 25 13 22Q16 26 20 23Q24 26 27 22Q30 25 33 22'),
+      // Swinging out from the underarm to a wide hem that dips at its middle.
+      bell: on('M14 8Q20 2 26 8L34 42Q20 46 6 42z', 'M14 8Q20 2 26 8M6 42Q20 46 34 42'),
+      lantern: on('M14 8Q20 2 26 8Q36 25 26 42Q20 44 14 42Q4 25 14 8z', 'M14 8Q20 2 26 8M9.5 25Q20 28 30.5 25M14 42Q20 44 26 42'),
+      // Close to the elbow, then flaring.
+      trumpet: on('M14 8Q20 2 26 8L25 28L34 43Q20 47 6 43L15 28z', 'M14 8Q20 2 26 8M6 43Q20 47 34 43'),
     },
     plungeDepth: {
       standard: on(TOP, 'M15 8L20 30L25 8'),
@@ -261,6 +266,10 @@ const DETAILS: Record<ExplainSet, Record<string, Record<string, ReactNode>>> = {
       straight: on('M13 7Q20 2 27 7L27 44H13z', 'M13 44h14'),
       raglan: on(JACKET, 'M17 10L9.5 22M23 10L30.5 22'),
       none: on('M11 9L15 6L20 14L25 6L29 9Q27 16 30 21L31 38H9L10 21Q13 16 11 9z'),
+    },
+    sleeveWidth: {
+      standard: on('M13 7Q20 2 27 7L27 44H13z', 'M13 44h14'),
+      wide: on('M10 8Q20 1 30 8L31 44H9z', 'M9 44h22'),
     },
     pads: {
       soft: on(JACKET, 'M9.5 10.5Q12 7.5 15 6.5'),

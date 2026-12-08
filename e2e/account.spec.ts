@@ -14,8 +14,8 @@ test('account: save a pattern, rename it, back up, delete it, restore', async ({
   await expect(rows).toHaveCount(1);
 
   // Rename
-  await rows.first().getByRole('button', { name: /^More for / }).click();
-  await rows.first().getByRole('button', { name: 'Rename' }).click();
+  await rows.first().getByRole('button', { name: /^Rename or delete / }).click();
+  await rows.first().getByRole('button', { name: 'Rename', exact: true }).click();
   const name = rows.first().getByRole('textbox', { name: 'Pattern name' });
   await name.fill('Wedding guest skirt');
   await name.press('Enter');
@@ -31,8 +31,8 @@ test('account: save a pattern, rename it, back up, delete it, restore', async ({
   expect(JSON.stringify(data.account)).toContain('"waist":62');
 
   // Delete
-  await rows.first().getByRole('button', { name: /^More for / }).click();
-  await rows.first().getByRole('button', { name: 'Delete' }).click();
+  await rows.first().getByRole('button', { name: /^Rename or delete / }).click();
+  await rows.first().getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(rows).toHaveCount(0);
   await expect(saved).toContainText('Nothing saved yet');
 
@@ -55,7 +55,7 @@ test('a dress made after the first measuring pages still draws in Saved patterns
   await measureMe(page);
   await fillStepPages(page);
   await main.getByRole('button', { name: 'Choose what to make' }).click();
-  await main.getByRole('button', { name: 'The collection ›' }).click();
+  await main.getByRole('button', { name: /^Browse the collection/ }).click();
   await main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Blush Shift', exact: true }) }).getByRole('button', { name: 'Make this look', exact: true }).click();
   // The dress asks for the upper body measurements it needs, as a tester is asked.
   await fillStepPages(page);

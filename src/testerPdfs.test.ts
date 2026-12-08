@@ -140,7 +140,7 @@ describe('the inch booklets add up', () => {
 describe('the tester booklets keep things together', () => {
   afterEach(() => vi.restoreAllMocks());
   for (const id of IDS)
-    it(`${id}: the seam check on one page, and no heading alone at a page foot`, async () => {
+    it(`${id}: the seam check on one page, no heading alone at a page foot, and the last step never alone`, async () => {
       const { look, print } = made(id, EXAMPLE_BODY);
       const checks = checkPattern(print.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'));
       const summary = { rows: print.spec.filter((r) => typeof r.finished === 'number'), checks, flat: print.flat, fabric: print.guide.fabric, lays: print.lays, madeFor: 'Tester' };
@@ -161,6 +161,10 @@ describe('the tester booklets keep things together', () => {
           const lowest = t.filter((l) => l.size >= 9).sort((a, b) => a.y - b.y)[0];
           expect(lowest && /^\d+\. /.test(lowest.text) && lowest.size === 11 ? lowest.text : '', paper).toBe('');
         }
+        // The last steps page holds more than the last step: the Blush Shift's A4 booklet ended on a page with only step
+        // 14's two lines (pretend tester ER walk, Nov 29).
+        const heads = [...pages.values()].map((t) => t.filter((l) => l.size === 11 && /^\d+\. /.test(l.text)).length).filter((n) => n > 0);
+        expect(heads[heads.length - 1], paper).toBeGreaterThan(1);
       }
     });
 });
@@ -212,11 +216,12 @@ describe('the tester pattern pages keep their footer clear', () => {
 
 // A tester taping Letter pages couldn't tell which of two dashed lines to cut, the print area's border or the trim line,
 // and wasn't sure whether the half diamonds go over or beside each other (fit tester, Nov 20). Each page's cut edges
-// now carry one solid line marked CUT, nothing dashed, and every diamond says OVER or UNDER the page it joins.
+// now carry one solid line marked CUT, and every diamond says OVER or UNDER the page it joins. The edges the next page
+// is laid over carry one thin dashed line through its diamonds, for those who trim both sides (shift dress tester, Dec 6).
 describe('the tester pages say where to cut and which page goes on top', () => {
   afterEach(() => vi.restoreAllMocks());
   for (const id of IDS)
-    it(`${id}: one solid CUT line, and OVER or UNDER at every diamond`, async () => {
+    it(`${id}: one solid CUT line, OVER or UNDER at every diamond, and every diamond on a line`, async () => {
       const { look, print } = made(id, EXAMPLE_BODY);
       const sheet = layout(print.pieces, `Maison Tracé: ${look.name}`, print.notes, { pattern: look.name, madeFor: 'Tester' });
       for (const unit of ['cm', 'in'] as const)
@@ -224,6 +229,7 @@ describe('the tester pages say where to cut and which page goes on top', () => {
           const where = `${unit}, ${paper}`;
           const texts = new Map<PDFPage, string[]>();
           const dashed: string[] = [];
+          const trims: { page: PDFPage; x0: number; y0: number; x1: number; y1: number }[] = [];
           // Where each page's name in the footer starts, and its upright cut line: the line ran through "PAGE A2" (DP walk, Nov 20).
           const footAt = new Map<PDFPage, number>();
           const cutAt = new Map<PDFPage, number>();
@@ -233,9 +239,21 @@ describe('the tester pages say where to cut and which page goes on top', () => {
             if (text.startsWith('PAGE ') && o?.x !== undefined) footAt.set(this, o.x);
             return realText.call(this, text, o);
           });
+          // Every join diamond, and every line, by page: each diamond sits on a line (Ice Peplum tester, Nov 29).
+          const diamonds: { page: PDFPage; x: number; y: number }[] = [];
+          const straight = new Map<PDFPage, { x0: number; y0: number; x1: number; y1: number }[]>();
+          const realPath = PDFPage.prototype.drawSvgPath;
+          vi.spyOn(PDFPage.prototype, 'drawSvgPath').mockImplementation(function (this: PDFPage, d: string, o?: Parameters<PDFPage['drawSvgPath']>[1]) {
+            if (/^M0 -[\d.]+ L[\d.]+ 0 L0 [\d.]+ L-[\d.]+ 0 Z$/.test(d)) diamonds.push({ page: this, x: o?.x ?? 0, y: o?.y ?? 0 });
+            return realPath.call(this, d, o);
+          });
           const realLine = PDFPage.prototype.drawLine;
           vi.spyOn(PDFPage.prototype, 'drawLine').mockImplementation(function (this: PDFPage, o: Parameters<PDFPage['drawLine']>[0]) {
-            if (o.dashArray?.length) dashed.push('line');
+            straight.set(this, [...(straight.get(this) ?? []), { x0: Math.min(o.start.x, o.end.x), y0: Math.min(o.start.y, o.end.y), x1: Math.max(o.start.x, o.end.x), y1: Math.max(o.start.y, o.end.y) }]);
+            // The one dashed line is the trim line through the next page's diamonds, thinner than the cut line (shift dress
+            // tester, Dec 6); a second dashed line on an edge left a tester not knowing which to cut (Nov 20).
+            if (o.dashArray?.length && (o.thickness ?? 1) < 1) trims.push({ page: this, x0: Math.min(o.start.x, o.end.x), y0: Math.min(o.start.y, o.end.y), x1: Math.max(o.start.x, o.end.x), y1: Math.max(o.start.y, o.end.y) });
+            else if (o.dashArray?.length) dashed.push('thick line');
             if (o.start.x === o.end.x && (o.thickness ?? 1) >= 1) cutAt.set(this, o.start.x);
             return realLine.call(this, o);
           });
@@ -247,6 +265,12 @@ describe('the tester pages say where to cut and which page goes on top', () => {
           await toTiledPdf(sheet, paper, { title: look.name, unit, part: 'pattern' });
           vi.restoreAllMocks();
           expect(dashed, where).toEqual([]);
+          expect(diamonds.length, where).toBeGreaterThan(0);
+          const off = diamonds.filter((dm) => !(straight.get(dm.page) ?? []).some((l) => (l.x1 - l.x0 < 0.5 && Math.abs(l.x0 - dm.x) < 0.5 && dm.y > l.y0 && dm.y < l.y1) || (l.y1 - l.y0 < 0.5 && Math.abs(l.y0 - dm.y) < 0.5 && dm.x > l.x0 && dm.x < l.x1)));
+          expect(off.length, `${where}: diamonds on no line`).toBe(0);
+          // Each dashed trim line goes through diamonds, on the next page's side: it is where that page's cut edge lands.
+          expect(trims.length, `${where}: dashed trim lines`).toBeGreaterThan(0);
+          for (const l of trims) expect(diamonds.some((dm) => dm.page === l.page && ((l.x1 - l.x0 < 0.5 && Math.abs(l.x0 - dm.x) < 0.5) || (l.y1 - l.y0 < 0.5 && Math.abs(l.y0 - dm.y) < 0.5))), where).toBe(true);
           for (const [pg, x] of cutAt) expect(footAt.get(pg)!, where).toBeGreaterThan(x + 2);
           for (const t of texts.values()) {
             // A bare page name only once on a page: its own, large and faint. A diamond's says OVER or UNDER.
@@ -284,4 +308,36 @@ describe('the page map names the pieces', () => {
     const ps = pc.outline.points();
     return (Math.max(...ps.map((q) => q.x)) - Math.min(...ps.map((q) => q.x))) * (Math.max(...ps.map((q) => q.y)) - Math.min(...ps.map((q) => q.y)));
   };
+});
+
+// The page map names each piece where it lies, and the Ice Peplum's TOP CENTRE BACK ran into TOP SIDE BACK beside it,
+// once its pieces said Top (FH walk, Dec 6): no two names on the map overlap, on any tester piece.
+describe('the page map', () => {
+  afterEach(() => vi.restoreAllMocks());
+  for (const id of IDS)
+    it(`names ${id}'s pieces without one running into another`, async () => {
+      for (const body of Object.values(BODIES)) {
+        const { look, print } = made(id, body);
+        const sheet = layout(print.pieces, `Maison Tracé: ${look.name}`, print.notes, { pattern: look.name, madeFor: 'Tester' });
+        const names = new Set(print.pieces.map((pc) => pc.name.toUpperCase()));
+        const words = new Set(print.pieces.flatMap((pc) => pc.name.toUpperCase().split(' ')));
+        for (const paper of ['letter', 'a4'] as const) {
+          const boxes: { page: PDFPage; text: string; x0: number; x1: number; y0: number; y1: number }[] = [];
+          const real = PDFPage.prototype.drawText;
+          vi.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function (this: PDFPage, text: string, o?: { font?: PDFFont; x?: number; y?: number; size?: number }) {
+            // A piece's name on the map, or a line of one broken in two.
+            if (o?.font && o.size && (names.has(text) || text.split(' ').every((w) => words.has(w)))) {
+              // With the map's letter spacing (0.08 of the size), set apart from the text.
+              const w = o.font.widthOfTextAtSize(text, o.size) + 0.08 * o.size * (text.length - 1);
+              boxes.push({ page: this, text, x0: o.x ?? 0, x1: (o.x ?? 0) + w, y0: o.y ?? 0, y1: (o.y ?? 0) + o.size * 0.8 });
+            }
+            return real.call(this, text, o as never);
+          });
+          await toTiledPdf(sheet, paper, { title: look.name, guide: print.guide, summary: { rows: [], checks: [], flat: print.flat, fabric: print.guide.fabric, lays: print.lays }, unit: 'cm', part: 'booklet' });
+          vi.restoreAllMocks();
+          const hits = boxes.flatMap((a, i) => boxes.slice(i + 1).filter((b) => b.page === a.page && a.x0 < b.x1 - 0.5 && b.x0 < a.x1 - 0.5 && a.y0 < b.y1 - 0.5 && b.y0 < a.y1 - 0.5).map((b) => `${a.text} / ${b.text}`));
+          expect(hits, `${id}, ${paper}`).toEqual([]);
+        }
+      }
+    });
 });

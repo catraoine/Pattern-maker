@@ -126,9 +126,9 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
                 : readTeeHem(stroke, form, choices, side)
         }
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           undo.change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           setChoices(onForm);
@@ -256,10 +256,11 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
             view={view}
             onView={setView}
           />
-          <InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
             {draft && (
               <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-                <span className="tool-word">Draw on it</span>
+                <span className="tool-word">Draw</span>
               </button>
             )}
           </InCorner>
@@ -269,7 +270,7 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {round && view === 'round' && <AllRound round={round} drape={drapeJob} m={values} fabric={fabric} fallback={sketch} striped={fabric?.checks ? (fabric.checks.stripes ? 'stripes' : 'checks') : false} label={`The ${title.toLowerCase()} on your form, turning, with its seams, darts and hem all the way round. Drag to turn it.`} />}

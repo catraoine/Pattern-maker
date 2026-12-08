@@ -1,3 +1,4 @@
+import { cutSingle } from '../engine/specialFabrics';
 import { TestingTag } from '../ui/TestingTag';
 import { matchKind } from '../engine/prints';
 import { BELTS, Belt, beltAllowed, beltPieces, dressBelt } from '../engine/belt';
@@ -17,7 +18,7 @@ import { readFullness, readSkirtPocket, readSlit, skirtHalf, slitLines } from '.
 import { SleeveSlider } from '../ui/SleeveSlider';
 import { SLEEVE_CUTS, sleeveCutBlocked } from '../engine/sleeveCut';
 import { Cuff, cuffAllowed, cuffShown } from '../engine/cuffs';
-import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, sleeveOf, topAllowed, validDetails } from '../garments';
+import { BODICE_GROUPS, BodiceChoices, DRESS_CUTS, DRESS_FIT_GROUP, WAIST_SEAM_GROUP, DARTS_FOR_FIT, DressChoices, detailAllowed, hasFullness, sleeveOf, topAllowed, validDetails } from '../garments';
 import type { MeasurementValues } from '../measurements';
 import { UndoToast, useUndo } from '../ui/useUndo';
 import { PatternPreview } from '../ui/Preview';
@@ -50,7 +51,7 @@ import { FormSketch } from '../ui/FormSketch';
 import { armFor } from '../ui/DrawOnForm';
 import { orSeam, readSeamLine } from '../ui/formSeams';
 import { orNeckline, readUnevenNeckline, unevenNecklineLines } from '../ui/formBodice';
-import { REPLACES } from './BodiceStyleScreen';
+import { NECK_NAMES, REPLACES, drawnNeck } from './BodiceStyleScreen';
 import { FormLine, bodiceLines, landmarks, readDrape, readDressSide, readFit, readNeckline, readSeam, readSkirtHem, readWaistSeam, seamCm, seamWords, skirtLines, standingBand } from '../ui/formLines';
 import { BANDS, isBandCollar } from '../engine/collar';
 import { ChoicePic, chipsClass } from '../ui/ChoicePic';
@@ -111,10 +112,10 @@ const noSeamLines = (draft: DressDraft, side: 'front' | 'back') => {
  * bodice with its darts running on through the waist seam.
  */
 /** The dress's skirt choices on one tab of their own. */
-// Named Length & hem as on every other garment (Cat, 2026-10-31); the Cut (waist seam, sheath or shift) is on Shape,
-// with the waist seam's height under it, so the seam is asked about once.
+// Named Length & hem as on every other garment (Cat, 2026-10-31); the Silhouette (waist seam, sheath, shift or bias
+// slip) is on Shape, with the waist seam's height under it, so the seam is asked about once.
 const LEN = 'Length & hem';
-const DRESS_SECTIONS: Record<string, string> = { Cut: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
+const DRESS_SECTIONS: Record<string, string> = { Silhouette: 'Shape', 'Skirt shape': LEN, Length: LEN, Hem: LEN, Slit: LEN, 'Pleats and frills': LEN, Pockets: LEN, Belt: LEN };
 
 
 /** A shift's waist: hanging straight, or taken in a little by darts front and back (engine/shiftWaist.ts). */
@@ -178,7 +179,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
 
   const groups: Option[] = [
     DRESS_FIT_GROUP,
-    { id: 'noSeam', label: 'Cut', options: DRESS_CUTS },
+    // Silhouette, not Cut: a step called Cut read as the Cut it part on Print (FH walk; Cat's pick, Dec 6).
+    { id: 'noSeam', label: 'Silhouette', options: DRESS_CUTS },
     ...(noSeam ? [] : [WAIST_SEAM_GROUP]),
     ...BODICE_GROUPS.filter(
       (g) =>
@@ -198,8 +200,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
         g.id === 'sleeve' ||
         // A kimono sleeve is cut on at its named length, with no shape or cuff of its own.
         (g.id === 'sleeveShape' && chosen.length !== 'none' && chosen.cut !== 'kimono') ||
-        // Only a gathered sleeve has a fullness to pick; only a plunge has a depth.
-        (g.id === 'sleeveFullness' && (chosen.shape === 'puff' || chosen.shape === 'bishop')) ||
+        // Only a gathered or flared sleeve has a fullness to pick; only a plunge has a depth.
+        (g.id === 'sleeveFullness' && hasFullness(chosen.shape)) ||
         (g.id === 'plungeDepth' && choices.bodice.neckline === 'plunge' && !choices.bodice.neck) ||
         (g.id === 'sleeveCut' && chosen.length !== 'none') ||
         (g.id === 'sleeveCuff' && cuffShown(chosen) && chosen.cut !== 'kimono'),
@@ -278,6 +280,9 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   ? choices.bodice.princess ?? 'none'
                   : id === 'collar'
                     ? choices.bodice.collar ?? 'none'
+                  : id === 'neckline' && drawnNeck(choices.bodice)
+                    ? // Drawn on the form: no named neckline is picked, as on the top.
+                      ''
                   : id === 'back'
                     ? valid.back ?? 'plain'
                   : id === 'closure'
@@ -552,9 +557,9 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           return { said: r.said, choices: r.choices && { ...choices, bodice: r.choices } };
         }}
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           undo.change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           setChoices(onForm);
@@ -583,7 +588,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       label="your dress"
       garment="dress"
       name={title}
-      metres={draft ? dressFabricMetres([...pieces, ...layoutExtras(draft.skirt)]) : undefined}
+      metres={draft ? dressFabricMetres([...pieces, ...layoutExtras(draft.skirt)], cutSingle(fabric?.special)) : undefined}
       ready={!!draft}
       onChooseGarment={onChooseGarment}
       onPhoto={onPhoto}
@@ -605,7 +610,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     >
       <section className="card numbered" aria-labelledby="opts">
         {groups.map((g) => (
-          <Group key={g.id} label={g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined}>
+          <Group key={g.id} label={g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'neckline' && drawnNeck(choices.bodice) ? 'Drawn by hand' : undefined}>
             {/* Above the pictures, not under them: greyed sleeves read as locked until the reason is seen (cold read, Nov 14). */}
             {g.id === 'sleeve' && !arms && (
               <p className="muted small sleeve-why">
@@ -638,6 +643,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {g.id === 'shiftWaist' && id === 'shaped' && <TestingTag tool="shift_waist" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
+                  {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'gathers' && <TestingTag tool="fullness" />}
                   {g.id === 'pockets' && (id === 'patch' || id === 'slant') && <TestingTag tool="front_pockets" />}
                 </button>
@@ -672,6 +679,14 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
               ) : choices.skirt.asymHem === 'high_low' ? (
                 <p className="muted small">A high-low hem takes godets. Pleats, flounces and tiers need a level hem.</p>
               ) : null)}
+            {g.id === 'neckline' && drawnNeck(choices.bodice) && (
+              <p className="muted small">
+                Drawn by hand.{' '}
+                <button type="button" className="link inline-link" onClick={() => choose('neckline', choices.bodice.neckline)}>
+                  Use the {NECK_NAMES[choices.bodice.neckline]} instead
+                </button>
+              </p>
+            )}
             {g.id === 'neckline' && draped && (
               <p className="muted small">
                 {choices.bodice.neckline === 'cowl'
@@ -736,13 +751,13 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           <TabPanel tab={FABRIC}>
             {draft ? (
               <FabricCard
-            metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])])}
+            metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])], cutSingle(fabric?.special))}
             advice={dressFabrics({ fit: choices.fit, neckline: choices.bodice.neckline, silhouette: choices.skirt.silhouette, length: choices.skirt.length, lengthCm: choices.skirt.lengthCm, structure: valid.structure, asymHem: choices.skirt.asymHem, pleats: choices.skirt.pleats, godets: choices.skirt.godets, flounce: choices.skirt.flounce, noSeam: cutOk ? choices.skirt.noSeam : undefined })}
             fabric={fabric}>
-                {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />}
+                {flat && <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details sleeved={sleeveOf(choices.bodice).length !== 'none'} cuffed={!!sleeveOf(choices.bodice).cuff} />}
               </FabricCard>
             ) : (
-              <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details />
+              <FabricSwatches finish={finish} onFinish={onFinish} garment="dress" details sleeved={sleeveOf(choices.bodice).length !== 'none'} cuffed={!!sleeveOf(choices.bodice).cuff} />
             )}
           </TabPanel>
         )}
@@ -762,9 +777,10 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
               <FitSwitch on={fit} onChange={setFit} />
             </InCorner>
           )}
-          <InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
             <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-              <span className="tool-word">Draw on it</span>
+              <span className="tool-word">Draw</span>
             </button>
           </InCorner>
         </div>
@@ -773,7 +789,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {round && view === 'round' && <AllRound round={round} drape={drapeJob} m={values} fabric={fabric} striped={matchKind(fabric)} fallback={sketch} label={`The ${title} on your form, turning, with its seams, darts and hem all the way round. Drag to turn it.`} />}
@@ -795,7 +811,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             </li>
           ))}
         </PiecesList>
-        {draft && <FabricSummary metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])])} fabric={fabric} />}
+        {draft && <FabricSummary metres={dressFabricMetres([...pieces, ...(draft ? layoutExtras(draft.skirt) : [])], cutSingle(fabric?.special))} fabric={fabric} />}
         <p className="muted small">
           {draft?.noSeam
             ? draft.noSeam === 'bias'

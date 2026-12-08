@@ -1,3 +1,4 @@
+import { CloseX } from './CloseX';
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FilmBar, useFilm } from './FilmControls';
@@ -115,17 +116,17 @@ const DEMOS = {
     ],
     length: '0:41',
   },
-  // The All round view's own clip (Cat, Nov 21): turning, the fit map, the cloth's feel and Look closer.
+  // The All round view's own clip (Cat, Nov 21): turning, the fit map, the cloth's feel and a closer look.
   allround: {
     title: 'How All round works',
     base: '/demos/allround',
     parts: [
       { name: 'Turn', from: 0, says: 'Drag to turn it, and see every side.' },
-      { name: 'Fit map', from: 15.1, says: 'Tap Fit map, under the view at the right, to see the room your pattern leaves around you.' },
-      { name: 'Feel', from: 22.8, says: 'Tap Feel, beside it, to make the cloth softer or stiffer, lighter or heavier. Here, softer, then stiffer.' },
-      { name: 'Closer', from: 33.2, says: 'Tap Look closer to zoom in on it.' },
+      { name: 'Fit map', from: 10.9, says: 'Tap Fit map, under the view at the right, to see the room your pattern leaves around you.' },
+      { name: 'Feel', from: 18.6, says: 'Tap Feel, beside it, to make the cloth softer or stiffer, lighter or heavier. Here, softer, then stiffer.' },
+      { name: 'Closer', from: 29.2, says: 'Double-tap to look closer.' },
     ],
-    length: '0:43',
+    length: '0:40',
   },
   shop: {
     title: 'How shopping the fabric works',
@@ -194,9 +195,8 @@ function DemoPlayer({ demo, onClose: done }: { demo: Demo; onClose: () => void }
       {/* Only Close over the clip: the clip's name and part over it were clutter (Cat, Nov 21); the dialog keeps the name. */}
       <div className="tour-top demo-top">
         <span className="tour-acts">
-          <button ref={close} type="button" className="tour-skip" onClick={onClose}>
-            Close ✕
-          </button>
+          {/* The app's one close, the × (Cat, Nov 30). */}
+          <CloseX ref={close} className="on-paper" onClick={onClose} />
         </span>
       </div>
       <video

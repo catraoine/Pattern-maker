@@ -198,8 +198,9 @@ function crosswise(pts: P[], down: P): P[] {
  * Lay the pieces cut from one fabric on fabric `width` cm wide. `nap` keeps every piece the same way
  * up (velvet, corduroy, one-way prints); without it pieces can turn end to end to nest closer.
  * `border` turns the hemmed pieces crosswise so every hem sits on a border along the far selvedge.
+ * `single` lays a cloth cut in one layer (a sheer, a satin) opened out, as a hide is.
  */
-export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric = 'self', nap = false, hide = false, border = false): Lay | undefined {
+export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric = 'self', nap = false, hide = false, border = false, single = false): Lay | undefined {
   const lined = pieces.some((pc) => !pocketing(pc) && fabricsOf(pc).includes('lining'));
   const mine = pieces.filter((pc) => fabricsOf(pc, lined).includes(fabric));
   if (!mine.length) return undefined;
@@ -207,7 +208,7 @@ export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric =
   if (border && !hide) {
     const lay = borderLay(mine, width, fabric, nap);
     if (lay) return lay;
-    const plain = layPlan(pieces, width, fabric, nap, hide);
+    const plain = layPlan(pieces, width, fabric, nap, hide, false, single);
     return plain && { ...plain, border: 'too-long' };
   }
   const cut = mine.map((pc) => ({ pc, pts: onGrain(pc, cutLine(pc)), kind: kindOf(pc) }));
@@ -216,7 +217,9 @@ export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric =
   // layer (bias pieces, which shift on a folded layer, and pieces that differ side to side), or it is
   // a hide; then a single layer, with pieces on the fold opened out to their full width and each of a
   // pair cut separately. A piece off the fold also keeps its gap from it.
-  const folded = !hide && cut.every(({ pc, pts, kind }) => wide(pts) <= usable / 2 - (kind === 'fold' ? 0 : 2 * RES) && !pc.meta.singleLayer);
+  // A sheer or a satin is cut in one layer, so it is drawn opened out too: drawn folded, its layout showed a FOLD and
+  // said "on the fold" under a step saying to keep it single layer (release walk, Dec 3).
+  const folded = !hide && !single && cut.every(({ pc, pts, kind }) => wide(pts) <= usable / 2 - (kind === 'fold' ? 0 : 2 * RES) && !pc.meta.singleLayer);
   const items: Item[] = cut.flatMap(({ pc, pts, kind }): Item[] => {
     // A pair is cut through both layers at once; a piece on the fold comes out whole each time it is
     // placed, so "Cut 2 on fold" is placed twice.
@@ -230,8 +233,12 @@ export function layPlan(pieces: Piece[], width: FabricWidth, fabric: LayFabric =
       const fx = Math.min(...pts.map((q) => q.x));
       const half = pts.map((q) => p(q.x - fx, q.y));
       const start = half.findIndex((q, i) => q.x < 0.01 && half[(i + 1) % half.length].x > 0.01);
-      const run = [...half.slice(start), ...half.slice(0, start)];
-      const full = [...run, ...[...run].reverse().map((q) => p(-q.x, q.y))];
+      const turned = [...half.slice(start), ...half.slice(0, start)];
+      // Round the cut edges only, from the fold back to it: the fold's own points, mirrored, drew a line down the middle
+      // of the opened piece, through its name (release walk, Dec 4: BODICE CENTRE FRONT crossed out in the booklet).
+      const back = turned.findIndex((q, i) => i > 0 && q.x < 0.01);
+      const run = back < 0 ? turned : turned.slice(0, back + 1);
+      const full = [...run, ...[...run].reverse().slice(1, -1).map((q) => p(-q.x, q.y))];
       return [{ name: pc.name, pts: full, kind, atFold: false, single: true }];
     }
     const it = { name: pc.name, pts, kind, atFold: false, single: true, rightSideUp: !!pc.meta.rightSideUp };
@@ -386,11 +393,11 @@ function place(order: Item[], cols: number, nap: boolean, folded: boolean): Plac
 }
 
 /** The lays for every fabric the pieces are cut from, at one width. */
-export function layPlans(pieces: Piece[], width: FabricWidth, nap = false, hide = false, knit = false, border = false): Lay[] {
+export function layPlans(pieces: Piece[], width: FabricWidth, nap = false, hide = false, knit = false, border = false, single = false): Lay[] {
   // Only the leather itself comes from a hide; the lining and the coutil are ordinary cloth. Only the
   // garment fabric carries the border, and never a knit, whose stretch must go round the body.
   return (['self', 'lining', 'interlining'] as const)
-    .map((f) => layPlan(pieces, width, f, nap, hide && f === 'self', border && !knit && f === 'self'))
+    .map((f) => layPlan(pieces, width, f, nap, hide && f === 'self', border && !knit && f === 'self', single && f === 'self'))
     .filter((l): l is Lay => !!l)
     .map((l) => (knit ? { ...l, knit } : l));
 }
@@ -403,7 +410,7 @@ export function layWords(lay: Lay): string {
   if (lay.hide) return LEATHER_LAY;
   const way = lay.folded
     ? 'Fold the fabric in half lengthwise, right sides together, selvedges matching. Place the pieces marked on the fold against the fold.'
-    : 'Open the fabric out to a single layer, right side up. Pieces on the fold are drawn opened out; cut a pair as one piece face up and one face down.';
+    : 'Open the fabric out to a single layer, right side up. Pieces marked on fold are drawn opened out, so cut each whole; cut a pair as one piece face up and one face down.';
   const single = lay.placements.some((pl) => pl.single && lay.folded) ? ' Cut the pieces marked 1 LAYER through the top layer only.' : '';
   const grain = lay.knit
     ? ' Keep every grain line along the ribs, parallel to the fold, so the most stretch runs across the fabric and round the body. Keep the knit flat on the table so it does not stretch as you cut.'

@@ -1,3 +1,4 @@
+import { CloseMark } from './CloseX';
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { isLadderStep, onOverlay, pushOverlay } from '../nav';
 import { createPortal } from 'react-dom';
@@ -6,10 +7,12 @@ import { createPortal } from 'react-dom';
 // itself full screen, its views and tools working there as on the page: drawing on the form, dragging a hem,
 // moving points, the pattern (Cat, 2026-10-24: enlarge is for using the tools with a larger view).
 
-/** The drawing in the preview to enlarge: the sketch or the pattern, not the turning form (a canvas). */
+/** The drawing in the preview to enlarge: the sketch, the pattern, or the turning garment. */
 // The drawing in the preview: not the fabric's own defs, and not the Enlarge button's icon, which sits in the preview too.
-const sketchIn = (preview: Element) =>
-  preview.querySelector('.all-round') ? null : Array.from(preview.querySelectorAll<SVGSVGElement>('svg:not(.fabric-defs)')).find((svg) => !svg.closest('.enlarge, .preview-corner')) ?? null;
+// All round enlarges like every other window, from Enlarge in the top-right corner (Cat, Nov 29: Look closer "should be
+// enlarge in top right consistent with other windows"); its canvas redraws to the bigger size by itself. Not its stand-in drawing, while the turning view is in testing.
+const sketchIn = (preview: Element): Element | null =>
+  preview.querySelector('.all-round') ? preview.querySelector('canvas.all-round-canvas:not([hidden])') : Array.from(preview.querySelectorAll<SVGSVGElement>('svg:not(.fabric-defs)')).find((svg) => !svg.closest('.enlarge, .preview-corner')) ?? null;
 
 // When the enlarged preview gives way to the drawing tool (Draw on your form), the tool opens enlarged too. The tool
 // is drawn while the preview is still up, so it asks whether the preview is enlarged now, or was a moment ago.
@@ -21,6 +24,16 @@ export const tookEnlarged = () => {
   leftBig = 0;
   return now;
 };
+
+// And back again: Done on a drawing tool that was opened enlarged comes back to the enlarged preview, not the small
+// one (Cat, Nov 29: the draw journey "is not smooth"). Its history entry is still there under the tool's.
+let backBig = 0;
+/** Called by a drawing tool as it closes, when it was opened from the enlarged preview. */
+export const handBackEnlarged = () => {
+  backBig = Date.now();
+};
+// Read in a state initializer, which React's checks may run twice, so it is cleared after mounting, not here.
+const tookBackEnlarged = () => Date.now() - backBig < 1000;
 
 // Drawings that frame themselves closer while enlarged (Cat's E2 Garment fills, 2026-10-25) listen for it.
 const watchers = new Set<() => void>();
@@ -47,7 +60,18 @@ const ENLARGED = 'enlarged';
 /** The Enlarge button, placed on the preview of the style page (in the drawing's corner, first of its tools, where
  *  there is one), and the full-screen preview it opens. */
 export function EnlargeSketch({ host, corner, name }: { host: HTMLElement | null; corner?: HTMLElement | null; name: string }) {
-  const [big, setBig] = useState(false);
+  const [big, setBig] = useState(tookBackEnlarged);
+  // Only once it has had a card: handed back enlarged, it opens before the preview's card is there.
+  const hadCard = useRef(false);
+  useEffect(() => {
+    backBig = 0;
+    // Handed back enlarged but with no drawing to enlarge after all (the screen came back without one), it closes
+    // rather than holding the page still with nothing to show.
+    if (!big) return;
+    const t = window.setTimeout(() => !hadCard.current && setBig(false), 1500);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: only a hand-back opens it enlarged
+  }, []);
   const isBig = useRef(big);
   isBig.current = big;
   bigNow = big;
@@ -78,7 +102,8 @@ export function EnlargeSketch({ host, corner, name }: { host: HTMLElement | null
   }, [card, big]);
   // Gone from the page (another garment, the drawing tool opened), it closes.
   useEffect(() => {
-    if (big && !card) {
+    if (card) hadCard.current = true;
+    else if (big && hadCard.current) {
       leftBig = Date.now();
       setBig(false);
     }
@@ -117,11 +142,16 @@ export function EnlargeSketch({ host, corner, name }: { host: HTMLElement | null
       className={spot === host ? 'enlarge' : 'enlarge in-row'}
       aria-pressed={big}
       onClick={big ? shrink : open}
-      aria-label={big ? `Make the drawing of the ${name.toLowerCase()} smaller` : `Enlarge the drawing of the ${name.toLowerCase()}`}
+      aria-label={big ? 'Close the enlarged drawing' : `Enlarge the drawing of the ${name.toLowerCase()}`}
     >
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d={big ? 'M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5 14 2M6.5 9.5 2 14' : 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9'} />
-      </svg>
+      {/* Enlarged, the way back is the app's one close, the ×, where the shrink arrows stood (Cat, Nov 30). */}
+      {big ? (
+        <CloseMark />
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+        </svg>
+      )}
       <span className="tool-word">{big ? 'Smaller' : 'Enlarge'}</span>
     </button>,
     spot === host && corner ? corner : spot,

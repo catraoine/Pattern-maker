@@ -34,7 +34,7 @@ describe('the Ice Peplum side front for a fuller bust', () => {
     it(`full bust ${full}, high bust ${high}: a fair side seam`, () => {
       const values = body(full, high);
       const { garment, ...saved } = lookPatch(look, values);
-      const side = printedPattern({ garment, saved: saved as never }, values).made.pieces.find((pc) => pc.name === 'Bodice side front')!;
+      const side = printedPattern({ garment, saved: saved as never }, values).made.pieces.find((pc) => pc.name === 'Top side front')!;
       const { pts, tags } = side.outline.taggedPoints();
       // Live before the fix: 5 degrees at 6 and 10 cm apart; the fair seam turns under 2 between its steps.
       expect(sharpestSideTurn(pts, tags)).toBeLessThan(2.5);
@@ -108,7 +108,7 @@ describe('the Ice Peplum side front on measured bust depths and front lengths', 
     it(`high bust ${high} (+${diff}), bust depth ${bustDepth}, front ${front}, back ${back}: no S under the arm`, () => {
       const values = measured(high, diff, waist, hip, bustDepth, front, back);
       const { garment, ...saved } = lookPatch(look, values);
-      const side = printedPattern({ garment, saved: saved as never }, values).made.pieces.find((pc) => pc.name === 'Bodice side front')!;
+      const side = printedPattern({ garment, saved: saved as never }, values).made.pieces.find((pc) => pc.name === 'Top side front')!;
       const { pts, tags } = side.outline.taggedPoints();
       // Live before the fix: 20 to 36 degrees each way on these bodies.
       const { both, sharp } = sideS(pts, tags);
@@ -172,7 +172,7 @@ describe('the Ice Peplum side front at the side waist on full busts', () => {
     it(`${body.split(' ').slice(1, 4).join(' ')}: no point at the side waist`, () => {
       const values = withEstimates(Object.fromEntries(body.split(' ').map((kv) => { const [k, x] = kv.split('='); return [k, Number(x)]; })) as unknown as MeasurementValues);
       const { garment, ...saved } = lookPatch(look, values);
-      const side = printedPattern({ garment, saved: saved as never }, values).made.pieces.find((pc) => pc.name === 'Bodice side front')!;
+      const side = printedPattern({ garment, saved: saved as never }, values).made.pieces.find((pc) => pc.name === 'Top side front')!;
       const { pts, tags } = side.outline.taggedPoints();
       const run = pts.filter((_, i) => tags[i] === 'side' || tags[i - 1] === 'side');
       const even = [run[0]];
@@ -231,7 +231,7 @@ describe('the Ice Peplum seams through the waist', () => {
     it(`${body.split(' ').slice(1, 5).join(' ')}: no corner at the waist`, () => {
       const values = withEstimates(Object.fromEntries(body.split(' ').map((kv) => { const [k, x] = kv.split('='); return [k, Number(x)]; })) as unknown as MeasurementValues);
       const { garment, ...saved } = lookPatch(look, values);
-      const pieces = printedPattern({ garment, saved: saved as never }, values).made.pieces.filter((pc) => /^Bodice/.test(pc.name));
+      const pieces = printedPattern({ garment, saved: saved as never }, values).made.pieces.filter((pc) => /^Top/.test(pc.name));
       expect(pieces).toHaveLength(4);
       for (const pc of pieces) {
         const { pts, tags } = pc.outline.taggedPoints();
@@ -242,7 +242,7 @@ describe('the Ice Peplum seams through the waist', () => {
           // From 10 cm above the peplum seam down: the waist and the flare out below it, clear of the bust.
           const low = turns(run).filter((t) => bottom - t.y < 10);
           const worst = Math.max(...low.map((t) => t.d));
-          expect(worst, `${pc.name} ${tag}`).toBeLessThan(pc.name === 'Bodice side back' && tag === 'side' ? 5 : 15);
+          expect(worst, `${pc.name} ${tag}`).toBeLessThan(pc.name === 'Top side back' && tag === 'side' ? 5 : 15);
         }
       }
     });

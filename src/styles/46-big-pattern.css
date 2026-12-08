@@ -67,3 +67,16 @@ section.live-big .preview > .pattern-pane:not(:has(> .point-editor)):not(:has(> 
   display: block;
   margin-top: 4px;
 }
+
+/* The whole Pattern window is the dotted pattern paper, top to bottom (Cat, Nov 29: "It would look better if the whole
+   window background was the dotted paper on this view"). The paper had been a sheet inside the chalk window, leaving
+   plain chalk bands behind Demo, Move points and Enlarge at the top and around Draft it at the foot. Now the window
+   itself is the paper and the sheet inside it is see-through, so the dots run on unbroken behind the corner words. */
+section[aria-label='Preview'] > .preview:has(.paper-sheet) {
+  background-color: #ece3cf;
+  background-image: radial-gradient(rgba(60, 50, 30, 0.1) 1px, transparent 1.2px), linear-gradient(#ece3cf, #e4d9c1);
+  background-size: 7px 7px, 100% 100%;
+}
+section[aria-label='Preview'] > .preview .paper-sheet {
+  background: none;
+}

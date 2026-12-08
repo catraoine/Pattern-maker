@@ -433,7 +433,7 @@ body:has(.tape-band.carried) {
 }
 .step-list li.on {
   color: var(--ink);
-  background: rgba(217, 196, 155, 0.08);
+  background: rgba(207, 185, 142, 0.08);
   box-shadow: inset 2px 0 0 var(--gild);
 }
 .step-list li em {
@@ -721,10 +721,12 @@ button.later.name-edit {
 .step-words > button.later.skip-link {
   align-self: center;
 }
-button.later.garment-change {
-  flex-basis: auto;
-  padding: 6px 0;
-  text-align: right;
+/* "Or look around first with an example body" takes two lines on a phone under 390px or so, and Finish later, which
+   takes its place once a number is typed, one: the same room for both, so the page doesn't nudge as the first number
+   goes in (Dec 6). Balanced, so a wrapped line splits evenly rather than leaving "body ›" on its own. */
+.measure-step .step-words > button.later.skip-link {
+  min-height: 42px;
+  text-wrap: balance;
 }
 .fineprint.plain .inline-link {
   text-decoration: none;
@@ -809,6 +811,12 @@ button.later.garment-change {
     width: 0;
     min-width: 100%;
   }
+  /* The lines under Begin start at the column's left edge, under the heading and the button, like the fine print: centred,
+     "You can measure and print on this computer" sat off to one side of a left-aligned column (ER walk, Nov 29). */
+  .welcome-card:not(.measure-step) > .stack > .resume-more {
+    justify-content: flex-start;
+    text-align: left;
+  }
 }
 
 /* Boxes that hold a Watch demo in their bottom-right corner */
@@ -873,21 +881,14 @@ button.later.garment-change {
     text-transform: uppercase;
     color: var(--muted);
   }
-  /* A short line out to the body */
-  .form-labels li::after {
-    content: '';
-    width: 28px;
-    border-top: var(--bw) solid var(--line);
-  }
+  /* No line out to the body: a length's name sits at its middle, and the line pointed at plain calico (Clarity, Dec 6).
+     The measure being taken is marked on the form itself, a dot and a name at each end of its tape. */
   .form-labels li b {
     font-weight: inherit;
     color: var(--ink);
   }
   .form-labels li.on {
     color: var(--gild);
-  }
-  .form-labels li.on::after {
-    border-color: var(--gild);
   }
 }
 

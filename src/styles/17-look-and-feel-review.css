@@ -783,3 +783,192 @@ button.later.edit-measure {
     letter-spacing: 0.04em;
   }
 }
+/* A piece ticked off as cut dims on the cloth, so the ones still to cut stand out (Cat, Nov 29). */
+#pj-piece.pj-done {
+  opacity: 0.35;
+}
+/* With Open out, Mark cut and Hide pattern (Nov 29) the tools no longer fit one row on a laptop: tighter tracking and
+   padding keep them to one row from 1280px, so the bar covers no more of the cloth than before. */
+@media (min-height: 501px) and (max-width: 1700px) {
+  .projector-tools {
+    gap: 6px;
+  }
+  .projector-tools button {
+    padding: 8px 8px;
+    letter-spacing: 0.04em;
+  }
+  .projector-tools .pj-gap {
+    width: 4px;
+  }
+}
+/* A phone turned sideways: with the three cutting tools (Nov 29) the one row no longer fits. It scrolls under a fixed
+   end that keeps Hide pattern and Close on the screen; with slimmer buttons every tool up to Loupe shows too, and only
+   Line up again and Hide tools sit off the edge until the row is scrolled. */
+.pj-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: inherit;
+  align-items: center;
+}
+@media (max-height: 500px) {
+  .pj-end {
+    position: sticky;
+    right: 0;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding-left: 6px;
+    background: #000;
+    box-shadow: -10px 0 8px #000;
+  }
+  .projector-tools button {
+    padding: 6px 5px;
+  }
+  /* A button scrolling under the fixed end fades out into it, so it reads as more to scroll, not a squeezed button. */
+  .pj-end.pj-fade::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -36px;
+    width: 36px;
+    background: linear-gradient(to right, transparent, #000 60%);
+    pointer-events: none;
+  }
+  /* The fixed end reaches the screen edge itself, so nothing scrolling peeks out beside Close. */
+  .projector-tools {
+    padding-right: 0;
+  }
+  .pj-end {
+    padding-right: 10px;
+  }
+}
+/* The help lines over the cloth sit on a black backing, so a piece drawn under them never runs through the words
+   (ER walk, Nov 29). */
+.pj-top,
+.pj-hint {
+  background: #000;
+  padding: 2px 6px;
+  margin: -2px -6px;
+  z-index: 1;
+}
+/* The arrow to the tools off the edge of a sideways phone's row: in gold, so it reads as a way on (ES walk, Nov 29). */
+.projector-tools .pj-more {
+  border-color: var(--gild);
+  color: var(--gild);
+  min-width: 32px;
+}
+/* The Lines panel: Done in its heading row; on a short screen its two halves sit side by side, so it all fits. */
+.pj-pop-head {
+  align-items: center;
+}
+.pj-pop-head .eyebrow {
+  margin: 0;
+}
+@media (max-height: 500px) {
+  .pj-pop {
+    width: min(560px, calc(100vw - 36px));
+    top: 8px;
+  }
+  .pj-pop-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+  }
+  .pj-pop-cols .pj-switch {
+    padding: 2px 0;
+  }
+}
+/* The line-up panel on a phone turned sideways (ES walk, Nov 29): the words on the left, the choices, nudges and Next
+   on the right, so the whole panel fits the short screen and nothing needs scrolling. */
+@media (max-height: 500px) {
+  .projector-panel.pj-lineup {
+    display: flex;
+    gap: 16px;
+    width: min(640px, 58vw);
+  }
+  .pj-lineup-text,
+  .pj-lineup-controls {
+    flex: 1;
+    min-width: 0;
+  }
+  .pj-lineup .pj-nudge {
+    margin-bottom: 8px;
+  }
+}
+@media (max-height: 500px) {
+  /* Slimmer line-up choices and buttons, so Next and Close share one row at the panel's foot. */
+  .pj-lineup .pj-ref button,
+  .pj-lineup .row.wrap:last-child button {
+    padding: 6px 9px;
+    font-size: var(--caps-size);
+  }
+  .pj-lineup .pj-mat {
+    flex-wrap: nowrap;
+  }
+  .pj-lineup .pj-mat input {
+    width: 48px;
+  }
+  .pj-lineup .pj-nudge button {
+    min-width: 34px;
+    min-height: 34px;
+  }
+  /* The Lines panel starts below the title line, never on it. */
+  .pj-pop {
+    top: 34px;
+    padding: 10px 14px;
+  }
+  .pj-pop .eyebrow {
+    margin: 8px 0 4px;
+  }
+  /* The piece count gives way to the arrow, so every tool up to Loupe still shows on an 844px-wide phone. */
+  .projector-tools .pj-name .muted {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  .pj-pop .small {
+    line-height: 1.3;
+    margin-top: 4px;
+  }
+}
+/* A small phone turned sideways: the help line sits under the title, not on it. */
+@media (max-height: 500px) and (max-width: 700px) {
+  .pj-hint {
+    top: 32px;
+  }
+}
+/* The Lines panel's second half starts with its own heading, spaced like the others when the halves stack. */
+.pj-pop .pj-pop-cols .eyebrow:first-child {
+  margin-top: 12px;
+}
+@media (max-height: 500px) {
+  .pj-pop .pj-pop-cols .eyebrow:first-child {
+    margin-top: 0;
+  }
+}
+/* Save this pattern under Print, out of the folded summary (EY walk, Dec 3), with room before the garment's name. */
+.review-save:not(:empty) {
+  margin: 0 0 14px;
+}
+.review-save .keep-note {
+  margin-bottom: 0;
+}
+/* On a computer's last step, Save sits under Print in the step's own bar, on a line of its own at the right, without
+   its note, so the bar stays short (release walk, Dec 3). */
+.step-next {
+  flex-wrap: wrap;
+}
+.step-next > .review-save:not(:empty) {
+  flex-basis: 100%;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0;
+}
+.step-next > .review-save .keep-note {
+  display: none;
+}
+.step-next > .review-save .msg,
+.step-next > .review-save .muted {
+  margin: 0;
+  text-align: right;
+}

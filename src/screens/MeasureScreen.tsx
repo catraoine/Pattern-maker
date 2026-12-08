@@ -1,6 +1,6 @@
 import { fmtMeasure } from '../units';
 import { Check, Garment, MeasurementId, MeasurementValues, Unit, fieldsFor, secondLooks, worded } from '../measurements';
-import { GarmentSwitch } from '../ui/GarmentSwitch';
+import { GarmentDrop } from '../ui/GarmentSwitch';
 import { GARMENT_NAME } from '../measureFlow';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { ME, formOf, type Account, type Person } from '../account';
@@ -13,6 +13,8 @@ interface Props {
   profile: string;
   garment: Garment;
   onChooseGarment: () => void;
+  /** Start from a photo instead, from the garment drop-down, as on Style. */
+  onPhoto?: () => void;
   unit: Unit;
   values: MeasurementValues;
   checks: Check[];
@@ -30,6 +32,8 @@ interface Props {
   example?: MeasurementId[];
   /** Drops the example's numbers and opens measuring from the start. */
   onMeasureMe?: () => void;
+  /** Fills what is still to measure from the example body and opens Style. */
+  onExample?: () => void;
   /** Measurements this piece's style doesn't use (a vest has no sleeves, so no arms), left off the list. */
   unused?: MeasurementId[];
 }
@@ -42,7 +46,7 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 /** "a", "a and b", "a, b and c". */
 const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe }: Props) {
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, onPhoto, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample }: Props) {
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -71,21 +75,22 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
             {notice}
           </p>
         )}
-        <p className="garment-eyebrow">
-          <span>{name}</span>
-          <GarmentSwitch onChoose={onChooseGarment} label="Make something else" />
-        </p>
-        <h1 id="mtitle">{allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}</h1>
-        {fromExample.length > 0 && (
-          <p className="muted example-note">
-            {allExample ? `These are an example body’s, not ${account.active === ME ? 'yours' : `${profile}’s`}.` : `Some of these are an example body’s: ${andList(fromExample.map((f) => worded(f.label, form).toLowerCase()))}.`}{' '}
-            {onMeasureMe && (
-              <button type="button" className="link inline-link" onClick={onMeasureMe}>
-                Measure me
-              </button>
-            )}
-          </p>
-        )}
+        {/* The header is Style's (Cat picked "Like Style", Nov 29: "the hierarchy is off here and this little sentence
+            isn't even necessary"): the garment's name is the big line with its drop-down, and "Example body, Measure
+            me" sits level with it at the right. The page's heading is only read out, as on Style. */}
+        <div className="screen-head measure-head">
+          <h1 id="mtitle" className="visually-hidden">
+            {allExample ? 'Example measurements' : `${account.active === ME ? 'Your' : `${profile}'s`} measurements`}
+          </h1>
+          <GarmentDrop label={`${account.active === ME ? 'your' : `${profile}’s`} ${name}`} onChoose={onChooseGarment} onPhoto={onPhoto} garment={garment} />
+          {fromExample.length > 0 && onMeasureMe && (
+            <button type="button" className="measure-example" onClick={onMeasureMe}>
+              {/* Only some of them the example's: said so, rather than "Example body" over numbers mostly yours. */}
+              <span className="measure-example-body">{allExample ? 'Example body' : 'Some from an example body'}</span>
+              <span className="measure-example-go">Measure me</span>
+            </button>
+          )}
+        </div>
         {account.people.length > 1 && <PeopleSwitch account={account} onSwitch={onSwitchPerson} onAdd={onAddPerson} />}
         <ul className="check-list" aria-label="Tap one to measure it again">
           {onChangeForm && (
@@ -134,9 +139,19 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           </div>
         )}
         {missing.length ? (
-          <button type="button" className="primary" onClick={() => onMeasure(missing.map((f) => f.id))}>
-            Continue measuring
-          </button>
+          <>
+            <button type="button" className="primary" onClick={() => onMeasure(missing.map((f) => f.id))}>
+              Continue measuring
+            </button>
+            {/* The way back to styling on the example body. After Measure me dropped the example's numbers, Style and
+                Print sent her back here and nothing on the page led anywhere but measuring (Cat, Nov 29). The same
+                words as the first measuring page's. */}
+            {onExample && !fromExample.length && (
+              <button type="button" className="later skip-link" onClick={onExample}>
+                Try it with an example body
+              </button>
+            )}
+          </>
         ) : problem ? (
           // A number out of range was kept so it can be mended, but the list went on past it: the button takes you
           // straight to it, rather than sitting greyed out (pretend-tester walk, Nov 24).

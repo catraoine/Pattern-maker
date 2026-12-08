@@ -143,6 +143,8 @@ export function checked(rows: Row[]): string {
 
 /** How long a design may take to sew before its Front drawing stands in (a slow phone sews a dress in a few seconds). */
 const SEW_LIMIT_MS = 30_000;
+/** True when the canvas painter is asked for instead of the graphics chip (?round=2d, or by a test). */
+const twoD = () => new URLSearchParams(location.search).get('round') === '2d' || !!(window as Window & { __round2d?: boolean }).__round2d;
 
 export function AllRound({ round, m, striped = false, fabric, label, draw, drape, fallback, tone: toneProp = CHALK }: Props) {
   // The How it works film draws All round on black (filmDark); nothing a maker sees changes.
@@ -157,13 +159,26 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   // A photo of the maker's own fabric loads from this device's store; the cloth is rebuilt in it once it's there.
   const photoUrl = useFabricPhoto(fabric?.photo?.id);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- photoUrl is read inside fabricPaint, from the photo store's cache
-  const paint = useMemo(() => fabricPaint(fabric, import.meta.env.BASE_URL) ?? (film ? undefined : CALICO), [fabric, film, photoUrl]);
+  const paint = useMemo(() => fabricPaint(fabric, import.meta.env.BASE_URL) ?? (film ? undefined : fabric?.band ? { ...CALICO, band: fabric.band } : CALICO), [fabric, film, photoUrl]);
   const paintKey = JSON.stringify(paint ?? null);
   const [tiles, setTiles] = useState<ClothTiles | undefined>();
+  // Which cloth's tiles have finished loading or failed to, so the loading sign never waits on a swatch that won't come.
+  const [tilesDone, setTilesDone] = useState<string | undefined>();
   useEffect(() => {
     let live = true;
+    const done = () => live && setTilesDone(paintKey);
     if (!paint) setTiles(undefined);
-    else clothTiles(paint).then((t) => live && setTiles(t), () => live && setTiles(undefined));
+    else
+      clothTiles(paint).then(
+        (t) => {
+          if (live) setTiles(t);
+          done();
+        },
+        () => {
+          if (live) setTiles(undefined);
+          done();
+        },
+      );
     return () => {
       live = false;
     };
@@ -174,14 +189,21 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   // without WebGL, the canvas painter below draws it. ?round=2d asks for the canvas painter.
   const v3ref = useRef<RoundView | undefined>(undefined);
   const [v3ready, setV3ready] = useState(false);
+  // Settled once the graphics chip's code has loaded or failed to load (then the canvas painter draws), or the canvas
+  // painter was asked for: until then the loading sign shows, not the canvas painter's flatter first frames.
+  const [v3settled, setV3settled] = useState(twoD);
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('round') === '2d' || (window as Window & { __round2d?: boolean }).__round2d) return;
+    if (twoD()) return;
     let live = true;
-    partFile(import('./allRoundMesh')).then(({ createRoundView }) => {
-      if (!live) return;
-      v3ref.current = createRoundView();
-      setV3ready(true);
-    });
+    partFile(import('./allRoundMesh')).then(
+      ({ createRoundView }) => {
+        if (!live) return;
+        v3ref.current = createRoundView();
+        setV3ready(true);
+        setV3settled(true);
+      },
+      () => live && setV3settled(true),
+    );
     return () => {
       live = false;
       v3ref.current?.dispose();
@@ -293,6 +315,11 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   const standIn = inTesting && !!fallback && !drawing;
   const sewnView = drapedNow && drapedNow !== 'pending' ? drapedNow : undefined;
   const canFit = !!sewnView?.d.fit && !standIn;
+  // Until the garment is sewn, its cloth's swatch is in and the 3D drawing is ready, a loading sign sits in the middle of
+  // the window instead of the garment in its half-drawn states: the bare form, plain cloth, the flatter first painter
+  // (Cat, Dec 1). A Feel or fabric change keeps the last sewn garment on screen, as before. Not while drawing lines on
+  // it, nor in the How it works film.
+  const waiting = !film && !drawing && !standIn && (drapedNow === 'pending' || (!!paint && !tiles && tilesDone !== paintKey) || !v3settled);
 
   const turn = useRef({ phi: 0.6, target: null as number | null, dragging: false, idle: 0, probe: false, stroke: null as [number, number][] | null, picks: [] as RoundPick[], ...ZOOM_START });
   // Closer look (Cat's C, 2026-11-05): pinch, ctrl-scroll (a trackpad's pinch), a double tap or the button zooms in on
@@ -301,9 +328,16 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
   // The fit map (Cat's D, 2026-11-07): the sewn garment coloured by the room it leaves the body, with the pattern's own
   // ease in cm at the bust, waist and hip. Only for a garment shown sewn (the shape preview has no cloth to read).
   const [fitOn, setFitOn] = useState(false);
+  // Read by the drawing each frame, so switching it doesn't build the whole view again (Cat, Nov 29: choppy).
+  const fitRef = useRef(fitOn);
   const pulse = useRef(-1e9);
   const zoomRef = useRef<((on: boolean) => void) | undefined>(undefined);
+  /** The last quick tap, kept across the view's set-up: the first tap re-renders the window (Drag to turn goes), and
+   *  a finger's second tap a fifth of a second later found it forgotten, so a double tap on a phone did nothing (ER
+   *  walk, Nov 29). */
+  const tapRef = useRef({ t: -1e9, x: 0, y: 0 });
   const sideRef = useRef<HTMLDivElement>(null);
+  const quietRef = useRef<HTMLDivElement>(null);
   // "Drag to turn" shows until the garment is first turned (Cat, Nov 11: the window says no more than it must).
   const [turned, setTurned] = useState(false);
 
@@ -335,7 +369,13 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     size();
-    const ro = new ResizeObserver(size);
+    // Drawn again straight after a resize: setting a canvas's size wipes it, and a view shown again after being hidden
+    // (Draw your lines keeps it ready under the flat form) otherwise showed one empty frame first.
+    const ro = new ResizeObserver(() => {
+      size();
+      overlap();
+      draw(performance.now());
+    });
     ro.observe(cv);
 
     const trousers = round.kind === 'trousers';
@@ -352,8 +392,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
     const sh = roundShape(round, m, { film, through });
     const v3 = through ? undefined : v3ref.current;
     const sewnIn = drapedNow && drapedNow !== 'pending' ? drapedNow : undefined;
-    const fitNow = fitOn && !!sewnIn?.d.fit;
-    if (v3) v3.build({ round, sh, cloth, film, striped: !!striped, draped: drapedNow, formX, formK: spaceOf.formK, fit: fitNow, tone });
+    if (v3) v3.build({ round, sh, cloth, film, striped: !!striped, draped: drapedNow, formX, formK: spaceOf.formK, fit: fitRef.current && !!sewnIn?.d.fit, tone });
     const { hemY, topY, wh, yAt, yOf, kY, N, krB, krW, krH, longest, highest, bandTop, arm, yS, yU, sl, ra, rh, neckOnly, radius, foldTilt, depthAt, shell, zAcross, clothDown, yE, yCap, axisX, capDepth, sleeveR, lg, yC, yH, legHemR, legR, legAxis, rAt, reach } = sh;
     // The sewn cloth's own lowest point: a full sleeve or a soft hem hangs lower than the pattern's length says, and the
     // Lilac Lace Blouse's hem and cuffs ran off the bottom of the view (Cat, Nov 12, "Fix").
@@ -410,7 +449,9 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       const top0 = film ? Math.min(-2, yOf(highest) - 0.3) : Math.min(-0.45, yOf(highest) - 0.3);
       const bottom = trousers ? FORM_FLOOR + 0.1 : Math.min(FORM_FLOOR + 0.1, Math.max(yOf(longest), sl ? yE : -9, sewnLow) + 0.45);
       const fig = h;
-      const S0 = Math.min((fig - 16) / (bottom - top0), (w / 2 - 14) / (reach * 1.04));
+      // The figure stands in the room above the buttons and keys laid over the view's foot (under), not in all of it.
+      const room = fig - under.now;
+      const S0 = Math.min((room - 16) / (bottom - top0), (w / 2 - 14) / (reach * 1.04));
       // Closer look: the whole view scaled by the zoom about its focus, a point on the figure held at its anchor on the
       // canvas. At 1 the anchor is where the focus sits in the whole view, so nothing moves.
       const z = st.zoom;
@@ -422,7 +463,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       let top = st.fy - (st.ay - 8) / S;
       if (z > 1.001) {
         // Closer in, the view never leaves the garment: kept within its height and its reach either side.
-        top = Math.max(top0, Math.min(Math.max(top0, bottom - (fig - 16) / S), top));
+        top = Math.max(top0, Math.min(Math.max(top0, bottom - (room - 16) / S), top));
         const R = reach * 1.04 * S;
         cx = R * 2 > w ? Math.max(w - R, Math.min(R, cx)) : w / 2;
         st.ay = 8 + (st.fy - top) * S;
@@ -431,6 +472,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       const Y = (y: number) => 8 + (y - top) * S;
       const lw = Math.max(0.7, S0 / 252) * 1.2;
       bounds = { S0, top0, bottom };
+      // How tall a stretch of the figure the whole view holds, for the turning check (e2e/all-round-check.spec.ts): a
+      // short garment is drawn bigger, and the same small turn moves its edges further across the picture.
+      const span = ((room - 16) / S0).toFixed(2);
+      if (cv.dataset.span !== span) cv.dataset.span = span;
       frame = { S, cx, top, lw, fig };
       const phi = st.phi;
       const c = Math.cos(phi);
@@ -553,12 +598,14 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
         g.globalAlpha = 1;
       };
       // For the all-round check, the backdrop and the hollow inside the garment are painted in colours of their own
-      // (red and magenta) so a picture can tell them from the form's own black; nobody else ever sees them.
+      // (red and magenta) so a picture can tell them from the form; nobody else ever sees them. Otherwise the backdrop is left clear, so the
+      // window's soft light pool (styles/56-all-round-light.css) shows round the dress.
       const backdrop = st.probe ? '#f00' : GROUND;
       const hollow = st.probe ? '#f0f' : GROUND;
       g.globalAlpha = 1;
       g.fillStyle = backdrop;
-      g.fillRect(0, 0, w, h);
+      if (!st.probe) g.clearRect(0, 0, w, h);
+      else g.fillRect(0, 0, w, h);
       g.lineCap = 'round';
       g.lineJoin = 'round';
       const drawn = (sm: RoundSeam) => sm.kind !== 'sleeve';
@@ -577,10 +624,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
             g.fill();
           }
         }
-        // The figure, drawn by the graphics chip, stops above the hem line.
+        // The figure, drawn by the graphics chip, stops above the hem line, and above the buttons laid over the foot.
         g.save();
         g.beginPath();
-        g.rect(0, 0, w, fig);
+        g.rect(0, 0, w, room);
         g.clip();
         const frame = { phi, w, h: fig, dpr, S, cx, top, lw, probe: st.probe };
         g.drawImage(v3.render(frame), 0, 0, w, fig);
@@ -590,10 +637,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
         // The fit map's tags (Cat's A, Nov 11): beside the garment, each on a thin ink line from a dot where it reads
         // the ease, so the cloth stays clear. The tags themselves are words in the page (sideRef), placed here each frame.
         const side = sideRef.current;
-        if (fitNow && sewnIn && !st.probe) {
+        if (fitRef.current && sewnIn?.d.fit && !st.probe) {
           const tags = (sewnIn.d.fitTags ?? []).map((t) => {
             const at = v3.project(frame, sewnIn.toForm(t.at[0], t.at[1], t.at[2] + 1));
-            return { x: at.x, y: at.y, ty: at.y, a: at.y > fig ? 0 : Math.max(0, Math.min(1, (at.facing - 0.35) / 0.3)) };
+            return { x: at.x, y: at.y, ty: at.y, a: at.y > room ? 0 : Math.max(0, Math.min(1, (at.facing - 0.35) / 0.3)) };
           });
           // On a small garment the tags would sit on top of each other: each keeps a line's height from the one above,
           // and its line bends to reach it.
@@ -1189,7 +1236,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       }
 
       // "Drag to turn" is no longer painted here: the sewn garment, drawn over this canvas, hid it (Cat, Nov 11 sweep).
-      // It sits under the view, beside Look closer.
+      // It sits under the view, beside Fit map.
       // The line being drawn, a fine chalk line over the garment.
       if (st.stroke && st.stroke.length > 1) {
         g.save();
@@ -1224,6 +1271,21 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
     let closerNow = st.zoomTo > 1;
     zoomRef.current = (on: boolean) => zoomAt(on ? ZOOM_STEP : 1);
 
+    // How much of the view's foot the buttons, the fit map's key and Feel lie over. Laid over the view (in the Style
+    // window), they come and go without the view changing size; the figure eases up out from under them instead of the
+    // whole view snapping shorter and the buttons jumping from under the finger (Cat, Nov 29: choppy). Elsewhere they
+    // sit under the view and lie over none of it.
+    const under = { now: 0, to: 0, set: false };
+    const overlap = () => {
+      const q = quietRef.current;
+      under.to = q && !q.hidden ? Math.max(0, Math.round(cv.getBoundingClientRect().bottom - q.getBoundingClientRect().top)) : 0;
+      if (!under.set || still) under.now = under.to;
+      under.set = true;
+    };
+    overlap();
+    const ro2 = new ResizeObserver(overlap);
+    if (quietRef.current) ro2.observe(quietRef.current);
+
     let raf = 0;
     let last = performance.now();
     // Off screen (scrolled down to the choices) it draws once a second instead of every frame, so a fabric or sewing
@@ -1255,10 +1317,12 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
           st.ay += (8 + (st.fy - top0) * S0 - st.ay) * k;
         }
       } else st.zoom = st.zoomTo;
+      if (Math.abs(under.to - under.now) > 0.5) under.now += (under.to - under.now) * Math.min(1, dt * 10);
+      else under.now = under.to;
       // Turning on its own, it draws 30 pictures a second, not 60: at its slow turn the two look the same, and a phone
       // does half the work (Cat's pick, the phone weight check 2026-11-10). A finger on it, a zoom or the draw tool
       // keep every frame.
-      if (!st.dragging && st.target === null && st.zoom === st.zoomTo && !drawing && now - drewAt < 30) {
+      if (!st.dragging && st.target === null && st.zoom === st.zoomTo && under.now === under.to && !drawing && now - drewAt < 30) {
         raf = requestAnimationFrame(loop);
         return;
       }
@@ -1287,7 +1351,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
     let y0 = 0;
     let ay0 = 0;
     /** The last press that let go where it began, quickly: the first of a double tap. */
-    let lastTap = { t: -1e9, x: 0, y: 0 };
+    const lastTap = tapRef.current;
     let press = { t: 0, x: 0, y: 0, still: true };
     // Where the finger is on the canvas, from where the canvas was when the line began: the page can shift under
     // it as the hint changes while the line is drawn.
@@ -1377,7 +1441,7 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
         startPinch();
         return;
       }
-      if (!pinch && press.still && !fingers.size && e.type === 'pointerup' && e.timeStamp - press.t < 300) lastTap = { t: e.timeStamp, x: press.x, y: press.y };
+      if (!pinch && press.still && !fingers.size && e.type === 'pointerup' && e.timeStamp - press.t < 300) Object.assign(lastTap, { t: e.timeStamp, x: press.x, y: press.y });
       if (pinch && spots.size < 2) {
         pinch = undefined;
         // Pinched nearly shut: back to the whole garment.
@@ -1455,13 +1519,18 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       cancelAnimationFrame(raf);
       io.disconnect();
       ro.disconnect();
+      ro2.disconnect();
       cv.removeEventListener('pointerdown', downEv);
       cv.removeEventListener('allround-turn', turnEv);
       cv.removeEventListener('pointermove', move);
       cv.removeEventListener('pointerup', up);
       cv.removeEventListener('pointercancel', up);
     };
-  }, [round, m, striped, tiles, layers, v3ready, drawing, drapedNow, formX, spaceOf, fitOn, tone]);
+  }, [round, m, striped, tiles, layers, v3ready, drawing, drapedNow, formX, spaceOf, tone]);
+  useEffect(() => {
+    fitRef.current = fitOn;
+    v3ref.current?.setFit(fitOn);
+  }, [fitOn]);
 
   return (
     <div className={`all-round${standIn ? ' all-round-stand-in' : ''}`}>
@@ -1476,15 +1545,16 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
           ))}
         </div>
       )}
-      <canvas ref={ref} className={`all-round-canvas${round.legs ? ' all-round-tall' : ''}${drawing ? ' drawing' : ''}`} data-sewn={drapedNow === 'pending' ? 'pending' : inTesting ? 'testing' : resewing ? 'resewing' : drapedNow ? 'ready' : undefined} role="img" aria-label={label} hidden={standIn} />
+      <canvas ref={ref} className={`all-round-canvas${round.legs ? ' all-round-tall' : ''}${drawing ? ' drawing' : ''}`} data-sewn={drapedNow === 'pending' ? 'pending' : inTesting ? 'testing' : resewing ? 'resewing' : drapedNow ? 'ready' : undefined} role="img" aria-label={label} aria-busy={waiting} hidden={standIn} data-waiting={waiting || undefined} />
+      {waiting && <span className="all-round-loading" role="status" aria-label="Loading the garment" />}
       {!drawing && (
-        <div className="all-round-quiet">
+        <div ref={quietRef} className="all-round-quiet">
           {!standIn && (
             <div className="all-round-tools">
               {/* While the pieces are sewn and the cloth settles, a thin line fills along the window's foot, with no words
                   (Cat, Nov 14: "why 'sewing your pattern'"); then Drag to turn, until the garment is first turned. */}
-              {!film && (drapedNow === 'pending' || (resewing && !inTesting)) && <span className="all-round-settling" aria-hidden="true" />}
-              {!film && drapedNow !== 'pending' && !(resewing && !inTesting) && !turned && (
+              {!film && !waiting && resewing && !inTesting && <span className="all-round-settling" aria-hidden="true" />}
+              {!film && !waiting && !(resewing && !inTesting) && !turned && (
                 <span className="all-round-hint" aria-hidden="true">
                   Drag to turn
                 </span>
@@ -1501,9 +1571,13 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
                   Feel
                 </button>
               )}
-              <button type="button" className="all-round-closer" onClick={() => zoomRef.current?.(!closer)}>
-                {closer ? 'Whole garment' : 'Look closer'}
-              </button>
+              {/* No Look closer button: Enlarge in the window's top-right corner gives the bigger look, as on every
+                  other view (Cat, Nov 29). A double tap or a pinch still goes closer, and then this brings it back. */}
+              {closer && (
+                <button type="button" className="all-round-closer" onClick={() => zoomRef.current?.(false)}>
+                  Whole garment
+                </button>
+              )}
             </div>
           )}
           {canFit && fitOn && (

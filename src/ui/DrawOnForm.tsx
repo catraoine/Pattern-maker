@@ -4,6 +4,7 @@
 // line is read). What a line will become shows while it is drawn; each line can be undone and redone.
 // One way out each way (Cat's pick D1 Steady Top, 2026-10-18): Done keeps the lines, and the header's ←
 // (or the phone's back) leaves without them, asking first once any line is drawn.
+import { CloseMark } from './CloseX';
 import type { ComponentProps } from 'react';
 import { PointerEvent, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { P } from '../engine/geometry';
@@ -20,9 +21,10 @@ import { AllRound, RoundPick } from './AllRound';
 import type { RoundGarment } from '../engine/allRound';
 import type { RoundMeasurements } from './allRoundShape';
 import type { MyFabric } from '../engine/fabrics';
-import { tookEnlarged } from './EnlargeSketch';
+import { handBackEnlarged, tookEnlarged } from './EnlargeSketch';
+import { handBackPlace } from './stylePlace';
 import { isLadderStep } from '../nav';
-import { DARK, SHADOW } from './palette';
+import { CHALK, SHADOW } from './palette';
 
 type Measures = { full_bust?: number; neck?: number; waist: number; full_hip?: number; waist_to_hip?: number; waist_to_knee?: number; waist_to_floor?: number; crotch_depth?: number };
 
@@ -119,6 +121,8 @@ interface Props<C> {
   /** The garment as cloth from the front (its flat's front view), worn on the form as on the Style page, so you
    *  draw on the garment itself and see it change as each line lands (Cat's D1 Draw on the Dress, 2026-10-24). */
   cloth?: P[][];
+  /** Which of `cloth` pass round behind the neck (FormSketch's `behindNeck`). */
+  behindNeck?: boolean[];
   /** The garment's own lines from its flat (seams, darts, pleats, pockets, slits), pressed into the cloth as on the
    *  Style page, so a line that adds one of them shows on the garment as it lands. */
   flatLines?: P[][];
@@ -223,7 +227,7 @@ export function skirtForm(m: { waist: number; full_hip: number; waist_to_hip: nu
   return { width: side, top: -12, bottom: m.waist_to_hip + 8, waistY: 0 };
 }
 
-export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, onChoices, read, help: helpFor, backs = true, backKinds, arms, cloth, flatLines, backCloth, backFlatLines, sleeve, underarmY, sewn, allRound, onDone, onCancel }: Props<C>) {
+export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, onChoices, read, help: helpFor, backs = true, backKinds, arms, cloth, behindNeck, flatLines, backCloth, backFlatLines, sleeve, underarmY, sewn, allRound, onDone, onCancel }: Props<C>) {
   const svg = useRef<SVGSVGElement>(null);
   const [kind, setKind] = useState<FormLine>(kinds[0][0]);
   const [side, setSide] = useState<FormSide>('front');
@@ -240,6 +244,11 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   /** The form enlarged to fill the screen, for a roomier place to draw. */
   // Opened from the enlarged preview, it opens enlarged too.
   const [big, setBig] = useState(tookEnlarged);
+  // Opened from the enlarged preview and still enlarged, Done and back go back to it enlarged (Cat, Nov 29). Made
+  // smaller here, it goes back to the smaller window, as it looks now.
+  const fromBig = useRef(big);
+  const bigNow = useRef(big);
+  bigNow.current = big;
   useEffect(() => {
     if (!big) return;
     const key = (e: KeyboardEvent) => e.key === 'Escape' && setBig(false);
@@ -274,6 +283,8 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
         setAsking(true);
       } else {
         leaving.current = true;
+        if (fromBig.current && bigNow.current) handBackEnlarged();
+        handBackPlace();
         cancel.current();
       }
     };
@@ -284,6 +295,8 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   const leave = (then: () => void) => {
     leaving.current = true;
     if ((window.history.state as { sub?: unknown } | null)?.sub === DRAWING) window.history.back();
+    if (fromBig.current && bigNow.current) handBackEnlarged();
+    handBackPlace();
     then();
   };
   const frontOnly = (k: FormLine) => FRONT_ONLY.includes(k) || (!!backKinds && !backKinds.includes(k));
@@ -433,6 +446,23 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
     if (frontOnly(k)) setSide('front');
   };
   const help = helpFor?.[kind] ?? ((onBack && BACK_HELP[kind]) || HELP[kind]);
+  const roundHelp = (h: string) => `${h} One finger draws on it; two fingers turn it.`;
+  // Every hint this garment can show, laid unseen under the one showing, so the hint's box is always as tall as the
+  // longest: the line kinds and the sides below it hold still as the hint changes (Cat, Nov 29: "all the jumpiness
+  // when you select different options at the bottom").
+  const allHelp = useMemo(() => {
+    const all = new Set<string>();
+    for (const [k] of kinds) {
+      const front = helpFor?.[k] ?? HELP[k];
+      const back = helpFor?.[k] ?? BACK_HELP[k] ?? HELP[k];
+      for (const h of backs ? [front, back] : [front]) {
+        all.add(h);
+        if (allRound) all.add(roundHelp(h));
+      }
+    }
+    return [...all];
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- allRound is only asked whether it is there
+  }, [kinds, helpFor, backs, !!allRound]);
 
   // A line drawn on the turning garment, read as if drawn on the flat form: each point at its height, and across by
   // where it sits round the body (on a sleeve, round the arm; on a leg, round the leg), on the front or the back by
@@ -472,13 +502,16 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   // Enlarged, Smaller sits up top across from Done, and every other tool waits in the tray under the form (Cat's B Tray
   // Below, 2026-10-27).
   const enlarge = (
-    <button type="button" className="enlarge" aria-pressed={big} onClick={() => setBig(!big)}>
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d={big ? 'M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5 14 2M6.5 9.5 2 14' : 'M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9'} />
-      </svg>
-      {/* Shrinking is the icon alone, as on the enlarged Style drawing (Cat, Nov 28: "smaller vs icon to make smaller
-          (icon is better)"); the word stays for screen readers. */}
-      {big ? <span className="visually-hidden">Smaller</span> : 'Enlarge'}
+    <button type="button" className="enlarge" aria-pressed={big} onClick={() => setBig(!big)} aria-label={big ? 'Close the enlarged drawing' : undefined}>
+      {/* Shrinking is the icon alone (Cat, Nov 28: "icon is better"), now the app's one close, the × (Cat, Nov 30). */}
+      {big ? (
+        <CloseMark />
+      ) : (
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5 9 7M2.5 13.5 7 9" />
+        </svg>
+      )}
+      {big ? null : 'Enlarge'}
     </button>
   );
   // While a hem is drawn, a level line shows where it will sit, with its length on it, so the wobble of a finger
@@ -501,8 +534,9 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
   return (
     <div className={big ? 'form-draw big' : 'form-draw'}>
       <div className="screen-head">
+        {/* One heading, no eyebrow over it (Cat, Nov 29: "The part seems cluttered"); its In testing mark sits in the
+            window's corner, as All round's does. */}
         <div>
-          <p className="eyebrow">Drape on your form <TestingTag tool="draw_lines" /></p>
           <h1>Draw your lines</h1>
         </div>
         {big && enlarge}
@@ -514,8 +548,13 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
         <div className={roundOn ? 'preview round-draw' : 'preview'}>
           <DemoButton demo="draw" />
           {!big && enlarge}
-          {roundOn && <TestingTag tool="draw_round" />}
-          {roundOn && allRound ? (
+          {/* One mark in the window's bottom-left corner, for the drawing tool showing: two side by side read "IN
+              TESTING IN TESTING" over the turning garment (release EQ's walk, Nov 29). */}
+          <span className="window-tags">{roundOn ? <TestingTag tool="draw_round" /> : <TestingTag tool="draw_lines" />}</span>
+          {allRound && (
+            // Made as the page opens and kept, hidden under the flat form, so All round shows the garment straight
+            // away rather than a black window while it loads and sews (Cat, Nov 29: the jumpiness on Draw).
+            <div className="round-keep" hidden={!roundOn}>
             <AllRound
               round={allRound.round}
               drape={allRound.drape}
@@ -524,9 +563,12 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
               striped={allRound.striped}
               label={`Your garment turning on your form. Draw on it with one finger; turn it with two. ${help}`}
               draw={{ onStroke: roundStroke }}
-              tone={DARK}
+              // Chalk, as in Style's window, so opening Draw doesn't turn the ground black (Cat, Nov 29).
+              tone={CHALK}
             />
-          ) : (
+            </div>
+          )}
+          {!roundOn && (
           <svg
             ref={svg}
             viewBox={`${f(view.left)} ${f(view.top)} ${f(view.width)} ${f(view.bottom - view.top)}`}
@@ -546,7 +588,7 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
           >
             {clothOn ? (
               // The garment on the form exactly as on the Style page, to draw on.
-              <FormLayers body={body} m={m} legs={legs} cx={cx} top={frame.top} bottom={frame.bottom} arms={arms} lines={pressed ? { seam: pressed } : {}} worn={clothOn} folds={folds} sleeve={sleeve} />
+              <FormLayers body={body} m={m} legs={legs} cx={cx} top={frame.top} bottom={frame.bottom} arms={arms} lines={pressed ? { seam: pressed } : {}} worn={clothOn} behindNeck={clothOn === worn ? behindNeck : undefined} folds={folds} sleeve={sleeve} />
             ) : (
               <>
               {legPaths.filter((l) => l.edge).map((l, i) => (
@@ -617,9 +659,16 @@ export function DrawOnForm<C>({ body, m, legs, bottom, kinds, lines, choices, on
           </svg>
           )}
         </div>
-        <p className="muted small form-said" role="status">
-          {live ?? said ?? (roundOn ? `${help} One finger draws on it; two fingers turn it.` : help)}
-        </p>
+        <div className="form-said-box">
+          <p className="muted small form-said" role="status">
+            {live ?? said ?? (roundOn ? roundHelp(help) : help)}
+          </p>
+          {allHelp.map((h) => (
+            <p key={h} className="muted small form-said form-said-room" aria-hidden="true">
+              {h}
+            </p>
+          ))}
+        </div>
         <div className="chips form-kinds" role="group" aria-label="What you are drawing">
           {kinds.map(([id, label]) => (
             <button key={id} type="button" className={kind === id ? 'chip on' : 'chip'} aria-pressed={kind === id} onClick={() => pick(id)}>

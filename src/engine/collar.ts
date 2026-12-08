@@ -287,8 +287,9 @@ function pointAt(pts: P[], s: number): P {
 }
 const notchAt = (pts: P[], s: number): [P, P] => {
   const q = pointAt(pts, s);
-  const q2 = pointAt(pts, s + 0.1);
-  const t = unit(sub(q2, q));
+  // Read along the edge from just before the point: at the very end there is nothing after it, and the notch had no
+  // direction, so it printed as nothing (notch sweep, Dec 6).
+  const t = unit(sub(pointAt(pts, s + 0.05), pointAt(pts, Math.max(0, s - 0.05))));
   return [q, p(-t.y, t.x)];
 };
 
@@ -565,7 +566,7 @@ function bowCollar(c: CollarIn): Piece[] {
       { at: add(mid, p(0, -1.4)), text: 'BOW', size: 0.7 },
       { at: add(mid, p(0, 1.6)), text: cut, size: 0.5 },
       { at: p(neck + 2.4, -BOW.width - 0.4), text: 'FOLD', size: 0.45 },
-      { at: p(neck - 0.2, 1.2), text: 'CENTRE FRONT', size: 0.45 },
+      { at: p(neck, -0.6), text: 'CENTRE FRONT', size: 0.45 },
     ],
     cut,
     fabric: 'Self, cut on the bias',
@@ -611,7 +612,9 @@ function ruffleCollar(c: CollarIn): Piece {
       { at: p(L * 0.3, -h * 0.72), text: 'NECK RUFFLE', size: 0.6 },
       { at: p(L * 0.3, -h * 0.22), text: cut, size: 0.45 },
       { at: p(L * 0.6, -RUFFLE.width - 0.4), text: 'FOLD', size: 0.4 },
-      { at: p(shoulder + 0.4, 1.2), text: 'SHOULDER', size: 0.4 },
+      // Over its notch, inside the neck edge: set below the edge, the word was in the allowance and half of it was cut
+      // away with it (fit tester, Dec 1).
+      { at: p(shoulder, -0.6), text: 'SHOULDER', size: 0.4 },
     ],
     cut,
     fabric: 'Self',

@@ -1,0 +1,118 @@
+/* The quiet house (Cat picked D4, Nov 29: "How can we make the app more beautiful"). Everything around the drawing
+   was the same loudness: small spaced capitals on every choice, link and label, and a box around everything. Three
+   changes, together, so the garment drawing leads on every screen:
+   1. Quiet type: capitals stay for the wordmark, the four steps, headings, the main button and the chapter buttons.
+      Choices, views, links, labels and second buttons read in the body font, in sentence case.
+   2. Only the pick framed: unpicked choices and tiles lose their outline; the picked one keeps its 2 px line. The
+      tinted panels go back to the true black ground (M1's "no tinted panels").
+   3. Atelier light: the Front and Flat windows, Draw's window and Print's page preview get a soft pool of light and the
+      faint dotted paper the Pattern view already has.
+   The capitals were set in about 125 rules across many files, so the type is overridden here in one place
+   (!important on the type properties only), which keeps the change easy to read and easy to pull. */
+
+/* 1. Quiet type ------------------------------------------------------------------------------------------------ */
+
+/* Labels over a field or a group: the old .eyebrow role, now a quiet sentence-case line. */
+main :is(.eyebrow:not(.make-first), legend, label:not(.check):not(.visually-hidden), .email-label, .drop-label, .tag, th, .sew-list-head),
+main .who-line span {
+  font-family: var(--sans) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 14px;
+  font-weight: 500;
+}
+/* Action links, folds and second buttons: champagne words in the body font. */
+main :is(.later, .link, button.link, summary, .make-looks, .step-back-arrow.named, button.secondary:not(.chapter-next), .filebtn, .all-round-closer),
+main .drop:not(.garment-drop) .drop-button {
+  font-family: var(--sans) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 15px;
+  font-weight: 500;
+}
+/* A heading set inside a fold's summary keeps the heading type. */
+main summary :is(h2, h3:not(.sew-list-head), .extras-title) {
+  font-family: var(--display);
+}
+/* Choices, the view tabs and the unit switch. */
+main :is(.chips button.chip, .seg button, .lookname, .unit-switch button) {
+  font-family: var(--sans) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+html body main .chips button.chip {
+  font-size: 16px;
+}
+html body main :is(.seg button, .lookname, .unit-switch button) {
+  font-size: 15px !important;
+}
+/* The window's own words: Demo, Enlarge, Draw, Move points. */
+html body main :is(.tool-word, .demo-play-words, .demo-play-mark) {
+  font-family: var(--sans) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 15px !important;
+  font-weight: 500;
+}
+/* In testing, a tick box's own words, and the drawings' keys on Sew it, read as plain sentences. */
+main :is(.testing-tag, .dg-key li, label.check span) {
+  font-family: var(--sans) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+/* 2. Only the pick framed --------------------------------------------------------------------------------------- */
+
+main .make-grid > button:not(:focus-visible),
+main .make-looks:not(:focus-visible) {
+  border-color: transparent;
+}
+main .chips button.chip:not(.on):not(:focus-visible),
+main .seg button:not(.on):not(:focus-visible) {
+  border-color: transparent;
+  background: transparent;
+}
+main .seg {
+  background: transparent;
+}
+header .avatar:not(.on):not(:focus-visible) {
+  border-color: transparent;
+}
+/* The choices' sheet was a lifted #14120e (H3); it is the page's own black now. The parts that stay put while the
+   choices scroll under them (Next, the phone's list of questions) keep a solid ground, in that black. */
+main .style-panel,
+main .style-panel .step-next,
+main .style-panel > .chapter:has(.style-tabs.open) {
+  background: var(--paper);
+}
+@media (min-width: 1100px) {
+  main .style-panel .step-next {
+    box-shadow: 0 -12px 16px -4px var(--paper);
+  }
+}
+@media (min-width: 761px) {
+  /* The computer's side column: one panel on one left edge, with no rule over either half. */
+  main .style-panel {
+    border-top-color: transparent;
+  }
+  main .style-side {
+    border-top-color: transparent;
+    padding-left: 24px;
+  }
+}
+
+/* 3. Atelier light ---------------------------------------------------------------------------------------------- */
+
+/* A pool of light a little above the middle, falling off gently to the window's edges, under the same dots as the
+   Pattern view's paper (7 px apart, the same size and shade), so Front, Flat and Pattern read as one sheet of dotted
+   pattern paper. They were 14 px apart here, twice the Pattern view's, and looked like two different papers (Cat, Dec 2:
+   "If there is a purpose, size should be consistent with the pattern window"). The edge stays close to the old chalk, so
+   the small chalk grounds behind corner words still match. All round paints its own ground and keeps it. */
+section[aria-label='Preview'] > .preview:is(:has(.form-still), :has(> .techflat), :has(> .garment-fabric > .techflat)),
+.form-draw section[aria-label='Your dress form'] > .preview,
+.print-sheet > .preview.tiles {
+  background-color: var(--chalk, #dcd5c7);
+  background-image: radial-gradient(rgba(60, 50, 30, 0.1) 1px, transparent 1.2px),
+    radial-gradient(ellipse 62% 58% at 50% 42%, #ebe6dc 0%, #dfd8cb 55%, #d4ccbd 100%);
+  background-size: 7px 7px, 100% 100%;
+}

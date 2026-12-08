@@ -420,10 +420,13 @@ function half(f: Frame, a: HalfArgs): Half {
   const name = `${f.short ? 'Shorts' : 'Trousers'} ${a.isFront ? 'front' : 'back'}`;
   const cut = 'Cut 2 (1 pair)';
   const notches: [P, P][] = a.isFront ? [[sideHip, p(-1, 0)]] : [[add(sideHip, p(0, -0.5)), p(-1, 0)], [add(sideHip, p(0, 0.5)), p(-1, 0)]];
-  // Knee notches on the side and the inside leg, and where the zip ends.
-  if (!f.short) notches.push([ko, mul(perp(kDir), -1)], [ki, perp(iDir)]);
+  // Knee notches on the side and the inside leg, and where the zip ends, each pointing out of the piece into its seam
+  // allowance: the knee and zip notches pointed in, so the slit printed inside the piece where nobody cuts, and a
+  // Chocolate Barrel tester found "virtually no notches" (Dec 6). The side is on the left (-x), the inside leg and the
+  // centre seam on the right; perp() turns a downward line toward the side.
+  if (!f.short) notches.push([ko, perp(kDir)], [ki, mul(perp(iDir), -1)]);
   const zipEnd = a.zipCm > 0 ? (a.isFront ? add(cw, mul(down, a.zipCm)) : undefined) : undefined;
-  if (zipEnd) notches.push([zipEnd, perp(down)]);
+  if (zipEnd) notches.push([zipEnd, mul(perp(down), -1)]);
   const labelAt = p(crease, hd + (Math.min(kn, L) - hd) * (f.short ? 0.5 : 0.35));
   const piece: Piece = {
     name,
@@ -881,8 +884,10 @@ export function trousersWaistband(d: TrousersDraft, sa: number): Piece {
     labels: [
       { at: p(W * 0.62, L * 0.4), text: 'WAISTBAND', size: 1.0, rotate: 90 },
       { at: p(W * 0.5, L * 0.4), text: 'Cut 1', size: 0.6, rotate: 90 },
-      ...marks.filter(([, t]) => t).map(([y, t]) => tag(p(W * 0.2, y + 2.6), t)),
-      ...(d.waistband.underlap ? [tag(p(W * 0.2, L - d.waistband.underlap + 0.3), 'UNDERLAP')] : []),
+      // As on the curved band: the centre front's name goes before its mark, clear of the short underlap, which is
+      // named in its middle (the centre front's name ran off the band's end, fit tester, Dec 1).
+      ...marks.filter(([, t]) => t).map(([y, t]) => tag(p(W * 0.2, d.waistband.underlap && y >= L - d.waistband.underlap - 0.01 ? y - 2.6 : y + 2.6), t)),
+      ...(d.waistband.underlap ? [tag(p(W * 0.2, L - d.waistband.underlap / 2), 'UNDERLAP')] : []),
     ],
     cut: 'Cut 1',
     fabric: 'Self + interfacing',

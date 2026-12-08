@@ -188,10 +188,10 @@ export function describe(c: Choices) {
 
 /** Fabric needed on 140 cm wide fabric, from the cutting layout of the pieces and the waistband. A
  * rough estimate where the pieces are too wide to lay out. */
-export function fabricMetres(draft: SkirtDraft): number {
+export function fabricMetres(draft: SkirtDraft, single = false): number {
   const all = [...draft.pieces, ...layoutExtras(draft), ...waistPieces(draft, 1.5)];
-  // Whole bias pieces too wide for 140 cm cloth are bought 150 cm wide (the fabric advice says so).
-  const lay = layPlan(all, 140) ?? (draft.bias ? layPlan(all, 150) : undefined);
+  // Whole bias pieces too wide for 140 cm cloth are bought 150 cm wide (the fabric advice says so). `single`: see fabricAmounts.
+  const lay = layPlan(all, 140, 'self', false, false, false, single) ?? (draft.bias ? layPlan(all, 150, 'self', false, false, false, single) : undefined);
   if (lay) return lay.metres;
   if (draft.bias) {
     // Too wide even then: each piece end to end, turned to 45 degrees.

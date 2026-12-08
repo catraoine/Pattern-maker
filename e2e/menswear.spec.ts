@@ -9,6 +9,8 @@ test('menswear form: chest, no bust measurements, a bodice with no bust dart', a
   await openFresh(page);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
+  // With menswear open, Begin asks what you are sewing first (Cat's E Big type, Dec 5), and the pick sets the form.
+  await main.getByRole('button', { name: /^Menswear/ }).click();
   await measureMe(page, 'Menswear');
 
   // The waist comes first for every form (Cat, 2026-10-21); the chest is next.
@@ -48,6 +50,8 @@ test('a ?menswear=on link opens the menswear form, and it stays open', async ({ 
   await expect(page.getByRole('heading', { name: /sewing patterns for the piece/i })).toBeVisible();
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
+  // With menswear open, Begin asks what you are sewing first (Cat's E Big type, Dec 5), and the pick sets the form.
+  await main.getByRole('button', { name: /^Menswear/ }).click();
   await measureMe(page, 'Menswear');
   await main.getByRole('textbox', { name: 'Waist' }).fill('84');
   await main.getByRole('button', { name: 'Next', exact: true }).click();

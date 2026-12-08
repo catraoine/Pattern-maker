@@ -47,7 +47,7 @@ const PIECES: Omit<EraPiece, 'number'>[] = [
     choices: bodice({ fit: 'fitted', neckline: 'crew', collar: 'peter_pan', closure: 'front_buttons', sleeve: 'short', sleeveShape: 'cap', length: 'high_hip' }) },
   { era: '1950s', id: '50-dress', name: 'Wiggle dress', fabric: 'Burgundy wool crepe', garment: 'dress', line: 'A square neck and a close pencil skirt to the knee.',
     choices: dress('fitted', { neckline: 'square', sleeve: 'short', sleeveShape: 'cap' }, { silhouette: 'pencil', length: 'knee' }) },
-  { era: '1950s', id: '50-trousers', name: 'Cigarette capri', fabric: 'Black cotton sateen', garment: 'trousers', line: 'High-waisted and slim, tapering to mid-calf, with a side zip.',
+  { era: '1950s', id: '50-trousers', name: 'Cigarette capri', fabric: 'Black cotton sateen', garment: 'trousers', line: 'High-waisted and slim, tapering to just above the ankle, with a side zip.',
     choices: <TrousersChoices>{ ...DEFAULT_TROUSERS_CHOICES, fit: 'fitted', leg: 'tapered', length: 'capri', rise: 'high', closure: 'side_zip' } },
   // 1960s
   { era: '1960s', id: '60-top', name: 'Mod shell', fabric: 'Chartreuse wool crepe', garment: 'bodice', line: 'A boat neck, no sleeves, and a clean line to the high hip.',

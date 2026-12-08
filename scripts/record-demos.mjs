@@ -305,7 +305,7 @@ async function record(name, script, before) {
     await draw({ boundingBox: async () => box, evaluate: async () => {} }, [fr(x0, y0), fr((x0 + x1) / 2, (y0 + y1) / 2), fr(x1, y1)], pause, steps);
   };
 
-  await script({ main, wait, card, cap, tap, draw, point, tapAt, show, ctx, f, p, fit, focus, veil, uncard, R, press, label, drag, M });
+  await script({ main, wait, card, cap, tap, draw, point, tapAt, show, ctx, f, p, fit, focus, veil, uncard, R, press, label, drag, M, ring });
   await cdp.send('Page.stopScreencast');
   frames.sort((a, c) => a.t - c.t);
   // Every time on the clip's own clock, with the cut stretches taken out.
@@ -823,7 +823,8 @@ Object.assign(DEMOS, {
     await card('', 'Find the cloth. Buy just what you need.', 2200, true);
   },
   // The All round tab's own demo (Cat, Nov 21: each tab's Demo shows that tab's tools): turning the garment, the fit
-  // map, the cloth's feel and Look closer, each as the tab has them.
+  // map, the cloth's feel and a double tap to look closer, each as the tab has them (no Look closer button since Cat's
+  // Nov 29 pick: Enlarge sits top right like every view).
   allround: async (h) => {
     const { wait, card, cap, focus, veil, uncard, R, press, drag, f } = h;
     const ROUND = { w: 432, h: 560, top: 160 };
@@ -856,7 +857,6 @@ Object.assign(DEMOS, {
     await cap('Feel', 'Tap Feel, beside it, to make the cloth softer or stiffer, lighter or heavier. Here, softer, then stiffer.');
     // Two looks, each settled under the veil: softer, then stiffer (two taps, from softer).
     await veil(async () => {
-      await press(tool('Fabric'), 600);
       if (!(await f.locator('.all-round-feel.open').count())) await press(tool('Feel'), 600);
       await press(R('button', 'Softer'), 600);
       await settled();
@@ -872,14 +872,18 @@ Object.assign(DEMOS, {
       await wait(1500);
     });
     await wait(3600);
-    await cap('Closer', 'Tap Look closer to zoom in on it.');
-    await veil(async () => {
-      await press(tool('Look closer'), 1200);
-      await settled();
-      await focus(['canvas.all-round-canvas'], ROUND);
-      await wait(2500);
-    });
-    await wait(3200);
+    await cap('Closer', 'Double-tap to look closer.');
+    await wait(1200);
+    // A real double tap on the garment, with the tap ring, as a finger does it (two quick presses in one place).
+    {
+      const bx = await canvas.boundingBox();
+      const x = bx.x + bx.width / 2;
+      const y = bx.y + bx.height * 0.42;
+      await h.ring(x, y);
+      await wait(300);
+      await h.p.mouse.dblclick(x, y, { delay: 40 });
+    }
+    await wait(4200);
     await cap('', '');
     await card('', 'See it all round before you cut.', 2200, true);
   },

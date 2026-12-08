@@ -4,7 +4,7 @@ import { layout } from '../engine/export';
 import { outerSpec } from '../engine/spec';
 import { FinishedTable, finishedLines } from '../ui/FinishedTable';
 import { OuterDraft, OuterMeasurements, lapelled, outerDrop } from '../engine/outerwear';
-import { outerFlat, wornLines, wornShapes } from '../engine/flat';
+import { outerFlat, wornBehindNeck, wornLines, wornShapes } from '../engine/flat';
 import { needsArms } from '../engine/sleeve';
 import { OuterChoices, describeOuter, outerAllowed, outerWord, outerGroups, oversizeOuter } from '../garments';
 import { TestingTag } from '../ui/TestingTag';
@@ -69,7 +69,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   const onChoices = undo.change;
   const can = (t: ProTool) => shows(mode, t);
   /** The picked option of a group; lapels read classic when not chosen yet. */
-  const pick = (id: string): string | undefined => (id === 'lapel' ? choices.lapel ?? 'classic' : id === 'chest' ? choices.chest ?? 'none' : (choices[id as keyof OuterChoices] as string | undefined));
+  const pick = (id: string): string | undefined => (id === 'lapel' ? choices.lapel ?? 'classic' : id === 'chest' ? choices.chest ?? 'none' : id === 'sleeveWidth' ? choices.sleeveWidth ?? 'standard' : (choices[id as keyof OuterChoices] as string | undefined));
   const [view, setView] = useState<'sketch' | 'flat' | 'round' | 'pattern'>('sketch');
   /** Drawing on the form: the choices from before, to keep or go back to. */
   const [onForm, setOnForm] = useState<OuterChoices>();
@@ -95,6 +95,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   const formBody = useMemo(() => (draft ? formWidth(draft.base, m) : undefined), [draft, m]);
   const formLines = useMemo(() => (draft ? outerLines(draft) : {}), [draft]);
   const clothShapes = useMemo(() => (flat ? wornShapes(flat) : undefined), [flat]);
+  const behindNeck = useMemo(() => (flat ? wornBehindNeck(flat) : undefined), [flat]);
   const flatLines = useMemo(() => (flat ? wornLines(flat) : undefined), [flat]);
   const formArm = useMemo(() => {
     // (Sleeveless, a waistcoat: no sleeve to draw on the arm, so the arm isn't drawn.)
@@ -109,6 +110,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       <DrawOnForm<OuterChoices>
         allRound={round ? { round, drape: drapeJob, m: values, fabric, striped: matchKind(fabric) } : undefined}
         cloth={clothShapes}
+        behindNeck={behindNeck}
         flatLines={flatLines}
         backCloth={flat ? wornShapes(flat, 1) : undefined}
         backFlatLines={flat ? wornLines(flat, 1) : undefined}
@@ -159,9 +161,9 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                         : readOuterShaping(stroke, draft, choices)
         }
         onDone={() => {
+          // Back on the view drawn from, not switched to Pattern: the jump made the journey feel rough (Cat, Nov 29).
           undo.change(choices, onForm);
           setOnForm(undefined);
-          setView('pattern');
         }}
         onCancel={() => {
           setChoices(onForm);
@@ -175,7 +177,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   // The Front drawing: shown on Front, and standing in for the sewn All round when that fails its score.
   const sketch = formBody ? (
     <GarmentFabric fabric={fabric}>
-      <FormSketch body={formBody} m={m} legs={kind === 'coat'} bottom={waistY + outerDrop(m, longest) + 6} lines={formLines} cloth={clothShapes} flatLines={flatLines} arms={formArm} sleeve={formArm ? draft?.sleeve : undefined} underarmY={draft ? landmarks(draft.base).underarm.y : undefined} label={`The ${title.toLowerCase()} on your form`} />
+      <FormSketch body={formBody} m={m} legs={kind === 'coat'} bottom={waistY + outerDrop(m, longest) + 6} lines={formLines} cloth={clothShapes} behindNeck={behindNeck} flatLines={flatLines} arms={formArm} sleeve={formArm ? draft?.sleeve : undefined} underarmY={draft ? landmarks(draft.base).underarm.y : undefined} label={`The ${title.toLowerCase()} on your form`} />
     </GarmentFabric>
   ) : undefined;
   return (
@@ -210,6 +212,8 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       <section className="card numbered" aria-labelledby="opts">
         {outerGroups(kind, choices)
           .filter((g) => g.id !== 'lapel' || lapelled(choices.collar))
+          // Width only on a straight or raglan sleeve: a tailored or elbow-dart one tapers to the wrist by design.
+          .filter((g) => g.id !== 'sleeveWidth' || choices.sleeve === 'straight' || choices.sleeve === 'raglan')
           .map((g) => (
           <Group key={g.id} label={g.label}>
             {g.id === 'sleeve' && !arms && (
@@ -260,6 +264,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                     {((g.id === 'collar' && (id === 'peak' || id === 'shawl' || id === 'funnel')) || (g.id === 'lapel' && id !== 'classic')) && <TestingTag tool="jacket_collars" />}
                     {g.id === 'flare' && id === 'flared' && <TestingTag tool="flared_jacket" />}
                     {g.id === 'sleeve' && id === 'none' && <TestingTag tool="sleeveless_outer" />}
+                    {g.id === 'sleeveWidth' && id === 'wide' && <TestingTag tool="wide_sleeves" />}
                     {g.id === 'pockets' && id === 'flap' && <TestingTag tool="flap_pockets" />}
                     {g.id === 'chest' && id === 'welt' && <TestingTag tool="chest_pocket" />}
                   </button>
@@ -306,10 +311,11 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
               <FitSwitch on={fit} onChange={setFit} />
             </InCorner>
           )}
-          <InCorner>
+          {/* Draw stands alone in the drawing's bottom-right corner (Cat, Nov 29). */}
+          <InCorner low>
             {draft && (
               <button type="button" className="link small" aria-label="Draw on your form" onClick={() => setOnForm(choices)}>
-                <span className="tool-word">Draw on it</span>
+                <span className="tool-word">Draw</span>
               </button>
             )}
           </InCorner>
@@ -319,7 +325,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           {view === 'sketch' && sketch}
           {flat && view === 'flat' && (
             <GarmentFabric fabric={fabric}>
-              <TechFlatView flat={flat} title={title} />
+              <TechFlatView flat={flat} title={title} tuck />
             </GarmentFabric>
           )}
           {round && view === 'round' && <AllRound round={round} drape={drapeJob} m={values} fabric={fabric} striped={matchKind(fabric)} fallback={sketch} label={`The ${title.toLowerCase()} on your form, turning, with its seams, darts and hem all the way round. Drag to turn it.`} />}

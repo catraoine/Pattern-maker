@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { signinFailed } from '../cloud/flag';
 import type { Cloud } from '../cloud/useCloud';
 import { keepSigninSent, signinSent } from '../cloud/sent';
+import { inAppBrowser } from '../cloud/inAppBrowser';
 
 const STATUS: Record<string, string> = {
   checking: 'Checking…',
@@ -190,7 +191,8 @@ export function CloudAccount({ cloud }: { cloud: Cloud }) {
       <p className="small" data-testid="signin-copied">
         Anything already on this phone or computer is copied into your account the first time you sign in.
       </p>
-      {cloud.googleOn && (
+      {cloud.googleOn && inAppBrowser() && <p className="muted small">To continue with Google, open this page in Safari or Chrome. Or sign in with your email below.</p>}
+      {cloud.googleOn && !inAppBrowser() && (
         <>
           <button type="button" className="secondary sm google" disabled={busy} onClick={() => run(cloud.google, "Couldn't reach Google. Try again, or use your email below.")}>
             <GoogleMark />

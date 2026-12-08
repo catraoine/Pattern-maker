@@ -1,0 +1,93 @@
+/* Draft it on Cat's cement wall (Cat, Dec 5: "I could draft white lines on the cement wall and also have some colour
+   line"; she picked E). While the pattern drafts itself it is drawn in white on the wall, the step drafting now in
+   colour (white again once the next step starts), its sewing lines dashed in the same colour, and each step's words in
+   handwriting. When it ends, the paper comes back, so the Pattern view still matches the printout.
+   The wall is the same picture as the rest of the app's wall, and stays flat: no darkening, gradient or vignette over
+   it (Cat: "the flatness of the wall is what makes it special"). Words read on it from a hairline shadow round each
+   letter instead (Cat, Dec 5). */
+
+/* Reenie Beanie, the handwriting in the film's narration (SIL Open Font License 1.1), cut to Latin letters. */
+@font-face {
+  font-family: 'Reenie Beanie';
+  src: url('/fonts/reenie-beanie.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --draft-wall: url('/wall/cement-tall.jpg');
+  --draft-chalk: #f1ece3;
+  --draft-colour: #e7b3a8;
+  --draft-hairline: 0.5px 0 0 rgba(0, 0, 0, 0.45), -0.5px 0 0 rgba(0, 0, 0, 0.45), 0 0.5px 0 rgba(0, 0, 0, 0.45), 0 -0.5px 0 rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.5);
+}
+@media (min-aspect-ratio: 1/1) {
+  :root {
+    --draft-wall: url('/wall/cement-wide.jpg');
+  }
+}
+
+/* The wall behind the whole window, not only the drawing, so its corners don't show paper round it. */
+/* The window is the paper on the Pattern view (46-big-pattern.css); while it drafts, the window is the wall instead,
+   and the sheet in it stays see-through. */
+section[aria-label='Preview'] > .preview:has(.paper-sheet.on-wall) {
+  background: #5f5f5f var(--draft-wall) center / cover no-repeat;
+}
+.paper-sheet.on-wall {
+  --ink: var(--draft-chalk);
+  --muted: var(--draft-colour);
+}
+.paper-sheet.on-wall .preview-svg polygon {
+  stroke-width: 0.2;
+}
+.paper-sheet.on-wall .preview-svg polyline {
+  stroke-width: 0.12;
+}
+/* The step drafting now. Its lines carry their colour in their own style, so this has to win over it. */
+.paper-sheet.on-wall .preview-svg :is(polygon, polyline).drawn.now {
+  stroke: var(--draft-colour) !important;
+  stroke-width: 0.24;
+}
+.paper-sheet.on-wall .preview-svg text.now {
+  fill: var(--draft-colour) !important;
+}
+.paper-sheet.on-wall .preview-svg {
+  filter: drop-shadow(0 0 0.5px rgba(0, 0, 0, 0.5));
+}
+/* The pencil becomes a stick of chalk. */
+.paper-sheet.on-wall :is(.pencil-body, .pencil-wood, .pencil-lead) {
+  fill: var(--draft-chalk);
+}
+
+/* The window's own words and squares in chalk while it drafts: the i, Enlarge, Pause and Move points. */
+.preview:has(.paper-sheet.on-wall) .preview-corner :is(button, a, span),
+.preview:has(.paper-sheet.on-wall) .watch-draft :is(button, span) {
+  color: var(--draft-chalk) !important;
+  border-color: rgba(241, 236, 227, 0.8) !important;
+  text-shadow: var(--draft-hairline);
+}
+
+/* The step's words, handwritten under the pieces, with no box behind them (34-chalk-windows.css gives it a chalk box). */
+section[aria-label='Preview'] > .preview .draft-caption.on-wall {
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--draft-chalk);
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 24px;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: none;
+  text-shadow: var(--draft-hairline);
+}
+section[aria-label='Preview'] > .preview .draft-caption.on-wall .muted {
+  color: var(--draft-chalk);
+}
+/* A computer's window is three times a phone's, so the words come up with it (walk at 1366 and 1440, Dec 5). */
+@media (min-width: 900px) {
+  section[aria-label='Preview'] > .preview .draft-caption.on-wall {
+    font-size: 32px;
+  }
+}
+/* Clear of the pieces' lowest line, above Pause and Move points. */
+section[aria-label='Preview'] > .preview:has(.watch-draft) .draft-caption.on-wall {
+  bottom: 40px;
+}

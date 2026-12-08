@@ -694,7 +694,8 @@ function cutSleeves(d: BodiceDraft, s: BodiceStyle, m: Partial<SleeveMeasurement
     const [af, ab] = blocked ?? [front, back];
     const round = (down: number) => taggedLength(dropPiece(af, down).outline, 'armhole') + taggedLength(dropPiece(ab, down).outline, 'armhole');
     let lower = Math.max(0, Math.min(DROP.down, room));
-    const want = m.armscye !== undefined ? m.armscye + DROP.room : undefined;
+    // An armhole cut lower on purpose (a wide coat sleeve's) keeps that: lowering the underarm adds about twice it round.
+    const want = m.armscye !== undefined ? m.armscye + DROP.room + 2 * (s.armholeLower ?? 0) : undefined;
     if (want !== undefined && room > lower && round(lower) < want) {
       // (No lower than the side seam allows: there it stops at the room it has.)
       let lo = lower;

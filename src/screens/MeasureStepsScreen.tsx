@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { FIELDS, checkMeasurements, type Check, type FormKind, type Garment, type MeasurementId, type MeasurementValues, type Unit } from '../measurements';
 import { BASE, baseDone, begun, extrasFor, fieldOf, fullSetMissing, GARMENT_NAME, GARMENTS, labelOf, leftPartway, mistakesOf, rememberMeasuringFor, neededFor, raisedFor, seatedOf, stepsOf, stringOf, tipOf, titleOf } from '../measureFlow';
 import { WEIGHT_HARD, WeightEntry, fromKg, weightUnitOf } from '../ui/WeightEntry';
 import { HowClip } from '../ui/HowClip';
-import { FormPicture, HEAD_TOP, labelLevel, readCamera, TapeDemo } from '../ui/ContourForm';
+import { EasierReading } from '../ui/EasierReading';
+import { FormPicture, HEAD_TOP, labelLevel, nextAnchor, readCamera, TapeDemo } from '../ui/ContourForm';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import { estimateOne } from '../estimate';
 import { Title } from '../ui/Title';
@@ -11,16 +12,20 @@ import type { PatternChoices } from '../garments';
 import { keepMenswear, menswearOpen, testingNote } from '../launch';
 import { TestingTag } from '../ui/TestingTag';
 import { MakePic } from '../ui/MakePic';
+import { MakeStartPic } from '../ui/MakeStartPic';
+import { MAKE_STARTS, isMakeStart, makeTiles, type MakeStart } from '../makeStarts';
 import { ideaChoices, ideaRows, pieceGarment } from '../photo/idea';
 import { isSwimIntimates } from '../photo/swim';
 import { InterestCard } from '../ui/InterestCard';
 import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } from '../photo/types';
 import { testerHeaders } from '../ui/testerHeaders';
+import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 
 interface Props {
-  /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). */
-  onLooks?: () => void;
+  /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
+      on the house looks, or on the Eras shelf from that button. */
+  onLooks?: (shelf?: 'house' | 'eras') => void;
   /** Sent with an idea to read, for a fit tester's larger daily allowance. */
   testerCode?: string;
   garment: Garment;
@@ -35,7 +40,8 @@ interface Props {
   weight?: number;
   onWeight?: (kg: number | undefined) => void;
   /** Measured for this garment: on to styling it, or back to Print or Sew when they asked for the measurements. */
-  onDone: (garment: Garment, then?: AfterMeasuring) => void;
+  /** Measuring done: style the garment, or start it with the choices a tile set (Shorts, Shirt). */
+  onDone: (garment: Garment, then?: AfterMeasuring, choices?: PatternChoices) => void;
   /** Where to open. By default the start (or the check, once the base set is in). "choose" opens the list of what
    * to make; a garment opens on the first measurement it still needs; "redo" opens one measurement and comes back. */
   start?: StepsStart;
@@ -88,7 +94,7 @@ type Page =
   | { kind: 'weight'; back?: 'check' }
   | { kind: 'check' }
   | { kind: 'choose' }
-  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[] }
+  | { kind: 'extra'; garment: Garment | 'other'; ids: MeasurementId[]; at: number; redo?: boolean; then?: AfterMeasuring; added?: MeasurementId[]; as?: MakeStart }
   | { kind: 'saved' }
   | { kind: 'describe' }
   | { kind: 'idea'; idea: IdeaReading };
@@ -102,7 +108,7 @@ const IDEA_ERROR: Partial<Record<PhotoError, string>> = {
 };
 
 /** On the list of what to make: the garments, then "Something else", which is described in words. */
-type Pick = Garment | 'other';
+type Pick = Garment | MakeStart | 'other';
 
 const toDisplay = (cm: number | undefined, unit: Unit) =>
   cm === undefined ? '' : String(unit === 'cm' ? cm : measureInches(cm));
@@ -252,11 +258,14 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     const ids = fullSetMissing(values, form).map((f) => f.id);
     setPage(ids.length ? { kind: 'extra', garment: 'other', ids, at: 0 } : { kind: 'saved' });
   };
-  const go = (g: Pick) => {
-    if (g === 'other') return setPage({ kind: 'describe' });
+  const go = (pick: Pick) => {
+    if (pick === 'other') return setPage({ kind: 'describe' });
+    // Shorts and Shirt measure as the garment they start, and carry their choices to the end.
+    const as = isMakeStart(pick) ? pick : undefined;
+    const g = as ? MAKE_STARTS[as].garment : (pick as Garment);
     const ids = neededFor(g, values, form).map((f) => f.id).filter((id) => !unused(g).includes(id));
-    if (ids.length) setPage(piecePage(g, ids));
-    else onDone(g);
+    if (ids.length) setPage({ ...piecePage(g, ids), ...(as ? { as } : {}) });
+    else onDone(g, undefined, as && MAKE_STARTS[as].choices);
   };
   // On "What would you like to make?" a tap is the choice: the tile lights for a blink, so the tap reads as
   // taken, then the next page opens. No button underneath (Cat, 2026-11-08). A second tap in that blink is ignored.
@@ -426,28 +435,72 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       </Shell>
     );
 
+  // Shorts are trousers, so they share trousers' place in the testing note.
+  const tileNames = (g: Garment) => [GARMENT_NAME[g], ...makeTiles([g]).slice(1).map((m) => MAKE_STARTS[m as MakeStart].name)].join(', ');
   if (page.kind === 'choose')
     return (
       // No form here, the question and the garments centred on the page (Cat's N2 No Form, Centred, 2026-10-25: the form
       // was too small to read above the list).
       <Shell title="What would you like to make?" centred>
-        <div className="make-grid" role="group" aria-labelledby="stitle">
-          {onLooks && (
-            // Named for what it opens, as the testers' emails and the Style title's drop-down say (Nov 12).
-            <button type="button" className="make-looks" onClick={onLooks}>
-              The collection ›
+        {
+          // Four long buttons, then the blocks under their own line (Cat, Dec 5): a photo and words were hidden behind
+          // "Something else" and a button on its page, and the ready looks are easy to find without outweighing
+          // designing your own from a block.
+          <div className="make-starts">
+            {onPhoto && (
+              <button type="button" className="make-start" onClick={onPhoto}>
+                <MakeStartPic door="photo" />
+                <span className="make-start-name">Upload a photo</span>
+                <span className="make-start-what">Start from a picture</span>
+                <span className="make-start-go" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            )}
+            <button type="button" className="make-start" onClick={() => setPage({ kind: 'describe' })}>
+              <MakeStartPic door="describe" />
+              <span className="make-start-name">Describe your vision</span>
+              <span className="make-start-what">Tell us in a few words</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
             </button>
-          )}
-          {[...GARMENTS, 'other' as const].map((g) => (
+            {onLooks && (
+              <>
+            <button type="button" className="make-start" onClick={() => onLooks('house')}>
+              <MakeStartPic door="house" />
+              <span className="make-start-name">Browse the collection</span>
+              <span className="make-start-what">Seasonal house looks</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
+            </button>
+            <button type="button" className="make-start" onClick={() => onLooks('eras')}>
+              <MakeStartPic door="eras" />
+              <span className="make-start-name">Browse era pieces</span>
+              <span className="make-start-what">Edwardian to the nineties</span>
+              <span className="make-start-go" aria-hidden="true">
+                ›
+              </span>
+            </button>
+              </>
+            )}
+            <p className="make-or">
+              Or, design from a block:
+            </p>
+          </div>
+        }
+        <div className="make-grid" role="group" aria-labelledby="stitle">
+          {makeTiles(GARMENTS).map((g) => (
             <button key={g} type="button" aria-current={picked === g || undefined} className={picked === g ? 'on' : ''} onClick={() => tapToMake(g)}>
               <MakePic garment={g} />
-              <span className="make-name">{g === 'other' ? 'Something else' : cap(GARMENT_NAME[g])}</span>
+              <span className="make-name">{cap(isMakeStart(g) ? MAKE_STARTS[g].name : GARMENT_NAME[g])}</span>
               {/* The simplest piece to sew: two pieces, darts and a zip. Eleven equal tiles gave a beginner nowhere to start. */}
               {g === 'skirt' && form !== 'menswear' && <span className="eyebrow make-first">Good first make</span>}
             </button>
           ))}
         </div>
-        {testingNote((g) => GARMENT_NAME[g], GARMENTS) && <p className="muted small testing-note">{testingNote((g) => GARMENT_NAME[g], GARMENTS)}</p>}
+        {testingNote(tileNames, GARMENTS) && <p className="muted small testing-note">{testingNote(tileNames, GARMENTS)}</p>}
       </Shell>
     );
 
@@ -456,7 +509,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   // blank space above them).
   if (page.kind === 'describe')
     return (
-      <Shell eyebrow="Something else" title="Tell us what you have in mind.">
+      <Shell eyebrow="Describe your vision" title="Tell us what you have in mind.">
         <div className="field plain ready">
           <label htmlFor="idea">Describe it</label>
           <textarea id="idea" rows={3} maxLength={MAX_IDEA_CHARS} value={idea} onChange={(e) => setIdea(e.target.value)} />
@@ -572,14 +625,16 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const at = page.at;
   const id = ids[at];
   const g = page.kind === 'extra' ? page.garment : null;
+  // Shorts and Shirt keep their own name on their pages ("Shorts, 1 of 2", "Next: style your shorts").
+  const called = page.kind === 'extra' && page.as ? MAKE_STARTS[page.as].name : g && g !== 'other' ? named(g) : '';
   // What has been typed can ask for more: a top asks a broad upper body (high bust at or over the bust) for its across
   // back and armhole (Cat, Nov 24), and the high bust is taken on these same pages. They come straight after the page
   // that asked for them, with a line saying why: added at the end, the count jumped with no reason given (EG walk, #4).
   const more = page.kind === 'extra' && !page.redo && g !== 'other' ? neededFor(g!, values, form).map((f) => f.id).filter((m) => !ids.includes(m) && !unused(g!).includes(m)) : [];
   const last = at === ids.length - 1 && !more.length;
-  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(named(g!))}, `}${at + 1} of ${ids.length}`;
+  const eyebrow = `${page.kind === 'base' ? '' : g === 'other' ? 'Full set, ' : `${cap(called)}, `}${at + 1} of ${ids.length}`;
   const label =
-    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${named(g!)}`) : 'Next';
+    (page.kind === 'base' && page.back === 'check') || (page.kind === 'extra' && page.redo && last) ? 'Save' : page.kind === 'extra' && page.redo ? 'Next' : page.kind === 'base' ? (last && !onWeight ? 'Done' : 'Next') : g === 'other' ? (last ? 'Done' : 'Next') : last ? (page.kind === 'extra' && page.then ? (page.then === 'sew' ? 'Next: sew it' : 'Next: print your pattern') : `Next: style your ${called}`) : 'Next';
   const next = () => {
     // A redo from the check returns to it, the same as going back.
     if (page.kind === 'base' && page.back === 'check' && canGoBack()) goBack();
@@ -589,7 +644,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     else if (more.length) setPage({ ...page, ids: [...ids.slice(0, at + 1), ...more, ...ids.slice(at + 1)], at: at + 1, added: more });
     else if (last) {
       if (page.garment === 'other') setPage({ kind: 'saved' });
-      else onDone(page.garment, page.then);
+      else onDone(page.garment, page.then, page.as && MAKE_STARTS[page.as].choices);
     }
     else setPage({ ...page, at: at + 1 });
   };
@@ -623,7 +678,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const whoLine = fresh && (onForm || onSomeoneElse) && (
     <p className="eyebrow who-line">
       <span>
-        {theirs ? `For ${theirName || 'someone else'}` : helper ? `For ${name.trim() || 'someone else'}` : 'For me'}, {form === 'menswear' ? 'Menswear' : 'Womenswear'}
+        {/* The form first, then who (Cat, Dec 5: "Should be Womenswear, for me"), as the picker before it asks. */}
+        {form === 'menswear' ? 'Menswear' : 'Womenswear'}, {theirs ? `for ${theirName || 'someone else'}` : helper ? `for ${name.trim() || 'someone else'}` : 'for me'}
       </span>
       <button type="button" className="later go who-change" aria-expanded={who} onClick={() => { setHelperPick(helper); setWho(true); }}>
         Change
@@ -740,7 +796,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
       later={onLater && !(page.kind === 'base' && page.back) && !(page.kind === 'extra' && page.redo) ? onLater : undefined}
       canEstimate={page.kind === 'extra' && !BASE.includes(id)}
       ids={ids}
-      listTitle={page.kind === 'base' ? (helper ? 'Their measurements' : 'Your measurements') : g === 'other' ? 'Full set' : cap(named(g!))}
+      listTitle={page.kind === 'base' ? (helper ? 'Their measurements' : 'Your measurements') : g === 'other' ? 'Full set' : cap(called)}
     />
   );
 }
@@ -762,8 +818,9 @@ export function DoubleChecks({ checks }: { checks: Check[] }) {
   );
 }
 
-/** How long a tapped garment stays lit before the next page opens. */
-const TAP_BLINK_MS = 160;
+/** How long a tapped garment stays lit before the next page opens: long enough to see it fill with champagne on a
+ *  phone (Cat, Dec 3: "The selection needs to be shown"); at 160 ms it was gone before the eye found it. */
+const TAP_BLINK_MS = 400;
 /** Longer than the gap between the two taps of a double tap, shorter than reading a new page and tapping. */
 const DOUBLE_TAP_MS = 450;
 
@@ -776,10 +833,14 @@ export function Shell({
   skip,
   later,
   top,
+  dots,
   aside,
   labels,
+  className,
   children,
 }: {
+  /** Another class on the page, for a screen laid out as a measuring page (What are you sewing?). */
+  className?: string;
   /** A small line above the title, only where it tells you something (which step, which garment). */
   eyebrow?: string;
   title: string;
@@ -804,28 +865,137 @@ export function Shell({
   labels?: ReactNode;
   children: ReactNode;
 }) {
+  // The first page after What are you sewing? lets its words rise in under the form that stayed (Cat's M3).
+  const [arrive] = useState(isArrival);
+  useEffect(doneArrival, []);
+  // The form starts where it was on the page before, at the size it was, and eases to its own place (src/categories.ts).
+  const heroRef = useRef<HTMLDivElement>(null);
+  const [from] = useState(carriedForm);
+  useEffect(doneCarry, []);
+  // On a phone, a page whose words run past the screen even with the picture at its least (the top's high bust,
+  // shoulder width and back length, with their longer tips) lets the picture step aside, so Next is on the screen
+  // without scrolling (FH walk; Cat's B, Dec 6). Measured as the page opens and when the window changes size, never
+  // as a number is typed, so the box never moves. Set on the page itself as well as in the class list, so the form's
+  // move from the page before (below) sees the picture already gone.
+  const pageRef = useRef<HTMLElement>(null);
+  const [tight, setTight] = useState(false);
+  useLayoutEffect(() => {
+    const el = pageRef.current;
+    if (!hero || !el) return;
+    const fit = () => {
+      el.classList.remove('tight');
+      const over = window.innerWidth <= 760 && document.documentElement.scrollHeight - window.innerHeight > 1;
+      el.classList.toggle('tight', over);
+      setTight(over);
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- measured once per page (each page is its own Shell) and on resize, so typing never moves the box
+  }, []);
+  useLayoutEffect(() => {
+    const canvas = heroRef.current?.querySelector('canvas');
+    if (!from || !canvas || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = canvas.offsetWidth, h = canvas.offsetHeight;
+    if (!w || !h) return;
+    const to = nextAnchor(w, h);
+    const box = canvas.getBoundingClientRect();
+    const k = to.S / from.S;
+    const dx = box.left + to.x - from.x;
+    const dy = box.top + to.y - from.y;
+    if (Math.abs(k - 1) < 0.02 && Math.abs(dx) < 2 && Math.abs(dy) < 2) return;
+    // A still of the whole form as it was rides over the page, from where it was to where this picture draws it, and
+    // fades as the picture comes up under it. The pictures frame the form differently (the welcome shows it to the hip,
+    // the waist page a band round the waist), so re-cropping the form itself as it moved cut it off and stretched it
+    // (release FG walk). The still is seen through a window that closes from the old picture's frame to this one's, so
+    // it never sits over this page's words for longer than the move. The page is laid out at its own size from the
+    // first frame: Next is in view and a number box never moves (steady pages, fold checks).
+    const ease = 'cubic-bezier(0.4, 0, 0.2, 1)';
+    const move = 700;
+    const win = document.createElement('div');
+    win.setAttribute('aria-hidden', 'true');
+    const at = (b: { left: number; top: number; width: number; height: number }) => ({ left: `${b.left}px`, top: `${b.top}px`, width: `${b.width}px`, height: `${b.height}px` });
+    // The window opens on the part of the old picture that was in view, and never reaches past this picture's own sides
+    // or below its foot, so the still is never over this page's words, not even on its first frame (release FJ walk:
+    // on phones the whole welcome canvas, taller than its frame, slid down over YOUR WAIST and Next).
+    const s = from.seen;
+    const l = Math.max(s.left, box.left), r = Math.min(s.left + s.width, box.right);
+    const t = Math.min(s.top, box.top), b = Math.min(s.top + s.height, box.bottom);
+    const open = r > l && b > t ? { left: l, top: t, width: r - l, height: b - t } : box;
+    Object.assign(win.style, { position: 'fixed', overflow: 'hidden', pointerEvents: 'none', zIndex: '3', ...at(open) });
+    const ghost = from.img;
+    Object.assign(ghost.style, {
+      position: 'absolute',
+      left: `${from.box.left - open.left}px`,
+      top: `${from.box.top - open.top}px`,
+      width: `${from.box.width}px`,
+      height: `${from.box.height}px`,
+      transformOrigin: `${from.x - from.box.left}px ${from.y - from.box.top}px`,
+      transition: 'none',
+      transform: 'none',
+      opacity: '1',
+    });
+    win.appendChild(ghost);
+    document.body.appendChild(win);
+    canvas.style.opacity = '0';
+    void win.offsetHeight;
+    // The window closes quicker than the form moves, so the still is soon inside this picture's frame and off the
+    // page's heading (it covered YOUR WAIST mid-move on a 375x553 phone, release FI walk).
+    const close = 'left 450ms cubic-bezier(0.2, 0, 0, 1), top 450ms cubic-bezier(0.2, 0, 0, 1)';
+    win.style.transition = `${close}, width 450ms cubic-bezier(0.2, 0, 0, 1), height 450ms cubic-bezier(0.2, 0, 0, 1)`;
+    Object.assign(win.style, at(box));
+    // The still keeps its place on screen while its window moves (the same timing), then goes where this picture
+    // draws the form. The picture comes up under the still as it lands (while the still was still moving, the picture
+    // beside it read as a second outline, FH and FI walks), then the still goes quickly: the welcome draws its form a
+    // little fuller than the measuring form, and a slow fade showed that edge as a faint second outline (FJ walk).
+    ghost.style.transition = `${close}, transform ${move}ms ${ease}, opacity 70ms linear ${move}ms`;
+    ghost.style.left = `${from.box.left - box.left}px`;
+    ghost.style.top = `${from.box.top - box.top}px`;
+    ghost.style.transform = `translate(${dx}px, ${dy}px) scale(${k})`;
+    ghost.style.opacity = '0';
+    canvas.style.transition = `opacity 100ms linear ${move - 100}ms`;
+    canvas.style.opacity = '1';
+    const clear = () => {
+      win.remove();
+      canvas.style.transition = '';
+      canvas.style.opacity = '';
+    };
+    const done = window.setTimeout(clear, move + 120);
+    return () => {
+      window.clearTimeout(done);
+      clear();
+    };
+  }, [from]);
   // On a phone the words follow the form in one column. On a computer the page is three columns: the list, the
   // form in the middle, and the question on the right; with no list the form takes the first two.
   return (
     <div className="welcome">
-      <section className={['card welcome-card measure-step', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels'].filter(Boolean).join(' ')} aria-labelledby="stitle">
+      <section ref={pageRef} className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels', tight && 'tight'].filter(Boolean).join(' ')} aria-labelledby="stitle">
         {aside && <aside className="step-list">{aside}</aside>}
         {hero && (
-          <div className="welcome-hero">
+          <div className="welcome-hero" ref={heroRef}>
             {hero}
             {labels}
+            <EasierReading inPicture />
             <div className="welcome-top">
             </div>
           </div>
         )}
         <div className="step-words">
-          {top}
-          {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+          {/* Which step of how many, as a thin bar over the title; the words stay for screen readers. Who it is for goes
+              under Next, so the title, its words and How to do it are all that sit together (Cat, Nov 30: "This is
+              chaotic", her pick A). */}
+          {eyebrow && (dots ? <StepBar text={eyebrow} at={dots[1]} of={dots[0]} /> : <p className="eyebrow">{eyebrow}</p>)}
           <ShellTitle text={title} />
           {children}
+          {top}
           {skip ? (
-            <button type="button" className="later" onClick={skip}>
-              Try it with an example body
+            // Drawn as Finish later is, which takes its place once a number is typed: a different gap under Next made
+            // the form and the whole page nudge down as the first number went in (jumpiness sweep, Nov 29).
+            // In the welcome's words and champagne, as the welcome had it before the line moved here and under What are
+            // you sewing? (Cat, Dec 5: keep the welcome clean; a Dec 2 tester missed the old grey "Try it" line here).
+            <button type="button" className="later go skip-link" onClick={skip}>
+              Or look around first with an example{'\u00a0'}body{'\u00a0'}<span aria-hidden="true">›</span>
             </button>
           ) : (
             later && (
@@ -837,6 +1007,18 @@ export function Shell({
         </div>
       </section>
     </div>
+  );
+}
+
+/** The step count as a thin bar: one part a step, filled up to this one; past a dozen steps, one line filled part way. */
+function StepBar({ text, at, of }: { text: string; at: number; of: number }) {
+  return (
+    <p className="step-bar">
+      <span className="visually-hidden">{text}</span>
+      <span className="step-bar-line" aria-hidden="true">
+        {of <= 12 ? Array.from({ length: of }, (_, i) => <i key={i} className={i <= at ? 'on' : undefined} />) : <i className="on" style={{ flex: 'none', width: `${((at + 1) / of) * 100}%` }} />}
+      </span>
+    </p>
   );
 }
 
@@ -863,6 +1045,11 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
         const y = Number(li.dataset.y);
         return { li, top: c.top - box.top + cam.Y(y), right: box.right - (c.left + cam.x(y)) + 18 };
       });
+      // Clear of the names at the ends of the tape on the form's left (Shoulder point at the shoulder width's own
+      // level): a name beside the form that would sit on one drops just under it.
+      const cx = c.width / 2;
+      for (const p of spots)
+        for (const [l, , t, b] of cam.names) if (l < cx && c.top - box.top + t - 12 < p.top && p.top < c.top - box.top + b + 12) p.top = c.top - box.top + b + 14;
       // In body order, pushed apart where they would touch and kept inside the picture.
       const order = [...spots].sort((a, b) => a.top - b.top);
       order.forEach((p, i) => (p.top = Math.max(p.top, i ? order[i - 1].top + GAP : 12)));
@@ -889,12 +1076,16 @@ function FormLabels({ ids, at, values, unit, form }: { ids: MeasurementId[]; at:
   }, [ids, at]);
   return (
     <ol ref={ref} className="form-labels" aria-hidden="true">
-      {ids.map((i, n) => (
-        <li key={i} data-y={labelLevel(i, form)} className={n === at ? 'on' : undefined}>
-          {labelOf(i, form)}
-          {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
-        </li>
-      ))}
+      {/* Only the page's own name (Cat's A, Dec 6): the others floated beside plain calico with nothing to point at,
+          and confused a fit tester. Its tape's ends are named on the form itself. */}
+      {ids.map((i, n) =>
+        n === at ? (
+          <li key={i} data-y={labelLevel(i, form)} className="on">
+            {labelOf(i, form)}
+            {values[i] !== undefined && <b>{fmtMeasure(i, values[i]!, unit)}</b>}
+          </li>
+        ) : null,
+      )}
     </ol>
   );
 }
@@ -1004,6 +1195,33 @@ export function MeasurePage({
   const [tried, setTried] = useState(false);
   const [how, setHow] = useState(false);
   const value = values[id];
+  // A phone's keyboard covers the foot of the page, where Next's quiet lines sit (who it is for, the example body):
+  // Cat felt stuck on the waist with them hidden (Dec 5). Once the keyboard is up, the page goes on down to its foot,
+  // never so far that the box being typed in leaves the top. Room the keyboard's height goes under the page while it's
+  // up, so there is somewhere to scroll to however short the page is.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const body = document.body;
+    const fit = () => {
+      // A pinch zoom shrinks the visual viewport too, and isn't a keyboard.
+      const covered = vv.scale > 1.05 ? 0 : window.innerHeight - vv.height;
+      body.style.paddingBottom = covered > 120 ? `${Math.round(covered)}px` : '';
+      const box = document.activeElement;
+      if (covered <= 120 || !(box instanceof HTMLInputElement) || !box.closest('.measure-entry')) return;
+      const foot = box.closest('.step-words')?.lastElementChild;
+      if (!foot) return;
+      const below = foot.getBoundingClientRect().bottom + 8 - (vv.offsetTop + vv.height);
+      const room = box.getBoundingClientRect().top - vv.offsetTop - 16;
+      const by = Math.min(below, room);
+      if (by > 0) window.scrollBy(0, by);
+    };
+    vv.addEventListener('resize', fit);
+    return () => {
+      vv.removeEventListener('resize', fit);
+      body.style.paddingBottom = '';
+    };
+  }, []);
   // Range checks for this one measurement only; the cross-checks wait for the full measurements screen.
   // Checked as a garment that uses it, so a base measurement the skirt doesn't need (the bust) still is.
   // The base set is checked as a dress, which asks all five, so the girths are read against each other as they come in.
@@ -1047,7 +1265,7 @@ export function MeasurePage({
     const cm = Math.round((value / 2.54) * 10) / 10;
     return f && value > f.hard[1] && cm >= f.typical[0] && cm <= f.typical[1] ? cm : undefined;
   })();
-  const note = shownError ?? (tried && value === undefined ? { level: 'error', message: `Enter ${helper ? 'their' : 'your'} ${fieldLabel.toLowerCase()} to carry on.` } : undefined);
+  const note = shownError;
 
   const feetInches = id === 'height' && unit === 'in';
   const [ftIn, setFtIn] = useState<[string, string] | null>(null);
@@ -1100,17 +1318,15 @@ export function MeasurePage({
         <button type="button" className="later go how-link" aria-expanded={how} onClick={() => setHow(true)}>
           How to do it <span aria-hidden="true">›</span>
         </button>
-        {onFriend && (
-          <button type="button" className="later how-link friend-link" aria-pressed={!!friend} aria-label={friend ? 'I am measuring myself' : 'A friend is measuring me'} onClick={() => onFriend(!friend)}>
-            {friend ? 'I measure myself' : 'A friend measures'}
-          </button>
-        )}
       </p>
       <form
         className="measure-entry"
         onSubmit={(e) => {
           e.preventDefault();
-          if (value === undefined || error) setTried(true);
+          // Next on an empty box opens the keyboard on it rather than saying "Enter your waist to carry on.", which
+          // pushed Next down as it came and said nothing the empty box didn't (Cat, Dec 5: "Pointless copy").
+          if (value === undefined) e.currentTarget.querySelector('input')?.focus();
+          else if (error) setTried(true);
           else onNext();
         }}
       >
@@ -1250,11 +1466,14 @@ export function MeasurePage({
         {estimated && value !== undefined ? (
           <p className="muted small estimate-note">Estimated from your other measurements. Swap in your own when you can, for a closer fit.</p>
         ) : (
-          guess !== undefined &&
-          value === undefined && (
+          guess !== undefined && (
+            // Kept in its place, unseen, once a number is typed: it went as the first digit went in, and the page slid
+            // 42 px under the finger (jumpiness sweep, Nov 29).
             <button
               type="button"
-              className="later go estimate-link"
+              className={value === undefined ? 'later go estimate-link' : 'later go estimate-link kept-room'}
+              aria-hidden={value !== undefined || undefined}
+              tabIndex={value === undefined ? undefined : -1}
               onClick={() => {
                 setText(null);
                 setTried(false);
@@ -1276,6 +1495,15 @@ export function MeasurePage({
         <div className="how-sheet" role="dialog" aria-modal="true" aria-labelledby="how-title" onClick={() => setHow(false)}>
           <div className="how-panel" onClick={(e) => e.stopPropagation()}>
             {form !== 'menswear' && <HowClip id={id} />}
+            {/* Whether a friend holds the tape lives here, not beside How to do it: it is set once and holds for every
+                step, and the steps below are worded for whoever measures (Cat, Nov 30: "Can't it be within how to do
+                it?"). */}
+            {onFriend && (
+              <label className="how-friend">
+                <input type="checkbox" role="switch" checked={!!friend} onChange={() => onFriend(!friend)} />
+                <span>A friend is measuring me</span>
+              </label>
+            )}
             <p id="how-title" className="eyebrow">
               How to measure {helper ? 'their' : 'your'} {(titleOf(id, false, form).replace(/^Your /, '') || fieldLabel).toLowerCase()}
             </p>

@@ -15,7 +15,7 @@ from fontTools.ttLib import TTFont
 ROOT = Path(__file__).resolve().parent.parent
 FONTS = ROOT / 'node_modules' / '@fontsource' / 'chakra-petch' / 'files'
 OUT = ROOT / 'public'
-CHAMPAGNE = '#D9C49B'
+CHAMPAGNE = '#CFB98E'
 SIZE = 512
 
 
