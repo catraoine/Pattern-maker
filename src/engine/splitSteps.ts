@@ -18,6 +18,8 @@ interface Split {
 const SPLITS: Split[] = [
   // The lining sewn to the neck and armholes is one job; closing the shoulders through it is another.
   { title: 'Line the neck and armholes', from: /^Sew the outer shoulders\b/, next: 'Close the shoulders' },
+  // A wrap top lines its front edges in the same step, under its own title.
+  { title: 'Line the front edges and armholes', from: /^Sew the outer shoulders\b/, next: 'Close the shoulders' },
   // Joining the peplum and letting it hang is one job, hemming it another. Its gathering rows stay with the making.
   { title: 'Make the peplum', from: /^Hem it (with|narrowly)\b/, next: 'Hem the peplum', stays: /^Run two rows\b/, reword: [/^Hem it\b/, 'Hem the peplum'] },
 ];

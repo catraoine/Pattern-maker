@@ -34,6 +34,16 @@ describe('seams for fine cloth', () => {
     const g = withFineSeams(guide, '1.5 cm', 'narrow');
     expect(g.steps[1].text).toMatch(/Sew 1\.5 cm from the edge\. Trim both allowances to 0\.6 cm/);
   });
+
+  it('the try-on comes while the seam is only pinned, before anything is trimmed', () => {
+    const sides = { notions: [], steps: [step('Sew the side seams', 'Pin the front to the back at the sides, right sides together. Sew 1.5 cm from the edge and press the seams open. Try the skirt on now: this is the easiest moment to take it in or let it out at the sides.')] };
+    for (const kind of ['french', 'narrow'] as const) {
+      const t = withFineSeams(sides, '1.5 cm', kind).steps[0].text;
+      expect(t.indexOf('Try the skirt on now, pinned')).toBeGreaterThan(0);
+      expect(t.indexOf('Try the skirt on now, pinned')).toBeLessThan(t.search(/Trim/));
+      expect(t.match(/Try the skirt/g)).toHaveLength(1);
+    }
+  });
 });
 
 describe('denim trousers', () => {
@@ -54,5 +64,10 @@ describe('denim trousers', () => {
     expect(g.steps[1].text).toMatch(/flat-felled seam, as on jeans/);
     expect(g.steps[0].text).not.toMatch(/inside leg and crotch/);
     expect(g.steps[2].text).toMatch(/You now have two legs\.$/);
+  });
+
+  it('on a 1 cm allowance only the back is trimmed, so the front still folds over it', () => {
+    const g = withDenimSeams({ notions: [], steps: [step('Sew the side seams', 'x'), step('Sew the inside legs', 'Pin. Sew 1 cm from the edge and press open. You now have two legs.')] }, '1 cm');
+    expect(g.steps[0].text).toMatch(/Trim the back's allowance to 0\.4 cm and leave the front's as it is/);
   });
 });

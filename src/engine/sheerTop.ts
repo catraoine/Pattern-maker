@@ -18,10 +18,10 @@ const loopCount = (cm: number): number => Math.max(3, Math.floor((cm - 1) / LOOP
 /** What of a top's draft says how long its back opening is. */
 type LoopedBack = Pick<BodiceDraft, 'zipCm' | 'back' | 'pieces'>;
 
-/** The one strip the loops are cut from: 3 cm a loop, and 10 cm to turn it through. */
 /** A loop as cut. Folded in half it has to cross the folded back edge and still go round the button: at 3 cm it sat
  *  level with the allowance and reached nothing (three peplum testers, Dec 4 to 6). */
 const LOOP_CM = 4.5;
+/** The one strip the loops are cut from: a loop's length each, and 10 cm to turn it through. */
 const loopCm = (d: LoopedBack): number => Math.ceil(loopsFor(d) * LOOP_CM + 10);
 
 /** How many buttons and loops close this back. The last loop sits at least 1 cm above the foot of the opening: counted
@@ -135,7 +135,7 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
           // The loops are sewn to the allowance after its first turn, pointing in, so the second turn flips them out past
           // the fold with their ends shut inside. Basted to the right side and turned under twice, as this step once
           // said, they ended up buried inside the edge (three peplum testers, Dec 4 to 6).
-          text: `Work on the wrong side of the right back (as you wear it). Press the first half of the ${seam} allowance to the wrong side, all down the centre back edge. On that pressed edge, mark ${n} points ${LOOP_GAP} cm apart, the first 1 cm below the neck edge. Fold each loop in half and lay it at a mark, its two ends side by side and level with the pressed fold, and the loop pointing toward the side seam. Stitch down the middle of the pressed edge, through the loop ends and the allowance only. Turn the pressed edge under again, so the fold falls on the centre back line: the loops flip out past the fold with their ends shut inside. Slip-stitch the inner fold down. Check that one loop goes over a button before you go on. Turn the left back's allowance under twice the same way, half of it each time, and slip-stitch it. On the right side of the left back, sew a 1 cm covered button opposite each loop, 0.3 cm in from the fold, so the two edges meet with no gap.`,
+          text: `Work on the wrong side of the right back (as you wear it). Press the first half of the ${seam} allowance to the wrong side, all down the centre back edge. On that pressed edge, mark ${n} points ${LOOP_GAP} cm apart, the first 1 cm below the neck edge. Fold each loop in half and lay it at a mark, its two ends side by side and ${parseFloat(seam) / 2 <= 0.8 ? 'level with the pressed fold' : '0.75 cm from the raw edge, which now lies on the centre back line'}, and the loop pointing toward the side seam. Stitch down the middle of the pressed edge, through the loop ends and the allowance only. Turn the pressed edge under again, so the fold falls on the centre back line: the loops flip out past the fold with their ends shut inside. Slip-stitch the inner fold down. Check that one loop goes over a button before you go on. Turn the left back's allowance under twice the same way, half of it each time, and slip-stitch it. On the right side of the left back, sew a 1 cm covered button opposite each loop, 0.3 cm in from the fold, so the two edges meet with no gap.`,
         },
       ];
     if (st.title === 'Finish') return [{ ...st, text: st.text.replace(/Sew a hook and eye at the top of the zip, inside the [a-z ]+\. ?/, '') }];
