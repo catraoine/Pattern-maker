@@ -118,7 +118,7 @@ function drawSheet(
   /** The page's own colour, for the patch under a piece's words: white paper, or a projector page's black. */
   paper = 1,
   /** A projector page. Every word is at full strength: the grey ones (FOLD LINE on a waistband) faded into the cloth
-   *  (wide leg tester, Dec 6). Lines are black and at least 1 pt: a projector's pixel is about 1 mm on the
+   *  (wide leg tester, Dec 6). Lines are black and at least 1 mm: a projector's pixel is about 1 mm on the
    *  cloth, so a grey dash 0.1 mm wide showed faint (FK walk; Cat picked bolder, Dec 7). */
   projector = false,
 ) {
@@ -623,8 +623,9 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   return doc.save();
 }
 
-/** A projector page's thinnest line, in points. */
-const PROJECTOR_LINE = 1;
+/** A projector page's thinnest line, in points: 1 mm, one projector pixel on the cloth. At 1 pt (0.35 mm) a line was a
+ *  third of a pixel and still read thin on fabric after the bolder change (FM walk, Dec 8). */
+const PROJECTOR_LINE = 0.1 * CM;
 /** The size a projector page's small words grow to where they have room, in cm: 0.7 cm drawn, as in projector mode on
  *  screen (LEAST_WORDS in ProjectorMode). */
 const PROJECTOR_WORDS = 0.7 / 0.85;
