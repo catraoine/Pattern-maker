@@ -577,7 +577,7 @@ async function note(line0) {
 const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1.02, 1.02], at: [0.5, 0.5] } : { from: 4.6, dur: 4.4, speed: 0.85, drop: 0.05, frame: [0.21, 1.1] }; // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
 // The garment grid drawn in a little and sitting right under its line, the page's question left out in the take
 // (Cat, Nov 18: bigger, less empty black); then the Style page's drawing window alone, for the dress the pick opens.
-const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], frame: [0.18, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], frame: [0.17, 1.1, -1, 2, 0.02, 0.03] };
+const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], frame: [0.18, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], drop: 0.1, frame: [0.27, 1.1, -1, 2, 0.02, 0.03] }; // on a phone set lower, under the two lines of words (Dec 8 check: "Design your own look," sat over the page's heading)
 const DRESS_WINDOW = WIDE ? [0.22, 0.9, 0.05, 0.665, 0.02, 0.02] : [0.205, 0.655, -1, 2, 0.02, 0.02];
 // The Sew take (record-tour-shots.mjs): from just before Start sewing is tapped to the second step coming up.
 // On a phone only the step's drawing, its title and the line being ticked show; Close and the rest of the list are
@@ -740,11 +740,13 @@ const piecesPic = (ink, width) => {
 const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', 0.1, 0.43], ['hip', '90', 0.55, 0.61]];
 const numbersMoment = (dur) => canvasMoment(dur, `
   const P = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to;
-  g.setTransform(a.k, 0, 0, a.k, 0, 0);
+  const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  // On a phone the line goes on two lines, so the form glides down a little as it is written, clear of it.
+  const down = ${WIDE ? 0 : 74} * ease((t - 0.1) / 0.9);
+  g.setTransform(a.k, 0, 0, a.k, 0, a.k * down);
   a.op.paintWallOpening(g, P, P, a.op.WALL_OPENING_END);
   g.setTransform(1, 0, 0, 1, 0, 0);
-  const S = P.S * a.k, cx = P.x * a.k, wy = P.y * a.k;
-  const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  const S = P.S * a.k, cx = P.x * a.k, wy = (P.y + down) * a.k;
   ${JSON.stringify(TAPE_NUMBERS)}.forEach(([name, v, y, r], i) => {
     const yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = 0.3 + i * 0.75;
     const p = ease((t - at) / 0.7);
@@ -775,8 +777,25 @@ const printMoment = (dur) => {
     const ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = (H - ah) / 2 + ${WIDE ? 70 : 110};
     const cols = 4, rows = 3, pw = aw / cols, ph = ah * 1.16 / rows, top = oy - ah * 0.1;
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    // Only the sheets a piece falls on, as the app prints them (pdf.ts: pages with nothing on them aren't printed), so
+    // no blank row of paper sits under the pieces (Dec 8 check: the half-empty bottom row looked unbalanced).
+    if (!a.used) {
+      const o = document.createElement('canvas'); o.width = Math.round(aw); o.height = Math.round(ah);
+      const og = o.getContext('2d'); og.drawImage(a.pieces, 0, 0, aw, ah);
+      const px = og.getImageData(0, 0, o.width, o.height).data;
+      a.used = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const x0 = Math.max(0, Math.floor(c * pw)), x1 = Math.min(o.width, Math.ceil((c + 1) * pw));
+        const y0 = Math.max(0, Math.floor(top - oy + r * ph)), y1 = Math.min(o.height, Math.ceil(top - oy + (r + 1) * ph));
+        let hit = false;
+        for (let y = y0; y < y1 && !hit; y += 2) for (let x = x0; x < x1; x += 2) if (px[(y * o.width + x) * 4 + 3] > 40) { hit = true; break; }
+        a.used.push(hit);
+      }
+    }
+    let shown = 0;
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-      const i = r * cols + c, p = ease((t - 0.1 - i * 0.09) / 0.4);
+      if (!a.used[r * cols + c]) continue;
+      const p = ease((t - 0.1 - shown++ * 0.09) / 0.4);
       if (p <= 0) continue;
       g.save(); g.globalAlpha = p;
       g.translate(ox + c * pw + pw / 2, top + r * ph + ph / 2 + (1 - p) * 14);
@@ -814,7 +833,7 @@ const projectMoment = (dur) => {
 // A chapter's room (Creative: Chapter art films, Dec 8: the stair on the wall, the door opening, the room): its 4 s cut
 // for the film's shape, last second held. CHAPTER_ART points at the folder of cuts.
 const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/renders';
-const roomMoment = (name) => piece({ onWall: true, src: join(ROOMS, `${name}-cut4s-NOT-LOCKED-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.3, fadeOut: 0.4 });
+const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-cut4s-NOT-LOCKED-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.3, fadeOut: 0.4, ...more });
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
 const INTRO = process.env.TOUR_INTRO ?? 'wall'; // the wall opening (Dec 8); was W Welcome Push (Cat, 2026-10-30)
 const TITLE = `<h1 class="t" style="font-size:${HEAD}px;white-space:nowrap">How it works</h1>`;
@@ -979,7 +998,14 @@ const CUTS = {
       // Shop the fabric is left out (Cat, Nov 17: cut it; the cloth is chosen by then and it broke the build to the
       // dress all round), the pattern going straight on to the dress turning. TOUR_SHOP=1 puts it back.
       // No fade in on the pattern (nor out, when the shop follows): a fade inside a dissolve dips it to black.
-      existsSync(PIECES_MARKS) ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6) : process.env.TOUR_SHOP !== '1' ? await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, line: 'The pattern follows.' }), 0.4) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6),
+      // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
+      await (async () => {
+        const before = existsSync(PIECES_MARKS) ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6) : process.env.TOUR_SHOP !== '1' ? await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] });
+        beats.turnIn = length(before) - 0.6;
+        beats.turnLen = length(turn);
+        return beats.turn = await dissolve(before, turn, 0.6);
+      })(),
       // The All round comes up from black after the pattern, so the turning dress never shows through the sheet.
       // On black (Cat, Nov 15: keep All round on a black background); on a phone lifted in the cut, so its legs clear
       // the three lines under it.
@@ -989,13 +1015,14 @@ const CUTS = {
       // all, with the words beside it on a computer and under its hem on a phone (the critic's review, Nov 17).
       // From 3 s of the take, so it slows and lands facing front rather than leaving mid-turn; the phone's camera held
       // still, so no frames are blended and the print stays sharp (Cat, Dec 1: "spins too fast and gets blurry"; Fable).
-      beats.turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0.35, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] }),
       // Print and the ending as in the Nov 15 film Cat liked (Cat, Nov 17: start from it, change only what she asked).
       ...(REVIEW ? [await piece({ shot: 'review', ...REVIEW, fadeIn: f })] : []),
       // Print, from its room, on clean paper, then cast in light on the cloth (Cat, Dec 8).
-      await roomMoment('print'),
-      await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, fadeIn: f, fadeOut: f, notes: [[await note('Print it,'), 0.3, 4.7]] }),
-      await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, fadeIn: f, fadeOut: f, notes: [[await note('or project it, true size.'), 0.3, 4.3]] }),
+      // Each eased into the next, never a beat of bare wall between them (Dec 8 check).
+      await dissolve(await dissolve(
+        await roomMoment('print', { fadeOut: 0 }),
+        await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
+        await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, fadeOut: f, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6),
       await roomMoment('sew'),
       // Sew, the step after Print (Cat, Nov 22: "Yes, add a Sew ending"): Start sewing tapped, Sewing mode opening on the
       // first step as its picture draws itself in, a line ticked, then on to the next step. Sped up a little so the line
@@ -1069,10 +1096,10 @@ const secs = length(film);
 // Each piece's start in the film: the pieces before it, end to end (each measured once).
 const lengths = pieces.map(length);
 const startOf = (f) => { const i = pieces.indexOf(f); return i < 0 ? undefined : lengths.slice(0, i).reduce((a, n) => a + n, 0); };
-const [turnAt, endAt] = [startOf(beats.turn), startOf(beats.end)];
+const [turnAt, endAt] = [beats.turn && startOf(beats.turn) + beats.turnIn, startOf(beats.end)];
 // The music lifts a little into the dress turning all round, settles after it, and drops back under the last line,
 // then fades right out to silence with the name (the critic's review, Nov 17).
-const lift = turnAt === undefined ? '0' : `0.3*clip((t-${turnAt.toFixed(2)})/1.5,0,1)*(1-clip((t-${(turnAt + lengths[pieces.indexOf(beats.turn)] - 1).toFixed(2)})/1.5,0,1))`;
+const lift = turnAt === undefined ? '0' : `0.3*clip((t-${turnAt.toFixed(2)})/1.5,0,1)*(1-clip((t-${(turnAt + beats.turnLen - 1).toFixed(2)})/1.5,0,1))`;
 const hush = endAt === undefined ? '0' : `0.35*clip((t-${(endAt + 2.5).toFixed(2)})/2,0,1)`;
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
 // A WebM copy beside it, for browsers without H.264.
