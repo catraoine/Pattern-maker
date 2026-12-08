@@ -1,0 +1,192 @@
+/* The collection opens like a closet with sliding doors (Cat picked 22B, Dec 8). Timings match LENGTH in ClosetOpening.tsx. */
+.closet-open {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #6b6b6b url('/wall/cement-tall.jpg') center / cover;
+  animation: closet-leave 0.5s ease-in 4.1s both;
+  cursor: pointer;
+}
+.closet-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 340px;
+  height: 430px;
+  margin: -240px 0 0 -170px;
+  animation: closet-arrive 0.7s ease-out both, closet-step-in 1.2s cubic-bezier(0.65, 0, 0.35, 1) 3s both;
+}
+.closet-box {
+  position: absolute;
+  inset: 0;
+  border: 6px solid #111;
+  border-top-width: 14px;
+  background: #2a2826;
+  overflow: hidden;
+  box-shadow: 0 18px 30px rgba(0, 0, 0, 0.35);
+}
+.closet-inside {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.05)), #7a7774 url('/wall/cement-tall.jpg') center / 260%;
+}
+/* The floor is the terrazzo of the house drawings: pale and dark chips on stone. */
+.closet-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  border-top: 2px solid #111;
+  background:
+    radial-gradient(circle at 23% 37%, rgba(244, 239, 230, 0.7) 0.8px, transparent 1.4px) 0 0 / 17px 13px,
+    radial-gradient(circle at 71% 64%, rgba(90, 86, 80, 0.6) 0.7px, transparent 1.3px) 3px 5px / 23px 19px,
+    radial-gradient(circle at 40% 80%, rgba(244, 239, 230, 0.5) 0.7px, transparent 1.3px) 7px 2px / 29px 31px,
+    #b5afa7;
+}
+.closet-rail {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 40px;
+  height: 5px;
+  background: #111;
+  border-radius: 3px;
+}
+.closet-piece {
+  position: absolute;
+  top: 43px;
+  transform-origin: 50% 0;
+  animation: closet-sway 2.6s linear both; /* delay set per piece, so they swing one after another as the air moves */
+}
+.closet-piece img {
+  display: block;
+  margin: 0 auto;
+  height: auto;
+}
+.closet-hook {
+  display: block;
+  position: relative;
+  width: 26px;
+  height: 16px;
+  margin: 0 auto -2px;
+  border: 2.4px solid #111;
+  border-bottom: 0;
+  border-radius: 13px 13px 0 0;
+  box-sizing: border-box;
+}
+.closet-hook::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  width: 7px;
+  height: 9px;
+  margin-left: -1px;
+  border: 2px solid #111;
+  border-bottom: 0;
+  border-left: 0;
+  border-radius: 0 6px 0 0;
+}
+.closet-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 3;
+  background: #0d0c0b;
+  border: 1.5px solid #1d1b19;
+  box-sizing: border-box;
+  animation: 1.7s cubic-bezier(0.65, 0, 0.35, 1) 0.9s both;
+}
+.closet-door i {
+  position: absolute;
+  inset: 14px;
+  border: 1px solid #2a2724;
+}
+/* Champagne pulls, as on the app's gold lines. */
+.closet-door::after {
+  content: '';
+  position: absolute;
+  top: 46%;
+  width: 3px;
+  height: 44px;
+  background: #cfb98e;
+  border-radius: 2px;
+}
+.closet-door.left {
+  left: 0;
+  animation-name: closet-slide-left;
+}
+.closet-door.left::after {
+  right: 12px;
+}
+.closet-door.right {
+  right: 0;
+  animation-name: closet-slide-right;
+}
+.closet-door.right::after {
+  left: 12px;
+}
+
+@keyframes closet-arrive {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes closet-step-in {
+  to {
+    transform: scale(1.12) translateY(6px);
+  }
+}
+@keyframes closet-leave {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes closet-slide-left {
+  to {
+    transform: translateX(-96%);
+  }
+}
+@keyframes closet-slide-right {
+  to {
+    transform: translateX(96%);
+  }
+}
+/* A swing that dies away: 5 degrees, damped, about one and a half swings. */
+@keyframes closet-sway {
+  0% {
+    transform: rotate(0);
+  }
+  12% {
+    transform: rotate(4deg);
+  }
+  30% {
+    transform: rotate(-2.6deg);
+  }
+  48% {
+    transform: rotate(1.5deg);
+  }
+  66% {
+    transform: rotate(-0.8deg);
+  }
+  84% {
+    transform: rotate(0.3deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+/* On a laptop the closet fills more of the screen, not a small box in the middle (Cat, Dec 8: "so tiny in the middle").
+   `scale` sits beside the stage's own animated transform, so the two add up. */
+@media (min-width: 900px) and (min-height: 640px) {
+  .closet-stage {
+    scale: 1.3;
+  }
+}
+@media (min-width: 900px) and (min-height: 820px) {
+  .closet-stage {
+    scale: 1.55;
+  }
+}

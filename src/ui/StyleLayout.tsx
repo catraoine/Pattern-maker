@@ -140,6 +140,9 @@ const SECTIONS: Record<string, string> = {
   Neckline: NECK,
   Neck: NECK,
   Collar: NECK,
+  // A jacket's or vest's lapels with its collar, as on a phone: on a step of their own they came after Details on a
+  // laptop (FN walk, Dec 8).
+  Lapels: NECK,
   Back: NECK,
   Sleeves: NECK,
   'Sleeve shape': NECK,

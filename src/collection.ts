@@ -192,7 +192,7 @@ export const COLLECTION: HouseLook[] = [
     fabric: 'Chocolate crisp cotton sateen',
     garment: 'trousers',
     // One deep pleat each side, not two: two added bulk at a low rise (Cat, Nov 14: "fix those pants now").
-    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'barrel', length: 'full', rise: 'low', pockets: 'slant', pleats: 'single', loops: 'loops', backPockets: 'welt' },
+    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'regular', leg: 'barrel', length: 'full', rise: 'low', pockets: 'slant', pleats: 'single', loops: 'loops', backPockets: 'welt' },
   },
   {
     // From Cat's picture of a relaxed bias satin maxi (2026-11-11, "Build bias and correct the neckline for lower

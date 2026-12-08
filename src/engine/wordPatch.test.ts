@@ -70,11 +70,12 @@ describe('a projector page is bold enough to see on cloth', () => {
       { kind: 'poly', pts: [{ x: 2, y: 10 }, { x: 18, y: 10 }], style: 'stitch', closed: false, piece: 0 },
     ],
   };
-  it('draws lines at least 1 pt wide, black', async () => {
+  // At 1 pt the lines still read thin on fabric (FM walk, Dec 8): a projector's pixel is about 1 mm on the cloth.
+  it('draws lines at least 1 mm wide, black', async () => {
     const text = await ops(await toProjectorPdf(small, { dark: false }));
     const widths = [...text.matchAll(/([\d.]+) w\n/g)].map((m) => Number(m[1]));
     expect(widths.length).toBeGreaterThan(0);
-    expect(Math.min(...widths)).toBeGreaterThanOrEqual(1);
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual((0.1 * 72) / 2.54 - 0.01);
     expect(text).not.toMatch(/0\.35 0\.35 0\.35 RG/);
   });
   it('grows a small word with room round it to 0.7 cm', async () => {

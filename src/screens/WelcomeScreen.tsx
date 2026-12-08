@@ -97,7 +97,7 @@ function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => P
   const [wrong, setWrong] = useState(false);
   return (
     <>
-      <p className="resume-more">
+      <p className="resume-more bring-door">
         <button type="button" className="link quiet" onClick={() => setOpen(true)}>
           {say.ask}
         </button>
