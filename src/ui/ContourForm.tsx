@@ -1361,7 +1361,10 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       const pts = [...ys, ...down.filter((y) => y < 2.1)].map((y): Pt => {
         const [x0, y0] = onBody(Math.min(y, 1.3));
         const q = smooth((y - 0.7) / 0.8);
-        return [x0 + (cx + sx * legMid(y) * S - x0) * q, y < 1.3 ? y0 : Y(y)];
+        // The seam's drop for the body's round eases away by 1.3, where the leg takes over, rather than stopping there: a
+        // sudden stop jumped the line up and drew a short second stroke beside it (release FK walk, laptop hips page).
+        const drop = (y0 - Y(Math.min(y, 1.3))) * (1 - smooth((y - 1.0) / 0.3));
+        return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
       const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= 1.5);
       g.globalAlpha = 0.7;

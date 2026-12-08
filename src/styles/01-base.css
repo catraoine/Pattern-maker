@@ -750,9 +750,11 @@ button.link {
 
 /* A phone zooms the whole page in when a box with text under 16px is tapped, and stays zoomed once you leave it: on an
    iPhone, searching the lace to buy left the Style page wider than the screen, its right edge cut off (Cat, Nov 28).
-   So on a touch screen every box you type in is at least 16px. Pinch zoom itself stays on, for anyone who needs it. */
+   So on a touch screen every box you type in is at least 16px. Pinch zoom itself stays on, for anyone who needs it.
+   The measuring box is left out: its own 34px (56px on a wide screen) is already well over 16px, and 1em here took the
+   row's 16px, so on a phone the number you type came out small (release FK walk: about 9px tall in Cat's hand). */
 @media (pointer: coarse) {
-  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+  input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], .entry-row > input),
   select,
   textarea {
     font-size: max(16px, 1em) !important;

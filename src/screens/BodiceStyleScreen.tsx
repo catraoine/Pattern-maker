@@ -21,7 +21,7 @@ import { SHAPES_FOR_LENGTH, SleeveDraft, SleeveMeasurements, needsArms } from '.
 import { readBodiceSleeve, sleeveEndLines, sleeveRange } from '../ui/formSleeves';
 import { readCollar, readFront } from '../ui/formCollar';
 import { SleeveSlider } from '../ui/SleeveSlider';
-import { SLEEVE_CUTS, sleeveCutBlocked } from '../engine/sleeveCut';
+import { SLEEVE_CUTS, shapesWhy, sleeveCutBlocked } from '../engine/sleeveCut';
 import { Cuff, cuffAllowed, cuffShown } from '../engine/cuffs';
 import { MeasurementValues, hasHip } from '../measurements';
 import { PatternPreview } from '../ui/Preview';
@@ -388,6 +388,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                 </button>
               </p>
             )}
+            {g.id === 'sleeveShape' && shapesWhy(chosen.length, g.options) && <p className="muted small sleeve-why">{shapesWhy(chosen.length, g.options)}</p>}
             <div className={chipsClass('bodice', g.id)}>
               {g.options.map(([id, label]) => (
                 <button

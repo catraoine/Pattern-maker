@@ -24,3 +24,11 @@
   font-family: 'Scribble', var(--sans);
   letter-spacing: 0.02em;
 }
+/* The hand's line is taller than the plain type's: at the measuring box's full size it grew the box a few pixels and
+   pushed Next off a short phone's screen (Back length at 375x553). On a phone the box keeps its own 48px line. */
+@media (max-width: 760px) {
+  .entry-row > input {
+    line-height: 48px;
+    height: 48px;
+  }
+}
