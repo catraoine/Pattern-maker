@@ -7,7 +7,10 @@ import { stepLines } from './stepLines';
 
 // Each sewing word, the first time a garment's steps use it. Every line starts with "The", so Sewing mode shows it as a
 // note beside the step and not as a job to tick.
-const WORDS: [RegExp, string][] = [
+type Word = RegExp | ((words: string) => boolean);
+const uses = (word: Word, words: string) => (typeof word === 'function' ? word(words) : word.test(words));
+
+const WORDS: [Word, string][] = [
   [/\bselvedges?\b/i, 'The selvedge is the firm woven edge down each side of the cloth.'],
   [/\bstaystitch/i, 'The word staystitch means a row of ordinary stitching through one layer, just inside the seam allowance, that stops a curved edge stretching.'],
   [/\bbast(e|ed|ing)\b/i, 'The word baste means to sew with long, loose stitches, by hand or on the machine\'s longest stitch, to hold the layers until the real seam is sewn.'],
@@ -21,8 +24,9 @@ const WORDS: [RegExp, string][] = [
   [/\b(tailor's )?ham\b/i, "The tailor's ham is a firm, rounded cushion for pressing curved seams and darts over, so they keep the body's shape."],
   [/\brouleau\b/i, 'The word rouleau means a narrow tube of bias cloth, sewn and turned right side out.'],
   [/\bthread chain\b/i, 'The thread chain is a short cord of looped thread, like a crochet chain, that links two layers loosely.'],
-  // (Not a tailor's tack or a bar-tack, which are their own things.)
-  [/(?<!tailor's |bar[- ])\btack(s|ed)?\b/i, 'The word tack means a few small hand stitches on the spot, to hold one layer to another.'],
+  // (Not a tailor's tack or a bar-tack, which are their own things. Written without a lookbehind, which old iPhones
+  // cannot read: the whole app would fail to open there.)
+  [(words) => [...words.matchAll(/(tailor's |bar[- ])?\btack(s|ed)?\b/gi)].some((m) => !m[1]), 'The word tack means a few small hand stitches on the spot, to hold one layer to another.'],
   [/\broll line\b/i, 'The roll line is the line a collar or lapel folds back along when it is worn.'],
   [/\bbreak point\b/i, 'The break point is where the lapel starts to fold back, level with the top button.'],
   [/\bbar[- ]tack/i, 'The bar-tack is a short bar of close zigzag stitches, sewn back and forth on the spot, that strengthens a point of strain.'],
@@ -32,12 +36,12 @@ const WORDS: [RegExp, string][] = [
 export function wordsExplained(steps: SewStep[]): SewStep[] {
   const left = [...WORDS];
   const take = (words: string) => {
-    const found = left.filter(([word]) => word.test(words));
+    const found = left.filter(([word]) => uses(word, words));
     for (const f of found) left.splice(left.indexOf(f), 1);
     return found.map(([, note]) => note);
   };
   return steps.map((st) => {
-    if (!left.some(([word]) => word.test(st.title) || word.test(st.text))) return st;
+    if (!left.some(([word]) => uses(word, st.title) || uses(word, st.text))) return st;
     // A word in the step's title is explained after the step's first sentence.
     const titled = take(st.title);
     const lines = stepLines(st.text).flatMap((ln, i) => [ln, ...(i ? [] : titled), ...take(ln)]);
