@@ -898,7 +898,15 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
     const mine = words.filter((w) => inPiece(w.at, pts));
     const tag = mine.find((w) => /^PIECE \d/.test(w.text));
     if (!tag) continue;
-    const lines = mine.filter((w) => w !== tag && !MARKING_WORDS.test(w.text) && w.size > tag.size && w.rotate === tag.rotate && Math.hypot(w.at.x - tag.at.x, w.at.y - tag.at.y) < 4 * w.size);
+    // Just above the tag, or beside it on its own line: a narrow piece's name and cutting share one line, name to the
+    // left, so the trousers' fly pieces, welts and belt loops went unnamed on the map (FN walk, Dec 8).
+    const along = (w: Prim & { kind: 'text' }) => {
+      const r = ((tag.rotate ?? 0) * Math.PI) / 180;
+      const [dx, dy] = [w.at.x - tag.at.x, w.at.y - tag.at.y];
+      // On the line, and within the width of a name block: not some other word further along it.
+      return Math.abs(dx * Math.sin(r) - dy * Math.cos(r)) < 0.3 * w.size && Math.abs(dx * Math.cos(r) + dy * Math.sin(r)) < 15;
+    };
+    const lines = mine.filter((w) => w !== tag && !MARKING_WORDS.test(w.text) && w.size > tag.size && w.rotate === tag.rotate && (Math.hypot(w.at.x - tag.at.x, w.at.y - tag.at.y) < 4 * w.size || along(w)));
     if (!lines.length) continue;
     const mid = at({ x: lines.reduce((t, w) => t + w.at.x, 0) / lines.length, y: lines.reduce((t, w) => t + w.at.y, 0) / lines.length });
     const name = lines.map((w) => w.text).join(' ');
