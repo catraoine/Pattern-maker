@@ -1,3 +1,5 @@
+import { EasierReading } from '../ui/EasierReading';
+import { MakePic } from '../ui/MakePic';
 import { SendToDevice } from '../ui/SendToDevice';
 import { fmtMeasure } from '../units';
 import { TesterCode } from '../ui/TesterCode';
@@ -11,22 +13,29 @@ import { deletePhoto } from '../photoStore';
 import { garmentKind } from '../fit';
 import { Account, ME, Person, SavedPattern, activePerson, formOf, personName } from '../account';
 import { withEstimates } from '../estimate';
-import { choicesFlat } from '../collection';
+import { COLLECTION, choicesFlat, lookFabric, lookNameOf } from '../collection';
 import { Envelope } from '../ui/Envelope';
+import { SavedCloset } from '../ui/SavedCloset';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { BODICE_FIELDS, SKIRT_FIELDS, TROUSERS_FIELDS, Unit, type FormKind } from '../measurements';
 import { describePattern } from './describe';
 import { FitForm } from '../ui/FitForm';
 import { FitFeedback, fitReport, fitSummary, sendFitReport } from '../fit';
-import type { MeasurementId, MeasurementValues } from '../measurements';
+import type { Garment, MeasurementId, MeasurementValues } from '../measurements';
 import { Mode, shows } from '../mode';
 import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
+import { HIDDEN_COLLECTIONS, ownerViewOn } from '../ownerView';
 import { InterestCard } from '../ui/InterestCard';
+import { ExtrasSignup } from '../ui/ExtrasSignup';
+import type { OfferId } from '../offers';
 import { TesterReport } from '../ui/TesterReport';
 import { YourPlan } from '../ui/PlanPrompts';
 import { savedLimit } from '../plans';
 import { findByCode, readCode } from '../labels';
+
+/** What Coming soon lists, in this order, under one email box. */
+const SOON: OfferId[] = ['sewalong', 'designers', 'gift', 'classroom', 'designer-partner', 'sponsor'];
 
 // Skirt and bodice share a few measurements (waist, hip); list each once.
 const ALL_FIELDS = [...SKIRT_FIELDS, ...TROUSERS_FIELDS.filter((t) => !SKIRT_FIELDS.some((f) => f.id === t.id)), ...BODICE_FIELDS.filter((b) => !SKIRT_FIELDS.some((f) => f.id === b.id))];
@@ -113,6 +122,22 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
   // Sent fit notes carry the measurements of whoever the pattern was saved for.
   const personFor = (p: SavedPattern) => account.people.find((x) => x.id === (p.personId ?? ME)) ?? person;
   const valuesFor = (p: SavedPattern) => personFor(p).values;
+  // Each saved pattern's drawing, for the closet's rail: drawn from the same numbers as its row's envelope.
+  const closetPieces = useMemo(
+    () => account.patterns.map((p) => {
+        // A house look keeps its cloth on the rail. It is found by its design, as Print's title card finds it, so a renamed
+        // one or a second "Blush Shift 2" still hangs in blush (Cat, Dec 8); failing that, by the name it was saved under,
+        // less any number. Anything else hangs in calico.
+        const values = valuesFor(p);
+        const base = p.name.replace(/ \d+$/, '');
+        // (Only a look of the pattern's own garment: a skirt's choices say nothing of being a skirt.)
+        const garment = (p.choices as { garment?: Garment }).garment ?? 'skirt';
+        const look = COLLECTION.find((l) => l.garment === garment && lookNameOf(garment, p.choices, values) === l.name) ?? COLLECTION.find((l) => l.name === base);
+        return { id: p.id, name: p.name, flat: choicesFlat(p.choices, withEstimates(values, formOf(personFor(p)))), fabric: look && lookFabric(look.fabric) };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- valuesFor and personFor read only account and person
+    [account, person],
+  );
   const whoFor = (p: SavedPattern) => {
     const who = p.personId && p.personId !== ME ? account.people.find((x) => x.id === p.personId) : undefined;
     return who ? personName(account, who) : undefined;
@@ -120,6 +145,7 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
 
   return (
     <div className="account">
+      <EasierReading inCard />
       {/* The name is the page's title, and tapping it lets you type a new one there, with a line under it to show it can
           be typed in (Cat, Nov 30: the big initial, Your account, the name and Change name stacked "seems excessive";
           then "taping name just turns on an edit indicator"). The initial is in the top bar. */}
@@ -150,13 +176,23 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
       <div className="folds">
         <Fold id="stitle" title="Saved patterns" summary={limit === Infinity ? `${saved} saved` : `${saved} of ${limit}`} open>
           {saved === 0 ? (
-            <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
+            // An empty place shows the shape of what will fill it: a dress in a dashed calico outline (colour list place
+            // 12, Cat's A).
+            <div className="empty-saved">
+              <div className="calico-sheet dashed" aria-hidden="true">
+                <MakePic garment="dress" />
+              </div>
+              <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
+            </div>
           ) : (
+            <>
+            <SavedCloset pieces={closetPieces} onOpen={(id) => { const p = account.patterns.find((x) => x.id === id); if (p) onOpen(p); }} />
             <ul className="saved">
               {account.patterns.map((p) => (
                 <PatternRow key={p.id} pattern={p} values={valuesFor(p)} form={formOf(personFor(p))} helped={personFor(p).helped} whoFor={whoFor(p)} startFitting={openFit === p.id} tester={!!account.testerCode} onOpen={() => onOpen(p)} onRename={(n) => onRename(p.id, n)} onRemove={() => onRemove(p.id)} onFit={(f) => onFit(p.id, f)} />
               ))}
             </ul>
+            </>
           )}
           {saved > 0 && cloud?.usable && !cloud.user && (
             <p className="small keep-safe">
@@ -274,12 +310,16 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           <p className="small">
             {cloud?.user ? 'A copy is also kept on this device.' : 'Everything is kept on this device.'} Send it to your computer to carry on there, or download a backup to keep a copy.
           </p>
-          <div className="row wrap">
+          {/* One boxed button, Send, which testers use to move to a computer to print; the rarely used backup and restore are
+              quiet links on one line under it (Cat, Dec 5: three boxes of different widths wrapped unevenly). */}
+          <div className="row">
             <SendToDevice link={sendLink} label="Send to another device" className="secondary sm" />
-            <button type="button" className="secondary sm" onClick={onBackup}>
+          </div>
+          <div className="row wrap data-links">
+            <button type="button" className="link" onClick={onBackup}>
               Download a backup
             </button>
-            <label className="secondary sm filebtn">
+            <label className="link filebtn">
               Restore
               <input
                 type="file"
@@ -320,6 +360,16 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           )}
         </Fold>
 
+        {/* Help & feedback in the main list, under Your data (Cat's 1A, Dec 9): open to everyone, not only testers, and
+            no longer the last small link at the foot of the page, where few found it. A row that opens its own page,
+            so it ends in an arrow rather than the folds' plus. */}
+        <section className="fold fold-go" aria-labelledby="helprow">
+          <button type="button" onClick={() => onLegal('help')}>
+            <h2 id="helprow">Help &amp; feedback</h2>
+            <span className="fold-sum">Questions, ideas, something broken</span>
+          </button>
+        </section>
+
         {/* "Tester" for the testers' own things, "In testing" only for options not yet sewn: the two read as one (cold read EE, Nov 24). */}
         <Fold id="testtitle" title="Tester" summary={account.testerCode ? 'Tester code on' : 'For testers'}>
           <TesterCode code={account.testerCode} unit={unit} onCode={onTesterCode} bustDart={bustDart} />
@@ -344,6 +394,20 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
               ))}
           </ul>
         </Fold>
+
+        {ownerViewOn && (
+          // The owner's own list of every hidden collection (src/ownerView.ts); nobody else's account shows it.
+          <Fold id="ownertitle" title="Owner view" summary={`${HIDDEN_COLLECTIONS.length} hidden collections`}>
+            <p className="muted small">Only you see these, on devices signed in to your account. Testers and everyone else still see none of them.</p>
+            <ul className="muted small testing-list" data-testid="owner-view">
+              {HIDDEN_COLLECTIONS.map((c) => (
+                <li key={c.name}>
+                  <b>{c.name}</b>: {c.state}
+                </li>
+              ))}
+            </ul>
+          </Fold>
+        )}
 
         <Fold id="memtitle" title="Membership" summary={founding ? `Founding member No. ${founding.n}` : onPlans ? undefined : 'Founding places'}>
           {onPlans && <YourPlan account={account} onPlans={onPlans} />}
@@ -373,21 +437,18 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         )}
 
         <Fold id="soontitle" title="Coming soon" summary="Sew-alongs, designers, gifts">
-          <p className="muted small">None of these are open yet. Leave your email on any you'd like and we'll tell you when it opens.</p>
-          <InterestCard offer="sewalong" inset />
-          <InterestCard offer="designers" inset />
-          <InterestCard offer="gift" inset />
-          <InterestCard offer="classroom" inset />
-          <InterestCard offer="designer-partner" inset />
-          <InterestCard offer="sponsor" inset />
+          <p className="muted small">None of these are open yet. Tick any you'd like and we'll tell you when they open.</p>
+          {/* One email for all six, as in Print's Extras (messy buttons sweep, Cat's apply, Dec 5): six cards each with
+              its own email line and box read as six forms with no main action. */}
+          <ExtrasSignup offers={SOON}>
+            {SOON.map((o) => (
+              <InterestCard key={o} offer={o} inset />
+            ))}
+          </ExtrasSignup>
         </Fold>
       </div>
 
       <p className="fineprint plain">
-        {/* First and a touch brighter (Cat's H3, Nov 6, 2026): where the best apps keep help, without a box. */}
-        <button type="button" className="inline-link help-link" onClick={() => onLegal('help')}>
-          Help &amp; feedback
-        </button>
         <button type="button" className="inline-link" onClick={() => onLegal('made')}>
           How your pattern is made
         </button>

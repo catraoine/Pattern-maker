@@ -27,8 +27,9 @@ describe('inches', () => {
   // "a" or "an" follows the number said after it, in cm and in inches (DI walk, Nov 19: "a 18 cm invisible zip").
   it('says "an" before eight, eleven and eighteen', () => {
     expect(articles('Sew a 18 cm invisible zip. A 18 cm fly zip, a 1.5 cm strip, a 80 cm band.')).toBe('Sew an 18 cm invisible zip. An 18 cm fly zip, a 1.5 cm strip, an 80 cm band.');
-    expect(inInches('Sew a 18 cm invisible zip.')).toBe('Sew a 7⅛ in invisible zip.');
-    expect(inInches('Sew a 20.3 cm invisible zip.')).toBe('Sew an 8 in invisible zip.');
+    // (A zip is named by the inch size to buy, below; a strip keeps its exact length.)
+    expect(inInches('Cut a 18 cm strip.')).toBe('Cut a 7⅛ in strip.');
+    expect(inInches('Cut a 20.3 cm strip.')).toBe('Cut an 8 in strip.');
     // A capital A inside a sentence names a piece, not "a".
     expect(articles('Cut Piece A 8 cm from the edge.')).toBe('Cut Piece A 8 cm from the edge.');
   });
@@ -38,6 +39,9 @@ describe('inches', () => {
     expect(inInches('Measure the test square: it should be exactly 10 cm.')).toBe('Measure the test square: it should be exactly 10 cm (3.94 in).');
     expect(inInches('measure the 10 cm test square on page A2')).toBe('measure the 10 cm (3.94 in) test square on page A2');
     expect(inInches('10 CM')).toBe('10 CM · 3.94 IN');
+    // The link under Print's square said 3⅞ in under a step that says 3.94 in (FN walk, Dec 8).
+    expect(inInches('Square not 10 cm?')).toBe('Square not 10 cm (3.94 in)?');
+    expect(inInches(inInches('Square not 10 cm?'))).toBe('Square not 10 cm (3.94 in)?');
     // Seam labels on the pieces are in capitals (Nov 17: they stayed in cm in an inch PDF).
     expect(inInches('SHOULDER · 1.5 CM ALLOWANCE')).toBe('SHOULDER · ⅝ IN ALLOWANCE');
     expect(inInches('HEM · 4 CM ALLOWANCE')).toBe('HEM · 1⅝ IN ALLOWANCE');
@@ -143,5 +147,22 @@ describe('the test square on screen in inches', () => {
       expect(inInches(t)).toContain('10 cm (3.94 in)');
       expect(inInches(t)).not.toContain('⅞');
     }
+  });
+});
+
+// Inch files asked for a 21⅝ in invisible zip on the shift, 7⅛ in on the skirt and 6¾ in on the trouser, sizes no inch
+// shop sells (FR walk, Dec 9): an inch sewist reads the zip to buy, in whole inches.
+describe('zips in inches', () => {
+  it('names a zip an inch shop sells', () => {
+    expect(inInches('55 cm invisible zip')).toBe('22 in invisible zip');
+    expect(inInches('An 18 cm invisible zip')).toBe('A 7 in invisible zip');
+    expect(inInches('A 17 cm trouser zip')).toBe('A 7 in trouser zip');
+    expect(inInches('a 60 cm open-ended zip')).toBe('a 24 in open-ended zip');
+  });
+  it('takes the next size up, to shorten, rather than stop well short of the notch', () => {
+    expect(inInches('The 25 cm invisible zip goes into the centre back')).toBe('The 12 in invisible zip goes into the centre back');
+  });
+  it('leaves other lengths near a zip as lengths', () => {
+    expect(inInches('leaving 5 cm free each side of the zip')).toBe('leaving 2 in free each side of the zip');
   });
 });

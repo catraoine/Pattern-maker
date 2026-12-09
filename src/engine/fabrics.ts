@@ -6,12 +6,15 @@
 import { rucheAllowed } from './ruche';
 import { colourWords } from './houseColours';
 import { skirtFitOf, type Fit, type Length, type NoSeam, type Silhouette, type SkirtFitting } from './skirt';
+import type { TrimBand } from './trimBands';
 import type { AsymHem } from './asymHem';
 import type { BodiceDarts, BodiceFit, BodiceFitting, BodiceLength, Neckline } from './bodice';
 import type { Leg } from './trousers';
 import type { Structure } from './corset';
 import type { Cloth } from './couture';
 import type { SewingGuide } from './instructions';
+import { frenchSaidOnce, splitLongSteps } from './splitSteps';
+import { saidPlainly, wordsExplained } from './plainSteps';
 import { VolumeStyle, volumeFabrics, volumeWarnings, volumeWords } from './skirtVolume';
 import { LingerieFabricStyle, TeeFabricStyle, lingerieFabrics, teeFabrics, teeWarnings } from './knits';
 import { BIG_PRINT, PrintKind, bigPrintCut, printCut, printLines, printOf } from './prints';
@@ -57,6 +60,8 @@ export interface MyFabric {
   /** The maker's own photo of it, kept on this device only (fabricPhoto.ts): the tile's id in the photo store and how
    * wide one tile shows on the garment, in cm. The drawings show it over the fabric type picked. */
   photo?: { id: string; size: number };
+  /** An embroidery or trim band on the garment, and where it goes (trimBands.ts). None unless one is placed. */
+  band?: TrimBand;
 }
 
 export interface FabricPick {
@@ -361,7 +366,7 @@ const COWL: { picks: FabricPick[]; avoid: string } = {
 };
 
 const PEPLUM_NOTES = {
-  flared: 'A flared peplum swings best in a soft fabric of the same weight as the bodice.',
+  flared: 'A flared peplum swings best in a soft fabric of the same weight as the top.',
   gathered: 'A gathered peplum sits neatest in a light fabric, so the gathers stay soft at the waist.',
   balloon: 'A balloon peplum needs a crisp cloth to hold its puff: taffeta, poplin or a crisp silk. A fluid fabric collapses into folds.',
 };
@@ -764,7 +769,7 @@ export function withFabric(guide: SewingGuide, f: MyFabric | undefined, garment:
       return lines.length ? [...lines, ...muslinLine(guide, lines, /muslin|calico|toile/i.test(f?.name ?? ''))] : lines;
     })(),
     notions: name ? guide.notions.map((n, i) => (i === 0 ? n.replace('woven fabric', name) : n)) : guide.notions,
-    steps: guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [prepareStep(f), ...afterPrint(cutSingle(f?.special) ? guide.steps.map(unfolded) : guide.steps, cutStep(f))],
+    steps: wordsExplained(frenchSaidOnce(splitLongSteps(saidPlainly(guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [prepareStep(f), ...afterPrint(cutSingle(f?.special) ? guide.steps.map(unfolded) : guide.steps, cutStep(f))])))),
   };
 }
 
@@ -785,10 +790,11 @@ const unfolded = (st: SewingGuide['steps'][number]): SewingGuide['steps'][number
 
 /** A sheer's card promises a hem rolled narrow; the big peplum is hemmed on horsehair braid instead, and the two said
  *  different things (pretend tester DM walk, Nov 19). The card names the braid, and keeps the narrow hem when another
- *  step still hems narrowly. */
+ *  step still hems narrowly. (A step that only has the word, a French seam's "narrow ridge", is not a hem: the peplum's
+ *  card promised a rolled hem that no step sewed; pretend tester FP walk, Dec 9.) */
 function braidedHem(guide: SewingGuide, lines: string[]): string[] {
   if (!guide.steps.some((st) => st.text.includes('horsehair braid'))) return lines;
-  const narrow = guide.steps.some((st) => /\bnarrow(ly)?\b/i.test(st.text) && !st.text.includes('horsehair braid'));
+  const narrow = guide.steps.some((st) => /\bnarrow(ly)?( [\w-]+){0,2} hem|\bhem (rolled|turned|stitched) narrow/i.test(st.text) && !st.text.includes('horsehair braid'));
   return lines.map((l) => l.replace('a 1 cm hem rolled narrow', narrow ? 'a 1 cm hem rolled narrow, the peplum hem on horsehair braid' : 'the peplum hem on horsehair braid'));
 }
 

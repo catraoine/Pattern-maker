@@ -18,7 +18,7 @@ test('the Maison collection: open it from styling, draw every look, make one', a
   // Making the Ivory Bias Slip opens the dress cut in one on the bias.
   await looks.filter({ has: page.getByRole('heading', { name: 'Ivory Bias Slip' }) }).getByRole('button', { name: 'Make this look' }).click();
   await expectLook(page, 'Ivory Bias Slip');
-  await expect((await openGroup(page, 'Cut')).getByRole('button', { name: 'Bias slip' })).toHaveAttribute('aria-pressed', 'true');
+  await expect((await openGroup(page, 'Silhouette')).getByRole('button', { name: 'Bias slip' })).toHaveAttribute('aria-pressed', 'true');
   // It comes in the cloth it's named for (ivory silk satin, faintly see-through), not the last fabric picked.
   const cloth = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:skirt') ?? '{}').finish?.fabric);
   expect(cloth).toMatchObject({ fibre: 'silk', colour: 'Ivory', special: 'satin', seeThrough: 'faint' });
@@ -40,8 +40,9 @@ test('Look 02, the Black Vest Set: both pieces in one look, each made on its own
   // The vest: a sleeveless jacket with the high lapel and the chest seam.
   await page.goto('/');
   await page.getByRole('button', { name: /^Carry on with your/ }).first().click();
-  // Carrying on with a look opens on the look itself; its questions, with the garment menu, are one tap behind it.
-  await expectLook(page, 'Black Pleated Skirt');
+  // Carrying on opens the look where it was left: here its questions, which Change a detail opened above, still the
+  // Black Pleated Skirt (FQ walk, Dec 9: landing on Your look meant four taps back to the step).
+  await expect(main.getByRole('heading', { name: 'Style Black Pleated Skirt' })).toBeVisible();
   await openCollection(page);
   await main.getByRole('button', { name: 'Make the vest' }).click();
   await expectLook(page, 'Black Vest');
@@ -49,18 +50,18 @@ test('Look 02, the Black Vest Set: both pieces in one look, each made on its own
   expect(vest.jacket).toMatchObject({ sleeve: 'none', lapel: 'high', yokeCm: 19, buttons: 3 });
 });
 
-test('the Leopard Shirt Dress: made in the house print, with its long-point collar and shirttail', async ({ page }) => {
+test('the Mini Shirt Dress: made in the house print, with its long-point collar and shirttail', async ({ page }) => {
   await startWithExample(page);
   const main = page.getByRole('main');
   await openCollection(page);
-  const look = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Leopard Shirt Dress' }) });
+  const look = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mini Shirt Dress' }) });
   await expect(look.getByRole('img', { name: /Technical flat/ })).toBeVisible();
   if (process.env.SHOTS) await look.screenshot({ path: `${process.env.SHOTS}/leopard-look-${test.info().project.name}.png` });
   await look.getByRole('button', { name: 'Make this look' }).click();
   await changeLook(page);
   // Cut down to a mini, the title calls it a shirt dress, not a bodice (Cat, Nov 12: "How come I'm seeing this dress like
   // this under bodice").
-  await expect(main.getByRole('heading', { name: 'Style Leopard Shirt Dress' })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Style Mini Shirt Dress' })).toBeVisible();
   // It comes in the house's own print, photographed from the real cloth, and keeps the house shirt cut.
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:skirt') ?? '{}'));
   expect(saved.finish?.fabric).toMatchObject({ fibre: 'cotton', print: 'oneway', photo: { id: 'house-leopard-python' } });
@@ -76,10 +77,10 @@ test('the Leopard Shirt Dress: made in the house print, with its long-point coll
   expect(after.finish?.fabric).toBeUndefined();
 });
 
-test('the Leopard Shirt Dress: its print runs straight down, from a tile whose address changes with it', async ({ page }) => {
+test('the Mini Shirt Dress: its print runs straight down, from a tile whose address changes with it', async ({ page }) => {
   await startWithExample(page);
   await openCollection(page);
-  const look = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Leopard Shirt Dress' }) });
+  const look = page.getByRole('main').getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mini Shirt Dress' }) });
   // The tile the drawing is painted with.
   const tile = look.locator('.garment-fabric pattern').first();
   const href = await tile.locator('image').getAttribute('href');
@@ -185,7 +186,7 @@ test('a collection top with sleeves asks for the arms first, so its pattern has 
   await fillStepPages(page);
   await expectStyle(page, 'Skirt');
   await openCollection(page);
-  await main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Leopard Shirt Dress', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
+  await main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Mini Shirt Dress', exact: true }) }).getByRole('button', { name: 'Make this look' }).click();
   // The pages it takes, then the look itself, ready to print.
   const made = main.getByRole('button', { name: 'Change a detail' });
   for (let n = 0; n < 4 && !(await made.isVisible()); n++) {
@@ -193,7 +194,7 @@ test('a collection top with sleeves asks for the arms first, so its pattern has 
     else await page.waitForTimeout(300);
   }
   await expect(made).toBeVisible();
-  await expect(main.getByRole('heading', { level: 1, name: /Leopard Shirt Dress/ })).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1, name: /Mini Shirt Dress/ })).toBeVisible();
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:account') ?? '{}'));
   expect(JSON.stringify(saved)).toContain('"arm_length"');
   await goPrint(page);
@@ -201,4 +202,35 @@ test('a collection top with sleeves asks for the arms first, so its pattern has 
   await main.getByText('Print only some pieces').click();
   await expect(main.getByText(/^Sleeve\b.*: cut/).first()).toBeVisible();
   await expect(main.getByText(/Sleeveless/)).toHaveCount(0);
+});
+
+test('the house looks open like a closet once a visit, and a tap skips it', async ({ page }) => {
+  // Undo the fixture's "seen" for this test only, so the closet plays.
+  await page.addInitScript(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await startWithExample(page);
+  await page.evaluate(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await openCollection(page);
+  const closet = page.locator('.closet-open');
+  await expect(closet).toBeVisible();
+  await expect(closet.locator('img')).toHaveCount(6);
+  await closet.click();
+  await expect(closet).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'The collection' })).toBeVisible();
+  // Once a visit: it is marked seen, so the lookbook opens straight next time.
+  expect(await page.evaluate(() => sessionStorage.getItem('maison-trace-closet-seen'))).toBe('1');
+});
+
+test('scrolling while the closet opens skips it and leaves the lookbook at its first look', async ({ page }) => {
+  // A scroll during the doors used to scroll the lookbook behind them, so people came out at Look 04 (FO walk, Dec 8).
+  await page.addInitScript(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await startWithExample(page);
+  await page.evaluate(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await openCollection(page);
+  const closet = page.locator('.closet-open');
+  await expect(closet).toBeVisible();
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 2400);
+  await expect(closet).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

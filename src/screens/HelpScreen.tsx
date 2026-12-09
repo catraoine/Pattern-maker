@@ -1,3 +1,4 @@
+import { EasierReading } from '../ui/EasierReading';
 import { CloseX } from '../ui/CloseX';
 import { useEffect, useState } from 'react';
 import { sendNote, shrinkShot } from '../help/note';
@@ -13,6 +14,9 @@ interface Props {
   onDone: () => void;
 }
 
+/** The app opened from the home screen, not in a browser tab. */
+const installed = typeof window !== 'undefined' && !!window.matchMedia?.('(display-mode: standalone)').matches;
+
 /** Short answers to what testers trip on first (the handbook's testers page lists them). */
 const ANSWERS: [string, string][] = [
   ['My printed pattern is the wrong size', 'Measure the 10 cm test square on page A2 (near the top left on a copy-shop sheet). If it isn’t exactly 10 cm, print again at 100% or “Actual size”, never “Fit to page”. That setting is in the app you print from (Preview on a Mac, Adobe Acrobat Reader on Windows), not on the printer. A phone’s print has none, so print from a computer or at a copy shop.'],
@@ -23,6 +27,16 @@ const ANSWERS: [string, string][] = [
       ? 'Sign in under Your data in Your account, on the phone and on the computer, and your patterns are on both. Or tap Send to another device there and open the link on the computer.'
       : 'In Your account, open Your data and tap Send to another device. Open the link on the computer and everything is there.',
   ],
+  // A peplum tester on an iPhone asked how to put the app on her home screen: nothing in the app said (Dec 6). Not shown
+  // in the home screen app itself, which is already there.
+  ...(installed
+    ? []
+    : ([
+        [
+          'Putting the app on my home screen',
+          'On an iPhone, open the app in Safari, tap Share (in the bar, or under ••• next to the address), then Add to Home Screen. On Android, in Chrome, tap ⋮ then Add to home screen. The home screen app keeps its own copy of your work, so to carry on there, tap Started in your browser? on its first page.',
+        ],
+      ] as [string, string][])),
   ['A measurement looks wrong', 'Tap Measure, change it, and every pattern redrafts to the new number.'],
   ['Where is my work kept?', signinShown ? 'On this phone or computer, and in your account once you sign in under Your data. Download a backup from Your data to keep a copy of your own.' : 'On this phone or computer. Download a backup from Your data to keep a copy.'],
   // Only once there is sign-in to ask about (the Dec 7 rehearsal, Nov 16).
@@ -32,7 +46,7 @@ const ANSWERS: [string, string][] = [
 ];
 
 /**
- * Help & feedback (Cat's H3, Nov 6, 2026): opened from the small links at the foot of Your account. The answers first,
+ * Help & feedback (Cat's H3, Nov 6, 2026): opened from its row in Your account's main list (under Your data since Dec 9, Cat's 1A), for everyone. The answers first,
  * then a note to us for anything else. Kept plain, not a praise grab (Cat, Nov 5).
  */
 export function HelpScreen({ from, tester, onDone }: Props) {
@@ -43,6 +57,7 @@ export function HelpScreen({ from, tester, onDone }: Props) {
   if (writing) return <NotePage from={from} tester={tester} onClose={() => setWriting(false)} onDone={onDone} />;
   return (
     <article className="card legal help" aria-labelledby="helptitle">
+      <EasierReading inCard />
       <h1 id="helptitle">Help &amp; feedback</h1>
       <div className="help-answers">
         {ANSWERS.map(([q, a], i) => (
@@ -72,6 +87,7 @@ function NotePage({ from, tester, onClose, onDone }: { from: string; tester: boo
   if (state === 'sent')
     return (
       <article className="card legal help" aria-labelledby="notetitle">
+      <EasierReading inCard />
         <p className="eyebrow">Feedback</p>
         <h1 id="notetitle">Thank you</h1>
         <p>{email.trim() ? 'Your note is in. We’ll reply by email.' : 'Your note is in.'}</p>
@@ -88,7 +104,7 @@ function NotePage({ from, tester, onClose, onDone }: { from: string; tester: boo
         <CloseX onClick={onClose} />
       </div>
       <h1 id="notetitle">Send us a note</h1>
-      <p className="muted">Something confusing or broken? Every note is read. We add which screen you came from and what phone or computer you use, so you don’t have to.</p>
+      <p className="muted">Something confusing, broken, or an idea? Every note is read. We add which screen you came from and what phone or computer you use, so you don’t have to.</p>
       <form
         className="stack"
         // Our own words for a mistyped email, the same on every browser, instead of each browser's bubble.

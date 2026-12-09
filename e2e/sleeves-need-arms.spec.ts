@@ -14,7 +14,7 @@ test('Print asks for the arms before a top with sleeves', async ({ page }, info)
   await measureMe(page);
   await fillStepPages(page);
   await main(page).getByRole('button', { name: 'Choose what to make' }).click();
-  await main(page).getByRole('button', { name: 'The collection ›' }).click();
+  await main(page).getByRole('button', { name: /^Browse the collection/ }).click();
   await main(page).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Ice Peplum Top', exact: true }) }).getByRole('button', { name: /^Make/ }).first().click();
   // The top's own pages, then Finish later at the first of the arms.
   const input = main(page).getByRole('textbox');
@@ -28,8 +28,8 @@ test('Print asks for the arms before a top with sleeves', async ({ page }, info)
     await expect(main(page).locator('label:visible').first()).not.toHaveText(label, { ignoreCase: true });
   }
   await main(page).getByRole('button', { name: 'Finish later' }).click();
-  // A collection look carries on by its own name, onto the look itself.
-  await main(page).getByRole('button', { name: /carry on with your ice peplum top/i }).click();
+  // A collection look carries on by its kind (Cat, Dec 9: "carry on with your top"), onto the look itself.
+  await main(page).getByRole('button', { name: 'Carry on with your top' }).click();
   await expect(main(page).getByRole('button', { name: 'Change a detail' })).toBeVisible();
   await page.getByRole('navigation').getByRole('button', { name: 'Print' }).click();
   await expect(page.getByText('Your sleeves are drafted from your arms: add them to print.')).toBeVisible();

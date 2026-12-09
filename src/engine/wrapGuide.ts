@@ -131,7 +131,7 @@ export function wrapSkirtSteps(g: SewingGuide, d: SkirtDraft): SewingGuide {
         continue;
       case 'Finish the waistband':
         steps.push(
-          { ...s, text: s.text.replace('and sew across each end 1.5 cm in.', "and sew across each end 1.5 cm in, with a tie's open end tucked inside: the long tie at the LONG TIE end and the short tie at the other, each lying along the band.") },
+          { ...s, text: s.text.replace(/and sew across each end 1\.5 cm in[^.]*\./, "and sew across each end 1.5 cm in from the raw end, from the fold down to the waist seam, with a tie's open end tucked inside: the long tie at the LONG TIE end and the short tie at the other, each lying along the band.") },
           step('Make the tie hole', 'Work a 3.5 cm buttonhole, upright, at the TIE HOLE mark on the outside of the band, over the first side seam. The short tie comes out through it from inside, to knot with the long tie at that side.'),
         );
         continue;

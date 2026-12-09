@@ -28,7 +28,7 @@ import { WRAP_BUST_DARTS } from './engine/wrap';
 import type { RangeChoices } from './garmentRange';
 import type { Panel, SeamKind, Yoke } from './engine/seams';
 import type { ChestPocket } from './engine/jacketPockets';
-import { type OuterCollar, type OuterFit, type OuterFlare, type OuterFront, type OuterKind, type OuterLapel, type OuterLength, lapelled, type OuterPads, type OuterPockets, type OuterShaping, type OuterSleeve, type OuterTrim, type OuterVent } from './engine/outerwear';
+import { type OuterCollar, type OuterFit, type OuterFlare, type OuterFront, type OuterKind, type OuterLapel, type OuterLength, lapelled, type OuterPads, type OuterPockets, type OuterShaping, type OuterSleeve, type OuterSleeveWidth, type OuterTrim, type OuterVent } from './engine/outerwear';
 
 export interface BodiceChoices {
   garment: 'bodice';
@@ -42,6 +42,12 @@ export interface BodiceChoices {
    * cm) and a drawn neckline. Each replaces its named choice until that choice is picked again. */
   dropCm?: number;
   bustEase?: number;
+  /** Set by a look, not in Style: room across the chest and back, a princess seam curved over the bust (see
+   *  BodiceStyle), and a sleeve cut wider with a lower, less eased head (cm round the upper arm and eased into the
+   *  armhole, in place of the fit's own). Older saves have none. */
+  acrossEase?: { front: number; back: number };
+  softBust?: boolean;
+  sleeveEase?: { bicep: number; crown: number };
   neck?: DrawnNeck;
   /** Drawn on the form: a curved, dipped or back-longer hem, on a bodice below the waist; and a front
    * neckline drawn differently on each side, cut across a whole front. */
@@ -64,6 +70,10 @@ export interface BodiceChoices {
   shirtCut?: ShirtCut;
   /** A shift's back with a small fish-eye dart each side (see SHIFT_BACK in bodice.ts), set by a look: older saves have none. */
   shiftBack?: 'shaped';
+  /** A slip whose scoop and armhole come up on a fuller bust (engine/slipRise.ts), set by a look: older saves have none. */
+  riseWithBust?: boolean;
+  /** A shift taken in a little at the waist by darts front and back (engine/shiftWaist.ts): older saves have none. */
+  shiftWaist?: 'shaped';
   /** A house look's own armhole, this many cm lower than the body's measurements draft it (engine/bodice.ts). */
   armholeLower?: number;
   sides?: 'straight';
@@ -137,7 +147,7 @@ export const DRESS_FIT_GROUP = {
 /** The dress's waist seam, from just under the bust down to low on the hip. */
 export const WAIST_SEAM_GROUP = {
   id: 'waistSeam',
-  // "Waist height", not "Waist seam": the Cut question before it has a choice called Waist seam (copy review, Nov 14).
+  // "Waist height", not "Waist seam": the Silhouette question before it has a choice called Waist seam (copy review, Nov 14).
   label: 'Waist height',
   options: [
     ['empire', 'Empire'],
@@ -349,6 +359,8 @@ export interface OuterChoices {
   collar: OuterCollar;
   pockets: OuterPockets;
   sleeve: OuterSleeve;
+  /** A wide straight or raglan sleeve (In testing). Older saves have none: standard. */
+  sleeveWidth?: OuterSleeveWidth;
   flare: OuterFlare;
   pads: OuterPads;
   vent: OuterVent;
@@ -391,13 +403,13 @@ export interface OuterChoices {
   edging?: 'none' | 'contrast';
 }
 
-export const DEFAULT_JACKET_CHOICES: OuterChoices = { garment: 'jacket', fit: 'regular', length: 'hip', shaping: 'darts', front: 'single', collar: 'notched', pockets: 'patch', sleeve: 'tailored', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
+export const DEFAULT_JACKET_CHOICES: OuterChoices = { garment: 'jacket', fit: 'regular', length: 'hip', shaping: 'darts', front: 'single', collar: 'notched', pockets: 'patch', sleeve: 'tailored', sleeveWidth: 'standard', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
 /** The menswear form's jacket starts Long, over the seat, as a man's tailored jacket does: at Hip it came out shorter than
  *  the menswear shirt under it (the CLO menswear drape, Nov 22; Cat's pick). Only where nothing is chosen yet. */
 export const MENSWEAR_JACKET_CHOICES: OuterChoices = { ...DEFAULT_JACKET_CHOICES, length: 'long' };
-export const DEFAULT_COAT_CHOICES: OuterChoices = { garment: 'coat', fit: 'regular', length: 'knee', shaping: 'princess', front: 'single', collar: 'notched', pockets: 'welt', sleeve: 'tailored', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
+export const DEFAULT_COAT_CHOICES: OuterChoices = { garment: 'coat', fit: 'regular', length: 'knee', shaping: 'princess', front: 'single', collar: 'notched', pockets: 'welt', sleeve: 'tailored', sleeveWidth: 'standard', flare: 'straight', pads: 'soft', vent: 'centre', trim: 'none' };
 
-type OuterGroupId = 'fit' | 'length' | 'shaping' | 'front' | 'collar' | 'lapel' | 'sleeve' | 'pads' | 'pockets' | 'chest' | 'vent' | 'trim' | 'flare';
+type OuterGroupId = 'fit' | 'length' | 'shaping' | 'front' | 'collar' | 'lapel' | 'sleeve' | 'sleeveWidth' | 'pads' | 'pockets' | 'chest' | 'vent' | 'trim' | 'flare';
 
 /** The style groups for a jacket or a coat: a coat has its own lengths and a flare below the hip. */
 export function outerGroups(kind: OuterKind, c?: Pick<OuterChoices, 'sleeve'>): { id: OuterGroupId; label: string; options: [string, string][] }[] {
@@ -418,6 +430,7 @@ export function outerGroups(kind: OuterKind, c?: Pick<OuterChoices, 'sleeve'>): 
     },
     { id: 'lapel', label: 'Lapels', options: [['classic', 'Classic'], ['wide', 'Wide'], ['plunge', 'Plunging']] },
     { id: 'sleeve', label: 'Sleeves', options: [['tailored', 'Two-piece, tailored'], ['fitted', 'One-piece, elbow dart'], ['straight', 'Straight'], ['raglan', 'Raglan'], ['none', 'Sleeveless']] },
+    { id: 'sleeveWidth', label: 'Sleeve width', options: [['standard', 'Standard'], ['wide', 'Wide']] },
     { id: 'pads', label: 'Shoulder pads', options: [['soft', kind === 'coat' ? 'Soft, 8 mm' : 'Soft, 6 mm'], ['structured', kind === 'coat' ? 'Structured, 1.5 cm' : 'Structured, 1.2 cm'], ['none', 'None']] },
     { id: 'pockets', label: 'Pockets', options: [['patch', 'Patch'], ['welt', 'Welt'], ['flap', 'Flap'], ['none', 'None']] },
     { id: 'chest', label: 'Chest pocket', options: [['none', 'None'], ['welt', 'Welt']] },
@@ -527,7 +540,7 @@ export const BODICE_GROUPS: [Group<'fit'>, Group<'neckline'>, Group<'plungeDepth
     label: 'Sleeves',
     options: [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['three_quarter', 'Three-quarter'], ['long', 'Long']],
   },
-  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop']] },
+  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet'], ['lantern', 'Lantern']] },
   { id: 'sleeveFullness', label: 'Sleeve fullness', options: [['soft', 'Soft'], ['full', 'Full']] },
   { id: 'sleeveCut', label: 'Sleeve cut', options: SLEEVE_CUTS },
   { id: 'sleeveCuff', label: 'Cuffs', options: CUFFS },
@@ -699,6 +712,9 @@ export function validDetails(c: BodiceChoices, garment: 'bodice' | 'dress' = 'bo
   return out;
 }
 
+/** The sleeve shapes with a fullness to pick: the gathered puff and bishop, the flared bell and trumpet, and the lantern. */
+export const hasFullness = (shape: SleeveShape) => ['puff', 'bishop', 'bell', 'trumpet', 'lantern'].includes(shape);
+
 /** How much longer than the armhole a softly gathered sleeve head is cut, in cm. */
 const HEAD_GATHER = 5;
 
@@ -714,8 +730,8 @@ export function sleeveOf(c: BodiceChoices): { length: SleeveLength; shape: Sleev
   const cm = length !== 'none' && shape !== 'cap' ? c.sleeveCm : undefined;
   // A cuff the sleeve can't take is let go, the way a shape the length doesn't allow is.
   const cuff = c.sleeveCuff && c.sleeveCuff !== 'none' && cuffAllowed(c.sleeveCuff, length, shape) ? c.sleeveCuff : undefined;
-  // Only a gathered sleeve (puff or bishop) has a fullness to choose; the others are cut as their shape says.
-  const fullness = c.sleeveFullness === 'full' && (shape === 'puff' || shape === 'bishop') ? 'full' : undefined;
+  // Only a gathered or flared sleeve has a fullness to choose; the others are cut as their shape says.
+  const fullness = c.sleeveFullness === 'full' && hasFullness(shape) ? 'full' : undefined;
   return { length, shape, ...(cm === undefined ? {} : { cm }), ...(cuff ? { cuff } : {}), ...(cut === 'set_in' ? {} : { cut }), ...(fullness ? { fullness } : {}), ...(c.sleeveHead === 'gathered' && shape === 'bishop' && cut === 'set_in' ? { headGather: HEAD_GATHER } : {}) };
 }
 

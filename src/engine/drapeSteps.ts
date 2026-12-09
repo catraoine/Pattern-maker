@@ -3,7 +3,7 @@
 // facing; and a peplum, made, hemmed narrowly and sewn to the waist. Step titles are kept where the
 // step is the same kind of work, so the couture route can still find them. Plain ASCII punctuation
 // (see instructions.ts).
-import { INVISIBLE_ZIP_LAY } from './stepWords';
+import { INVISIBLE_ZIP_LAY, INVISIBLE_ZIP_LAY_WAIST } from './stepWords';
 import { taggedLength } from './geometry';
 import { BALLOON_PEPLUM } from './drape';
 import type { BodiceDraft } from './bodice';
@@ -306,7 +306,7 @@ export function drapeDressSteps(g: SewingGuide, top: SewingGuide, d: DressDraft,
     );
     e.set(
       'Put in the zip',
-      `The ${d.zipCm} cm invisible zip goes into the right side edges of the front and back, the top of its teeth ${o.curve} below the top edge, across the waist seam and down to the ZIP ENDS notch on the skirt.${INVISIBLE_ZIP_LAY} Sew one side, close the zip and mark where the waist seam crosses the other tape, so the waist meets exactly when you sew the second side.`,
+      `The ${d.zipCm} cm invisible zip goes into the right side edges of the front and back, the top of its teeth ${o.curve} below the top edge, across the waist seam and down to the ZIP ENDS notch on the skirt.${INVISIBLE_ZIP_LAY_WAIST}`,
     );
     e.drop('Close the centre back');
     e.set(

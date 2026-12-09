@@ -1,6 +1,8 @@
 import { articles } from './units';
 import { finishesNeck } from './engine/collar';
 import { withHouseShirtSeams } from './engine/houseShirtSeams';
+import { fineSeam, withFineSeams } from './engine/fineSeams';
+import { withDenimSeams } from './engine/denimSeams';
 import { withLinedShiftHem } from './engine/linedShift';
 import { sheerDressSuits, withSheerDress } from './engine/sheerDress';
 import { loopsFor, withBackLoops, withSheerTop } from './engine/sheerTop';
@@ -24,6 +26,8 @@ import { withKnitFabric } from './engine/knits';
 import { OuterMeasurements } from './engine/outerwear';
 import { outerGuide } from './engine/outerGuide';
 import { toCouture } from './engine/couture';
+import { topWords } from './topWords';
+import { isShirtDress } from './bodiceTitle';
 import { SEAM_WIDTHS, withAllowances } from './engine/allowances';
 import { bodiceFacings, liningPieces, waistPieces } from './engine/finishing';
 import { edgesFor, topNotes } from './engine/corsetGuide';
@@ -33,7 +37,7 @@ import { SleeveDraft, SleeveMeasurements, sleeveNote } from './engine/sleeve';
 import { sewnCrownEase } from './engine/qc';
 import type { Piece } from './engine/piece';
 import { Fitting, describeFitting } from './engine/fitting';
-import { FABRIC_WIDTHS, type FabricWidth, layPlans } from './engine/layplan';
+import { type FabricWidth, layPlans, widthWords, widthsLike } from './engine/layplan';
 import { MyFabric, clothFor, withFabric } from './engine/fabrics';
 import { SPECIALS, cutSingle, needsNap, withCheckMarks, withSpecialAllowances } from './engine/specialFabrics';
 import { printNap, printOf } from './engine/prints';
@@ -41,7 +45,7 @@ import { FormKind, Garment, MeasurementValues } from './measurements';
 import { formWords } from './menswearWords';
 import { BodiceChoices, COLLAR_WORDS, TrousersChoices, DressChoices, describeBodice } from './garments';
 import { fabricMetres } from './skirtChoices';
-import { bindingMetres, bodiceFabricMetres } from './fabricAmounts';
+import { bindingMetres, bodiceFabricMetres, isSheerTop, topStrips } from './fabricAmounts';
 import { trousersFabricMetres } from './fabricAmounts';
 import { teeFabricMetres } from './fabricAmounts';
 import { lingerieFabricMetres } from './fabricAmounts';
@@ -108,7 +112,9 @@ const asSewn = (sl: SleeveDraft, pieces: Piece[]): SleeveDraft => {
 };
 
 export function printableFor(inputs: PrintInputs): Printable | undefined {
-  const made = drafted(inputs);
+  const drawn = drafted(inputs);
+  // A top's pieces and steps say "top" (Cat's pick, Dec 5); a house shirt long enough to be a dress says "dress".
+  const made = drawn && inputs.garment === 'bodice' ? topWords(drawn, isShirtDress(inputs.saved.bodice, inputs.values) ? 'Dress' : 'Top') : drawn;
   return made && formWords({ ...made, pieces: withFinishedMarks(made.pieces, made.spec) }, inputs.form);
 }
 
@@ -234,7 +240,10 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
       ],
       guide: withFabric(
         ((g) => (lining ? withTrouserLining(g, trousers, { metres: liningM ?? trousersFabricMetres(lining), width: finish.fabricWidth, seam: fmtCm(seams.seam) }) : g))(
-          trousersGuide(trousers, lays.find((l) => l.fabric === 'self')?.metres ?? trousersFabricMetres(trousers), { seams, width: finish.fabricWidth, length: trousersChoices.length, lined: !!lining }),
+          // In denim the inside leg is felled, as its card says (denimSeams.ts).
+          ((g) => (special === 'denim' ? withDenimSeams(g, fmtCm(seams.seam)) : g))(
+            trousersGuide(trousers, lays.find((l) => l.fabric === 'self')?.metres ?? trousersFabricMetres(trousers), { seams, width: finish.fabricWidth, length: trousersChoices.length, ownLength: trousersChoices.lengthCm !== undefined, lined: !!lining }),
+          ),
         ),
         fabric,
         'trousers',
@@ -322,7 +331,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // era pattern review, Nov 14). So the layout, the metres and a note on the first page are for the next width it does
     // fit, or the note says that none does.
     const tooWide = d.noSeam === 'bias' && !lays.some((l) => l.fabric === 'self');
-    const wider = tooWide ? FABRIC_WIDTHS.filter((w) => w > finish.fabricWidth).map((w) => ({ w, lays: layAt(w) })).find((x) => x.lays.some((l) => l.fabric === 'self')) : undefined;
+    const wider = tooWide ? widthsLike(finish.fabricWidth).filter((w) => w > finish.fabricWidth).map((w) => ({ w, lays: layAt(w) })).find((x) => x.lays.some((l) => l.fabric === 'self')) : undefined;
     if (wider) lays = wider.lays;
     const clothWidth = wider?.w ?? finish.fabricWidth;
     const metres = (f: 'self' | 'lining' | 'interlining') => lays.find((l) => l.fabric === f)?.metres ?? bodiceFabricMetres(d.bodice, sleeve) + fabricMetres(d.skirt);
@@ -338,10 +347,14 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // A shift lined to the hem: a deep hem catch-stitched by hand, the lining hemmed on its own (linedShift.ts).
     const linedShift = (g: SewingGuide) => (fullLining && d.noSeam === 'shift' && finish.route !== 'couture' && !couture ? withLinedShiftHem(g, dressHem) : g);
     // In a sheer, quick route and unlined: French seams where they can go, and hems turned by the 1 cm they are cut with.
+    // A light silk, a satin or lace, unlined: French or narrow seams where the seam is clear (fineSeams.ts).
+    const fine = fineSeam(fabric);
     const sheerDress = (g: SewingGuide) =>
       fabric?.special === 'sheer' && finish.route !== 'couture' && !couture && edges !== 'lined' && sheerDressSuits(d, sleeve)
         ? withSheerDress(g, fmtCm(seams.seam), { plainSides: !!d.skirt.pocket || d.skirt.slit?.at === 'side', narrowHem: dressHem === 1 })
-        : g;
+        : fine && finish.route !== 'couture' && !couture && edges !== 'lined' && sheerDressSuits(d, sleeve)
+          ? withFineSeams(g, fmtCm(seams.seam), fine)
+          : g;
     return {
       pieces,
       notes: [
@@ -362,8 +375,8 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
         ...(tooWide
           ? [
               wider
-                ? `Cut whole on the bias, the front and back are too wide for ${finish.fabricWidth} cm cloth: the cutting layout and the fabric amount here are for cloth ${wider.w} cm wide. If yours is narrower, choose a shorter length or less flare at the hem.`
-                : `Cut whole on the bias, the front and back are too wide for ${Math.max(...FABRIC_WIDTHS)} cm cloth, the widest most cloth is sold, so no cutting layout is given and the fabric amount is a guess. Choose a shorter length or less flare at the hem, or buy extra-wide cloth and lay the pieces out on it first.`,
+                ? `Cut whole on the bias, the front and back are too wide for ${widthWords(finish.fabricWidth)} cloth: the cutting layout and the fabric amount here are for cloth ${widthWords(wider.w)} wide. If yours is narrower, choose a shorter length or less flare at the hem.`
+                : `Cut whole on the bias, the front and back are too wide for ${widthWords(Math.max(...widthsLike(finish.fabricWidth)))} cloth, the widest most cloth is sold, so no cutting layout is given and the fabric amount is a guess. Choose a shorter length or less flare at the hem, or buy extra-wide cloth and lay the pieces out on it first.`,
             ]
           : []),
         ...fittingNotes,
@@ -411,14 +424,20 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     const sleeveWords = sleeve ? `${describeBodice(saved.bodice).replace(/^.* with /, 'With ')}` : 'Sleeveless';
     // With sleeves, and the neck finished by a button front's facings or a collar on a stand, nothing is left to bind.
     const bound = !(sleeve && neckDone && edges === 'binding');
-    const lays = layPlans(pieces, finish.fabricWidth, nap, hide, false, border, single);
+    // The bias strips the steps cut from the top's own cloth are laid out and bought with it (fit form, Dec 5).
+    const lays = layPlans([...pieces, ...topStrips(bodice, sleeve, fabric, finish)], finish.fabricWidth, nap, hide, false, border, single);
     const metres = (f: 'self' | 'lining' | 'interlining') => lays.find((l) => l.fabric === f)?.metres ?? bodiceFabricMetres(bodice);
     // In a sheer, quick route and unlined, the seams are French and the edges bound in the sheer itself (sheerTop.ts);
     // a look can close the back with buttons and loops in place of the zip.
-    const sheer = fabric?.special === 'sheer' && finish.route !== 'couture' && edges === 'binding' && !bodice.top;
+    const sheer = isSheerTop(bodice, fabric, finish);
     const sheerTop = (g: SewingGuide) => {
       const s0 = saved.bodice.shirtCut === 'house' && finish.route !== 'couture' && edges !== 'lined' ? withHouseShirtSeams(g, fmtCm(seams.seam), fmtCm(seams.curve)) : g;
-      const s1 = sheer ? withSheerTop(s0, bodice, fmtCm(seams.seam), fmtCm(seams.curve)) : s0;
+      const fine = fineSeam(fabric);
+      const s1 = sheer
+        ? withSheerTop(s0, bodice, fmtCm(seams.seam), fmtCm(seams.curve))
+        : fine && saved.bodice.shirtCut !== 'house' && finish.route !== 'couture' && edges !== 'lined' && !bodice.top
+          ? withFineSeams(s0, fmtCm(seams.seam), fine)
+          : s0;
       return bodice.backLoops ? withBackLoops(s1, bodice, fmtCm(seams.seam)) : s1;
     };
     return {

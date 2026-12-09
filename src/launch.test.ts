@@ -25,8 +25,18 @@ describe('in-testing registry', () => {
   it('tags only tools in the registry', () => {
     for (const k of tagged.keys()) expect(keys, `${k} is tagged on ${tagged.get(k)?.join(', ')} but not in launch.ts`).toContain(k);
   });
+  // Untagged on purpose, by Cat's own pick: a first-time tester read these tags as jargon (Dec 8, "Drop them in those
+  // two places"; Dec 9, "Allow your choice in the check"). They stay in the registry and on Your account's testing
+  // list. Add a tool here only with Cat's word, and name it in docs/handbook/decisions-log.md.
+  const UNTAGGED_BY_CAT: TestingTool[] = ['collection', 'read_aloud'];
   it('shows a tag on a screen for every registry entry', () => {
-    for (const k of keys) expect([...tagged.keys()], `${k} is in launch.ts but tagged on no screen`).toContain(k);
+    for (const k of keys) if (!UNTAGGED_BY_CAT.includes(k)) expect([...tagged.keys()], `${k} is in launch.ts but tagged on no screen`).toContain(k);
+  });
+  it('leaves untagged only the tools Cat chose, and only while they are untagged', () => {
+    for (const k of UNTAGGED_BY_CAT) {
+      expect(keys, `${k} is untagged by Cat but no longer in launch.ts`).toContain(k);
+      expect([...tagged.keys()], `${k} is tagged again: take it off UNTAGGED_BY_CAT`).not.toContain(k);
+    }
   });
   it('lists everything still tagged, garments first, with what takes the tag off', () => {
     const left = stillInTesting((g) => GARMENT_NAME[g], GARMENTS);

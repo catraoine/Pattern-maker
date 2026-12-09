@@ -1,4 +1,4 @@
-import { FADE_FROM, paintFigure } from './ContourForm';
+import { FADE_FROM, paintCalicoAt, paintFigure } from './ContourForm';
 
 /** The How it works film's opening, O1 Gentle Glide (Cat, 2026-11-08: the old one sat still while the film loaded,
  *  then jumped forward and turned, "creepy"; she wants it "sexy and seductive"). From the tap, the welcome's form
@@ -13,8 +13,6 @@ const OPENING = { push: 0.15, pushS: 3.5, turnDeg: 8, rampS: 1.5, wordsS: 0.4 };
  *  last 0.6 s). The stand-in draws them too, so the title is there however late the film takes over (Cat, Nov 18:
  *  on her phone the film came in after the title and the start looked choppy). */
 const OPENING_TITLE = { at: 0.9, inS: 0.8, outAt: 3.3, outS: 0.6, text: 'How it works' };
-/** When the opening has faded to black: the film's Measure card starts here. */
-export const OPENING_END = OPENING_TITLE.outAt + OPENING_TITLE.outS;
 
 const sine = (x: number) => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, x)));
 
@@ -91,3 +89,157 @@ export function paintTitle(g: CanvasRenderingContext2D, vw: number, vh: number, 
   }
   g.restore();
 }
+
+/** The form's place in the film's own pixels: its scale and waist level, and the box it is seen in (the page crops it),
+ *  with how much of that box's foot fades into the wall (a fraction of its height; 0 is a clean edge). */
+type FormPose = { S: number; x: number; y: number; box: { x: number; y: number; w: number; h: number }; fade: number };
+
+/** The opening on Cat's cement wall (Dec 7: the film "needs to start completing smoothly from the new welcome screen",
+ *  all on the concrete). No black: the welcome's calico form stays on the wall where the page left it, "How it works"
+ *  writes itself on in her blush handwriting, and the form glides, turning a little and back, to where the waist page
+ *  draws it, so the film's first measuring page takes over with the form already in place. The page's wall shows
+ *  behind; nothing here paints the wall. */
+// The glide, the turn and the label rising all start together, slowly, so the tape round the waist that follows lands
+// on the music's 6 s beat (Cat, Dec 8: "that move with the font going up happens while the form starts coming closer
+// and spinning in"; "the tape hits around the waist at the same time as the beat drops").
+// The turn is half way round, always the same way (Cat, Dec 8: the turn out and back "kind of changes spin direction";
+// Dec 9: the slow spin, "half as long"): its lines are evenly spaced all round, so the back turned to the front lands
+// its seams exactly where the waist page draws them. The glide eases
+// in and out more gently than a plain sine (Cat, Dec 8: "could be smoother").
+const WALL_OPENING = { glideAt: 0.1, glideS: 5.05, turn: Math.PI, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 2.2, titleOut: 3.0, titleOutS: 0.6 };
+/** When the wall opening has landed on the waist page: the film carries on from here. */
+export const WALL_OPENING_END = WALL_OPENING.glideAt + WALL_OPENING.glideS;
+
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+let wallLayer: HTMLCanvasElement | undefined;
+
+/** How far the wall opening's glide has come at t, 0 to 1: the player eases the film's frame to the screen with it. */
+const smoother = (x: number) => {
+  const u = Math.max(0, Math.min(1, x));
+  return u * u * u * (u * (6 * u - 15) + 10);
+};
+export const wallGlide = (t: number) => smoother((t - WALL_OPENING.glideAt) / WALL_OPENING.glideS);
+
+/** The wall opening's form at t on g, in the film's pixels: from pose a (the welcome) to pose b (the waist page). */
+export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: FormPose, t: number) {
+  const O = WALL_OPENING;
+  const k = wallGlide(t);
+  // The turn eases in and out over a fifth of the glide at each end and turns at one even speed between, so its
+  // fastest is as slow as the time allows (Cat, Dec 8: "make spin a bit slower and smooth"; Dec 9: "spin slower").
+  const u = Math.max(0, Math.min(1, (t - O.glideAt) / O.glideS)), r = 0.22;
+  const turned = u < r ? (u * u) / (2 * r * (1 - r)) : u > 1 - r ? 1 - ((1 - u) * (1 - u)) / (2 * r * (1 - r)) : (u - r / 2) / (1 - r);
+  const spin = O.turn * turned;
+  const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
+  const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
+  // On a layer the size of g's canvas, in the same units, so the foot can fade to see-through, showing the wall.
+  const c = g.canvas;
+  if (!c.width || !c.height) return;
+  wallLayer ??= document.createElement('canvas');
+  if (wallLayer.width !== c.width || wallLayer.height !== c.height) Object.assign(wallLayer, { width: c.width, height: c.height });
+  const l = wallLayer.getContext('2d');
+  if (!l) return;
+  l.setTransform(1, 0, 0, 1, 0, 0);
+  l.clearRect(0, 0, c.width, c.height);
+  l.setTransform(g.getTransform());
+  l.save();
+  l.beginPath();
+  l.rect(box.x, box.y, box.w, box.h);
+  l.clip();
+  // The welcome's curvier form eases into the waist page's true one as it moves: one form, its lines never fading.
+  paintCalicoAt(l, S, x, y, spin, 1 - sine((k - 0.2) / 0.6));
+  if (fade > 0) {
+    const top = box.y + box.h * (1 - fade);
+    const f = l.createLinearGradient(0, top, 0, box.y + box.h);
+    f.addColorStop(0, 'rgba(0,0,0,0)');
+    f.addColorStop(1, 'rgba(0,0,0,1)');
+    l.globalCompositeOperation = 'destination-out';
+    l.fillStyle = f;
+    l.fillRect(box.x, top, box.w, box.h * fade + 1);
+    l.globalCompositeOperation = 'source-over';
+  }
+  l.restore();
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(wallLayer, 0, 0);
+  g.restore();
+}
+
+/** Where the welcome's handwritten How it works sits on its page, in the film's pixels: its middle and its size. */
+type LabelPose = { x: number; y: number; size: number };
+
+/** "How it works" on the wall at t, in the film's narration hand (Reenie Beanie, one line at the top, centred on a phone,
+ *  from the left on a wide screen). With the welcome's own label (Cat's L2, Dec 8) it starts where the page wrote it,
+ *  small and in dark pencil on the form, and rises to the narration's place, growing and turning blush; without one it
+ *  writes itself on there, letter by letter. Gone as the form lands. */
+export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: number, px: number, wide: boolean, label?: LabelPose) {
+  const O = WALL_OPENING;
+  const text = OPENING_TITLE.text;
+  const out = ramp((t - O.titleOut) / O.titleOutS);
+  if (out >= 1) return;
+  g.save();
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  // Where the narration's line sits: its middle, at its full size.
+  g.font = `${px}px 'Reenie Beanie', cursive`;
+  const wEnd = g.measureText(text).width;
+  // On a phone a little lower than before, where a one-line narration sits (Cat, Dec 8: How it works "doesn't have to go
+  // sooo high").
+  const end = { x: wide ? 96 + wEnd / 2 : vw / 2, y: wide ? 112 - px * 0.3 : 112 - px * 0.3 };
+  g.globalAlpha = 1 - out;
+  if (label) {
+    const k = smoother((t - O.labelAt) / O.labelS);
+    const size = label.size + (px - label.size) * k;
+    g.font = `${size}px 'Reenie Beanie', cursive`;
+    // Dark pencil to blush as it lifts off the calico onto the wall; the hairline of shade comes with the wall.
+    const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
+    g.fillStyle = `rgb(${mix(59, 242)},${mix(52, 194)},${mix(44, 184)})`;
+    g.shadowColor = `rgba(0,0,0,${0.55 * k})`;
+    g.shadowBlur = 2;
+    g.shadowOffsetY = 1;
+    g.fillText(text, label.x + (end.x - label.x) * k, label.y + (end.y - label.y) * k);
+    g.restore();
+    return;
+  }
+  const shown = (t - O.titleAt) / O.perLetter;
+  if (shown <= 0) {
+    g.restore();
+    return;
+  }
+  g.textAlign = 'left';
+  const x0 = end.x - wEnd / 2;
+  // A soft mask that runs left to right with the letters, a letter wide, so each one comes on as if written.
+  const edge = x0 + (wEnd * Math.min(shown, text.length + 1)) / text.length;
+  const soft = wEnd / text.length;
+  const m = g.createLinearGradient(edge - soft, 0, edge, 0);
+  m.addColorStop(0, 'rgba(242,194,184,1)');
+  m.addColorStop(1, 'rgba(242,194,184,0)');
+  // A hairline of shade hugging the letters, so they read on the wall as the app's wall words do.
+  g.shadowColor = 'rgba(0,0,0,0.55)';
+  g.shadowBlur = 2;
+  g.shadowOffsetY = 1;
+  g.fillStyle = m;
+  g.fillText(text, x0, end.y);
+  g.restore();
+}
+
+/** The film's opening on the wall (the player and the film's editor): where the welcome take's page draws its form, and where the waist
+ *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
+ *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
+ *  if the welcome's or the measuring pages' layout changes. */
+/** On a phone the form lands this much lower than the waist page draws it, in the middle of the wall under the film's
+ *  words, so nothing glides down after the tape (Cat, Dec 8: "bring lower during this spin so it doesn't have to lower
+ *  after"); the film's editor sets its measuring takes this much lower to match. */
+const TALL_SINK = 60; // lands with the form's top just under the words (Cat, Dec 9: her red line)
+export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
+  tall: {
+    from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
+    to: { S: 239.2, x: 216, y: 289.91 + TALL_SINK, box: { x: 16, y: 114 + TALL_SINK, w: 400, h: 351.81 }, fade: 0 },
+    // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
+    label: { x: 216, y: 169.81, size: 34 },
+  },
+  wide: {
+    from: { S: 286.54, x: 468.41, y: 508.25, box: { x: 257.72, y: 112.83, w: 421.19, h: 643.17 }, fade: 0.22 },
+    to: { S: 287.01, x: 515.59, y: 443.97, box: { x: 43.19, y: 110, w: 944.91, h: 668 }, fade: 0 },
+    label: { x: 468.31, y: 248.77, size: 44 },
+  },
+};

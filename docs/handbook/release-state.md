@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FB** (Dec 4, Cat's 12:35 pm "Ship"): body scan how-to tips above "Open the scanner"; the sheer fabric card
-matches the single-layer booklet amount; fold lines clear of opened-out pieces; tapping the chosen Sheer card takes the cloth
-off; Longest/Shortest stays after letting go; kids blocks after the age 4 and 6 checks (hidden); handbook facts and ripple
-checks. On top of FA. Rollback = release FA. Releases CW to FB went out Nov 17 to Dec 4;
+Live: **release FU** (Dec 9, Cat's 1:47 pm "Ship"): boned strapless or sweetheart top edge lies on the body in All round
+(3D only); hidden tap surprises in the Style room and the Sew Finished room, and the little ink cat. On top of FT.
+Rollback = release FT. Releases CW to FU went out Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

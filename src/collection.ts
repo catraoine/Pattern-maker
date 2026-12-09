@@ -39,7 +39,10 @@ import { HOUSE_COLOURS } from './engine/houseColours';
 
 /** The house's own prints, photographed from the real cloth: the words that name one in a look's fabric, its tile in
  * src/prints (see fabricPhoto.ts) and how wide one tile shows on the garment, in cm. */
-const HOUSE_PRINTS: [string, { id: string; size: number }][] = [['leopard python', { id: 'house-leopard-python', size: 26 }]];
+const HOUSE_PRINTS: [string, { id: string; size: number }][] = [
+  ['leopard python', { id: 'house-leopard-python', size: 26 }],
+  ['army camo', { id: 'house-army-camo', size: 40 }],
+];
 
 /** The fabric a look is named for, read from its words, so its thumbnail draws in that cloth. */
 export function lookFabric(words: string): MyFabric {
@@ -165,7 +168,7 @@ export const COLLECTION: HouseLook[] = [
     line: 'Sheer ice blue, ruffled at the neck, with bishop sleeves and a big flared peplum from a lowered waist.',
     fabric: 'Ice sheer silk organza',
     garment: 'bodice',
-    choices: bodice({ fit: 'fitted', neckline: 'crew', collar: 'ruffle', sleeve: 'long', sleeveShape: 'bishop', length: 'waist', dropCm: 6, peplum: 'flared', peplumSize: 'big', princess: 'shoulder', backLoops: true }),
+    choices: bodice({ fit: 'fitted', neckline: 'crew', collar: 'ruffle', sleeve: 'long', sleeveShape: 'bishop', length: 'waist', dropCm: 6, peplum: 'flared', peplumSize: 'big', princess: 'shoulder', backLoops: true, bustEase: 6, acrossEase: { front: 1, back: 1.5 }, softBust: true, sleeveEase: { bicep: 8, crown: 2 } }),
   },
   {
     id: 'lilac-lace',
@@ -189,7 +192,7 @@ export const COLLECTION: HouseLook[] = [
     fabric: 'Chocolate crisp cotton sateen',
     garment: 'trousers',
     // One deep pleat each side, not two: two added bulk at a low rise (Cat, Nov 14: "fix those pants now").
-    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'barrel', length: 'full', rise: 'low', pockets: 'slant', pleats: 'single', loops: 'loops', backPockets: 'welt' },
+    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'regular', leg: 'barrel', length: 'full', rise: 'low', pockets: 'slant', pleats: 'single', loops: 'loops', backPockets: 'welt' },
   },
   {
     // From Cat's picture of a relaxed bias satin maxi (2026-11-11, "Build bias and correct the neckline for lower
@@ -208,13 +211,13 @@ export const COLLECTION: HouseLook[] = [
     line: 'The house slip, cut in one on the bias from the shoulder to just above the ankle: a low, narrow scoop, slim straps, no waist seam and no zip, in a satin you can just see through.',
     fabric: 'Ivory sheer silk satin',
     garment: 'dress',
-    choices: dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 14.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3 }, armholeLower: 8 }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' }),
+    choices: dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 18.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 2, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' }),
   },
   {
     // Cat's own Japanese leopard and python cotton, and the house shirt cut (2026-11-10).
     id: 'leopard-shirt-dress',
     number: 7,
-    name: 'Leopard Shirt Dress',
+    name: 'Mini Shirt Dress',
     line: 'A big shirt cut down to a mini: a long-point collar, a back yoke with a box pleat, wide sleeves to the elbow, and a shirttail hem that hangs longer at the back.',
     fabric: 'Ivory leopard python cotton',
     garment: 'bodice',
@@ -397,7 +400,7 @@ function lengthless(garment: Garment, c: PatternChoices): unknown {
  *  questions (testers, Nov 18), so Style points a tester on the plain garment to the look itself. */
 export const TESTER_LOOK: Partial<Record<Garment, string>> = { dress: 'blush-shift', bodice: 'ice-peplum', skirt: 'black-pleated-skirt', trousers: 'chocolate-barrel', jacket: 'black-vest' };
 
-/** The collection look these choices still are, for the print's title card ("Leopard Shirt Dress" over the long
+/** The collection look these choices still are, for the print's title card ("Mini Shirt Dress" over the long
  *  description; Cat, Nov 12). Undefined once any option is changed, but not the length: a Blush Shift tester who
  *  dragged her hem to above the knee saw "Your dress" where "Blush Shift" had been (testers, Nov 17). */
 export function lookNameOf(garment: Garment, current: PatternChoices, values: MeasurementValues): string | undefined {

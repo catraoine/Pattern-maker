@@ -40,14 +40,19 @@ const CSS = `
   .l{color:#d9c49b;font-weight:300;font-size:17px;line-height:1.45;margin:0}
   .mid{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
   .mid .r{margin:20px auto}`;
+// Cat's cement wall (Dec 7: the film starts "smoothly from the new welcome screen" and the concrete carries through to
+// the end): what was the film's black is the app's own wall, the picture the app lays behind its wall screens, framed
+// the way the app frames it on the page the takes were recorded at, so a take's own wall and the film's meet unseen.
+const WALL_URL = WIDE ? '/wall/cement-wide.jpg' : '/wall/cement-tall.jpg';
+const WALL_CSS = `html,body{background:#5f5f5f url(${WALL_URL}) center/cover no-repeat!important}`;
 let n = 0;
 async function words(html, { solid = false } = {}) {
   const file = join(work, `w${n++}.png`);
-  await page.evaluate(([css, h, s]) => {
+  await page.evaluate(([css, h, s, WALL_CSS]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
-    const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css + (s ? 'html,body{background:#000000!important}' : ''); document.head.appendChild(st);
+    const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css + (s ? WALL_CSS : ''); document.head.appendChild(st);
     document.body.innerHTML = h;
-  }, [CSS, html, solid]);
+  }, [CSS, html, solid, WALL_CSS]);
   await page.evaluate(() => document.fonts.ready);
   await page.screenshot({ path: file, omitBackground: !solid });
   return file;
@@ -84,12 +89,35 @@ async function dissolve(a, b2, d) {
 // over the 3% outside them, or over soft at the top (a crisp top reads as the paper's own edge, not a blur) and
 // softEnd at the bottom (a long fade both ways makes a cut-off slice of the form read as a close-up of it).
 const masks = {};
-async function mask([top, bottom, left = -1, right = 2, soft = 0.03, softEnd = 0.03]) {
-  const key = `${top}-${bottom}-${left}-${right}-${soft}-${softEnd}`;
+// On a take of a wall screen the frame round it is the wall itself, not black (onWall).
+async function mask([top, bottom, left = -1, right = 2, soft = 0.03, softEnd = 0.03], onWall = false) {
+  const key = `${top}-${bottom}-${left}-${right}-${soft}-${softEnd}-${onWall}`;
   const band = (dir, a, b, sa = 0.03, sb = 0.03) => `linear-gradient(${dir},#000000 0,#000000 ${(a - sa) * 100}%,rgba(0,0,0,0) ${a * 100}%,rgba(0,0,0,0) ${b * 100}%,#000000 ${(b + sb) * 100}%,#000000 100%)`;
-  masks[key] ??= await words(`<div class="f" style="background:${band('to bottom', top, bottom, soft, softEnd)},${band('to right', left, right)}"></div>`);
+  const bands = `${band('to bottom', top, bottom, soft, softEnd)},${band('to right', left, right)}`;
+  masks[key] ??= await words(onWall
+    ? `<div class="f" style="background:#5f5f5f url(${WALL_URL}) center/cover no-repeat;-webkit-mask-image:${bands};mask-image:${bands};-webkit-mask-composite:source-over;mask-composite:add"></div>`
+    : `<div class="f" style="background:${bands}"></div>`);
   return masks[key];
 }
+// The bare wall, the film's size: under every piece, so a fade comes up from the wall and goes back to it, never black.
+let wallStill;
+const wallPic = async () => (wallStill ??= await words('<div></div>', { solid: true }));
+// Cat's C2 Screen on the wall (Dec 6): a take of one of the app's black screens (Style, Pattern, Print, Sew, All round)
+// is shown as the screen it is, smaller, on the wall, the handwritten line on the wall above it: [scale, top] of the frame.
+const SCREEN = WIDE ? { w: 0.8, top: 0.21 } : { w: 0.9, top: 0.24 }; // under the words, two lines of them on a phone
+// One layout rule for every scene (Cat, Dec 8: "what's below it needs to be placed in the screen properly with equal
+// padding around it... really nicely centered"): the words take the top of the frame down to BAND.top (two lines on a
+// phone), and whatever the scene shows sits in the middle of the rest, the same gap above it as below.
+const BAND = WIDE ? { top: 0.185, pad: 0.035 } : { top: 0.22, pad: 0.03 };
+// A little more room below than above (Cat, Dec 8: the measurements form sat "too close to the bottom"; a player's
+// own controls cover the bottom of the frame too): 42% of the spare room above, 58% below.
+const BIAS = 0.42;
+const bandY = (h) => Math.round(BAND.top * H + ((1 - BAND.top) * H - h) * BIAS);
+// What each black screen's take is cut to on the wall: [x, y, w, h] as fractions of its frame, the app's tabs and
+// the empty black round its content left out (Dec 8).
+const SHOT_CROP = WIDE
+  ? { collection: [0, 0.03, 1, 0.97], style: [0, 0.07, 1, 0.93], pattern: [0.28, 0.1, 0.44, 0.9], round: [0.28, 0.04, 0.44, 0.92], sew: [0, 0.03, 1, 0.97], shop: [0, 0.07, 1, 0.93], review: [0, 0.07, 1, 0.93] }
+  : { collection: [0, 0.08, 1, 0.92], style: [0, 0.08, 1, 0.9], pattern: [0, 0.16, 1, 0.82], round: [0.08, 0.1, 0.84, 0.8], sew: [0, 0.02, 1, 0.94], shop: [0, 0.03, 1, 0.94], review: [0, 0.07, 1, 0.92] };
 
 // A piece of the film: part of a shot (or a still picture), eased in by a zoom, faded or cut, words laid over it.
 // zoom: [from, to] scale; at: [x, y] the point zoomed into, as fractions of the frame.
@@ -111,8 +139,13 @@ const eased = (stops, i) => {
   return e;
 };
 // notes: captions, each [picture, when it fades in, when it fades out], so a first-time viewer knows what each tap does.
-async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow }) {
-  const edge = frame ? await mask(frame) : undefined;
+// onWall: the take is of one of the app's wall screens (the measuring pages, What to make), shown whole on the film's
+// wall; otherwise the take is a black screen, set on the wall as a screen (SCREEN).
+async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, sink = 0, crop = SHOT_CROP[shot] }) {
+  // A screen on the wall is cut to what it shows (crop), so no band of black is laid over it (Cat, Dec 8: "a big dumb"
+  // black band, left over from where the narration used to sit).
+  const edge = frame && onWall ? await mask(frame, onWall) : undefined;
+  const wall = await wallPic();
   const out = join(work, `p${String(k++).padStart(3, '0')}.mp4`);
   const frames = Math.round(dur * FPS);
   const args = ['-v', 'error', '-y'];
@@ -121,9 +154,16 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   if (edge) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', edge);
   if (over) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', over);
   for (const [o] of overs) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', o);
-  for (const [o] of notes) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', o);
+  // A handwritten line is its writing-on, frame by frame (note): the last frame held to the end.
+  for (const [o, on] of notes) {
+    if (typeof o === 'string') args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', o);
+    else if (on < 0) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', o.last);
+    else args.push('-framerate', String(FPS), '-i', o.frames);
+  }
   for (const [o] of cards) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', o);
   if (strip) args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', strip.file);
+  const wi = 1 + (edge ? 1 : 0) + (over ? 1 : 0) + overs.length + notes.length + cards.length + (strip ? 1 : 0);
+  args.push('-loop', '1', '-framerate', String(FPS), '-t', String(dur), '-i', wall);
   const oi = edge ? 2 : 1;
   const firstOver = oi + (over ? 1 : 0);
   const [z0, z1] = zoom;
@@ -157,18 +197,35 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   // screen's right edge brought to the middle).
   if (pan) v += `,pad=iw+${Math.round(pan * W)}:ih:0:0:0x000000,crop=${W}:${H}:${Math.round(pan * W)}:0`;
   if (drop) v += `,pad=iw:ih+${Math.round(drop * H)}:0:${Math.round(drop * H)}:0x000000,crop=${W}:${H}:0:0`;
+  // sink: film pixels a wall take is set lower, the film's own wall showing above it through a soft edge.
+  if (sink) v += `,format=rgba,pad=iw:ih+${sink}:0:${sink}:color=0x00000000,crop=${W}:${H}:0:0,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*clip((Y-${sink})/90,0,1)'`;
   if (slide) v += `,pad=iw*2:ih:iw:0:0x000000,crop=${W}:${H}:x='${W}*(0.3*min(1,t/${slide})+0.7*pow(min(1,t/${slide}),2))':y=0`;
   // tint: [r, g, b] multipliers, e.g. to take the cream pattern paper down to a deeper champagne.
   if (tint) v += `,colorchannelmixer=rr=${tint[0]}:gg=${tint[1]}:bb=${tint[2]}`;
   if (edge) v += `[raw];[raw][1:v]overlay=0:0:shortest=1`;
+  // A black screen's take set on the wall as a screen, a hairline of shade round it; the wall is laid under it at the end.
+  if (!onWall) {
+    // Cut to the screen's content ([x, y, w, h] of the frame), then as large as fits under the words, its corners
+    // rounded like a screen's.
+    const [cx, cy, cw, ch] = crop ?? [0, 0, 1, 1];
+    const [pw, ph] = [Math.round(W * cw), Math.round(H * ch)];
+    const [maxW, maxH] = [W * SCREEN.w, H * (1 - BAND.top - 2 * BAND.pad)];
+    const s = Math.min(maxW / pw, maxH / ph);
+    const [sw, sh] = [2 * Math.round((pw * s) / 2), 2 * Math.round((ph * s) / 2)];
+    const top = bandY(sh);
+    const R = Math.round(Math.min(sw, sh) * 0.035);
+    v += `,crop=${pw}:${ph}:${Math.round(W * cx)}:${Math.round(H * cy)},scale=${sw}:${sh},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='255*lte(hypot(max(0,abs(X-${sw / 2})-${sw / 2 - R}),max(0,abs(Y-${sh / 2})-${sh / 2 - R})),${R})',pad=${W}:${H}:${(W - sw) / 2}:${top}:0x00000000`;
+  }
   if (over) v += `[base];[${oi}:v]format=rgba,fade=t=in:st=${overAt}:d=${overIn}:alpha=1[o];[base][o]overlay=0:0:shortest=1`;
   overs.forEach(([, when], i) => {
     v += `[b${i}];[${firstOver + i}:v]format=rgba,fade=t=in:st=${when}:d=0.5:alpha=1[w${i}];[b${i}][w${i}]overlay=0:0:shortest=1`;
   });
   const firstNote = firstOver + overs.length;
-  notes.forEach(([, on, off], i) => {
-    // A line that comes in before the piece starts (on below 0) is up from its first frame.
-    v += `[n${i}];[${firstNote + i}:v]format=rgba${on < 0 ? '' : `,fade=t=in:st=${on}:d=0.45:alpha=1`},fade=t=out:st=${off - 0.45}:d=0.45:alpha=1[c${i}];[n${i}][c${i}]overlay=0:0:shortest=1`;
+  notes.forEach(([o, on, off], i) => {
+    // A line that comes in before the piece starts (on below 0) is up from its first frame. A handwritten one writes
+    // itself on from its moment (transparent until then), then holds.
+    const comes = typeof o === 'string' ? (on < 0 ? '' : `,fade=t=in:st=${on}:d=0.45:alpha=1`) : on < 0 ? '' : `,tpad=start_duration=${on.toFixed(3)}:start_mode=add:color=0x00000000:stop_mode=clone:stop_duration=${dur + 1}`;
+    v += `[n${i}];[${firstNote + i}:v]format=rgba${comes},fade=t=out:st=${off - 0.45}:d=0.45:alpha=1[c${i}];[n${i}][c${i}]overlay=0:0:shortest=1:eof_action=repeat`;
   });
   // cards: [picture, when it comes in, when it goes], a card that glides in a little from the right as it fades in,
   // holds still, and fades away.
@@ -185,9 +242,11 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   }
   // darken: [when it is black, over how long], in piece time: eases a hard cut to black in the take into a fade.
   if (darken) v += `,eq=eval=frame:brightness='-clip((t-${(darken[0] - darken[1]).toFixed(3)})/${darken[1]},0,1)*lt(t,${(darken[0] + 0.05).toFixed(3)})'`;
-  if (fadeIn) v += `,fade=t=in:st=0:d=${fadeIn}`;
-  if (fadeOut) v += `,fade=t=out:st=${(dur - fadeOut).toFixed(3)}:d=${fadeOut}`;
-  v += ',format=yuv420p[v]';
+  // Fades come up from the wall and go back to it.
+  v += ',format=rgba';
+  if (fadeIn) v += `,fade=t=in:st=0:d=${fadeIn}:alpha=1`;
+  if (fadeOut) v += `,fade=t=out:st=${(dur - fadeOut).toFixed(3)}:d=${fadeOut}:alpha=1`;
+  v += `[fg];[${wi}:v]fps=${FPS},scale=${W}:${H},setsar=1[wall];[wall][fg]overlay=0:0:shortest=1,format=yuv420p[v]`;
   execFileSync('ffmpeg', [...args, '-filter_complex', v, '-map', '[v]', '-frames:v', String(frames), '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-r', String(FPS), out]);
   return out;
 }
@@ -216,7 +275,7 @@ const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as 
 // It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
 const STYLE_END = Number(process.env.STYLE_END ?? MARKS.cloth - (WIDE ? 0.4 : 0.6));
-const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / 1.9) * 10) / 10 }; // quicker through the steps (Cat, Nov 18)
+const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? 2.7)) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
 // pattern comes up. A phone shows the whole screen throughout. Both end framed as the pattern shot opens, so the
@@ -256,7 +315,7 @@ const DRAW_DIP = WIDE ? 0 : firstBlack(DIP_AT ? DIP_AT + 0.5 : MARKS.cloth) || M
 // words) and the lines themselves hand over: the app's own header never shows through between.
 // One line over the whole journey now (Cat, Nov 18: "Select style details to make it your own" as it clicks through
 // neckline, fabric and the rest), on its dark band, so the app's own header never shows through.
-const STYLE_LINE = 'Select your style details,'; // shorter (Cat, Nov 18)
+const STYLE_LINE = 'Pick every detail.'; // Cat's W3 (Dec 5)
 const STYLE_NOTES = WIDE
   ? [[STYLE_LINE, JOURNEY.from, MARKS.done + 2, 'low', true]]
   // On a phone too, one dark band lies under the line the whole way (Fable's review, Nov 15).
@@ -303,6 +362,8 @@ function styleGaps() {
   // show two dresses.
   return [[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black]);
 }
+// The dress turning all round, Seams meet. Hem sits level. (Cat, Dec 9: "scene too long"; it was 8.8 s).
+const TURN_DUR = Number(process.env.TURN_DUR ?? 5.6);
 const styleJourney = async () => {
   // One at a time: the words are all drawn on the one page.
   const notes = [];
@@ -398,7 +459,150 @@ const pages = (dur, fades) => (existsSync(SHEET) ? piece({ src: sheetPan(dur), d
 // Rendered frame by frame, so every line is sharp and the timing exact.
 const DRAFT = join(SHOTS, 'draft.svg');
 const NUMBERS = [['Waist', 62], ['Bust', 82], ['Hips', 90], ['Length', 112], ['Height', 176]];
-async function draftFilm(dur) {
+// wall: drawn in white on the film's wall, as the app's Draft it draws on Cat's cement, without the numbers, set in the
+// middle of the wall under the words (Cat, Dec 8: the pattern "should draft clear and beautiful").
+// The dress's pattern laid out to fill the screen: the app's Draft it pencil left out (Cat, Dec 8: "take off that big
+// draw tool"), and on a phone the pieces packed upright into a tall layout, so they fill the wall under the words
+// instead of a thin strip across it (Cat, Dec 8: "can the print and project creatives be verticals"). The pieces are
+// the pattern's own, each kept whole and the right way up; only where they sit on the page changes. Cached per run.
+let packed;
+async function packedDraft() {
+  if (packed) return packed;
+  const raw = readFileSync(DRAFT, 'utf8').replace(/<g class="pencil"[\s\S]*?<\/g>/, '');
+  const aim = WIDE ? 2.1 : 0.72;
+  packed = await page.evaluate(([raw, aim]) => {
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    document.body.innerHTML = `<div style="position:fixed;left:0;top:0;width:800px;height:800px">${raw}</div>`;
+    const svg = document.querySelector('svg');
+    svg.setAttribute('width', '800'); svg.setAttribute('height', '800');
+    // Each piece starts with its cut line (a solid polygon) and runs to the next one: wrap each in its own group.
+    const groups = [];
+    for (const el of [...svg.children]) {
+      if (el.tagName === 'polygon' && !el.classList.contains('faded') && (!groups.length || groups[groups.length - 1].querySelector('polygon'))) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'piece'); svg.insertBefore(g, el); groups.push(g);
+      }
+      if (groups.length) groups[groups.length - 1].appendChild(el);
+    }
+    const boxes = groups.map((g) => { const b = g.getBBox(); return { g, x: b.x, y: b.y, w: b.width, h: b.height }; });
+    // Shelf packing, tallest first, trying row widths until the layout's shape is nearest the screen's.
+    const gap = 3, order = [...boxes].sort((p, q) => q.h - p.h);
+    const pack = (rowW) => {
+      let x = 0, y = 0, rowH = 0, maxW = 0; const at = [];
+      for (const b of order) {
+        if (x > 0 && x + b.w > rowW) { y += rowH + gap; x = 0; rowH = 0; }
+        at.push([b, x, y]); x += b.w + gap; rowH = Math.max(rowH, b.h); maxW = Math.max(maxW, x - gap);
+      }
+      return { at, w: maxW, h: y + rowH };
+    };
+    const widest = Math.max(...boxes.map((b) => b.w)), total = boxes.reduce((n, b) => n + b.w + gap, 0);
+    let best;
+    for (let rw = widest; rw <= total; rw += 0.5) {
+      const p = pack(rw), err = Math.abs(Math.log(p.w / p.h / aim));
+      if (!best || err < best.err - 1e-6) best = { ...p, err };
+    }
+    // Each row centred, so the layout is balanced on the wall.
+    const rows = new Map();
+    for (const [b, x, y] of best.at) { if (!rows.has(y)) rows.set(y, []); rows.get(y).push([b, x]); }
+    for (const [y, row] of rows) {
+      const rw = Math.max(...row.map(([b, x]) => x + b.w)), dx = (best.w - rw) / 2;
+      for (const [b, x] of row) b.g.setAttribute('transform', `translate(${x + dx - b.x} ${y - b.y})`);
+    }
+    svg.setAttribute('viewBox', `-1 -1 ${best.w + 2} ${best.h + 2}`);
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    return { svg: svg.outerHTML, aspect: (best.w + 2) / (best.h + 2) };
+  }, [raw, aim]);
+  return packed;
+}
+
+// Draft it, on the wall, for the film, as the app itself drafts it (Preview.tsx, 64-draft-on-wall.css): the pattern's
+// own steps in the app's order (each piece's outline, darts, grain, seam allowance, labels), the step drafting now in
+// blush and chalk white once done, a stick of chalk drawing it, and each step's words handwritten under the pieces.
+// Only faster than the app (its 1.1 s a step would run half a minute) and laid out to fill the screen, drawn at full
+// size so every line is crisp (Cat, Dec 8: "more the way it does in the actual app... a bit too lit up").
+async function draftWow(dur) {
+  const { svg } = await packedDraft();
+  const frames = Math.round(dur * FPS);
+  const dir = mkdtempSync(join(work, 'wow-'));
+  await page.evaluate(([css, h]) => {
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
+    document.body.innerHTML = h;
+  }, [`html{background:#5f5f5f url(${WALL_URL}) center/cover no-repeat!important;height:100%}body{margin:0;background:transparent!important}
+    .dr{position:fixed;left:0;right:0;top:${Math.round((BAND.top + BAND.pad) * VH)}px;bottom:${Math.round((BAND.pad + (WIDE ? 0.09 : 0.075)) * VH)}px;display:flex;align-items:center;justify-content:center;padding:0 ${WIDE ? 60 : 14}px}
+    .dr svg{width:100%;height:100%;overflow:visible;--paper:transparent;--ink:#f1ece3;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))}
+    .dr svg *{animation:none!important}
+    .dr svg polygon,.dr svg polyline{fill:none!important;stroke:#f1ece3!important;opacity:1!important}
+    .dr svg polygon{stroke-width:0.2px}.dr svg polyline{stroke-width:0.12px}
+    .dr svg .now{stroke:#e7b3a8!important;stroke-width:0.24px}
+    .dr svg text{fill:#f1ece3!important;stroke:none!important;opacity:0}
+    .dr svg text.now{fill:#e7b3a8!important}
+    .dr svg .pencil *{fill:#f1ece3}
+    .cap{position:fixed;left:0;right:0;bottom:${Math.round(BAND.pad * VH)}px;text-align:center;font:400 ${WIDE ? 34 : 26}px/1 'Reenie Beanie',cursive;color:#f1ece3;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
+  `<div class="dr">${svg}</div><p class="cap"></p>`]);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.querySelector('.dr svg');
+    // The app's own order: every line carries the moment its step starts (animation-delay, a step each 1.1 s).
+    const delay = (el) => Number((el.getAttribute('style') ?? '').match(/animation-delay:\s*(\d+)ms/)?.[1] ?? 0);
+    const steps = new Map();
+    for (const g of svg.querySelectorAll('g.piece')) for (const el of g.querySelectorAll('polygon, polyline, text')) {
+      const d = delay(el); if (!steps.has(d)) steps.set(d, { d, els: [], g }); steps.get(d).els.push(el);
+    }
+    const list = [...steps.values()].sort((p, q) => p.d - q.d);
+    const firsts = new Set();
+    for (const st of list) {
+      const first = !firsts.has(st.g); firsts.add(st.g);
+      const has = (sel) => st.els.some((el) => el.matches(sel));
+      const words = st.els.filter((el) => el.tagName === 'text').map((el) => el.textContent.trim());
+      const name = [...st.g.querySelectorAll('text')].map((el) => el.textContent.trim()).find((t) => /^[A-Z ]+$/.test(t) && /FRONT|BACK|SLEEVE|YOKE|COLLAR|CUFF|FACING|BAND|POCKET|BODICE|SKIRT|PLACKET|TIE/.test(t) && !/CENTRE|LINE/.test(t)) ?? 'piece';
+      st.kind = first ? 'outline' : has('polygon') ? 'allowance' : words.some((w) => /GRAIN|FOLD/.test(w)) ? 'grain' : words.length ? 'labels' : 'darts';
+      st.words = { outline: `Drafting the ${name.toLowerCase().replace('skirt ', '')}`, darts: 'Taking in darts', grain: [...st.g.querySelectorAll('text')].some((el) => /FOLD/.test(el.textContent)) ? 'Grain and fold' : 'Marking the grain', allowance: 'Adding seam allowance', labels: 'Notches and labels' }[st.kind];
+      for (const el of st.els) if (el.tagName !== 'text') { el.removeAttribute('pathLength'); const len = el.getTotalLength(); el.dataset.len = String(len); el.style.strokeDasharray = `${len} ${len}`; el.style.strokeDashoffset = String(len); }
+    }
+    // The chalk, as the app's pencil, a little smaller.
+    const pen = document.createElementNS(NS, 'g'); pen.setAttribute('class', 'pencil');
+    pen.innerHTML = '<polygon points="0,0 -0.045,-0.16 0.045,-0.16"/><polygon points="-0.045,-0.16 0.045,-0.16 0.055,-0.22 -0.055,-0.22"/><rect x="-0.055" y="-1" width="0.11" height="0.78"/>';
+    pen.querySelectorAll('*').forEach((el) => el.setAttribute('style', 'fill:#f1ece3;stroke:none'));
+    svg.appendChild(pen);
+    window.__draft = { list, pen, size: svg.viewBox.baseVal.width * 0.07 };
+  });
+  for (let f = 0; f < frames; f++) {
+    const t = f / FPS;
+    await page.evaluate(([t, dur]) => {
+      const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      const { list, pen, size } = window.__draft, n = list.length;
+      const a = 0.4, step = (dur - a - 1.4) / n;
+      let tip = null, words = '';
+      list.forEach((st, i) => {
+        const p = ease((t - a - i * step) / (step * 0.85)), now = t >= a + i * step && t < a + (i + 1) * step;
+        for (const el of st.els) {
+          el.classList.toggle('now', now);
+          if (el.tagName === 'text') el.style.opacity = String(p);
+          else el.style.strokeDashoffset = String(Number(el.dataset.len) * (1 - p));
+        }
+        if (now) {
+          words = `${String(i + 1).padStart(2, '0')} / ${n}  ${st.words}`;
+          const line = st.els.find((el) => el.tagName !== 'text');
+          if (line && p < 1) {
+            const pt = line.getPointAtLength(Number(line.dataset.len) * p), m = line.getCTM(), r = document.querySelector('.dr svg').getCTM();
+            const q = new DOMPoint(pt.x, pt.y).matrixTransform(r.inverse().multiply(m));
+            tip = q;
+          }
+        }
+      });
+      if (tip) { pen.style.display = ''; pen.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(-35) scale(${size})`); } else pen.style.display = 'none';
+      document.querySelector('.cap').textContent = words;
+    }, [t, dur]);
+    await page.screenshot({ path: join(dir, `f${String(f).padStart(4, '0')}.png`) });
+  }
+  const out = join(work, `wow-${k++}.mp4`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(dir, 'f%04d.png'), '-vf', `scale=${W}:${H},format=yuv420p`, '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-r', String(FPS), out]);
+  rmSync(dir, { recursive: true, force: true });
+  return out;
+}
+
+async function draftFilm(dur, { wall = false } = {}) {
   const svg = readFileSync(DRAFT, 'utf8');
   const frames = Math.round(dur * FPS);
   const dir = mkdtempSync(join(work, 'draft-'));
@@ -407,11 +611,11 @@ async function draftFilm(dur) {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
     const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
     document.body.innerHTML = h;
-  }, [CSS + `html,body{background:#000!important}
+  }, [CSS + (wall ? `${WALL_CSS} .dns{display:none!important} .dr svg > :not(polygon):not(polyline):not(text){display:none!important} .dr{padding-top:${Math.round(BAND.top * VH)}px!important;box-sizing:border-box}` : '') + `html,body{background:${wall ? 'transparent' : '#000!important'}}
     .dr{position:fixed;inset:0;display:flex;${WIDE ? 'flex-direction:row;align-items:center;justify-content:center;gap:56px' : 'flex-direction:column;align-items:center;justify-content:center;gap:20px;padding-top:40px'}}
-    .dr svg{${WIDE ? 'height:700px;width:auto' : 'width:410px;height:auto'};--paper:transparent;--ink:#d9c49b;overflow:visible}
+    .dr svg{${WIDE ? `height:${wall ? 580 : 700}px;width:auto` : 'width:424px;height:auto'};--paper:transparent;--ink:${wall ? '#f4eee4' : '#d9c49b'};overflow:visible}
     .dr svg polygon{stroke-width:${WIDE ? 0.32 : 0.42}px}.dr svg polyline{stroke-width:${WIDE ? 0.2 : 0.26}px}
-    .dr svg text{fill:#d9c49b!important;stroke:none!important;opacity:0}
+    .dr svg text{fill:${wall ? '#f4eee4' : '#d9c49b'}!important;stroke:none!important;opacity:0}
     .dns{display:flex;${WIDE ? 'flex-direction:column;gap:22px;width:200px' : 'flex-direction:row;gap:16px'}}
     .dn{display:flex;flex-direction:column;gap:6px;opacity:0;${WIDE ? '' : 'align-items:center'}}
     .dn b{font:500 ${WIDE ? 40 : 22}px/1 'Instrument Sans',sans-serif;color:#efe4cc}
@@ -475,21 +679,72 @@ async function threeChecks() {
 // V5 (Cat, 2026-11-06), blush and bolder since Nov 18: 32px here on a phone (80px on the 1080-wide film), 37px on the
 // computer's; the two-line phone captions are joined into one.
 // A phone line too long for one line keeps its break, rather than run off the screen (Nov 18: Cat's longer lines).
-const note = (line0, where, shade = true) => {
-  const one = line0.replace(/<br>/g, ' ');
-  const line = WIDE || one.length <= 28 ? one : line0;
-  return words(WIDE && where === 'side'
-  ? `<div class="f" style="display:flex;flex-direction:column;justify-content:center;padding-left:96px;background:linear-gradient(to right,rgba(0,0,0,.85) 0,rgba(0,0,0,.6) 30%,rgba(0,0,0,0) 42%)"><h1 class="n" style="font-size:37px">${line}</h1></div>`
-  : WIDE
-  ? `<div class="f" style="${shade ? 'background:linear-gradient(to bottom,#000000 0,#000000 15.5%,rgba(0,0,0,0) 21%);' : ''}padding:${where === 'low' ? 54 : 44}px 0 0 96px"><h1 class="n" style="font-size:37px">${line}</h1></div>`
-  : `<div class="f" style="${shade ? 'background:linear-gradient(to bottom,#000000 0,#000000 14.5%,rgba(0,0,0,0) 19%);' : ''}padding:${where === 'low' ? 44 : 38}px 0 0 22px"><h1 class="n" style="font-size:32px">${line}</h1></div>`);
-};
+// The narration in Cat's handwriting (Dec 5: Reenie Beanie, in blush, written on letter by letter, "to help with where
+// to direct the eye"), one line always (Cat, Dec 5: "Don't break onto 2 lines", on a phone too), on the wall above the
+// picture: centred at the top on a phone, from the left on a computer. Her W3 words, short and plain. Each line is its
+// writing-on, frame by frame, at 12 letters a second, then held: { frames, last } for piece's notes.
+// The handwriting half as big again as on Dec 8 (Cat, Dec 8: "Narration text needs increasing size overall to attract
+// eye more"), NOTE_SCALE to try others. A line too long for the screen at that size goes on two, each written in turn.
+const NOTE_SCALE = Number(process.env.NOTE_SCALE ?? 1.5);
+const HAND = WIDE ? { size: 60 * NOTE_SCALE, css: 'left:96px;top:52px', max: VW - 192 } : { size: 46 * NOTE_SCALE, css: 'left:0;right:0;top:30px;text-align:center', max: VW - 36 };
+const hands = {};
+// where 'beside': on a computer, written on the bare wall right of the form, not over its top (Fable's cold read,
+// Dec 8: the words ran across the form's shoulders).
+async function note(line0, where) {
+  const line = line0.replace(/<br>/g, ' ');
+  // where 'big': the closing line alone, larger, in the middle of the wall (Cat, Dec 8, 3B).
+  const beside = WIDE && where === 'beside', big = where === 'big';
+  const key = beside ? `beside:${line}` : big ? `big:${line}` : line;
+  if (hands[key]) return hands[key];
+  const pos = beside ? 'left:780px;top:330px' : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : HAND.size, max = big ? VW - 40 : HAND.max;
+  const dir = mkdtempSync(join(work, 'hand-'));
+  await page.evaluate(([css, h]) => {
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
+    document.body.innerHTML = h;
+  }, [CSS + `.hw{position:fixed;${pos};margin:0}.hw span{display:inline-block;color:#f2c2b8;font:400 ${size}px/1.05 'Reenie Beanie',cursive;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.55)}`, `<p class="hw"><span>${line}</span></p>`]);
+  await page.evaluate(() => document.fonts.load("46px 'Reenie Beanie'").then(() => document.fonts.ready));
+  // Too wide for one line: split at the space nearest the middle, one line under the other.
+  const split = await page.evaluate(([max]) => {
+    const el = document.querySelector('.hw span');
+    if (el.getBoundingClientRect().width <= max) return false;
+    const t = el.textContent, mid = t.length / 2;
+    let at = -1;
+    for (let i = 0; i < t.length; i++) if (t[i] === ' ' && (at < 0 || Math.abs(i - mid) < Math.abs(at - mid))) at = i;
+    if (at < 0) return false;
+    el.parentElement.innerHTML = `<span>${t.slice(0, at)}</span><br><span>${t.slice(at + 1)}</span>`;
+    return true;
+  }, [max]);
+  // On a phone a line that fits on one sits half a line lower, in the middle of the room kept for two, so it isn't
+  // far above what it is about (Cat, Dec 8: "if narration is one line it can be lowered slightly").
+  if (!WIDE && !big && !split) await page.evaluate((dy) => { document.querySelector('.hw').style.top = `${30 + dy}px`; }, Math.round(size * 0.525));
+  const letters = line.length;
+  const frames = Math.ceil((letters / 12) * FPS) + 3;
+  for (let f = 0; f <= frames; f++) {
+    // A soft edge a letter wide runs left to right with the writing, along the first line, then the second.
+    await page.evaluate(([u, n]) => {
+      const els = [...document.querySelectorAll('.hw span')];
+      const counts = els.map((e) => e.textContent.length), all = counts.reduce((a, b) => a + b, 0);
+      let done = u * all;
+      els.forEach((el, i) => {
+        const k = Math.max(0, Math.min(1, done / counts[i]));
+        done -= counts[i];
+        const w = el.getBoundingClientRect().width, soft = w / Math.max(1, counts[i]);
+        const edge = Math.min(w + soft, (w + soft) * k);
+        el.style.webkitMaskImage = el.style.maskImage = `linear-gradient(to right,#000 ${edge - soft}px,transparent ${edge}px)`;
+      });
+    }, [f / frames, letters]);
+    await page.screenshot({ path: join(dir, `${String(f).padStart(4, '0')}.png`), omitBackground: true });
+  }
+  return (hands[key] = { frames: join(dir, '%04d.png'), last: join(dir, `${String(frames).padStart(4, '0')}.png`) });
+}
 // The scroll down the collection's looks, the way down to Print my pattern, and projector mode, as recorded
 // (record-tour-shots.mjs: the phone's scrolls are longer).
 const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1.02, 1.02], at: [0.5, 0.5] } : { from: 4.6, dur: 4.4, speed: 0.85, drop: 0.05, frame: [0.21, 1.1] }; // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
 // The garment grid drawn in a little and sitting right under its line, the page's question left out in the take
 // (Cat, Nov 18: bigger, less empty black); then the Style page's drawing window alone, for the dress the pick opens.
-const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], frame: [0.18, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], frame: [0.17, 1.1, -1, 2, 0.02, 0.03] };
+const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], drop: 0.045, frame: [0.24, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], drop: 0.1, frame: [0.27, 1.1, -1, 2, 0.02, 0.03] }; // on a phone set lower, under the two lines of words (Dec 8 check: "Design your own look," sat over the page's heading)
 const DRESS_WINDOW = WIDE ? [0.22, 0.9, 0.05, 0.665, 0.02, 0.02] : [0.205, 0.655, -1, 2, 0.02, 0.02];
 // The Sew take (record-tour-shots.mjs): from just before Start sewing is tapped to the second step coming up.
 // On a phone only the step's drawing, its title and the line being ticked show; Close and the rest of the list are
@@ -511,14 +766,49 @@ const REVIEW = WIDE || process.env.REVIEW !== '1' ? undefined : { from: 0.4, dur
 const PROJECTOR = WIDE ? { from: Number(process.env.PJ_FROM ?? 10.0), dur: 4.2, zoom: [1, 1.02], at: [0.5, 0.35], pan: 0.33, frame: [-0.1, 0.86, -1, 2, 0.03, 0.08] } /* the piece brought to the middle, the bottom fading out above the tools (Nov 18 walk: it sat at the right edge, cut off) */ : { from: Number(process.env.PJ_FROM ?? 11.1), dur: 4.8, zoom: [1.06, 1.08], at: [0.45, 0.4], frame: [-0.1, 0.8, -0.1, 0.95, 0.03, 0.04] }; // smaller again and held longer, its top clear (Cat, Nov 21: still too big, cut off at the top) // smaller on a phone, its top clear of the words (Cat, Nov 18: it got covered by the narration)
 // Phone: drawn in a little less and set lower, so the piece sits whole under its two lines of words (Cat, 2026-11-06:
 // cut off by the words at the top).
+// Start from a photo (Cat, Dec 8): her dress's photo held on the wall, no tape (it "looked tacky"), and beside it the
+// app's own drawing of that dress, the long-sleeved mini in its python, whole (recorded with TOUR_HLEN=mini
+// TOUR_PROBE_STYLE=1 TOUR_FABRIC=python). PHOTO_HOLD: pin (one pearl-headed dressmaker's pin), pins, clip, thread, tape.
+const PHOTO_HOLD = process.env.PHOTO_HOLD ?? 'pin';
 async function photoMoment(line = 'Start from a photo.', lineEnd = 4.1) {
-  // Her own dress's photo in the champagne Polaroid, 'That dress' on its strip (Cat's P2, 2026-10-30, back on Nov 17).
-  // Nothing blurred over it, no scanning line and no words under it (Cat, Nov 17); centred in the screen (Cat, Nov 18:
-  // set lower to clear the line, it sat too low).
-  const photo = readFileSync(resolve('scripts/tour/photo-python-dress.jpg')).toString('base64');
-  const k = WIDE ? 1.15 : 1;
-  const pic = await words(`<div class="f" style="display:flex;align-items:center;justify-content:center"><div style="background:#efe4cc;padding:${16 * k}px ${16 * k}px ${64 * k}px;box-shadow:0 12px 28px rgba(0,0,0,.6);position:relative"><img src="data:image/jpeg;base64,${photo}" style="display:block;width:${300 * k}px;height:${400 * k}px;object-fit:cover"><div style="position:absolute;left:0;right:0;bottom:${24 * k}px;text-align:center;font:400 ${12 * k}px/1 'Chakra Petch',monospace;letter-spacing:.3em;text-transform:uppercase;color:#6b5a3a">That dress</div></div></div>`, { solid: true });
-  return piece({ still: pic, dur: 4.4, zoom: [1, 1.03], fadeIn: 0.5, fadeOut: 0.5, notes: [[await note(line, 'low'), 0.2, lineEnd]] }); // 4.4 s, long enough to read the line (Cat, Nov 21)
+  const drawn = await canvasMoment(4.4, `
+    const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    const k = ${WIDE ? 1.6 : 2.1}, px0 = ${WIDE ? 420 : 120}, py0 = ${WIDE ? 220 : 510}; // lower on a phone, clear of the two lines of words (Cat, Dec 8)
+    const iw = 250 * k, ih = 330 * k, pad = 14 * k, pw = iw + 2 * pad, ph = ih + pad + 56 * k;
+    // Up from the first frame: the collection dissolves straight into it, no bare wall between (Dec 9).
+    const p = 1;
+    g.save(); g.globalAlpha = p;
+    g.translate(px0 + pw / 2, py0 + ph / 2); g.rotate(-4 * Math.PI / 180);
+    g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 36; g.shadowOffsetY = 18;
+    g.fillStyle = '#efe4cc'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.shadowColor = 'transparent';
+    const im = a.photo, s = Math.max(iw / im.width, ih / im.height);
+    g.save(); g.beginPath(); g.rect(-pw / 2 + pad, -ph / 2 + pad, iw, ih); g.clip();
+    g.drawImage(im, -pw / 2 + pad + (iw - im.width * s) / 2, -ph / 2 + pad + (ih - im.height * s) / 2, im.width * s, im.height * s); g.restore();
+    // What holds it, on the photo's top edge.
+    const hold = '${PHOTO_HOLD}';
+    const pearl = (x, y, r) => { const gr = g.createRadialGradient(x - r * 0.3, y - r * 0.4, 0, x, y, r); gr.addColorStop(0, '#fffdf6'); gr.addColorStop(0.35, '#efe7d6'); gr.addColorStop(1, '#bdb4a3');
+      g.save(); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 8; g.shadowOffsetX = 3; g.shadowOffsetY = 6; g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); };
+    const shaft = (x, y, len, ang) => { g.save(); g.strokeStyle = '#b9b9b9'; g.lineWidth = 3; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 4; g.shadowOffsetY = 4;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(ang) * len, y + Math.sin(ang) * len); g.stroke(); g.restore(); };
+    const top = -ph / 2;
+    if (hold === 'pin') { shaft(0, top + 6 * k, 22 * k, 2.18); pearl(0, top + 6 * k, 9 * k); }
+    if (hold === 'pins') { shaft(-pw / 2 + 26 * k, top + 16 * k, 20 * k, 2.18); pearl(-pw / 2 + 26 * k, top + 16 * k, 7 * k); shaft(pw / 2 - 30 * k, top + 16 * k, 20 * k, 0.96); pearl(pw / 2 - 30 * k, top + 16 * k, 7 * k); }
+    if (hold === 'clip') { const cw = 46 * k, ch = 20 * k; g.save(); g.translate(0, top - 2 * k); g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 10; g.shadowOffsetY = 6;
+      g.strokeStyle = '#c9c9c9'; g.lineWidth = 2.2 * k; g.beginPath(); g.moveTo(-cw * 0.35, 0); g.bezierCurveTo(-cw * 0.35, -ch * 1.3, cw * 0.35, -ch * 1.3, cw * 0.35, 0); g.stroke();
+      g.fillStyle = '#111'; g.beginPath(); g.moveTo(-cw / 2, 0); g.lineTo(cw / 2, 0); g.lineTo(cw * 0.42, ch); g.lineTo(-cw * 0.42, ch); g.closePath(); g.fill(); g.restore(); }
+    if (hold === 'thread') { g.save(); g.strokeStyle = 'rgba(239,228,204,0.9)'; g.lineWidth = 1.6 * k; g.beginPath(); g.moveTo(-pw / 2 + 30 * k, top + 14 * k); g.lineTo(0, top - 70 * k); g.lineTo(pw / 2 - 30 * k, top + 14 * k); g.stroke(); g.restore(); pearl(0, top - 70 * k, 5 * k); }
+    if (hold === 'tape') { g.save(); g.fillStyle = 'rgba(239,228,204,0.78)'; g.rotate(-0.07); g.fillRect(-30 * k, top - 10 * k, 75 * k, 19 * k); g.restore(); }
+    g.restore();
+    // The app's drawing of it, coming in beside it, then the line between them drawn.
+    const d = ease((t - 0.9) / 0.6), dw = ${WIDE ? 400 : 440}, dh = dw * a.dress.height / a.dress.width, dx = ${WIDE ? 1080 : 560}, dy = ${WIDE ? 250 : 1150};
+    if (d > 0) { g.save(); g.globalAlpha = d; g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 48; g.shadowOffsetY = 24;
+      g.beginPath(); g.roundRect(dx + (1 - d) * 24, dy, dw, dh, 18); g.fillStyle = '#e9e3d7'; g.fill(); g.shadowColor = 'transparent'; g.clip();
+      g.drawImage(a.dress, dx + (1 - d) * 24, dy, dw, dh); g.restore(); }
+    const l = ease((t - 1.5) / 0.5);
+    if (l > 0) { g.save(); g.strokeStyle = '#f2c2b8'; g.lineWidth = 6; g.lineCap = 'round'; g.setLineDash([400 * l, 400]);
+      g.beginPath(); ${WIDE ? 'g.moveTo(960, 520); g.bezierCurveTo(1000, 470, 1040, 470, 1070, 500);' : 'g.moveTo(470, 1380); g.bezierCurveTo(420, 1420, 450, 1490, 540, 1500);'} g.stroke(); g.restore(); }
+  `, { photo: dataUrl(resolve('scripts/tour/photo-python-dress.jpg'), 'image/jpeg'), dress: dataUrl(resolve(`scripts/tour/photo-drawing-${WIDE ? 'wide' : 'phone'}.png`), 'image/png') });
+  return piece({ onWall: true, src: drawn, dur: 4.4, fadeIn: 0, fadeOut: 0.5, notes: [[await note(line), 0.2, lineEnd]] }); // 4.4 s, long enough to read the line (Cat, Nov 21)
 }
 async function shopMoment() {
   // The Fabric step's own partner-shop list for the silk picked, gliding down through the swatches (Cat, Nov 14: all
@@ -530,10 +820,337 @@ async function shopMoment() {
   // the list stepped unevenly (Cat, Nov 29: scrolls redone as edit moves).
   const pic = join(work, 'shop-still.png');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', '0.6', '-i', join(SHOTS, 'shop.mp4'), '-frames:v', '1', pic]);
-  return piece({ still: pic, dur: 4, ...(WIDE ? { zoom: [1.12, 1.15], at: [0.62, 0.42], drop: 0.1 } : { zoom: [1, 1.04], at: [0.5, 0.4] }), fadeIn: 0.5, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, 4.45]] }); // the line goes with the picture, not before it (Fable, Nov 15); 4 s, not 7 (the critic's review, Nov 16)
+  return piece({ still: pic, dur: 4, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.62, 0.42], drop: 0.1 } : { zoom: [1, 1], at: [0.5, 0.4] }), fadeIn: 0.5, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, 4.45]] }); // the line goes with the picture, not before it (Fable, Nov 15); 4 s, not 7 (the critic's review, Nov 16)
 }
+// The opening on the wall (Dec 8, from Cat's Dec 7 note: start "smoothly from the new welcome screen"): the app's own
+// drawing of it (filmOpening.ts, the same frames the player draws from the tap until the film takes over), the welcome's
+// form gliding from where the welcome draws it to where the waist page does, "How it works" written on above it. Drawn
+// frame by frame in the app's page on its wall, at the film's size.
+async function wallOpening() {
+  const dir = mkdtempSync(join(work, 'open-'));
+  // The module's path is the app's own, served by the running app: it is loaded in the page, not here.
+  const frames = await page.evaluate(async ([wide, W, H, VW, url, mod]) => {
+    const op = await import(mod);
+    const P = op.WALL_POSES[wide ? 'wide' : 'tall'];
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    document.body.innerHTML = '';
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    document.body.appendChild(c);
+    const g = c.getContext('2d');
+    const wall = new Image(); wall.src = url; await wall.decode();
+    await document.fonts.load("46px 'Reenie Beanie'");
+    const out = [];
+    const n = Math.round(op.WALL_OPENING_END * 30);
+    for (let i = 0; i < n; i++) {
+      const t = i / 30;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      const k = Math.max(W / wall.width, H / wall.height);
+      g.fillStyle = '#5f5f5f'; g.fillRect(0, 0, W, H);
+      g.drawImage(wall, (W - wall.width * k) / 2, (H - wall.height * k) / 2, wall.width * k, wall.height * k);
+      g.setTransform(W / VW, 0, 0, W / VW, 0, 0);
+      op.paintWallOpening(g, P.from, P.to, t);
+      op.paintWallTitle(g, VW, t, wide ? 76 : 60, wide, P.label);
+      out.push(c.toDataURL('image/jpeg', 0.95));
+    }
+    return out;
+  }, [WIDE, W, H, VW, WALL_URL, '/src/ui/filmOpening.ts']);
+  frames.forEach((d, i) => writeFileSync(join(dir, `${String(i).padStart(4, '0')}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
+  const src = join(work, 'wall-opening.mp4');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(dir, '%04d.jpg'), '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-r', String(FPS), src]);
+  rmSync(dir, { recursive: true, force: true });
+  return piece({ onWall: true, src, dur: frames.length / FPS });
+}
+// A moment drawn frame by frame on the wall in the app's page, at the film's size: draw is the source of a function
+// (g, t, W, H, a) that paints time t, a holds the pictures (loaded from data: addresses) and the film opening's module.
+async function canvasMoment(dur, draw, pics = {}) {
+  const dir = mkdtempSync(join(work, 'draw-'));
+  const n = Math.round(dur * FPS);
+  for (let i0 = 0; i0 < n; i0 += 30) {
+    const frames = await page.evaluate(async ([W, H, VW, url, mod, src, pics, i0, n, FPS]) => {
+      document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+      document.body.innerHTML = '';
+      const c = document.createElement('canvas'); c.width = W; c.height = H; document.body.appendChild(c);
+      const g = c.getContext('2d');
+      const load = (u) => new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.src = u; });
+      const a = { op: await import(mod), wall: await load(url), k: W / VW };
+      for (const [k, u] of Object.entries(pics)) a[k] = await load(u);
+      await document.fonts.load("46px 'Reenie Beanie'");
+      await document.fonts.load("600 40px 'Archivo Variable'").catch(() => {});
+      const fn = new Function('g', 't', 'W', 'H', 'a', src);
+      const out = [];
+      for (let i = i0; i < Math.min(n, i0 + 30); i++) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        const s = Math.max(W / a.wall.width, H / a.wall.height);
+        g.drawImage(a.wall, (W - a.wall.width * s) / 2, (H - a.wall.height * s) / 2, a.wall.width * s, a.wall.height * s);
+        fn(g, i / FPS, W, H, a);
+        out.push(c.toDataURL('image/jpeg', 0.95));
+      }
+      return out;
+    }, [W, H, VW, WALL_URL, '/src/ui/filmOpening.ts', draw, pics, i0, n, FPS]);
+    frames.forEach((d, j) => writeFileSync(join(dir, `${String(i0 + j).padStart(4, '0')}.jpg`), Buffer.from(d.split(',')[1], 'base64')));
+  }
+  const src = join(work, `drawn-${n}-${k++}.mp4`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(dir, '%04d.jpg'), '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-r', String(FPS), src]);
+  rmSync(dir, { recursive: true, force: true });
+  return src;
+}
+const dataUrl = (file, type) => `data:${type};base64,${readFileSync(file).toString('base64')}`;
+// The pieces of the dress's pattern as a picture, drawn in one ink, without their words and dots.
+const piecesPic = async (ink, width) => {
+  const svg = (await packedDraft()).svg;
+  const vb = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
+  const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
+  const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${vb[2] * 20}" height="${vb[3] * 20}"><style>*{fill:none!important;stroke:${ink}!important;stroke-width:${width}px!important}text,circle{display:none}</style>${inner}</svg>`;
+  return { url: `data:image/svg+xml;base64,${Buffer.from(out).toString('base64')}`, aspect: vb[2] / vb[3] };
+};
+// Measure: the numbers written in pencil on the calico form, each along a dotted tape line round it (Cat, Dec 8: the
+// list of measurements on black was dull and "the black bar is not needed"; the plan she said yes to).
+const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', 0.1, 0.43], ['hip', '90', 0.55, 0.61]];
+const numbersMoment = (dur) => canvasMoment(dur, `
+  const P = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to;
+  const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  // On a phone the line goes on two lines, so the form glides down a little as it is written, clear of it. The form
+  // drawn sits lower in its box than the box's top, so it goes 35 px less (Cat, Dec 8: it went too far down).
+  // Cat, Dec 9: the form stays where the tape left it ("should not go lower after waist measure"); FORM_DOWN=1 brings back the glide.
+  const down = ${WIDE || process.env.FORM_DOWN !== '1' ? 0 : `(${BAND.top} * H / a.k + ((1 - ${BAND.top}) * H / a.k - P.box.h) * ${BIAS} - P.box.y - 35 / a.k)`} * ease((t - 0.1) / 0.9);
+  g.setTransform(a.k, 0, 0, a.k, 0, a.k * down);
+  a.op.paintWallOpening(g, P, P, a.op.WALL_OPENING_END);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const S = P.S * a.k, cx = P.x * a.k, wy = (P.y + down) * a.k;
+  // On a phone the form stands on a dressmaker's stand in black ink, like the stair, drawn in downwards, so the wall
+  // under it isn't empty (Cat, Dec 8: "looks like there's an element missing").
+  if (${!WIDE && process.env.FORM_STAND === '1'}) { // off: Cat picked none (Dec 8)
+    if (a.fb0 === undefined) {
+      const col = g.getImageData(Math.round(cx) + 30, 0, 1, H).data; a.fb0 = wy;
+      for (let y = Math.round(wy); y < H; y++) if (col[y * 4] > 200 && col[y * 4 + 1] > 190 && col[y * 4 + 2] > 160) a.fb0 = y;
+      a.fb0 -= wy;
+    }
+    const fb = wy + a.fb0, floor = H * 0.93, u = a.k / 2.5, p = ease((t - 0.2) / 1.2);
+    g.save(); g.strokeStyle = '#141414'; g.fillStyle = '#141414'; g.lineCap = 'round'; g.lineJoin = 'round';
+    const capW = S * 0.34, capH = S * 0.05;
+    g.globalAlpha = ease(t / 0.4);
+    g.beginPath(); g.moveTo(cx - capW / 2, fb); g.lineTo(cx + capW / 2, fb); g.quadraticCurveTo(cx + capW * 0.18, fb + capH * 1.6, cx + S * 0.03, fb + capH * 1.9); g.lineTo(cx - S * 0.03, fb + capH * 1.9); g.quadraticCurveTo(cx - capW * 0.18, fb + capH * 1.6, cx - capW / 2, fb); g.fill();
+    g.globalAlpha = 1;
+    const top = fb + capH * 1.9, hub = floor - S * 0.2;
+    g.lineWidth = 9 * u; g.beginPath(); g.moveTo(cx, top); g.lineTo(cx, top + (hub - top) * Math.min(1, p / 0.7)); g.stroke();
+    if (p > 0.35) g.fillRect(cx - 9 * u, top + (hub - top) * 0.45, 18 * u, 22 * u);
+    const q = ease((p - 0.7) / 0.3);
+    if (q > 0) {
+      g.lineWidth = 7 * u;
+      for (const [dx, dy] of [[-S * 0.42, S * 0.2], [S * 0.42, S * 0.2], [S * 0.05, S * 0.12]]) {
+        g.beginPath(); g.moveTo(cx, hub); g.quadraticCurveTo(cx + dx * 0.5, hub + dy * 0.2, cx + dx * q, hub + dy * q); g.stroke();
+        if (q > 0.95) { g.beginPath(); g.arc(cx + dx, hub + dy, 7 * u, 0, Math.PI * 2); g.fill(); }
+      }
+    }
+    g.restore();
+  }
+  ${JSON.stringify(TAPE_NUMBERS)}.forEach(([name, v, y, r], i) => {
+    const yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = 0.3 + i * 0.75;
+    const p = ease((t - at) / 0.7);
+    if (p <= 0) return;
+    g.save(); g.beginPath(); g.rect(cx - hw - 20, 0, (2 * hw + 40) * p, H); g.clip();
+    g.lineCap = 'round'; g.setLineDash([${WIDE ? '2, 12' : '3, 16'}]);
+    g.strokeStyle = 'rgba(242,194,184,0.45)'; g.lineWidth = ${WIDE ? 3 : 4};
+    g.beginPath(); g.moveTo(cx - hw, yy); g.quadraticCurveTo(cx, yy - S * 0.05, cx + hw, yy); g.stroke();
+    g.strokeStyle = '#f2c2b8'; g.lineWidth = ${WIDE ? 4 : 6};
+    g.beginPath(); g.moveTo(cx - hw, yy); g.quadraticCurveTo(cx, yy + S * 0.07, cx + hw, yy); g.stroke();
+    g.restore();
+    const text = name + ' ' + v, q = Math.max(0, Math.min(1, (t - at - 0.35) / (text.length / 12)));
+    if (q <= 0) return;
+    g.save();
+    g.font = '${WIDE ? 62 : 76}px "Reenie Beanie"'; g.textBaseline = 'middle'; g.textAlign = 'center';
+    const tw = g.measureText(text).width, ty = name === 'bust' ? yy + ${WIDE ? 62 : 80} : yy - ${WIDE ? 44 : 56};
+    g.beginPath(); g.rect(cx - tw / 2 - 10, ty - 80, (tw + 20) * q, 160); g.clip();
+    g.fillStyle = '#3b342c'; g.fillText(text, cx, ty);
+    g.restore();
+  });
+`);
+// Print: clean sheets of paper laid on the wall one by one, then the pattern's pieces drawn across them, with clear
+// paper above the pieces (Cat, Dec 8: the dotted paper and black bar looked bad; "a bit more blank space at the top").
+const printMoment = async (dur) => {
+  const pic = await piecesPic('#1a1714', 0.35);
+  return canvasMoment(dur, `
+    // As wide as the wall allows, never so tall that the paper runs under the words (Cat, Dec 8).
+    const aw = Math.min(${WIDE ? 1240 : 900}, ${1 - BAND.top - 2 * BAND.pad} * H / 1.22 * ${pic.aspect});
+    const ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) * ${BIAS};
+    const cols = ${WIDE ? 4 : 3}, rows = ${WIDE ? 3 : 4}, pw = aw / cols, ph = ah * 1.16 / rows, top = oy - ah * 0.1;
+    const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    // Only the sheets a piece falls on, as the app prints them (pdf.ts: pages with nothing on them aren't printed), so
+    // no blank row of paper sits under the pieces (Dec 8 check: the half-empty bottom row looked unbalanced).
+    if (!a.used) {
+      const o = document.createElement('canvas'); o.width = Math.round(aw); o.height = Math.round(ah);
+      const og = o.getContext('2d'); og.drawImage(a.pieces, 0, 0, aw, ah);
+      const px = og.getImageData(0, 0, o.width, o.height).data;
+      a.used = [];
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const x0 = Math.max(0, Math.floor(c * pw)), x1 = Math.min(o.width, Math.ceil((c + 1) * pw));
+        const y0 = Math.max(0, Math.floor(top - oy + r * ph)), y1 = Math.min(o.height, Math.ceil(top - oy + (r + 1) * ph));
+        let hit = false;
+        for (let y = y0; y < y1 && !hit; y += 2) for (let x = x0; x < x1; x += 2) if (px[(y * o.width + x) * 4 + 3] > 40) { hit = true; break; }
+        a.used.push(hit);
+      }
+    }
+    let shown = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      if (!a.used[r * cols + c]) continue;
+      const p = ease((t - 0.1 - shown++ * 0.09) / 0.4);
+      if (p <= 0) continue;
+      g.save(); g.globalAlpha = p;
+      g.translate(ox + c * pw + pw / 2, top + r * ph + ph / 2 + (1 - p) * 14);
+      g.rotate(((r * 7 + c * 3) % 5 - 2) * 0.0045);
+      g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
+      g.fillStyle = '#f7f3ea'; g.fillRect(-pw / 2 + 3, -ph / 2 + 3, pw - 6, ph - 6);
+      // Each page comes out of the printer with its part of the pattern on it (Cat, Dec 8: "not blank first").
+      g.shadowColor = 'transparent';
+      g.beginPath(); g.rect(-pw / 2 + 3, -ph / 2 + 3, pw - 6, ph - 6); g.clip();
+      g.drawImage(a.pieces, ox - (ox + c * pw + pw / 2), oy - (top + r * ph + ph / 2), aw, ah);
+      g.restore();
+    }
+  `, { pieces: pic.url });
+};
+// Or project it: the same pieces cast in light onto the leopard cloth, as a projector draws them, true size.
+const projectMoment = async (dur) => {
+  const pic = await piecesPic('#fff3d6', 0.6);
+  return canvasMoment(dur, `
+    const aw = Math.min(${WIDE ? 1240 : 900}, (${1 - BAND.top - 2 * BAND.pad} * H - 80) * ${pic.aspect}), ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) * ${BIAS};
+    const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    const f = ease(t / 0.5);
+    g.save(); g.globalAlpha = f; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 40; g.shadowOffsetY = 20;
+    g.filter = 'brightness(0.62) saturate(0.8)';
+    const fx = ox - 30, fy = oy - 30, fw = aw + 60, fh = ah + 60, s = Math.max(fw / a.cloth.width, fh / a.cloth.height);
+    g.beginPath(); g.rect(fx, fy, fw, fh); g.fill(); g.clip(); g.shadowColor = 'transparent';
+    g.drawImage(a.cloth, fx + (fw - a.cloth.width * s) / 2, fy + (fh - a.cloth.height * s) / 2, a.cloth.width * s, a.cloth.height * s);
+    g.restore();
+    const q = ease((t - 0.8) / 1.2);
+    if (q > 0) {
+      g.save(); g.globalAlpha = q;
+      g.filter = 'drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 10px rgba(255,236,190,0.9))';
+      g.drawImage(a.pieces, ox, oy, aw, ah);
+      g.restore();
+    }
+  `, { pieces: pic.url, cloth: dataUrl(resolve('scripts/tour/fabric-leopard.jpg'), 'image/jpeg') });
+};
+// Sew: the step's own picture large on the wall, its edges stitched in blush as if sewn while you watch (Cat, Dec 8:
+// "make the sewing instructions part more wow"). From Sewing mode's step 4, Neaten the edges: the thick lines are where
+// the step neatens, so the stitches run along them (made once from the sew take: scripts/tour/sew-step-*, sew-stitch-*).
+// Where the phone's step picture is cut in two: between the back yoke and the skirt front (sew-step-phone.png).
+const SEW_SPLIT = 0.537;
+const sewMoment = (dur) => {
+  const tag = WIDE ? 'wide' : 'phone';
+  return canvasMoment(dur, `
+    const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+    const pic = a.step;
+    // Each card: a part of the step's picture [sx, sw] of its width, laid at [x, y, w, h], its stitches wiped on in turn.
+    // On a phone the picture's two halves (the top's pieces, the skirt's) go one above the other, so the step fills
+    // the wall under the words instead of a thin strip across it (Cat, Dec 8: equal padding, nicely centred).
+    let cards;
+    if (${WIDE}) {
+      const aw = W * 0.66, ah = aw * pic.height / pic.width;
+      cards = [[0, 1, (W - aw) / 2, ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) * ${BIAS}, aw, ah, 0.9, 2.6]];
+    } else {
+      const cut = ${SEW_SPLIT}, gap = 48, s = Math.min(W * 0.92 / (pic.width * Math.max(cut, 1 - cut)), (${(1 - BAND.top - 2 * BAND.pad) * H} - gap) / (2 * pic.height));
+      const ch = pic.height * s, top = ${BAND.top} * H + ((1 - ${BAND.top}) * H - 2 * ch - gap) * ${BIAS};
+      cards = [[0, cut, (W - pic.width * cut * s) / 2, top, pic.width * cut * s, ch, 0.8, 1.5], [cut, 1 - cut, (W - pic.width * (1 - cut) * s) / 2, top + ch + gap, pic.width * (1 - cut) * s, ch, 2.1, 1.5]];
+    }
+    cards.forEach(([sx, sw, x, y, w, h, at, len], i) => {
+      const fi = ease((t - i * 0.25) / 0.6);
+      if (fi <= 0) return;
+      const px = sx * pic.width, pw = sw * pic.width;
+      g.save(); g.globalAlpha = fi; g.translate(0, (1 - fi) * 18);
+      g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 14;
+      g.fillStyle = '#d9d2c4'; g.fillRect(x, y, w, h); g.shadowColor = 'transparent';
+      g.drawImage(pic, px, 0, pw, pic.height, x, y, w, h);
+      const q = ease((t - at) / len);
+      if (q > 0) { g.beginPath(); g.rect(x, y, w * q, h); g.clip(); g.drawImage(a.stitch, px, 0, pw, pic.height, x, y, w, h); }
+      g.restore();
+    });
+  `, { step: dataUrl(resolve(`scripts/tour/sew-step-${tag}.png`), 'image/png'), stitch: dataUrl(resolve(`scripts/tour/sew-stitch-${tag}.png`), 'image/png') });
+};
+// Sew: the app's own sewing demos playing, one step after another, each picture stitching itself in as Sewing mode
+// shows it (Cat, Dec 8: "show off sewing section more, have sewing demos playing"). The take walks through the steps
+// (record-tour-shots.mjs keeps when each starts in sew-marks.json); each is cut to its picture and title.
+const SEW_DEMO = WIDE ? { crop: [0.01, 0.06, 0.98, 0.78], dur: 2.6 } : { crop: [0, 0.1, 1, 0.52], dur: 2.6 };
+async function sewDemos(line) {
+  const marks = JSON.parse(readFileSync(join(SHOTS, 'sew-marks.json'), 'utf8'));
+  // The step before the first mark (the darts) starts one step's length earlier.
+  const starts = [marks[0] - (marks[1] - marks[0]), ...marks].slice(0, 4);
+  const said = await note(line);
+  let out;
+  for (const [i, at] of starts.entries()) {
+    const last = i === starts.length - 1;
+    const pc = await piece({ shot: 'sew', from: at + 0.3, dur: SEW_DEMO.dur, crop: SEW_DEMO.crop, fadeOut: last ? 0.5 : 0, notes: [[said, i ? -1 : 0.3, SEW_DEMO.dur]] });
+    out = out ? await dissolve(out, pc, 0.4) : pc;
+  }
+  return out;
+}
+// Describe your vision, made for the film (Cat, Dec 8, 2A): only the page's heading, the idea written in large and the
+// dress it becomes drawn big beside it; the small labels, help lines and buttons left out ("too repetitive", "we
+// don't need button"). The heading and the idea are the app's own words on that page (MeasureStepsScreen describe).
+const IDEA = 'A midi dress with long sleeves and a round neck';
+const describeMoment = (dur) => canvasMoment(dur, `
+  const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  const k = a.k, wide = ${WIDE}, d = a.dress;
+  const hs = wide ? 60 * k : 38 * k, ts = wide ? 62 * k : 36 * k;
+  // Laid out first, then placed: on a computer the words and the dress side by side, the pair in the middle of the
+  // wall under the narration; on a phone the words, then the dress under them, the whole in the middle of it
+  // (Cat, Dec 8: equal padding round what sits under the words).
+  const colW = wide ? 720 * k : W - 120 * k;
+  const idea = ${JSON.stringify(IDEA)}, words = idea.split(' '), lines = [''];
+  g.save(); g.font = ts + "px 'Reenie Beanie'";
+  for (const w of words) { const tryL = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(tryL).width > colW && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tryL; }
+  g.restore();
+  const textH = hs * 2.4 + lines.length * ts * 1.05 + 14 * k;
+  const bandTop = ${BAND.top} * H, bandH = (1 - ${BAND.top}) * H, pad = ${BAND.pad} * H;
+  let L, hy, dh, dx, dy;
+  if (wide) {
+    dh = bandH - 2 * pad; const dw = dh * d.width / d.height, gapX = 110 * k, groupW = colW + gapX + dw;
+    L = (W - groupW) / 2; hy = bandTop + (bandH - textH) * ${BIAS}; dx = L + colW + gapX; dy = bandTop + pad;
+  } else {
+    const gapY = 22 * k, maxD = bandH - 2 * pad - textH - gapY;
+    dh = maxD; const dw = dh * d.width / d.height;
+    L = 60 * k; hy = bandTop + pad; dx = (W - dw) / 2; dy = hy + textH + gapY;
+  }
+  g.save(); g.fillStyle = '#efe4cc'; g.font = '600 ' + hs + "px 'Archivo Variable', 'Archivo', sans-serif";
+  try { g.fontStretch = 'semi-condensed'; } catch (e) {}
+  g.textBaseline = 'top';
+  ['TELL US WHAT YOU', 'HAVE IN MIND.'].forEach((l, i) => g.fillText(l, L, hy + i * hs * 1.02));
+  g.restore();
+  // The idea, written on as typed, large, in the app's handwriting.
+  const n = Math.round(idea.length * Math.max(0, Math.min(1, (t - 0.4) / 2.4))), ty = hy + hs * 2.4;
+  g.save(); g.fillStyle = '#efe4cc'; g.font = ts + "px 'Reenie Beanie'"; g.textBaseline = 'top';
+  let left = n;
+  lines.forEach((l, i) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; g.fillText(part, L, ty + i * ts * 1.05); });
+  const lineY = ty + lines.length * ts * 1.05 + 14 * k;
+  g.fillStyle = '#c8b27f'; g.fillRect(L, lineY, colW, Math.max(2, 1.2 * k));
+  g.restore();
+  // The dress it becomes, drawn big, coming up as the words are written.
+  const f = ease((t - 2.5) / 1.0); // the dress comes up once most of the idea is written (Cat, Dec 8: slightly later)
+  if (f > 0) {
+    const dw = dh * d.width / d.height;
+    g.save(); g.globalAlpha = f; g.translate(0, (1 - f) * 16);
+    g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 16;
+    g.drawImage(d, dx, dy, dw, dh); g.restore();
+  }
+`, { dress: dataUrl(resolve('scripts/tour/describe-dress-cut.png'), 'image/png') });
+// A chapter's room (Creative: Chapter art films, Dec 8: the stair on the wall, the door opening, the room): its 4 s cut
+// for the film's shape, last second held. CHAPTER_ART points at the folder of cuts.
+const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/journey-house/cuts'; // the house journey Cat locked (Dec 8): lights on at each door, the door held through the push
+// After the first, a room starts a moment in, on the stair, so the climb isn't played in full four times (Fable, Dec 8).
+// Since the journeys (Chapter art, Dec 8: each chapter its own way through one house, in chapter order) no two
+// rooms start alike, so each plays its whole 4 s cut.
+const ROOM_AGAIN = { from: 0, dur: 4 };
+// The hallway fades in slowly and smoothly (Cat, Dec 8: twice), held still on its first frame while it comes up, so the
+// light coming on and the door opening are seen after the fade, not under it (Cat, Dec 8: "lights should go on when
+// you arrive at doors").
+const HALL_HOLD = 0.9;
+const roomMoment = async (name, more = {}) => {
+  const src = join(work, `hall-${name}.mp4`);
+  if (!existsSync(src)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), '-vf', `tpad=start_duration=${HALL_HOLD}:start_mode=clone,format=yuv420p`, '-an', '-c:v', 'libx264', '-crf', '16', '-r', String(FPS), src]);
+  return piece({ onWall: true, src, fadeIn: 1.4, fadeOut: 0.4, ...more, dur: (more.dur ?? 4) + HALL_HOLD });
+};
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
-const INTRO = process.env.TOUR_INTRO ?? 'W'; // Cat's pick, 2026-10-30: W Welcome Push (was C2 Pull Back)
+const INTRO = process.env.TOUR_INTRO ?? 'wall'; // the wall opening (Dec 8); was W Welcome Push (Cat, 2026-10-30)
 const TITLE = `<h1 class="t" style="font-size:${HEAD}px;white-space:nowrap">How it works</h1>`;
 const title = async (where = 'centre') => words(where === 'centre'
   ? `<div class="f mid" style="display:flex;background:radial-gradient(ellipse at center,rgba(0,0,0,.55) 0,rgba(0,0,0,0) 60%)">${TITLE}</div>`
@@ -602,15 +1219,19 @@ const CUTS = {
     // The waist close-up Cat liked (Nov 18), its number typed in under the tape (the recorder leaves the page's other
     // words out), with a line over it; then the app's own Do these look right? page, every number together, its
     // heading and Weight row masked, under the second line (Cat, Nov 18: "Measure section does need narration").
-    const WAIST_IN = WIDE ? { zoom: [1, 1.03], at: [0.5, 0.5], frame: [0.18, 1.1, -0.1, 1.1, 0.04, 0.03] } : { zoom: [1.2, 1.2], at: [0.46, 0.45], frame: [0.16, 0.9, -1, 0.94, 0.04, 0.04] }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
+    // Whole and still, so the opening's form lands on the take's own form (filmOpening's wall opening); the waist page's
+    // words are left out in the take itself.
+    // On a phone the take is set lower by the opening's TALL_SINK, where the opening lands the form (Cat, Dec 8).
+    const WAIST_IN = { onWall: true, sink: WIDE ? 0 : Math.round(Number(readFileSync(resolve('src/ui/filmOpening.ts'), 'utf8').match(/TALL_SINK = (\d+)/)[1]) * (W / VW)) }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
     // From the tape round the waist to the number in, ending just before Next is pressed: the recorder holds the
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
-    const WAIST = span(T.waist + 0.5, T['next-0'] - 0.15, 1);
-    const said = await note(WIDE ? 'Enter your measurements, just once.' : 'Enter your measurements,<br>just once.', 'low');
-    const shaping = await piece({ shot: 'tape', soft: 3, ...WAIST, ...WAIST_IN, fadeIn: 0.5, notes: [[said, 0.3, WAIST.dur + 1]] });
+    // From the moment the form has landed on the waist page (the app's own carry is done under the take's dip).
+    const WAIST = span(T.waist + 0.32 + Number(process.env.SNAP_SHIFT ?? 0.19), T['next-0'] - 0.15, 1); // SNAP_SHIFT: the tape snaps shut just before the music's beat (Cat, Dec 8: "not quite hitting it"; Dec 9: "doesn't snap early enough"); check each new take
+    const said = await note('Measure once.', 'beside');
+    const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, notes: [[said, 0.15, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
     const CHECK = { from: (T.check ?? T.end - 2.6) + 0.9, dur: 3.4, speed: 0.6 };
-    const drafted = await note(WIDE ? 'Every pattern is drafted from your numbers.' : 'Every pattern is drafted<br>from your numbers.', 'low');
+    const drafted = await note('Drafted just for you.', 'beside');
     // Every measurement the dress is drafted from, the app's Your measurements page gliding down (Cat, Nov 18: show
     // more than the first five); the Do these look right? page when the take has no list.
     const LIST = join(SHOTS, 'list.mp4');
@@ -621,34 +1242,36 @@ const CUTS = {
     // scrolling for interest).
     const listDur = existsSync(LIST) ? 5.5 : 0;
     const LIST_CAM = WIDE ? undefined : [[0, 1.03, 0.5, 0.46], [listDur, 1.03, 0.5, 0.46]]; // held still (a slow camera move stepped a pixel at a time; the take glides itself), the row offering more measurements kept out of sight (no count shown), and not drawn in so far that the names lose their first letters (Nov 29)
-    const checked = listDur
-      ? await piece({ shot: 'list', from: 0.5, dur: listDur, speed: Math.min(1, (length(LIST) - 0.6) / listDur), ...LIST_IN, ...(LIST_CAM && { cam: LIST_CAM }), fadeOut: f, notes: [[drafted, 0.3, listDur - 0.3]] })
-      : await piece({ shot: 'tape', ...CHECK, ...CHECK_IN, fadeOut: f, notes: [[drafted, 0.3, CHECK.dur - 0.3]] });
+    // (The list on black, and before it the Do these look right? page, gave way to the numbers on the form, Dec 8.)
     const measuring = [
       // A released opening (OPENER_FILM) already ends on its own Measure card. No count of measurements: it can be
       // many more than five (Cat, Nov 17).
-      released ? shaping : await dissolve(await dissolve(await piece({ still: await card('01', 'Measure'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }), shaping, 0.04), checked, 0.5),
+      // No chapter cards on black (Cat, Dec 7: the wall through to the end): the opening lands on the waist page.
+      // The opening lands, then the Measure room (Cat, Dec 8: a room for every chapter), the tape, and the numbers in
+      // pencil on the form in place of the list on black.
+      released ? shaping : await dissolve(await dissolve(await wallOpening(), shaping, 0.5), /* no Measure room: nothing may come between the form landing and the tape (Cat, Dec 8) */ await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: f, notes: [[drafted, 0.3, 4.5]] }), 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
     const opening = [
-      ...(released ? [await piece({ shot: 'round', src: released, from: 0, dur: 5.6 })] : await INTROS[INTRO]()),
+      ...(released ? [await piece({ shot: 'round', src: released, from: 0, dur: 5.6 })] : INTRO === 'wall' ? [] : await INTROS[INTRO]()),
       ...measuring,
     ];
     // TOUR_PREVIEW=1 stops after the opening and the tape, to try an opening without cutting the whole film.
     if (process.env.TOUR_PREVIEW) return opening;
     return [
       ...opening,
-      await piece({ still: await card('02', 'Choose'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
       // Three ways in, in the order Cat set (Nov 18): design your own, a collection, then a photo, the way the film's
       // own journey goes, so the photo leads straight into Style. One sentence across the three lines, each word
       // after the first in lower case. No close-up of the dress on the form after the photo (Cat, Nov 18: take it out).
       // The garment screen up to the pen's tap on Dress, then the moment Dress fills champagne held a beat: the app
       // moves on in a fifth of a second, too quick to see the pick (Cat, Nov 17: show the selection intentionally).
       // CHOOSE_PICK: shot time Dress fills (found in the take).
-      // Design your own garment, as the app does it (Cat picked Something else, Nov 22): the grid, Something else
+      // Design your own look (Cat, Dec 5: look, not garment), as the app does it (Cat picked Something else, Nov 22): the grid, Something else
       // tapped, the idea typed in a little quicker than life (the app's answer left out since Dec 1). Times from the take's choose-marks.json; a take without them (TOUR_GRID=1) cuts the old grid and Dress.
-      ...await (async () => {
-        const said = await note(WIDE ? 'Design your own garment,' : 'Design your own<br>garment,', 'low');
+      // The room dissolves into the doors, never back to the bare wall between (Cat, Dec 8: "Art chapters should fade
+      // into the next screens").
+      ...await (async () => { const [first, ...rest] = await (async () => {
+        const said = await note('Design your own look,', 'low');
         const look = CHOOSE_IN;
         const CM = join(SHOTS, 'choose-marks.json');
         if (existsSync(CM)) {
@@ -657,33 +1280,45 @@ const CUTS = {
           // after the tap, the page shows without it for a few frames: ER walk, Nov 29), the two eased across.
           // The grid runs to the tap, and the picked garment, filled champagne, is held there a beat so the choice is seen
           // (Cat, Dec 3: "The selection needs to be shown - so hold there longer"): the app turns the page a moment after.
-          const PICK_AT = Number(process.env.PICK_AT ?? C.tap + (WIDE ? 0.5 : 0.55));
-          const grid = span(0.3, PICK_AT, 1);
+          // Since Dec 9 the page stays down on the blocks and the tap on Describe your vision is off screen above, so the
+          // doors run up to just before the tap (the app turns the page about 0.1 s after it) and hold there a short beat.
+          const ONE_WAY = C.glide !== undefined && C.glideBack === undefined;
+          const PICK_AT = Number(process.env.PICK_AT ?? (ONE_WAY ? C.tap - 0.12 : C.tap + 0.4)); // still on the doors: the page turns about half a second after the tap (Cat, Dec 8: the page showed twice)
+          const grid = span(0.3, PICK_AT, C.glide !== undefined ? 1 : 0.7);
+          // The page glides down to the blocks at its own pace, and the way back up is quicker (Cat, Dec 8: "Design scroll
+          // back lingers too long").
+          // Since Dec 9 the page glides down once and stays (Cat: "not scroll back up"): a take without a way back has no back.
+          const back = C.glide !== undefined && C.glideBack !== undefined ? C.glide + 2.0 : undefined;
+          const doors = async () => back === undefined || back >= PICK_AT
+            ? piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: 0, notes: [[said, 0.2, grid.dur + 1]] })
+            : dissolve(
+                await piece({ onWall: true, shot: 'choose', ...span(0.3, back, 1), ...look, fadeIn: 0, fadeOut: 0, notes: [[said, 0.2, back + 1]] }),
+                await piece({ onWall: true, shot: 'choose', ...span(back, PICK_AT, 1.8), ...look, fadeIn: 0, notes: [[said, -1, (PICK_AT - back) / 1.8 + 1]] }),
+                0.04,
+              ); // at the take's own pace once the page glides to the blocks and back (Cat, Dec 8) // the doors held longer (Cat, Dec 8: "needs to stay on longer")
           const pickPic = join(work, 'pick-still.png');
           execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(PICK_AT), '-i', join(SHOTS, 'choose.mp4'), '-frames:v', '1', pickPic]);
           // The typing ends as See what we can make is pressed, and the film goes on to the collection: the app's answer
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
-          const typing = span(C.tap + 0.85, C.ask + 0.3, 1.7);
           return [
             await dissolve(
-              await dissolve(await piece({ shot: 'choose', ...grid, ...look, fadeIn: f, notes: [[said, 0.2, grid.dur + 1]] }), await piece({ still: pickPic, dur: 1.4, ...look, notes: [[said, -1, 2.0]] }), 0.05),
-              await piece({ shot: 'choose', ...typing, ...look, fadeOut: f, notes: [[said, -1, typing.dur - 0.3]] }),
+              await dissolve(await doors(), await piece({ onWall: true, still: pickPic, dur: ONE_WAY ? 1.0 : 2.6, ...look, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05),
+              // The page made for the film: its heading, the idea written large, the dress beside it (Cat, Dec 8, 2A).
+              await piece({ onWall: true, src: await describeMoment(5.2), dur: 5.2, fadeOut: f, notes: [[said, -1, 4.9]] }),
               0.3,
             ),
           ];
         }
         const pick = Number(process.env.CHOOSE_PICK ?? (WIDE ? 1.36 : 1.34));
         const run = span(0.3, pick, 0.6);
-        const hold = await piece({ shot: 'choose', from: pick + 0.02, dur: 2.6, speed: 0.05, ...look, notes: [[said, -1, 2.6]] });
+        const hold = await piece({ onWall: true, shot: 'choose', from: pick + 0.02, dur: 2.6, speed: 0.05, ...look, notes: [[said, -1, 2.6]] });
         const drawing = await piece({ shot: 'style', from: 0.2, dur: 3.0, speed: 0.4, frame: DRESS_WINDOW, fadeOut: 0.7, notes: [[said, -1, 2.3]] });
         return [
-          await piece({ shot: 'choose', ...run, ...look, fadeIn: f, notes: [[said, 0.2, run.dur + 1]] }),
+          await piece({ onWall: true, shot: 'choose', ...run, ...look, fadeIn: 0, notes: [[said, 0.2, run.dur + 1]] }),
           await dissolve(hold, drawing, 1.8),
         ];
-      })(),
-      await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: f, notes: [[await note(WIDE ? 'choose from a collection,' : 'choose from<br>a collection,', 'low'), 0, COLLECTION.dur - 0.3]] }),
-      await photoMoment('or start with a photo.'),
-      await piece({ still: await card('03', 'Style'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
+      })(); return [await dissolve(await roomMoment('style', { ...ROOM_AGAIN, fadeOut: 0 }), first, 0.6), ...rest]; })(),
+      await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
       // 2026-10-24: no flash back to the dress between them), each dissolving into the next.
       // Shop the fabric sits with Style, straight after the dress is styled (Cat, 2026-11-02: not after the
@@ -693,7 +1328,28 @@ const CUTS = {
       // Shop the fabric is left out (Cat, Nov 17: cut it; the cloth is chosen by then and it broke the build to the
       // dress all round), the pattern going straight on to the dress turning. TOUR_SHOP=1 puts it back.
       // No fade in on the pattern (nor out, when the shop follows): a fade inside a dissolve dips it to black.
-      existsSync(PIECES_MARKS) ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6) : process.env.TOUR_SHOP !== '1' ? await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, line: 'The pattern follows.' }), 0.4) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6),
+      // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
+      await (async () => {
+        const drafts = existsSync(join(SHOTS, 'draft.mp4'));
+        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const turn = await piece({ shot: 'round', from: 3, dur: TURN_DUR, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, TURN_DUR - 0.3]] });
+        beats.turnIn = length(before) - 0.6;
+        beats.turnLen = length(turn);
+        // The dress turning dissolves into the Print room, print and project, then the Sew room, each into the next, so
+        // a hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes
+        // need to fade in a bit smoother").
+        const printAndSew = async () => {
+        const printing = await dissolve(await dissolve(
+          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }),
+          await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
+          await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
+        // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
+        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), 0.6);
+        const both = await dissolve(printing, sewing, 1.2);
+        return both;
+        };
+        return beats.turn = await dissolve(await dissolve(before, turn, 0.6), await printAndSew(), 1.2);
+      })(),
       // The All round comes up from black after the pattern, so the turning dress never shows through the sheet.
       // On black (Cat, Nov 15: keep All round on a black background); on a phone lifted in the cut, so its legs clear
       // the three lines under it.
@@ -703,23 +1359,18 @@ const CUTS = {
       // all, with the words beside it on a computer and under its hem on a phone (the critic's review, Nov 17).
       // From 3 s of the take, so it slows and lands facing front rather than leaving mid-turn; the phone's camera held
       // still, so no frames are blended and the print stays sharp (Cat, Dec 1: "spins too fast and gets blurry"; Fable).
-      beats.turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0.35, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.45], lift: [0.12, -1, 0.001] }), overs: (await threeChecks()).map((p, i) => [p, 1 + i * 2.2]) }),
       // Print and the ending as in the Nov 15 film Cat liked (Cat, Nov 17: start from it, change only what she asked).
-      await piece({ still: await card('04', 'Print'), dur: CARD_DUR, fadeIn: CARD_FADE, fadeOut: CARD_FADE }),
-      ...(REVIEW ? [await piece({ shot: 'review', ...REVIEW, fadeIn: f })] : []),
-      await pages(5.4, { fadeIn: f, fadeOut: f, notes: [[await note('Print your pattern,', 'low'), 0.3, 5.1]] }),
-      await piece({ shot: 'projector', glow: !WIDE, ...PROJECTOR, fadeIn: f, fadeOut: f, notes: [[await note(WIDE ? 'or project it, true size.' : 'or project it,<br>true size.', 'low', !WIDE), 0.3, PROJECTOR.dur - 0.3]] /* on a computer no dark band, which hid the piece's shoulder */ }),
-      // Sew, the step after Print (Cat, Nov 22: "Yes, add a Sew ending"): Start sewing tapped, Sewing mode opening on the
-      // first step as its picture draws itself in, a line ticked, then on to the next step. Sped up a little so the line
-      // still holds 5 s; set lower so the words' band at the top never covers the picture.
-      await piece({ shot: 'sew', soft: 7, ...SEW, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it,<br>one step at a time.', 'low'), 0.2, SEW.dur - 0.2]] }),
+      // The dress turning, its Print room, print and project, then the Sew room, each dissolving into the next, so a
+      // hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes need
+      // to fade in a bit smoother").
       // REAL_END=1 closes on her real dress instead (the dress turning dissolving into it), once the shoot's clip is in.
       ...(process.env.REAL_END === '1'
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]
         // E3 (Cat, Nov 22): the title over the dress still turning, faded back, so the last thing seen is the garment;
         // its first word in blush, as on the three lines (B2). No line under it.
-        : [beats.end = await piece({ shot: 'round', from: 8.6, dur: 4.5, speed: 0.6, tint: [0.36, 0.36, 0.36], ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }), fadeIn: 0.8, fadeOut: 1.2, over: await words(`<div class="f mid"><h1 class="t" style="font-size:${HEAD}px"><span style="color:#f2c2b8">Drafted</span><br>to your body</h1></div>`), overAt: 0.6, overIn: 0.8 })]),
-      await piece({ still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 }), // a second longer, so the ending lands (Fable's review, Nov 15)
+        : process.env.TOUR_END_ROUND !== '1' ? [beats.end = await piece({ onWall: true, still: await wallPic(), dur: 4.2, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] // the line alone, larger, then the name (Cat, Dec 8, 3B)
+        : [beats.end = await piece({ shot: 'round', from: 8.6, dur: 4.5, speed: 0.6, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1, 1.04], at: [0.5, 0.5] }), fadeIn: 0.8, fadeOut: 1.2, notes: [[await note('Drafted to your body.'), 0.5, 4.5]] })]),
+      await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 }), // a second longer, so the ending lands (Fable's review, Nov 15)
     ];
   },
 };
@@ -751,21 +1402,60 @@ async function realDress(dur = 5.2) {
 // The pattern tools on her pieces (Cat, Nov 18: "or design straight from your pattern"): the bust dart moved to the
 // shoulder, then a yoke cut off the back, from the recorder's pattern-marks.json.
 const PIECES_MARKS = join(SHOTS, 'pattern-marks.json');
-const piecesMoment = async () => {
+// afterDraft: Draft it comes first, its line already up, so the pieces come straight on under it.
+const piecesMoment = async (afterDraft = false) => {
   const M = JSON.parse(readFileSync(PIECES_MARKS, 'utf8'));
-  // The finished pieces are held a little less than the take's end (Cat, Nov 18: hold here slightly less).
-  // Quicker through the moves (Cat, Nov 21: the dart scene was too long), still long enough to read the line.
-  const speed = 1.4;
-  const run = { from: 0.4, dur: Math.max(5, Math.round(((M.end - 1.5 - 0.4) / speed) * 10) / 10), speed };
-  // No shade under this line: the pieces sit below it on black, and a shade dulled the top of the paper.
-  // The app redraws the pieces in one frame as the dart closes and as the yoke comes off; blended over a few frames,
-  // they settle instead of jumping (ER walk, Nov 29).
-  return piece({ shot: 'pattern', soft: 7, ...run, fadeIn: 0.5, fadeOut: f0, notes: [[await note(WIDE ? 'or design straight from your pattern.' : 'or design straight<br>from your pattern.', 'low', false), 0.3, run.dur - 0.3]] });
+  // In three parts, each played clean with no blending (blended over the whole take, the lines being drawn trailed
+  // ghosts: Cat, Dec 3, "it glitches in a messy way make it smooth and super duper slick"): the dart line drawn, the
+  // yoke line drawn, the finished pieces. Where the app redraws the pieces in one frame (the dart closing, the yoke
+  // coming off and the pieces laid out again), the film crosses from one part to the next instead, so nothing jumps.
+  const speed = 1.15;
+  const moved = M['dart moved'] ?? M.cut - 0.8;
+  const cutDone = M['new piece'] ?? M.end - 2;
+  const seg = (from, to) => ({ from, dur: Math.round(((to - from) / speed) * 10) / 10, speed });
+  const line = await note('The pattern follows.');
+  const parts = [seg(0.4, moved - 0.15), seg(moved + 0.35, cutDone - 0.15), seg(cutDone + 0.45, Math.min(M.end - 0.2, cutDone + 2.6))];
+  const made = [];
+  for (const [k, q] of parts.entries()) {
+    // The line is up throughout: each part carries it from its own start, fading only at the very end.
+    made.push(await piece({ shot: 'pattern', ...q, fadeIn: k || afterDraft ? 0 : 0.5, fadeOut: k === parts.length - 1 ? f0 : 0, notes: [[line, k || afterDraft ? -1 : 0.3, k === parts.length - 1 ? q.dur - 0.3 : q.dur + 1]] }));
+  }
+  return dissolve(await dissolve(made[0], made[1], 0.45), made[2], 0.45);
 };
 const f0 = 0.5;
-const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), 0.3, (more.dur ?? PATTERN.dur) - 0.2]] });
-const pieces = process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', noteAt = 0.3, ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), noteAt, (more.dur ?? PATTERN.dur) - 0.2]] });
+// Draft it: the app's own button pressed, the pattern drafting itself on the wall, step by step with the pencil and its
+// captions (Cat, Dec 8: "Do we have watch it draft in there? Add for sure"). A little quicker than life (28 steps).
+const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
+const DRAFT_WOW = Number(process.env.DRAFT_WOW ?? 10); // a bit longer on the wall, in place of the app's pattern screen (Cat, Dec 8)
+const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftWow(DRAFT_WOW + 0.3), dur: DRAFT_WOW, fadeOut: 0.4, notes: [[await note(line), 0.3, DRAFT_WOW - 0.3]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
+const pieces = process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
+// On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
+// 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
+// (the opening, the tape round the waist on the 6 s beat, the numbers) keeps its own pace and is only trimmed or held
+// at its tail, so the tape still lands on that beat. BEAT=0 leaves the timing as cut.
+const BEAT = Number(process.env.BEAT ?? 3);
+if (BEAT > 0 && !process.env.ONLY) {
+  let at = 0;
+  for (let i = 0; i < pieces.length; i++) {
+    const L = length(pieces[i]);
+    if (i === pieces.length - 1) break; // the end card runs as long as it is
+    const ends = [Math.floor((at + L) / BEAT) * BEAT, Math.ceil((at + L) / BEAT) * BEAT].map((e) => e - at).filter((t) => t > 0.5);
+    const fit = (t) => Math.abs(Math.log(t / L));
+    const T = ends.sort((x, y) => fit(x) - fit(y))[0];
+    if (Math.abs(T - L) > 0.03 && (i === 0 || (T / L >= 0.8 && T / L <= 1.25))) {
+      const out = join(work, `beat-${i}.mp4`);
+      const frames = Math.round(T * FPS);
+      const vf = i === 0 ? (T > L ? `tpad=stop_mode=clone:stop_duration=${(T - L + 0.1).toFixed(3)}` : 'null') : `setpts=PTS*${(T / L).toFixed(5)},fps=${FPS}`;
+      execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pieces[i], '-vf', `${vf},format=yuv420p`, '-frames:v', String(frames), '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-r', String(FPS), out]);
+      if (beats.turn === pieces[i]) { beats.turnIn *= T / L; beats.turnLen *= T / L; beats.turn = out; }
+      if (beats.end === pieces[i]) beats.end = out;
+      pieces[i] = out;
+      at += T;
+    } else at += L;
+  }
+}
 writeFileSync(join(work, 'list.txt'), pieces.map((p) => `file '${p}'`).join('\n'));
 const film = join(work, 'film.mp4');
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', join(work, 'list.txt'), '-c', 'copy', film]);
@@ -773,12 +1463,19 @@ const secs = length(film);
 // Each piece's start in the film: the pieces before it, end to end (each measured once).
 const lengths = pieces.map(length);
 const startOf = (f) => { const i = pieces.indexOf(f); return i < 0 ? undefined : lengths.slice(0, i).reduce((a, n) => a + n, 0); };
-const [turnAt, endAt] = [startOf(beats.turn), startOf(beats.end)];
+const [turnAt, endAt] = [beats.turn && startOf(beats.turn) + beats.turnIn, startOf(beats.end)];
 // The music lifts a little into the dress turning all round, settles after it, and drops back under the last line,
 // then fades right out to silence with the name (the critic's review, Nov 17).
-const lift = turnAt === undefined ? '0' : `0.3*clip((t-${turnAt.toFixed(2)})/1.5,0,1)*(1-clip((t-${(turnAt + lengths[pieces.indexOf(beats.turn)] - 1).toFixed(2)})/1.5,0,1))`;
+const lift = turnAt === undefined ? '0' : `0.3*clip((t-${turnAt.toFixed(2)})/1.5,0,1)*(1-clip((t-${(turnAt + beats.turnLen - 1).toFixed(2)})/1.5,0,1))`;
 const hush = endAt === undefined ? '0' : `0.35*clip((t-${(endAt + 2.5).toFixed(2)})/2,0,1)`;
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
+// The hallways' own sound: the music steps back, the light clicks on, the door's latch and swing (Cat, Dec 9: "Sound is
+// way off on hallway"). HALL_SOUND=0 leaves the music alone.
+if (process.env.HALL_SOUND !== '0') {
+  const withSound = join(work, 'hall-sound.mp4');
+  execFileSync('python3', [resolve('scripts/tour/hall-sound.py'), OUT, withSound, ROOMS], { stdio: 'inherit' });
+  execFileSync('cp', [withSound, OUT]);
+}
 // A WebM copy beside it, for browsers without H.264.
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', OUT, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-c:a', 'libopus', '-b:a', '96k', OUT.replace(/\.mp4$/, '.webm')]);
 rmSync(work, { recursive: true, force: true });

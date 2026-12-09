@@ -69,6 +69,11 @@ test('screens: welcome and measuring', async ({ page }, info) => {
   await openFresh(page);
   await l.look('welcome');
   await main(page).getByRole('button', { name: 'Begin' }).click();
+  // With menswear open, Begin asks what you are sewing first (Cat's E Big type, Dec 5).
+  if (MEN) {
+    await l.look('measure: what are you sewing');
+    await main(page).getByRole('button', { name: /^Menswear/ }).click();
+  }
   await l.look('measure: who for');
   await measureMe(page, MEN ? 'Menswear' : 'Womenswear');
   // Each measuring page, by the measurement it asks for, then the check page.

@@ -721,6 +721,13 @@ button.later.name-edit {
 .step-words > button.later.skip-link {
   align-self: center;
 }
+/* "Or look around first with an example body" takes two lines on a phone under 390px or so, and Finish later, which
+   takes its place once a number is typed, one: the same room for both, so the page doesn't nudge as the first number
+   goes in (Dec 6). Balanced, so a wrapped line splits evenly rather than leaving "body ›" on its own. */
+.measure-step .step-words > button.later.skip-link {
+  min-height: 42px;
+  text-wrap: balance;
+}
 .fineprint.plain .inline-link {
   text-decoration: none;
   color: var(--muted);
@@ -785,9 +792,10 @@ button.later.name-edit {
     margin: 0;
   }
   .welcome-card:not(.measure-step) h1 .t-big {
-    /* 80px cap before: "overwhelming" on a big screen (Cat, Nov 6). Capped where the title is as wide as its label, so
-       Begin, which takes the column's width, matches the label on every screen. */
-    font-size: clamp(40px, 3.6vw, 52px);
+    /* 80px cap before: "overwhelming" on a big screen (Cat, Nov 6). 52px left the words a small column in the middle
+       of a laptop (Cat, Dec 8: "so tiny in the middle"; Fable read the same), so a step up, still well under 80. Begin
+       takes the column's width, so it grows with the title. */
+    font-size: clamp(40px, 4vw, 60px);
   }
   .welcome-card:not(.measure-step) > .stack {
     grid-column: 2;
@@ -874,21 +882,14 @@ button.later.name-edit {
     text-transform: uppercase;
     color: var(--muted);
   }
-  /* A short line out to the body */
-  .form-labels li::after {
-    content: '';
-    width: 28px;
-    border-top: var(--bw) solid var(--line);
-  }
+  /* No line out to the body: a length's name sits at its middle, and the line pointed at plain calico (Clarity, Dec 6).
+     The measure being taken is marked on the form itself, a dot and a name at each end of its tape. */
   .form-labels li b {
     font-weight: inherit;
     color: var(--ink);
   }
   .form-labels li.on {
     color: var(--gild);
-  }
-  .form-labels li.on::after {
-    border-color: var(--gild);
   }
 }
 

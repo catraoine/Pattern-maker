@@ -247,8 +247,11 @@ const turnBetween = (c: P, a: P, b: P) => {
 /** Notches on a seam at the given points, each pointing out of the piece into the seam allowance. */
 function seamNotches(at: P[], seam: P[], r: Ring): [P, P][] {
   return at.map((q) => {
-    let k = 1;
-    for (let i = 1; i < seam.length; i++) if (len(sub(lerp(seam[i - 1], seam[i], 0.5), q)) < len(sub(lerp(seam[k - 1], seam[k], 0.5), q))) k = i;
+    // (Skipping repeated points: a seam that starts on a repeated point gave the Lilac Lace Blouse's yoke notch no
+    // direction, so it printed as nothing.)
+    const steps = seam.map((_, i) => i).filter((i) => i > 0 && len(sub(seam[i], seam[i - 1])) > 1e-6);
+    let k = steps[0] ?? 1;
+    for (const i of steps) if (len(sub(lerp(seam[i - 1], seam[i], 0.5), q)) < len(sub(lerp(seam[k - 1], seam[k], 0.5), q))) k = i;
     const u = unit(sub(seam[k], seam[k - 1]));
     const out = p(-u.y, u.x);
     return insidePolygon(add(q, mul(out, 0.3)), r.pts) ? [q, mul(out, -1)] : [q, out];

@@ -3,7 +3,7 @@ import { expect, openAccount, startWithExample, test } from './fixtures';
 
 const main = (page: Page) => page.getByRole('main');
 
-// Help & feedback (Cat's H3, Nov 6, 2026): the first small link on Your account opens short answers and a note to us.
+// Help & feedback (Cat's H3, Nov 6, 2026; a row under Your data since her 1A, Dec 9) opens short answers and a note to us.
 // The note carries the screen you came from, the version and the browser, and a screenshot if you add one.
 
 // A tiny real PNG, so the browser can read and shrink it like a phone screenshot.
@@ -23,6 +23,9 @@ test('help: answers, then a note with a screenshot reaches the server', async ({
   await expect(main(page).getByText(/Measure the 10 cm test square on page A2/)).toBeVisible();
   await main(page).getByText('Letter or A4?').click();
   await expect(main(page).getByText(/Letter in North America/)).toBeVisible();
+  // How to put the app on a phone's home screen (a tester asked, Dec 6), with where the work goes.
+  await main(page).getByText('Putting the app on my home screen').click();
+  await expect(main(page).getByText(/tap Share .* then Add to Home Screen/)).toBeVisible();
 
   await main(page).getByRole('button', { name: 'Send us a note' }).click();
   const send = main(page).getByRole('button', { name: 'Send', exact: true });
@@ -80,4 +83,19 @@ test('help: a note that does not go through keeps what was written', async ({ pa
   await main(page).getByRole('button', { name: 'Send', exact: true }).click();
   await expect(main(page).getByText(/didn’t go through/)).toBeVisible();
   await expect(box).toHaveValue('Print button did nothing.');
+});
+
+// Cat's 1A (Dec 9): for everyone, so it sits in the main list right under Your data, once, and not in the small links.
+test('help: a row in the main list, right under Your data', async ({ page }) => {
+  await startWithExample(page);
+  await openAccount(page);
+  const rows = main(page).locator('.folds > .fold h2');
+  const names = await rows.allTextContents();
+  const at = names.findIndex((n) => /your data/i.test(n));
+  expect(at).toBeGreaterThanOrEqual(0);
+  expect(names[at + 1]).toMatch(/help & feedback/i);
+  await expect(main(page).locator('.fineprint').getByRole('button', { name: 'Help & feedback' })).toHaveCount(0);
+  await main(page).getByRole('button', { name: /Help & feedback/ }).click();
+  await main(page).getByRole('button', { name: 'Send us a note' }).click();
+  await expect(main(page).getByText(/Something confusing, broken, or an idea\?/)).toBeVisible();
 });

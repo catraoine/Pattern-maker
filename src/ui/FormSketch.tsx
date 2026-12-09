@@ -18,6 +18,7 @@ import { HemChoice, HemMarks } from './HemMarks';
 import { useEnlarged } from './EnlargeSketch';
 import { SHADOW } from './palette';
 import { useLengthStep, useNarrow } from './StyleLayout';
+import { FormBands } from './FormBands';
 import { ClothDefs, ClothOverlay, SheerEdges, laceMask, throughOpacity, borderHems, useFabricLook } from './ClothLook';
 
 type Measures = { full_bust?: number; waist: number; full_hip?: number; waist_to_hip?: number; waist_to_knee?: number; waist_to_floor?: number };
@@ -166,6 +167,21 @@ export function roundNeckCorners(pts: P[], neckY: number | undefined): P[] {
     q = out;
   }
   return q;
+}
+/** A collar standing up round the neck (a shirt collar's stand, a band), drawn on the form: on the pattern its ends rise
+ *  straight up from the neckline's outer ends, and on a wide neckline they stood beside the form's neck as two points,
+ *  so the collar read as wonky (Cat, Dec 5, the Leopard Shirt Dress). Worn, the stand turns back round the neck, so what
+ *  rises above the neck's base is drawn in to the neck's own width. */
+function hugNeck(pts: P[], body: FormBody): P[] {
+  if (body.neckY === undefined) return pts;
+  const neckY = body.neckY;
+  const reach = body.width(neckY - 3) * 1.04;
+  return pts.map((q) => {
+    const t = Math.min(1, Math.max(0, (neckY + 0.6 - q.y) / 1.2));
+    const ax = Math.abs(q.x);
+    if (!t || ax <= reach) return q;
+    return { x: Math.sign(q.x) * (ax + (reach - ax) * t), y: q.y };
+  });
 }
 /** The form's neck as seen from the front, from well above the drawing down to where it meets the chest: its sides
  *  at the neck's own width, dipping a little at the centre front, where the neck runs into the chest below the neck
@@ -328,6 +344,7 @@ export interface WornSleeve {
   bicep: number;
   /** Round the hem, finished: round the band, on a sleeve gathered into one. */
   hemCm: number;
+  profile?: { at: number; round: number }[];
   /** Gathered sleeves: how much is gathered into the armhole (a puff) and into the band or cuff. */
   gathers?: { crown?: number; hem: number };
   /** The cuff, when it has one: a ruffle hangs below the hem rather than gathering it in. */
@@ -343,16 +360,20 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
   const bandTop = end - band;
   // The hem before it is gathered into its band; a flared hem (a flutter or bell) shows more of its width.
   const fullHem = sleeve.hemCm + (g?.hem ?? 0);
-  const flared = !g && sleeve.hemCm > sleeve.bicep * 1.2;
+  const flared = !g && (sleeve.hemCm > sleeve.bicep * 1.2 || !!sleeve.profile);
   // A bishop: cut much wider at the hem than its band, its fullness falls to the wrist and blouses over the band, rather
   // than hanging in toward it, and more of it shows. Hung in, the Ice Peplum Top's bishop sleeves were drawn as narrow
   // tubes (EG cold read, Nov 24).
   const bishop = !puff && !!band && isBishop(sleeve);
-  const share = bishop ? BISHOP_EASE : g ? GATHERED_EASE : flared ? FLARED_EASE : SLEEVE_EASE;
+  const share = bishop ? BISHOP_EASE : sleeve.profile ? PROFILE_EASE : g ? GATHERED_EASE : flared ? FLARED_EASE : SLEEVE_EASE;
   // Half of what the sewn sleeve is wider than the arm at y, bicep to hem (or to the top of the band).
   const extra = (y: number) => {
     const t = Math.min(1, Math.max(0, (y - arm.under.y) / Math.max(1, bandTop - arm.under.y)));
-    const sewn = (y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / Math.PI;
+    const pr = sleeve.profile;
+    const along = y - arm.tip.y;
+    const k = pr ? pr.findIndex((q) => q.at >= along) : -1;
+    const fromProfile = pr ? (k <= 0 ? pr[Math.max(0, k)].round : pr[k - 1].round + ((pr[k].round - pr[k - 1].round) * (along - pr[k - 1].at)) / Math.max(0.1, pr[k].at - pr[k - 1].at)) : 0;
+    const sewn = (pr ? (k < 0 ? pr[pr.length - 1].round : fromProfile) : y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / (pr ? Math.PI + (PROFILE_SPAN - Math.PI) * Math.min(1, Math.max(0, (along - pr[0].at) / PROFILE_BLEND)) : Math.PI);
     const { inner, outer } = armAt(arm, Math.max(y, arm.under.y));
     return Math.max(0, sewn - (outer - inner)) / 2;
   };
@@ -387,7 +408,7 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   const step = (y: number, wide: number, narrow: number) => (bandTop < end && y > bandTop - rounds && y < bandTop ? narrow + (wide - narrow) * into((bandTop - y) / rounds) : y >= bandTop ? narrow : wide);
   // Below the underarm the ease hangs in toward the hem: a sleeve that falls, not a tube that stands. Not a bishop's,
   // whose fullness is at the wrist.
-  const hang = (y: number) => (bishop ? 1 : 1 - 0.4 * Math.min(1, Math.max(0, y - arm.under.y) / Math.max(1, end - arm.under.y)));
+  const hang = (y: number) => (bishop || sleeve.profile ? 1 : 1 - 0.4 * Math.min(1, Math.max(0, y - arm.under.y) / Math.max(1, end - arm.under.y)));
   const onArm = (y: number) => {
     const t = Math.min(1, Math.max(0.35, (y - arm.tip.y) / Math.max(1, arm.under.y - arm.tip.y)));
     const base = armAt(arm, Math.max(y, arm.tip.y)).outer + 0.5;
@@ -405,16 +426,25 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
   });
   // Just under the arm the sleeve's underarm seam meets the body's side seam: no form shows between them there.
   const side = cloth && !over ? clothEdge(cloth) : undefined;
+  const hemIn = armAt(arm, end).inner - 0.3 - SLEEVE_EASE * extra(end);
+  const hemSide = side?.(end) ?? -Infinity;
+  const lies = Number.isFinite(hemSide) && hemSide - hemIn > 0 && hemSide - hemIn < 3;
   const inner = ys(arm.under.y, end)
     .map((y) => {
       const base = armAt(arm, y).inner - 0.3;
       const wide = base - bandShare(Math.min(y, bandTop - rounds - 0.01)) * extra(Math.min(y, bandTop - rounds - 0.01)) - 0.5 * bulge(y);
       const narrow = base - SLEEVE_EASE * extra(Math.max(y, bandTop));
       const x = step(y, wide, narrow);
-      const at = side?.(y) ?? -Infinity;
+      // A bell or trumpet stands out in front of the body below the underarm, as it does worn.
+      const at = sleeve.profile && y > arm.under.y + 4 ? -Infinity : side?.(y) ?? -Infinity;
       if (!Number.isFinite(at)) return { x, y };
       const t = Math.min(1, Math.max(0, (y - arm.under.y) / 6));
-      return { x: Math.min(x, at - 1.5 + (x - at + 1.5) * t), y };
+      // A sleeve hanging just inside the body's side (a wide, dropped-shoulder body) lies on that side: its inner edge
+      // ran a centimetre or two in from the body's, two lines side by side down to the hem, and at the hem they stepped
+      // like a notch (Cat, Dec 5, the Leopard Shirt Dress). Within 3 cm at the hem it keeps to the body's side instead,
+      // all the way down; judged at the hem, so a peplum flaring out under a long sleeve doesn't pull its cuff out.
+      const lie = lies && at - x > 0 ? at - 0.2 : x;
+      return { x: Math.min(lie, at - 1.5 + (lie - at + 1.5) * t), y };
     })
     .reverse();
   // Back inside the armhole, under the body's cloth.
@@ -447,7 +477,9 @@ function sleeveShape(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip, cloth?
       ]
     : Array.from({ length: 9 }, (_, i) => {
         const u = (i + 1) / 10;
-        return { x: o.x + (n.x - o.x) * u, y: end + SLEEVE_HEM_FALL * Math.abs(o.x - n.x) * Math.sin(u * Math.PI) };
+        // Level as it leaves each edge, so the corners stay square: a fall that started steeply at the inner edge read
+        // as a corner cut off, a stepped notch beside the body (Cat, Dec 5, the Leopard Shirt Dress's elbow sleeve).
+        return { x: o.x + (n.x - o.x) * u, y: end + SLEEVE_HEM_FALL * Math.abs(o.x - n.x) * ((1 - Math.cos(2 * Math.PI * u)) / 2) };
       });
   return [...outer, ...hem, ...inner, { x: arm.under.x, y: arm.under.y }, ...back];
 }
@@ -518,7 +550,20 @@ function tuckedUnder(arm: FormArm, crown: P, cloth: P[][], body: FormBody): P[] 
   const xs = (a: number, b: number) => Array.from({ length: 13 }, (_, i) => a + ((b - a) * i) / 12);
   const seam = xs(xIn, inTo).map((x) => ({ x, y: clothTop(x) + 0.6 }));
   const over = xs(inTo, crown.x).map((x) => ({ x, y: Math.min(formTop(x), clothTop(x)) }));
-  return [{ x: xIn, y: arm.under.y }, ...seam.filter((q) => Number.isFinite(q.y)), ...over.filter((q) => Number.isFinite(q.y))];
+  // Up the inside in short steps, not one long line: the drawing lifts the shoulders (neckLift), bending a straight
+  // line, and drawn as one chord it cut inside the body's curved armhole, so the form showed between sleeve and body
+  // as a teardrop at each armhole (Releases walk, Dec 6, the Leopard Shirt Dress).
+  const upTo = Number.isFinite(seam[0]?.y) ? seam[0].y : crown.y;
+  const steps = Math.max(1, Math.ceil((arm.under.y - upTo) / 0.8));
+  // Each step keeps inside the body's armhole where it curves in further than the line up: on a wide body the armhole
+  // dips in more than 12 cm from the underarm, past where the line up is held, and the form showed between them as a
+  // teardrop at each armhole again (Releases walk, Dec 6, the Mini Shirt Dress on a typed body).
+  const up = Array.from({ length: steps }, (_, i) => {
+    const y = arm.under.y + ((upTo - arm.under.y) * i) / steps;
+    const at = edgeAt(y);
+    return { x: Number.isFinite(at) ? Math.min(xIn, at - 1.5) : xIn, y };
+  });
+  return [...up, ...seam.filter((q) => Number.isFinite(q.y)), ...over.filter((q) => Number.isFinite(q.y))];
 }
 
 /** How far a puff sleeve's crown stands up above the shoulder point. */
@@ -527,6 +572,13 @@ const PUFF_RISE = 1.4;
 const GATHERED_EASE = 0.6;
 const FLARED_EASE = 0.7;
 const BISHOP_EASE = 0.9;
+/** A bell or trumpet: its shape is the point of it, so nearly all of it shows. */
+const PROFILE_EASE = 0.95;
+/** Seen from the front a bell or trumpet spreads wider than a round tube of its girth: its cloth swings out in folds. */
+const PROFILE_SPAN = 2.4;
+/** How far below the underarm, in cm, a bell or trumpet takes to swing from a tube's width to that spread, so its edge
+ *  doesn't step out at the underarm. */
+const PROFILE_BLEND = 8;
 
 /** The gathers on a sleeve on the form: short strokes fanning into its band or cuff, and over a puff's crown.
  *  For the right sleeve; mirror for the left. Drawn as folds, over the cloth. */
@@ -1010,10 +1062,16 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   // stands tall beside the tag of picks (Cat's L4, 2026-10-29).
   const narrow = useNarrow();
   const top = narrow && worn?.length ? Math.max(frame.top, Math.min(...worn.flat().map((q) => q.y)) - 13) : frame.top;
-  const view = big ? { top: Math.max(body.top + 2, highest - 10), bottom: Math.min(frame.bottom + 6, lowest + 12) } : { top, bottom: cropped };
+  const shown = big ? { top: Math.max(body.top + 2, highest - 10), bottom: Math.min(frame.bottom + 6, lowest + 12) } : { top, bottom: cropped };
   // On a phone the window is shorter (clarity review C8, Nov 22), so the dot's name is drawn a little larger to stay
   // readable.
-  const k = (view.bottom - view.top) / (narrow && !big ? 85 : 110);
+  const per = narrow && !big ? 85 : 110;
+  // The whole dot stays in the window, arrows and all: on a phone at the longest length the frame stopped just past the
+  // hem and cut the dot in half (release walk, Dec 4). The dot grows with the window (k), so the bottom is solved for
+  // the dot's own reach below the hem, 4.8 k.
+  const restY = hem ? (hemAt ?? picked) : undefined;
+  const view = restY === undefined ? shown : { top: shown.top, bottom: Math.max(shown.bottom, (restY - (shown.top * 4.8) / per) / (1 - 4.8 / per)) };
+  const k = (view.bottom - view.top) / per;
   // A little room either side for the dot's handle. Only the dot shows the length, so the form keeps its width on
   // every step (Cat, 2026-11-06: the named lengths beside it were too much clutter).
   const side = hem ? 3 * k : 0;
@@ -1069,7 +1127,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   // corners rounded; a collar's or lapel's points are cut on purpose and are left sharp, even a wide sailor collar
   // that reaches as far out as the shoulder, as are the sleeves.
   const reachesShoulder = (s: P[]) => !!body.shoulder && s === worn?.[0] && Math.max(...s.map((q) => Math.abs(q.x))) >= body.shoulder.x * 0.8;
-  const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : s)} Z`);
+  const pieces = onForm.map((s) => `${at(reachesShoulder(s) ? roundNeckCorners(s, body.neckY) : !!worn && worn.indexOf(s) > 0 && !behindNeck?.[worn.indexOf(s)] ? hugNeck(s, body) : s)} Z`);
   // A collar's back (or a hood) passes round behind the neck: drawn whole, it crossed in front of the form's neck as a
   // strip and the collar read as stopping short of the neck (Cat, Dec 2, the coat). The neck hides it there, so it
   // shows only beside the neck, rising round it.
@@ -1081,6 +1139,8 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   // Plain cloth is drawn crisp (Cat's C1 Clean Edge): lighter shade, no fold bands, sharp edges and seams.
   const crisp = !look?.special;
   const hems = look?.border ? borderHems(onForm) : [];
+  /** The sleeve a piece of onForm is, for a trim band across it (FormBands). */
+  const sleeveAt = (i: number): P[] | undefined => (worn && i >= (sleevesOver ? worn.length : 0) ? sleeves[i - (sleevesOver ? worn.length : 0)] : undefined);
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   const shade = `shade${uid}`;
   const clip = `clip${uid}`;
@@ -1097,11 +1157,12 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   const seamPaths = look?.special === 'sheer' ? Object.values(drawn).flatMap((runs) => (runs ?? []).map(at)) : [];
   /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. A lace's cloth is
    *  drawn through its net and motifs (laceMask), so the form shows between them. */
-  const piece = (d: string, i: number, key: string) => (
+  const piece = (d: string, i: number, key: string, sl = sleeveAt(i)) => (
     <g key={key}>
       <g mask={laceMask(look, uid)}>
         <path d={d} className="cloth-fill" strokeWidth={0.3} strokeLinejoin="round" fillOpacity={throughOpacity(look)} />
         <ClothOverlay d={d} uid={uid} k={key} look={look} hemY={hems[i]} />
+        {sl && look?.band && <FormBands band={look.band} sleeves={[sl]} at={at} />}
         <path d={d} fill={`url(#${shade})`} stroke="none" opacity={look?.faint ? 0.9 : look?.sheer ? 0.6 : undefined} />
         <path d={d} fill={`url(#${through[i] ? 'downon' : 'down'}${uid})`} stroke="none" />
         {body.head && (
@@ -1357,7 +1418,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
           <g clipPath={`url(#sleeveonbody${uid})`}>
             {overSleeves.map((sl, i) => (
               <g key={`over${i}`} className="cloth" filter={`url(#sleevecast${uid}${sl.reduce((t, q) => t + q.x, 0) > 0 ? 'r' : 'l'})`}>
-                {piece(`${at(sl)} Z`, i, `overpiece${i}`)}
+                {piece(`${at(sl)} Z`, i, `overpiece${i}`, sl)}
               </g>
             ))}
             {marks.map((pts, i) => (

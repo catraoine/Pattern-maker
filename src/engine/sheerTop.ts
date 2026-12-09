@@ -6,6 +6,8 @@
 import type { SewStep, SewingGuide } from './instructions';
 import type { BodiceDraft } from './bodice';
 import { KEYHOLE } from './backNeck';
+import { Path, p, taggedLength } from './geometry';
+import type { Piece } from './piece';
 
 /** The space between the buttons down a looped back, in cm: close enough that the edges never gape between them. */
 export const LOOP_GAP = 2.5;
@@ -15,6 +17,12 @@ const loopCount = (cm: number): number => Math.max(3, Math.floor((cm - 1) / LOOP
 
 /** What of a top's draft says how long its back opening is. */
 type LoopedBack = Pick<BodiceDraft, 'zipCm' | 'back' | 'pieces'>;
+
+/** A loop as cut. Folded in half it has to cross the folded back edge and still go round the button: at 3 cm it sat
+ *  level with the allowance and reached nothing (three peplum testers, Dec 4 to 6). */
+const LOOP_CM = 4.5;
+/** The one strip the loops are cut from: a loop's length each, and 10 cm to turn it through. */
+const loopCm = (d: LoopedBack): number => Math.ceil(loopsFor(d) * LOOP_CM + 10);
 
 /** How many buttons and loops close this back. The last loop sits at least 1 cm above the foot of the opening: counted
  *  from the zip's length alone, a back that opens right down to a peplum seam was given a loop to sew 1.5 cm past its
@@ -30,8 +38,10 @@ export function loopsFor(d: LoopedBack): number {
  *  or from the fold: "outside the stitching line" left testers asking which of 1.5, 0.9 and 0.6 cm was the allowance
  *  and which way the fold faces (fit forms, Nov 29 and Dec 1). The two rows add up to the allowance; the first never
  *  comes closer to the edge than a machine can sew. */
+/** How far from the cut edges a French seam's first row is sewn, in cm. */
+const frenchFirst = (seam: string) => Math.max(0.4, Math.round((parseFloat(seam) - 0.6) * 10) / 10);
 const FRENCH = (seam: string, toward = 'the back') =>
-  `With the pieces wrong sides together, sew ${Math.max(0.4, Math.round((parseFloat(seam) - 0.6) * 10) / 10)} cm from the cut edges. Trim the allowance to 0.3 cm from that stitching and press it to one side. Fold the pieces right sides together along the stitching, so it sits right on the fold, and press. Sew 0.6 cm from the fold, shutting the raw edges in: the finished seam is a narrow ridge on the inside. Press it toward ${toward}`;
+  `With the pieces wrong sides together, sew ${frenchFirst(seam)} cm from the cut edges. Trim the allowance to 0.3 cm from that stitching and press it to one side. Fold the pieces right sides together along the stitching, so it sits right on the fold, and press. Sew 0.6 cm from the fold, shutting the raw edges in: the finished seam is a narrow ridge on the inside. Press it toward ${toward}`;
 
 /** A shoulder, side or sleeve seam step, sewn as a French seam: the pinning and fitting words stay; the sewing and
  *  pressing are the French seam's. */
@@ -40,7 +50,7 @@ export function asFrenchSeam(st: SewStep, seam: string): SewStep {
     .replace(/,? right sides together/g, '')
     .replace(/ Sew (the underarm seam )?[\d.]+ cm from the edge[^.]*\./g, '')
     .replace(/ and press (it|the seams?) open[^.]*\./, '.');
-  return { ...st, text: `${kept} ${st.title === 'Sew the sleeve seams' ? 'Sew each underarm seam as a French seam' : 'Sew them as French seams'}. ${FRENCH(seam)}.` };
+  return { ...st, text: `${kept} ${st.title === 'Sew the sleeve seams' ? 'Sew each underarm seam as a French seam' : 'Sew them as French seams'}. ${FRENCH(seam, st.title === 'Sew the sleeve seams' ? 'the back of the sleeve' : 'the back')}.` };
 }
 
 /** A narrow binding cut from the sheer itself, for the edges a French seam cannot go round. */
@@ -49,6 +59,9 @@ const SELF_BIND =
 
 /** The sewing guide for a top in sheer cloth: French seams, self-bound edges, and a stiffened big peplum. */
 export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zipCm'> & { backLoops?: boolean }, seam: string, neck: string): SewingGuide {
+  // How far a snip may go into a princess seam's edge and still be cut off when the first row is trimmed to 0.3 cm: a
+  // deeper snip stays inside the French seam and frays there on a sheer (pretend tester FQ walk, Dec 9).
+  const snip = Math.round((frenchFirst(seam) - 0.3) * 10) / 10;
   const steps: SewStep[] = [];
   for (const st of g.steps) {
     switch (st.title) {
@@ -59,7 +72,7 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
       case 'Sew the princess seams':
         steps.push({
           ...st,
-          text: `Sew each side front to its centre front, and each side back to its centre back, as French seams, matching the notches above and below the bust. ${FRENCH(seam, 'the side')}, over a tailor's ham at the bust so it keeps its shape. On the first pass the centre front curves in where the side front curves out: ease it on rather than stretch it. If the edge will not lie along the curve, snip into it, stopping short of your first row of stitching.`,
+          text: `Sew each side front to its centre front, and each side back to its centre back, as French seams, matching the notches above and below the bust. ${FRENCH(seam, 'the side')}, over a tailor's ham or a tightly rolled towel at the bust so it keeps its shape. On the first row of stitching the centre front curves in where the side front curves out: ease it on rather than stretch it.${snip >= 0.4 ? ` If the edge will not lie along the curve, snip into it, no deeper than ${snip} cm: trimming then cuts the snips away, so none are left to fray inside the seam.` : ''}`,
         });
         break;
       case 'Sew the shoulders':
@@ -78,8 +91,8 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
           ...st,
           text: `Cut 2.5 cm bias strips from the same sheer. Pin a strip to the neckline right sides together, ${
             st.text.includes('all the way round')
-              ? `starting at a shoulder seam, all the way round, and sew it on the neck's stitching line, ${neck} from the edge. Trim the seam to 0.5 cm. Where the ends meet, fold the top end under and lap it 1 cm over the other, then wrap`
-              : `1 cm extra at each end, and sew it on the neck's stitching line, ${neck} from the edge. Trim the seam to 0.5 cm, fold the spare ends in level with the back edges, wrap`
+              ? `starting at a shoulder seam, all the way round, and sew it ${neck} from the edge. Trim the seam to 0.5 cm. Where the ends meet, fold the top end under and lap it 1 cm over the other, then wrap`
+              : `1 cm extra at each end, and sew it ${neck} from the edge. Trim the seam to 0.5 cm, fold the spare ends in level with the back edges, wrap`
           } the strip round the raw edges and slip-stitch its fold down by hand over the stitching. Bought binding is heavier and darker than the sheer and would show as a band.`,
         });
         break;
@@ -120,11 +133,14 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
       return [
         {
           title: 'Make the rouleau loops',
-          text: `Cut a 2.5 cm bias strip of the same cloth, ${Math.ceil(n * 3 + 10)} cm long. Fold it in half lengthwise, right sides together, and sew 0.3 cm from the fold, widening the stitching into a small funnel at one end so the tube is easier to turn. Trim close, then turn it through with a loop turner. Cut it into ${n} loops, each 3 cm long.`,
+          text: `Cut a 2.5 cm bias strip of the same cloth, ${loopCm(d)} cm long. Fold it in half lengthwise, right sides together, and sew 0.3 cm from the fold, widening the stitching into a small funnel at one end so the tube is easier to turn. Trim close, then turn it through with a loop turner. Cut it into ${n} loops, each ${LOOP_CM} cm long.`,
         },
         {
           title: 'Close the back with buttons and loops',
-          text: `On the right back (as you wear it), mark ${n} points down the centre back line ${LOOP_GAP} cm apart, the first 1 cm below the neck edge. Fold each loop in half and baste its ends to the right side at a mark, raw edges in the ${seam} allowance and the loop pointing toward the side seam. Turn the ${seam} allowance on both backs under twice, half of it each time, enclosing the loop ends, so each fold falls on the centre back line, and slip-stitch it down so the loops stand out from the fold. On the left back, sew a 1 cm covered button opposite each loop, 0.3 cm in from the fold, so the two edges meet with no gap.`,
+          // The loops are sewn to the allowance after its first turn, pointing in, so the second turn flips them out past
+          // the fold with their ends shut inside. Basted to the right side and turned under twice, as this step once
+          // said, they ended up buried inside the edge (three peplum testers, Dec 4 to 6).
+          text: `Work on the wrong side of the right back (as you wear it). Press the first half of the ${seam} allowance to the wrong side, all down the centre back edge. On that pressed edge, mark ${n} points ${LOOP_GAP} cm apart, the first 1 cm below the neck edge. Fold each loop in half and lay it at a mark, its two ends side by side and ${parseFloat(seam) / 2 <= 0.8 ? 'level with the pressed fold' : '0.75 cm from the raw edge, which now lies on the centre back line'}, and the loop pointing toward the side seam. Stitch down the middle of the pressed edge, through the loop ends and the allowance only. Turn the pressed edge under again, so the fold falls on the centre back line: the loops flip out past the fold with their ends shut inside. Slip-stitch the inner fold down. Check that one loop goes over a button before you go on. Turn the left back's allowance under twice the same way, half of it each time, and slip-stitch it. On the right side of the left back, sew a 1 cm covered button opposite each loop, 0.3 cm in from the fold, so the two edges meet with no gap.`,
         },
       ];
     if (st.title === 'Finish') return [{ ...st, text: st.text.replace(/Sew a hook and eye at the top of the zip, inside the [a-z ]+\. ?/, '') }];
@@ -134,4 +150,46 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
   });
   const notions = [...g.notions.filter((x) => !/invisible zip|hook and eye/i.test(x)), `${n} covered buttons, 1 cm across`, 'A loop turner'];
   return { ...g, notions, steps };
+}
+
+/** Bias strips are cut no longer than this and joined: a longer one laid at 45 degrees takes a great square of cloth. */
+const STRIP_MAX = 50;
+/** Each join of two strips takes this much of their length, in the diagonal seam. */
+const STRIP_JOIN = 1.5;
+/** The strips' cut width: the binding and the rouleau are both cut 2.5 cm wide. */
+const STRIP_WIDE = 2.5;
+
+/** A strip `cm` long, as a piece for the cutting layout only: a 2.5 cm band with its grain at 45 degrees to its length,
+ *  so the layout lays it on the true bias. A rouleau is never joined: a seam in it sticks in the loop turner. */
+function stripPieces(cm: number, joined = true): Piece[] {
+  const count = joined ? Math.max(1, Math.ceil(cm / STRIP_MAX)) : 1;
+  const each = Math.ceil((cm + (count - 1) * STRIP_JOIN) / count);
+  const outline = new Path(p(0, 0)).line(p(each, 0)).line(p(each, STRIP_WIDE)).line(p(0, STRIP_WIDE)).line(p(0, 0));
+  outline.closed = true;
+  const strip: Piece = {
+    name: 'Bias strip',
+    outline,
+    lines: [],
+    grain: [p(each / 2 - 1, 0.25), p(each / 2 + 1, 2.25)],
+    notches: [],
+    labels: [],
+    cut: 'Cut 1',
+    seamAllowance: 0,
+    allowances: {},
+    meta: { bias: true },
+  };
+  return Array.from({ length: count }, () => strip);
+}
+
+/** The bias strips a top cuts from its own cloth, for its cutting layout and fabric amount. The steps tell the maker to
+ *  cut them, and the fabric said 1.9 m without them: a fit tester bought her sheer by that number and came up short for
+ *  the Ice Peplum's strips (fit form, Dec 5). A sheer top binds its neck, its armhole seams and its peplum seam in the
+ *  sheer (withSheerTop); a back closed with loops turns them from one strip (withBackLoops). Lengths are the seams'
+ *  own, 2 cm over each for the ends. */
+export function selfBiasStrips(d: Pick<BodiceDraft, 'neck' | 'armhole' | 'peplum' | 'zipCm' | 'back' | 'pieces' | 'backLoops'>, binds: { neck: boolean; armholes: boolean; peplum: boolean }): Piece[] {
+  const runs: number[] = [];
+  if (binds.neck) runs.push(d.neck + 2);
+  if (binds.armholes) runs.push(d.armhole + 2, d.armhole + 2);
+  if (binds.peplum && d.peplum) runs.push(d.pieces.filter((pc) => /^Peplum/.test(pc.name)).reduce((t, pc) => t + 2 * taggedLength(pc.outline, 'waist'), 0) + 2);
+  return [...runs.flatMap((cm) => stripPieces(cm)), ...(d.backLoops ? stripPieces(loopCm(d), false) : [])];
 }

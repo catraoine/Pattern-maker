@@ -18,7 +18,7 @@ async function accountAt(page: Page, url: string) {
   if (await carryOn.isVisible()) await carryOn.click();
   else {
     await begin.click();
-    await main.getByRole('button', { name: 'Try it with an example body' }).click();
+    await main.getByRole('button', { name: 'Or look around first with an example body' }).click();
   }
   await openAccount(page);
 }
@@ -58,6 +58,8 @@ test('guest work survives signing in, comes to a second device, and the account 
 
   // A second device, signed out, with nothing on it: signing in brings the pattern.
   const other = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // A second device skips the chapter films and covers too, as the fixtures' page does.
+  await other.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
   await other.addInitScript(
     ([k, s]) => {
       if (sessionStorage.getItem('seeded')) return;

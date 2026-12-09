@@ -48,7 +48,7 @@ test('Measuring: typing a number leaves the box where it was', async ({ page }) 
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
   await measureMe(page);
-  // The first page (Try it with an example body turns into Finish later).
+  // The first page (Or look around first with an example body turns into Finish later).
   let box = main.getByRole('textbox');
   let at = await top(box);
   await box.pressSequentially('76');
@@ -102,13 +102,16 @@ test('All round: Fit map and Feel leave the view its size and the buttons where 
   await expect(main.locator('.all-round-canvas[data-sewn="ready"]')).toBeVisible({ timeout: 120_000 });
   const canvas = main.locator('.all-round-canvas');
   const tall = await canvas.evaluate((el) => Math.round(el.getBoundingClientRect().height));
-  for (const name of ['Fit map', 'Feel', 'Fit map', 'Feel']) {
+  // Each tool on, then off again: while one is open the other steps aside (Cat's W3, Nov 29), so they take turns.
+  for (const name of ['Fit map', 'Fit map', 'Feel', 'Feel']) {
     const b = main.locator('.all-round-tools button', { hasText: new RegExp(`^${name}$`) });
     const at = await top(b);
     await b.click();
     await page.waitForTimeout(300);
     expect(await top(b), `after ${name}`).toBe(at);
     expect(await canvas.evaluate((el) => Math.round(el.getBoundingClientRect().height)), `after ${name}`).toBe(tall);
+    const other = main.locator('.all-round-tools button', { hasText: name === 'Feel' ? /^Fit map$/ : /^Feel$/ });
+    if ((await b.getAttribute('aria-pressed')) === 'true') await expect(other, `while ${name} is open`).toHaveCount(0);
   }
 });
 

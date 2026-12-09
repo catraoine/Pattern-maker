@@ -5,7 +5,7 @@ import { TESTING_WHY } from '../launch';
 import type { Garment } from '../measurements';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import type { Flat } from '../engine/flat';
-import { DemoButton } from './DemoButton';
+import { InfoButton } from './InfoPage';
 import { ShownView } from './PreviewSwitch';
 import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { placeHandedBack, placeTaken } from './stylePlace';
@@ -21,6 +21,7 @@ import { OpenDetail } from './FabricHeadsUp';
 import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
+import { RoomLight } from './RoomLight';
 
 /** Whether the style window has lit up yet in this visit. */
 let litOnce = false;
@@ -111,8 +112,35 @@ let lookNext = false;
 export const openLookNext = (open = true) => {
   lookNext = open;
 };
-/** The step last open on a garment's style screen, so coming back to it (from Review, Print or anywhere) opens there. */
-let leftOn: { name: string; tab: string; q?: string } | undefined;
+/** The step last open on a garment's style screen, so coming back to it (from Review, Print or anywhere) opens there.
+ *  Kept past the tab too: Carry on after leaving partway through styling landed on Your look, four taps from the step
+ *  that was open (FQ walk, Dec 9). `editing` says the questions were open, not Your look. */
+type Place = { name: string; tab: string; q?: string; editing?: boolean };
+// Under the app's own prefix, so a ?fresh link or Delete everything clears it with the rest.
+const PLACE_KEY = 'pattern-maker:style-place';
+let leftOn: Place | undefined = (() => {
+  try {
+    return (JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as Place | null) ?? undefined;
+  } catch {
+    return undefined;
+  }
+})();
+const storePlace = (p: Place | undefined) => {
+  leftOn = p;
+  try {
+    if (p) localStorage.setItem(PLACE_KEY, JSON.stringify(p));
+    else localStorage.removeItem(PLACE_KEY);
+  } catch {
+    // Storage off: the place is kept for this visit only.
+  }
+};
+/** A new start forgets where the last piece's styling was left. */
+export const forgetStylePlace = () => storePlace(undefined);
+/** Carry on into a collection look: it opens on Your look, unless the questions were open when it was left. */
+let carrying = false;
+export const carryOnStyle = () => {
+  carrying = true;
+};
 
 
 // The choices sit on a few tabs (Cat, 2026-10-18), so the whole row fits on a phone and the tailor's words
@@ -140,10 +168,15 @@ const SECTIONS: Record<string, string> = {
   Neckline: NECK,
   Neck: NECK,
   Collar: NECK,
+  // A jacket's or vest's lapels with its collar, as on a phone: on a step of their own they came after Details on a
+  // laptop (FN walk, Dec 8).
+  Lapels: NECK,
   Back: NECK,
   Sleeves: NECK,
   'Sleeve shape': NECK,
   'Sleeve cut': NECK,
+  // A jacket's or coat's Sleeve width with its sleeves: on a step of its own it came after Lapels (release walk FF).
+  'Sleeve width': NECK,
   Cuffs: NECK,
   'Shoulder pads': NECK,
   Shoulder: NECK,
@@ -436,7 +469,7 @@ function pickIn(el: HTMLElement): string {
 }
 
 /** Tailor's words the list of steps leaves to the step itself, so its picks name what changes the look. */
-const TAG_SKIP = ['Cut', 'Darts', 'Structure', 'Bust dart from', 'Princess seams', 'Shaping'];
+const TAG_SKIP = ['Darts', 'Structure', 'Bust dart from', 'Princess seams', 'Shaping'];
 
 /** Anything else that belongs on one tab, such as the inside finish on the Pro tab. */
 export function TabPanel({ tab, children }: { tab: string; children: ReactNode }) {
@@ -651,7 +684,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // through its measurements, or from Style in the top bar, the intro read as restyling from scratch, though the look was
   // set (pretend tester EJ walk, Nov 27). The intro still shows the first time Change a detail opens the questions.
   useLayoutEffect(() => {
-    if (lookNext || (look && intro)) lookReview();
+    const leftEditing = carrying && mine && leftOn!.editing;
+    if (lookNext || (look && intro) || (carrying && look && !leftEditing)) lookReview();
+    carrying = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, []);
   // The open question on each step. Every question starts folded (Cat, 2026-11-06: the first one stood open, so
@@ -659,8 +694,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The question open on that step too (Cat's K, Nov 8: on a phone each question is its own screen).
   const [folds, setFolds] = useState<Record<string, string>>(() => (!nextTab && mine && leftOn!.q ? { [leftOn!.tab]: leftOn!.q } : {}));
   useEffect(() => {
-    if (active) leftOn = { name, tab: active, q: folds[active] };
-  }, [name, active, folds]);
+    if (active) storePlace({ name, tab: active, q: folds[active], editing: page === 'edit' });
+  }, [name, active, folds, page]);
   const [steady] = useState(steadyNow);
   // On a computer a question opened below an open one leaves that one open (kept): shut, it pulled the question clicked
   // up from under the pointer by as much as its answer was tall, 100 to 420 px (pretend tester walk EQ, Nov 29).
@@ -791,6 +826,18 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The numbered steps: every tab but Pro (the pro tools, at the end).
   const steps = tabs.filter((t) => t !== PRO);
   const strip_ = tabs;
+  // The way-on button's words: every step's sit stacked in one cell with only this one seen, so the button is as wide
+  // as the longest and keeps its size and place from step to step (tester walk ER, Nov 29), while a long name still fits
+  // on one line (FE walk, Dec 6: "Next: Sleeve fullness" took two lines in 256 px). The › is kept to the last word.
+  const goWords = (shown: string) => (
+    <span className="step-go-words">
+      {[...steps.slice(1).map((t) => `Next: ${t}`), fromPrint ? 'Back to Sew' : 'Print my pattern'].map((w) => (
+        <span key={w} aria-hidden={w !== shown || undefined} className={w === shown ? undefined : 'step-go-ghost'}>
+          {w}{'\u00a0'}›
+        </span>
+      ))}
+    </span>
+  );
   const choose = (t: string) => {
     setActive(t);
     setJump(false);
@@ -889,11 +936,10 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The drawing's corner for its tools, made inside the drawing's area.
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const [lowCorner, setLowCorner] = useState<HTMLElement | null>(null);
-  // The Demo plays the clip for the view the drawing shows (Cat, Nov 21: "specific to the tools on the style window
-  // the user is on"): Front, the styling clip; All round, its own; Pattern, drawing a line on the pattern. Flat is
-  // only a drawing to look at, so it has none.
+  // The window's i opens the page for the view it shows (Cat, Nov 21: "specific to the tools on the style window the
+  // user is on"; Nov 30: one i per window in place of Demo): Front and Flat, styling; All round and Pattern, their own.
   const [shown, setShown] = useState<string>();
-  const demo = shown === 'pattern' ? 'patterns' : shown === 'round' ? 'allround' : shown === 'flat' ? undefined : 'style';
+  const info = shown === 'pattern' ? 'pattern' : shown === 'round' ? 'allround' : 'style';
   // Each step's picks, for the list of steps on a phone (Cat's P3, 2026-11-06, in place of "Your picks"): its first
   // two questions' picks, such as "Regular · At the waist".
   const [stepPicks, setStepPicks] = useState<Record<string, string>>({});
@@ -1194,7 +1240,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className={!wide && split(active) ? 'style-panel one-q' : 'style-panel'}
+          className={!wide && split(active) ? 'style-panel one-q lit-host' : 'style-panel lit-host'}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1218,6 +1264,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {active === steps[0] && (wide || qAt <= 0) && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
           {!asking && lengthOn && (hintHere || pointLength) && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
+          {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
+          {active === steps[0] && (wide || qAt <= 0) && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}
@@ -1353,19 +1401,19 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                 // Names the next step, as the phone's Next does (clarity review A10, Nov 22).
                 <button type="button" className="step-go primary" aria-label={`Next: ${steps[at + 1]}`} onClick={() => goStep(steps[at + 1])}>
                   {/* (The › kept to the last word: at 360 "Next: Sleeve fullness" wrapped and left it alone on a line, cold read EI.) */}
-                  Next: {steps[at + 1]}{'\u00a0'}›
+                  {goWords(`Next: ${steps[at + 1]}`)}
                 </button>
               )}
               {/* Back from the fabric to Sew's Cut it, which sent you here (Cat, Nov 21; Cut it moved to Sew, Nov 28). */}
               {!steps[at + 1] && fromPrint && toPrint && (
                 <button type="button" className="step-go primary" disabled={!ready} onClick={toPrint}>
-                  Back to Sew ›
+                  {goWords('Back to Sew')}
                 </button>
               )}
               {/* After the last step the way on is Print, as the screen's one filled button (clarity review B1, Nov 22). */}
               {!steps[at + 1] && !fromPrint && toPrint && (
                 <button type="button" className="step-go primary" disabled={!ready} onClick={toPrint}>
-                  Print my pattern ›
+                  {goWords('Print my pattern')}
                 </button>
               )}
               {/* On the last step Save goes under its Print, in the bar that stays on screen: in the side, it fell below
@@ -1378,7 +1426,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {/* On a phone the list of questions holds every pick, so Review comes after the last question, and Watch
               demo stands with the drawing's tools, under Enlarge and Draw (Cat's B combo and K, 2026-11-08). */}
           {/* On a computer too since the declutter (Cat's E, Nov 21): one Demo, in the window's corner, on every screen. */}
-          {corner && demo && createPortal(<DemoButton demo={demo} />, corner)}
+          {corner && createPortal(<InfoButton page={info} />, corner)}
         </div>
         {wide ? (
           // The side holds Print, then the rest folded under one line (declutter, Cat's E, Nov 21): the finished
@@ -1391,7 +1439,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               </button>
             )}
             {!lastPrint && saveSlot}
-            <p className="eyebrow">{name}</p>
+            <p className="eyebrow">{Name}</p>
             <SaveSlot.Provider value={saveAt}>
               <details className="review-fold">
                 <summary>Finished measurements, pieces and fabric</summary>

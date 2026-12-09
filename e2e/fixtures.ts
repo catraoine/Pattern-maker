@@ -28,6 +28,17 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
       await page.addInitScript(() => localStorage.setItem('maison-trace-steady', '1'));
       // How styling works has been seen, so Style opens on its questions; e2e/style-intro.spec.ts checks the screen itself.
       await page.addInitScript(() => localStorage.setItem('maison-trace-style-intro', '1'));
+      // The closet has opened this visit, so the collection opens straight on its looks; e2e/collection.spec.ts checks the closet itself.
+      // In a try: on a blank page (a test leaving the app) storage can't be reached, and that must not count as a fault.
+      await page.addInitScript(() => {
+        try {
+          sessionStorage.setItem('maison-trace-closet-seen', '1');
+        } catch {
+          /* not the app's page */
+        }
+      });
+      // The Style tab goes straight to Style, past its cover; e2e/chapter-cover.spec.ts checks the cover itself.
+      await page.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
       await use();
     },
     { auto: true },
@@ -137,7 +148,7 @@ export async function asMan(page: Page, values: Record<string, number>) {
 /** Begin, then the quiet Skip link under the first measuring page's buttons. */
 export async function skipToExample(page: Page) {
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await main(page).getByRole('button', { name: 'Try it with an example body' }).click();
+  await main(page).getByRole('button', { name: 'Or look around first with an example body' }).click();
 }
 
 /** "Me" on the first measuring page, with the form to draft on beside it (Cat's F1 Form Joins In): womenswear unless given. */
@@ -145,7 +156,7 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
   // Begin goes straight to the waist (Cat, Nov 15); the quiet line over it says who and which form, and Change
   // opens the window that switches them.
   const line = main(page).locator('.who-line');
-  await expect(line).toContainText('For me');
+  await expect(line).toContainText('for me');
   // Case matters: "Womenswear" holds "menswear" but not "Menswear".
   if (!((await line.textContent()) ?? '').includes(form)) {
     await line.getByRole('button', { name: 'Change' }).click();
@@ -160,7 +171,8 @@ export async function measureMe(page: Page, form: 'Womenswear' | 'Menswear' = 'W
 }
 
 /** The one-measurement-per-page flow: fill each page until the button that ends it. */
-export async function fillStepPages(page: Page): Promise<number> {
+/** `onPage`, if given, looks at each measuring page before its box is filled (the fold check, FH walk). */
+export async function fillStepPages(page: Page, onPage?: (label: string) => Promise<void>): Promise<number> {
   let last = '';
   let filled = 0;
   for (let n = 0; n < 40; n++) {
@@ -170,6 +182,7 @@ export async function fillStepPages(page: Page): Promise<number> {
     // The optional weight page's Next lands on the check page, which has no box.
     if (last && (await checked.count())) return filled;
     const label = await labelOf(input);
+    if (onPage) await onPage(label);
     const value = MEASUREMENTS[label];
     expect(value, `a test value for "${label}" (add it to MEASUREMENTS in e2e/fixtures.ts)`).toBeDefined();
     // No placeholder text in the boxes (the owner's rule): the label says what goes in.
@@ -212,7 +225,7 @@ export async function changeLook(page: Page) {
 /** The garment drop-down on the Style title: pick another, measuring for it first when it needs more. */
 export async function switchGarment(page: Page, g: GarmentName) {
   // The title's drop-down starts a new garment from the list with pictures (Cat's four lines, Nov 12).
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await pickToMake(page, g);
   const style = heading(page, `Style your ${lower(g)}`);
   const measuring = main(page).getByRole('textbox');
@@ -238,6 +251,9 @@ export async function chooseDrop(page: Page, name: string, item: string | RegExp
 export async function stepTabs(page: Page) {
   const tabs = main(page).getByRole('tablist', { name: 'Style choices' });
   const opener = main(page).locator('button.chapter-step');
+  // Style may still be opening (Carry on now goes straight there, with no opening to wait through): give the list or
+  // its opener a moment before deciding which is shown. Some screens (Review) show neither, so not finding one is fine.
+  await tabs.or(opener).first().waitFor({ timeout: 5000 }).catch(() => {});
   if (!(await tabs.isVisible()) && (await opener.isVisible())) await opener.click();
   return tabs;
 }
@@ -318,10 +334,10 @@ async function fromGarmentDrop(page: Page, item: string) {
 }
 
 /** From a style screen, "The collection ›" in the garment's drop-down (its own link under the name went, Cat, Nov 29). */
-export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection ›');
+export const openCollection = (page: Page) => fromGarmentDrop(page, 'The collection');
 
 /** From a style screen, "Start from a photo" in the garment's drop-down: straight to the photo page. */
-export const openPhoto = (page: Page) => fromGarmentDrop(page, 'Start from a photo ›');
+export const openPhoto = (page: Page) => fromGarmentDrop(page, 'From a photo');
 
 /** On a phone the bar says "See the choices" until the step's questions have been in view (Cat's N3, 2026-11-06):
  *  tap it, so the bar turns into Next or Review. */
@@ -383,6 +399,8 @@ export async function openReview(page: Page): Promise<boolean> {
   await seeChoices(page);
   const review = main(page).getByRole('button', { name: /^Review( all choices)?$/ }).first();
   const print = main(page).getByRole('button', { name: 'Print my pattern' });
+  // Style may still be opening (Carry on goes straight there now): wait for it before looking for Review.
+  await expect(review.or(print).or(main(page).locator('.q-head')).first()).toBeVisible();
   // On a phone Review is the bar's button at the last question (Cat's K, Nov 8): jump there through the list.
   if (!(await review.or(print).first().isVisible()) && (await main(page).locator('.q-head').isVisible())) {
     await (await stepTabs(page)).getByRole('tab').last().click();
@@ -420,9 +438,19 @@ export async function goCut(page: Page) {
   if (await back.isVisible()) await back.click();
   else {
     await goPrint(page);
+    // Print settled first: on Mac Safari a tap on Next while Print was still drawing its page was lost, and Cut it never
+    // came (Dec 9, now that Carry on goes straight to the piece with no opening before it).
+    await expect(main(page).getByRole('group', { name: 'Paper' })).toBeVisible({ timeout: 30_000 });
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
   }
-  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
+  // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;
+  // the cloud can't open the run's trace, so a miss says where the page was instead.
+  await expect(main(page).getByRole('heading', { level: 1, name: 'Cut it' }))
+    .toBeVisible()
+    .catch(async (e: Error) => {
+      const where = await page.evaluate(() => ({ url: location.href, state: JSON.stringify(history.state), headings: [...document.querySelectorAll('main h1, main h2')].map((h) => h.textContent?.trim()).slice(0, 6) })).catch(() => undefined);
+      throw new Error(`${e.message}\nThe page instead: ${JSON.stringify(where)}`);
+    });
 }
 
 /** Tap a style chip in a named group (Fit, Length, ...), and check it took. */

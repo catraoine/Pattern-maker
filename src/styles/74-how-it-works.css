@@ -1,0 +1,723 @@
+/* How it works for each chapter (Cat's 1C 2A, Dec 9): a handwritten label with a play button, and the walkthrough, the
+   real screens in a phone drawn on the cement wall with the words written beside it. The wall stays flat: no darkening
+   or panels behind the words, which read from a hairline shadow as on the rest of the wall (Cat, Dec 5). */
+@font-face {
+  font-family: 'Reenie Beanie';
+  src: url('/fonts/reenie-beanie.woff2') format('woff2');
+  font-display: swap;
+}
+.how-label {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 0;
+  background: none;
+  color: #f1ece3;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.how-label-words {
+  font: 400 32px/1 'Reenie Beanie', cursive;
+  text-shadow: 0.5px 0 0 rgba(0, 0, 0, 0.45), -0.5px 0 0 rgba(0, 0, 0, 0.45), 0 0.5px 0 rgba(0, 0, 0, 0.45), 0 -0.5px 0 rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.5);
+  white-space: nowrap;
+}
+/* The welcome's play ring, a size smaller. */
+.how-label-ring {
+  position: relative;
+  width: 60px;
+  height: 60px;
+  border: 1px solid var(--gild);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+}
+.how-label-ring::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-35%, -50%);
+  border-left: 16px solid var(--gild);
+  border-top: 10px solid transparent;
+  border-bottom: 10px solid transparent;
+}
+.how-label:focus-visible {
+  outline: 2px solid var(--gild);
+  outline-offset: 4px;
+}
+@media (min-width: 900px) {
+  .how-label-words {
+    font-size: 40px;
+  }
+  .how-label-ring {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+/* The walkthrough: the wall as a fixed layer (a fixed background is drawn at full page height on an iPhone), black
+   under it while it loads. With the eye closed the wall is black, as everywhere. */
+.how-film {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  color: #f1ece3;
+  animation: how-in 0.35s ease-out both;
+}
+.how-film::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
+}
+@media (min-aspect-ratio: 1/1) {
+  .how-film::before {
+    background-image: url('/wall/cement-wide.jpg');
+  }
+}
+.how-film.on-black::before {
+  background: #000;
+}
+.how-skip {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #f1ece3;
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+.how-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 56px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+/* The phone, drawn in ink: the real screens at their own shape. */
+.how-phone {
+  width: min(68vw, calc((100dvh - 240px) * 390 / 844), 340px);
+  aspect-ratio: 390 / 844;
+  overflow: hidden;
+  border: 3px solid #121110;
+  border-radius: 26px;
+  background: #000;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+}
+.how-phone video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.how-words {
+  max-width: 34ch;
+  min-height: 3.2em;
+  text-align: center;
+}
+.how-title {
+  margin: 0 0 2px;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 400 22px/1 'Reenie Beanie', cursive;
+  color: rgba(241, 236, 227, 0.78);
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.how-says,
+.how-all {
+  margin: 0;
+  font: 400 29px/1.08 'Reenie Beanie', cursive;
+  text-shadow: 0.5px 0 0 rgba(0, 0, 0, 0.45), -0.5px 0 0 rgba(0, 0, 0, 0.45), 0 0.5px 0 rgba(0, 0, 0, 0.45), 0 -0.5px 0 rgba(0, 0, 0, 0.45), 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.how-says {
+  animation: how-in 0.4s ease-out both;
+}
+.how-all {
+  padding: 0;
+  list-style: none;
+  font-size: 24px;
+}
+.how-all li + li {
+  margin-top: 8px;
+}
+/* A computer: the phone on the left, the words beside it, both bigger. */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .how-stage {
+    flex-direction: row;
+    justify-content: center;
+    gap: clamp(40px, 6vw, 110px);
+    padding: 40px;
+  }
+  .how-phone {
+    width: auto;
+    height: min(80vh, 760px);
+  }
+  .how-words {
+    width: min(440px, 34vw);
+    max-width: none;
+    text-align: left;
+  }
+  .how-title {
+    font-size: 30px;
+    margin-bottom: 10px;
+  }
+  .how-says {
+    font-size: 46px;
+  }
+  .how-all {
+    font-size: 32px;
+  }
+}
+@keyframes how-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .how-film,
+  .how-says {
+    animation: none;
+  }
+}
+
+/* On a chapter's cover, under its rows; on a computer it starts at the rows' left edge. */
+.cover-how {
+  grid-area: how;
+  margin-top: 26px;
+  text-align: center;
+}
+@media (min-width: 900px) {
+  .cover-how {
+    margin-top: 34px;
+    text-align: left;
+  }
+  .cover-how .how-label {
+    flex-direction: row-reverse;
+    gap: 18px;
+    padding-left: 0;
+  }
+}
+.chapter-cover.walking .cover-how {
+  visibility: hidden;
+}
+
+/* The quick door into the next chapter (Cat's 4A, Dec 9): ink lines in cream on black, as the chapters past Measure
+   are black. The door shows, its leaf swings in, warm light behind it, and we walk through as the black lifts. */
+.chapter-door {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  display: grid;
+  place-items: center;
+  background: #000;
+  animation: door-lift 0.9s ease-in both;
+  perspective: 900px;
+}
+.chapter-door-way {
+  position: relative;
+  width: min(34vmin, 180px);
+  aspect-ratio: 9 / 19;
+  border: 2px solid #f1ece3;
+  border-bottom-width: 0;
+  animation: door-walk 0.9s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+.chapter-door-name {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  font: 400 40px/1 'Reenie Beanie', cursive;
+  color: #f1ece3;
+  white-space: nowrap;
+}
+.chapter-door-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 45%, rgba(255, 232, 180, 0.6), rgba(255, 226, 170, 0.12) 70%, transparent);
+}
+.chapter-door-leaf {
+  position: absolute;
+  inset: 0;
+  border: 2px solid #f1ece3;
+  border-bottom-width: 0;
+  background: #000;
+  transform-origin: left center;
+  animation: door-swing 0.9s ease-in-out both;
+}
+.chapter-door-leaf::after {
+  content: '';
+  position: absolute;
+  right: 12%;
+  top: 52%;
+  width: 7px;
+  height: 7px;
+  border: 1.5px solid #f1ece3;
+  border-radius: 50%;
+}
+@keyframes door-swing {
+  0%,
+  12% {
+    transform: rotateY(0);
+  }
+  55%,
+  100% {
+    transform: rotateY(-78deg);
+  }
+}
+@keyframes door-walk {
+  0%,
+  45% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(7);
+  }
+}
+@keyframes door-lift {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Carry on through your door (Cat's 5A, Dec 9): the films' house on the wall, your chapter's door lit, and in through
+   it. The drawing has its own cement round the house, and the wall goes on behind it where the screen is wider. */
+.house-walk {
+  position: fixed;
+  inset: 0;
+  z-index: 59;
+  overflow: hidden;
+  background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
+  animation: house-walk-in 1.7s ease-in both;
+}
+@media (min-aspect-ratio: 1/1) {
+  .house-walk {
+    background-image: url('/wall/cement-wide.jpg');
+  }
+}
+.house-walk-pic {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  height: min(100dvh, 100vw * 1920 / 1080);
+  aspect-ratio: 1080 / 1920;
+  translate: -50% -50%;
+  animation: house-walk-zoom 1.7s cubic-bezier(0.55, 0, 0.8, 0.2) both;
+}
+.house-walk-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The door's light coming on: a warm pool, as the films' lamps. */
+.house-walk-light {
+  position: absolute;
+  width: 34%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(rgba(255, 232, 180, 0.75), rgba(255, 226, 170, 0.22) 45%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: house-walk-light 1.7s ease-out both;
+}
+@keyframes house-walk-in {
+  0% {
+    opacity: 0;
+  }
+  15%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes house-walk-zoom {
+  0%,
+  42% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(5);
+  }
+}
+@keyframes house-walk-light {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  40%,
+  100% {
+    opacity: 1;
+  }
+}
+/* Wider than the drawing: its own cement fades into the wall at its sides, so no edge shows. */
+@media (min-aspect-ratio: 9/16) {
+  .house-walk-pic {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  }
+}
+
+/* Finished in the Sew room (Cat's 6A): the films' Sew room fills the screen, the piece pinned on the bare wall above
+   the machine, "Finished" written over it. Places are fractions of the drawing, so they hold at any screen size. */
+.sew-finished {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
+  cursor: pointer;
+  animation: sew-finished-in 0.7s ease-out both;
+}
+.sew-finished:focus {
+  outline: none;
+}
+.sew-finished-room {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 100dvh * 1080 / 1920);
+  aspect-ratio: 1080 / 1920;
+  translate: -50% -50%;
+  container-type: inline-size;
+}
+.sew-finished-room img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Words and piece in one column on the bare wall above the machine, the piece taking what the words leave. */
+.sew-finished-board {
+  position: absolute;
+  left: 33%;
+  width: 53%;
+  top: 11%;
+  height: 28.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sew-finished-words {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 6.4cqw;
+  line-height: 0.95;
+  color: #f2ece0;
+  text-shadow: 1px 0 0 rgba(0, 0, 0, 0.6), -1px 0 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.6), 0 0 3px rgba(0, 0, 0, 0.5);
+}
+.sew-finished-big {
+  font-size: 11cqw;
+}
+.sew-finished-piece {
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  margin-top: 2%;
+  display: flex;
+  animation: sew-finished-pin 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.sew-finished-piece > *,
+.sew-finished-piece .garment-fabric > :not(.fabric-defs) {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.sew-finished-piece .garment-fabric {
+  display: flex;
+}
+.sew-finished-piece svg:not(.fabric-defs) {
+  width: 100%;
+  height: 100%;
+}
+/* FRONT and BACK are for the pattern, not a finished piece on the wall. */
+.sew-finished-piece .flat-label {
+  display: none;
+}
+.sew-finished-close {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  color: #f2ece0;
+  /* An ink edge so the thin X reads on pale cement (FR walk: barely visible). */
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
+}
+@media (min-aspect-ratio: 1/1) {
+  .sew-finished-room {
+    width: max(100vw, 100dvh * 1920 / 1080);
+    aspect-ratio: 1920 / 1080;
+  }
+  /* The wide room is drawn from further back: brought closer about its lamp, so the piece on the wall reads. */
+  .sew-finished-room {
+    transform: scale(1.4);
+    /* Chosen so the board over the machine lands in the middle of the screen (FR walk: it sat off centre). */
+    transform-origin: 32.5% 0;
+  }
+  .sew-finished-board {
+    left: 28%;
+    width: 34%;
+    top: 10%;
+    height: 21.5%;
+  }
+  .sew-finished-words {
+    font-size: 2cqw;
+  }
+  .sew-finished-big {
+    font-size: 3.4cqw;
+  }
+}
+/* A phone narrower than the drawing: the whole room's width shows, standing on the foot of the screen, and its top
+   fades into the same cement above (covering the screen cut its sides off, FQ walk). */
+@media (max-aspect-ratio: 1080/1920) {
+  .sew-finished-room {
+    width: 100vw;
+    top: auto;
+    bottom: 0;
+    translate: -50% 0;
+    -webkit-mask-image: linear-gradient(transparent, #000 14%);
+    mask-image: linear-gradient(transparent, #000 14%);
+  }
+}
+@keyframes sew-finished-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sew-finished-pin {
+  from {
+    opacity: 0;
+    transform: translateY(6%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sew-finished,
+  .sew-finished-piece {
+    animation: none;
+  }
+}
+
+/* E + C on the art (Cat's 8A): the art's glass is the tap, the note sticks on its top right corner, faded. */
+.room-art {
+  position: absolute;
+  left: 6.4%;
+  top: 4.1%;
+  width: 42.7%;
+  height: 56.5%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.room-art:focus-visible {
+  outline: 1.5px solid #f2ece0;
+  outline-offset: 2px;
+}
+.art-note {
+  position: absolute;
+  left: 36.5%;
+  top: 6.2%;
+  width: 10.5%;
+  pointer-events: none;
+  opacity: 0.8;
+  rotate: 5deg;
+  filter: drop-shadow(0.5px 1.5px 1.5px rgba(0, 0, 0, 0.3));
+  animation: art-note-stick 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+@keyframes art-note-stick {
+  from {
+    opacity: 0;
+    transform: scale(1.35) translate(8%, -10%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .art-note {
+    animation: none;
+  }
+}
+
+/* The room's light on each chapter's first spot (Cat's 9B): a still, soft pool that comes on just after the page loads,
+   lifting the wall or the black a little where it lands. :where() keeps a host's own fixed or sticky place. */
+:where(.lit-host) {
+  position: relative;
+}
+.room-light {
+  position: absolute;
+  /* A little past the spot above and below, never past it sideways: wider, it made the phone's page scroll sideways. */
+  inset: -45% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 232, 180, 0.24), rgba(255, 226, 170, 0.09) 55%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: room-light-on 1.6s 0.6s ease-out both;
+}
+/* On the cement the same light reads fainter than on black, so the measuring box's pool is a touch stronger. */
+.entry-box > .room-light {
+  background: radial-gradient(closest-side, rgba(255, 232, 180, 0.36), rgba(255, 226, 170, 0.13) 55%, transparent);
+}
+/* In the phone's Download bar the pool stays inside the bar. */
+.print-go > .room-light {
+  inset: 0;
+}
+/* Style's first choices sit under the step's name, not in the middle of the panel. */
+.style-panel > .room-light {
+  inset: 10px 0 auto;
+  height: 170px;
+}
+@keyframes room-light-on {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-light {
+    animation: none;
+  }
+}
+
+/* The chapter films: the house on the wall, filling the screen, tall on a phone and wide on a laptop. A screen of
+   another shape shows the whole film on the same cement, its edges fading into it. */
+.chapter-film {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
+  cursor: pointer;
+}
+/* The wall is up at once, so the screen under it never shows through (FR walk: Begin flashed Measure); only the film fades in. */
+.chapter-film-frame {
+  animation: sew-finished-in 0.5s ease-out both;
+}
+.chapter-film:focus {
+  outline: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  .chapter-film {
+    background-image: url('/wall/cement-wide.jpg');
+  }
+}
+.chapter-film-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* The screen's height, so a phone loses a little of the film's sides rather than showing bands; but never more
+     than a quarter wider than the screen, so a squarer screen shows the whole film on the wall instead. */
+  height: min(100dvh, 125vw * 1920 / 1080);
+  aspect-ratio: 1080 / 1920;
+  translate: -50% -50%;
+}
+.chapter-film-frame.wide {
+  height: min(100dvh, 125vw * 1080 / 1920);
+  aspect-ratio: 1920 / 1080;
+}
+.chapter-film-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Where the film doesn't reach the screen's edges, its own edges fade into the wall, so no line shows. */
+@media (min-aspect-ratio: 9/16) {
+  .chapter-film-frame:not(.wide) {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+}
+@media (max-aspect-ratio: 9/20) {
+  .chapter-film-frame:not(.wide) {
+    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  }
+}
+@media (min-aspect-ratio: 16/9) {
+  .chapter-film-frame.wide {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+}
+@media (max-aspect-ratio: 32/23) {
+  .chapter-film-frame.wide {
+    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  }
+}
+.chapter-film-sound {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #f1ece3;
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+/* As the film ends on the room: the chapter's How it works label and Go in, at the foot of the screen. */
+.chapter-film-end {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+  animation: sew-finished-in 0.6s ease-out both;
+}
+.chapter-film-in {
+  min-height: 48px;
+  min-width: 200px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--gild);
+  color: #14110d;
+  font: 500 15px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The film's last frame can be pale paper right behind the label, so the words get a firmer ink edge here than on the wall. */
+.chapter-film-end .how-label-words {
+  font-size: 44px;
+  text-shadow: 1px 0 0 rgba(0, 0, 0, 0.7), -1px 0 0 rgba(0, 0, 0, 0.7), 0 1px 0 rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(0, 0, 0, 0.7), 0 0 3px rgba(0, 0, 0, 0.6);
+}
+@media (min-width: 1000px) {
+  .chapter-film-end .how-label-words {
+    font-size: 54px;
+  }
+}
+.chapter-film.leaving {
+  animation: chapter-film-out 0.4s ease-in both;
+  pointer-events: none;
+}
+@keyframes chapter-film-out {
+  to {
+    opacity: 0;
+  }
+}

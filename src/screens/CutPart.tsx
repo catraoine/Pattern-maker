@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { DropMenu } from '../ui/DropMenu';
-import { FABRIC_WIDTHS, type FabricWidth, Lay, layAmount, layWords } from '../engine/layplan';
+import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
 import { CLOTHS, seamFinish } from '../engine/couture';
 import { FIBRES, Fibre, MyFabric, FabricStyle, adviceFor, checkFabric, clothFor, pickTag, printRepeat } from '../engine/fabrics';
@@ -12,7 +12,7 @@ import { Mode, shows, type ProTool } from '../mode';
 import { TintFilter, clothTint, flatId } from '../ui/FabricFill';
 import { buyAmount, buyLink, shopFabric, shopPrice, type ShopFabric } from '../engine/shopFabrics';
 import { LabelCard } from '../ui/LabelCard';
-import { DemoButton } from '../ui/DemoButton';
+import { InfoButton } from '../ui/InfoPage';
 import { isKnit, isLowerBody } from '../measurements';
 import { inCm } from '../units';
 import type { Garment } from '../measurements';
@@ -96,8 +96,8 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
             <DropMenu
               name="Fabric width"
               label="Fabric"
-              value={`${finish.fabricWidth} cm wide`}
-              items={FABRIC_WIDTHS.map((w) => ({ id: String(w), text: `${w} cm wide`, on: finish.fabricWidth === w }))}
+              value={`${widthWords(finish.fabricWidth)} wide`}
+              items={widthsLike(finish.fabricWidth).map((w) => ({ id: String(w), text: `${widthWords(w)} wide`, on: finish.fabricWidth === w }))}
               onPick={(id) => onFinish({ ...finish, fabricWidth: Number(id) as FabricWidth })}
             />
             <label className="check">
@@ -126,14 +126,14 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
                   tint={lay.fabric === 'self' ? clothTint(finish.fabric, 'tile') : undefined}
                   print={lay.fabric === 'self' && print ? { kind: print, repeat: printRepeat(finish.fabric), stripes: finish.fabric?.checks?.stripes, gingham: finish.fabric?.checks?.gingham } : undefined}
                 />
-                {lay.fabric === 'self' && <DemoButton demo="fabric" />}
+                {lay.fabric === 'self' && <InfoButton page="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
               <p className="muted small">{layWords(lay)}</p>
             </div>
           ))
         ) : (
-          <p className="muted">These pieces are wider than {finish.fabricWidth} cm fabric. Try a wider fabric.</p>
+          <p className="muted">These pieces are wider than {widthWords(finish.fabricWidth)} fabric. Try a wider fabric.</p>
         )}
       </section>
 

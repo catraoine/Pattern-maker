@@ -20,7 +20,7 @@ test('a new top started from the Ice Peplum opens in calico, and the tapped garm
   await main.getByRole('button', { name: 'Change a detail' }).click();
 
   // Start a new garment, and pick a top again.
-  await chooseDrop(page, 'Garment', 'Start a new garment ›');
+  await chooseDrop(page, 'Garment', 'A new garment');
   await expect(main.getByRole('heading', { name: 'What would you like to make?' })).toBeVisible();
   const top = main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Top\b/ });
   // The tapped garment's drawing stays drawn, in a colour that shows on the page (not the page's own black).

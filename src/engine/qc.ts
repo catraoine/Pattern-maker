@@ -81,10 +81,13 @@ const NAMES: Record<string, string> = {
 const RUNS_ON: Record<string, string> = { shoulder: 'overarm', overarm: 'shoulder', side: 'underarm', underarm: 'side' };
 
 const isFront = (pc: Piece) => /front/i.test(pc.name);
-/** The garment a piece belongs to, from its first word: Bodice, Skirt. */
-const garmentOf = (pc: Piece) => pc.name.split(' ')[0];
+/** The garment a piece belongs to, from its first word: Bodice, Skirt. A top's pieces print as "Top ..." (topWords.ts),
+ *  and are its bodice here, sewn to a peplum as the bodice's are. */
+const garmentOf = (pc: Piece) => pc.name.split(' ')[0].replace(/^Top$/, 'Bodice');
 /** A balloon peplum's underskirt: cut plain to the bodice's own waist and sewn into the same seam under the gathered
  * outer, so it is left out of the seam sums (counted in, it doubled the peplum's waist). */
+/** What the checks call the part above: "top" on a top, whose pieces say so, else "bodice". */
+const partWord = (pieces: Piece[]) => (pieces.some((pc) => /^Top /.test(pc.name)) ? 'top' : 'bodice');
 const isUnderskirt = (pc: Piece) => /underskirt/i.test(pc.name);
 /** A seam's length on one side of the body, with any part cut from the piece and sewn back (a slant
  * pocket's facing). A piece cut whole (single layer, both halves in one: see drape.ts and the bias
@@ -232,7 +235,9 @@ export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } =
     checks.push({
       group: 'Seams',
       label: 'Crotch seam to your crotch length',
-      detail: `front ${cm(taggedLength(front.outline, 'crotch'))} + back ${cm(taggedLength(back.outline, 'crotch'))} = ${cm(c)}, drafted to ${cm(target)} with ease`,
+      detail: `front ${cm(taggedLength(front.outline, 'crotch'))} + back ${cm(taggedLength(back.outline, 'crotch'))} = ${cm(c)}, drafted to ${cm(target)} with ease, within 0.5 cm`,
+      // Its own allowance said: rounded to the eighth in inches, 25-5/8 against 25-1/2 read as a fault under the list's
+      // "within 1/16 in" for seams that sew together (FO walk, Dec 8).
       ok: Math.abs(c - target) <= 0.5,
     });
   }
@@ -248,7 +253,7 @@ export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } =
     const ease = (sidePc.meta.princessEase as number | undefined) ?? 0;
     checks.push({
       group: 'Seams',
-      label: `${cap(c.name.replace(/^Bodice centre /i, ''))} princess seams`,
+      label: `${cap(c.name.replace(/^(Bodice|Top) centre /i, ''))} princess seams`,
       detail: `centre ${cm(a)}, side ${cm(b)}, ${ease ? `the side ${ease < 0.16 ? 'a touch' : cm(ease)} longer, eased in over the bust between the notches` : Math.abs(a - b) < 0.05 ? 'identical' : `${cm(Math.abs(a - b))} apart`}`,
       ok: Math.abs(b - a - ease) <= SEAM_TOLERANCE,
     });
@@ -265,7 +270,7 @@ export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } =
       checks.push({
         group: 'Seams',
         label: `${cap(side)} ${word}`,
-        detail: `${on[0].name.replace(/^Bodice /, '').toLowerCase()} ${cm(a)}, ${on[1].name.replace(/^Bodice /, '').toLowerCase()} ${cm(b)}${tag === 'yoke' ? (on.some((pc) => pc.meta.boxPleat) ? ', box pleat folded' : on.some((pc) => pc.meta.gatherTake) ? ', gathers drawn up' : '') : ', darts closed'}, ${Math.abs(a - b) < 0.05 ? 'identical' : `${cm(Math.abs(a - b))} apart`}`,
+        detail: `${on[0].name.replace(/^(Bodice|Top) /, '').toLowerCase()} ${cm(a)}, ${on[1].name.replace(/^(Bodice|Top) /, '').toLowerCase()} ${cm(b)}${tag === 'yoke' ? (on.some((pc) => pc.meta.boxPleat) ? ', box pleat folded' : on.some((pc) => pc.meta.gatherTake) ? ', gathers drawn up' : '') : ', darts closed'}, ${Math.abs(a - b) < 0.05 ? 'identical' : `${cm(Math.abs(a - b))} apart`}`,
         ok: Math.abs(a - b) <= SEAM_TOLERANCE,
       });
     }
@@ -320,8 +325,8 @@ export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } =
       const k = sum(pp, 'waist') / gather;
       checks.push({
         group: 'Seams',
-        label: `${lowered ? 'Peplum seam' : 'Waist seam'}, bodice ${side} to peplum ${side}`,
-        detail: `bodice ${cm(b)}, peplum ${cm(k)}${gather > 1 ? ' once gathered' : ''}, ${Math.abs(b - k) < 0.05 ? 'identical' : `${cm(Math.abs(b - k))} apart`}`,
+        label: `${lowered ? 'Peplum seam' : 'Waist seam'}, ${partWord(pieces)} ${side} to peplum ${side}`,
+        detail: `${partWord(pieces)} ${cm(b)}, peplum ${cm(k)}${gather > 1 ? ' once gathered' : ''}, ${Math.abs(b - k) < 0.05 ? 'identical' : `${cm(Math.abs(b - k))} apart`}`,
         ok: Math.abs(b - k) <= SEAM_TOLERANCE,
       });
     }
@@ -492,7 +497,7 @@ function raglanChecks(pieces: Piece[]): Check[] {
     if (!sleeve || !body) continue;
     const a = taggedLength(body.outline, 'raglan');
     const b = taggedLength(sleeve.outline, 'raglan');
-    out.push({ group: 'Seams', label: `${cap(side)} raglan seams`, detail: `bodice ${cm(a)}, sleeve ${cm(b)}, ${Math.abs(a - b) < 0.05 ? 'identical' : `${cm(Math.abs(a - b))} apart`}`, ok: Math.abs(a - b) <= SEAM_TOLERANCE });
+    out.push({ group: 'Seams', label: `${cap(side)} raglan seams`, detail: `${partWord(pieces)} ${cm(a)}, sleeve ${cm(b)}, ${Math.abs(a - b) < 0.05 ? 'identical' : `${cm(Math.abs(a - b))} apart`}`, ok: Math.abs(a - b) <= SEAM_TOLERANCE });
     const ease = taggedLength(sleeve.outline, 'armhole') - taggedLength(body.outline, 'armhole');
     out.push({ group: 'Seams', label: `${cap(side)} raglan underarm ease`, detail: `${cm(ease)} eased into the armhole below the raglan line`, ok: ease >= -SEAM_TOLERANCE && ease <= 1 });
   }

@@ -17,6 +17,8 @@ import { PleatedFront, loopCountFor, TrouserLoops, TrouserPleats, beltLoopsPiece
 export interface TrousersMeasurements {
   waist: number;
   full_hip: number;
+  /** Round the body halfway from the waist to the hip, where measured: a low rise's band is cut from it. */
+  high_hip?: number;
   waist_to_hip: number;
   /** Seated, from the waist down the side to the chair: how far the crotch sits below the waist. */
   crotch_depth: number;
@@ -104,7 +106,9 @@ export const LEG_WIDTHS: Record<Leg, { knee: number; hem: number }> = {
   bootcut: { knee: 0.43, hem: 0.5 },
   // (Hem 0.37, was 0.4: about 40 cm round on the Chocolate Barrel Trouser, so the leg narrows to the ankle and reads full
   // length, where 46 cm read cropped; Cat, Nov 14.)
-  barrel: { knee: 0.62, hem: 0.37 },
+  // (Hem 0.34, was 0.37: in CLO the 46.7 cm hem on the middle body hung nearly as wide as the knee and the barrel read
+  // soft and straight; about 43 cm brings the leg in under the knee. Cat, Nov 28: "Fix both a little".)
+  barrel: { knee: 0.62, hem: 0.34 },
 };
 
 export const LEG_WORDS: Record<Leg, string> = { straight: 'straight-leg trousers', wide: 'wide-leg trousers', tapered: 'tapered trousers', culotte: 'culottes', flare: 'flared trousers', bootcut: 'bootcut trousers', barrel: 'barrel-leg trousers' };
@@ -151,7 +155,13 @@ export function risen(m: TrousersMeasurements, rise: number): TrousersMeasuremen
   const r = riseFor(m, rise);
   if (!r) return m;
   const t = Math.max(0, -r) / m.waist_to_hip;
-  const waist = r < 0 ? m.waist + (m.full_hip - m.waist) * (1 - (1 - t) ** 2) : m.waist + 0.4 * r;
+  // A low rise: the body's round between the waist and the hip, out to the high hip (measured, or 65% of the way to
+  // the hip) halfway down in a straight run, as the bodice and the dress take it (bodice.ts girthBelowWaist). The curve
+  // used before gained 44% of the difference a quarter of the way down, and the low band came out loose on every
+  // low-rise tester (round 1: one measured 2.5 cm, one pinched 5 cm at the centre back).
+  const highHip = m.high_hip ?? m.waist + 0.65 * (m.full_hip - m.waist);
+  const low = t <= 0.5 ? m.waist + (highHip - m.waist) * (t / 0.5) : highHip + (m.full_hip - highHip) * Math.sin((Math.PI / 2) * Math.min(1, (t - 0.5) / 0.5));
+  const waist = r < 0 ? low : m.waist + 0.4 * r;
   return {
     ...m,
     waist,
@@ -410,18 +420,24 @@ function half(f: Frame, a: HalfArgs): Half {
   if (!f.short) out.line(ki, 'inseam');
   const upper = kneeTop.y - fork.y;
   out.curve(sub(kneeTop, mul(iDir, upper * 0.3)), add(fork, p(0, upper * 0.35)), fork, 'inseam');
-  // Crotch curve: leaves the fork square to the inside leg and runs into the centre seam at the hip.
-  out.curve(sub(fork, p(a.fork * 0.75, 0)), add(hipC, mul(down, (fork.y - hd) * 0.6)), hipC, 'crotch');
+  // Crotch curve: leaves the fork square to the inside leg and runs into the centre seam at the hip. The back's
+  // is scooped a little deeper, held closer to the corner, so it sits under the seat without dragging there
+  // (CLO and a toile showed a slight drag under the back seat on the block, Nov 14, finding 16).
+  const [forkHold, seatHold] = a.isFront ? [0.75, 0.6] : [0.82, 0.7];
+  out.curve(sub(fork, p(a.fork * forkHold, 0)), add(hipC, mul(down, (fork.y - hd) * seatHold)), hipC, 'crotch');
   out.line(cw, 'crotch');
   out.closed = true;
 
   const name = `${f.short ? 'Shorts' : 'Trousers'} ${a.isFront ? 'front' : 'back'}`;
   const cut = 'Cut 2 (1 pair)';
   const notches: [P, P][] = a.isFront ? [[sideHip, p(-1, 0)]] : [[add(sideHip, p(0, -0.5)), p(-1, 0)], [add(sideHip, p(0, 0.5)), p(-1, 0)]];
-  // Knee notches on the side and the inside leg, and where the zip ends.
-  if (!f.short) notches.push([ko, mul(perp(kDir), -1)], [ki, perp(iDir)]);
+  // Knee notches on the side and the inside leg, and where the zip ends, each pointing out of the piece into its seam
+  // allowance: the knee and zip notches pointed in, so the slit printed inside the piece where nobody cuts, and a
+  // Chocolate Barrel tester found "virtually no notches" (Dec 6). The side is on the left (-x), the inside leg and the
+  // centre seam on the right; perp() turns a downward line toward the side.
+  if (!f.short) notches.push([ko, perp(kDir)], [ki, mul(perp(iDir), -1)]);
   const zipEnd = a.zipCm > 0 ? (a.isFront ? add(cw, mul(down, a.zipCm)) : undefined) : undefined;
-  if (zipEnd) notches.push([zipEnd, perp(down)]);
+  if (zipEnd) notches.push([zipEnd, mul(perp(down), -1)]);
   const labelAt = p(crease, hd + (Math.min(kn, L) - hd) * (f.short ? 0.5 : 0.35));
   const piece: Piece = {
     name,
@@ -478,6 +494,7 @@ function half(f: Frame, a: HalfArgs): Half {
     },
     seamAllowance: f.s.seamAllowance,
     allowances: { hem: f.s.hemAllowance, crotch: 1 },
+    hemTurnsUp: true,
     meta: { dartsCm: sup.darts.map((d) => Math.round(d * 100) / 100), creaseX: crease, fork: fork, crotchCurve: true },
   };
   return { piece, crotch: taggedLength(out, 'crotch'), side: taggedLength(out, 'side'), inseam: taggedLength(out, 'inseam'), sideToHip: toHip.length() };
@@ -588,9 +605,13 @@ export function draftTrousers(body: TrousersMeasurements, style: Partial<Trouser
   const frontUp = clamp((m.front_waist_to_hip ?? m.waist_to_hip) - m.waist_to_hip, -3, 3) - (fit.frontDrop ?? 0);
   const men = s.cut === 'menswear';
   const backUp = clamp((men ? 3 : 2.5) + (m.back_waist_to_hip !== undefined ? m.back_waist_to_hip - m.waist_to_hip : 0) - (fit.backDrop ?? 0), 0, 6);
-  // Pull-on trousers take less in at the centre back (and none past 0.5 cm at the front), so the
-  // waist stays wide enough to pass the hips without the side seams swinging far out above them.
-  const backIn = elastic ? 2 : clamp(0.035 * H, 3, 5);
+  // The back's centre comes in 2 cm, as in Aldrich's block, and the rest of its shaping goes into the darts,
+  // where the seat is. (Taken in 3 to 5 cm at the centre back seam, the back darts came to 0.8 to 1.4 cm, smaller
+  // than the front's, and none at all on a 138 cm hip: the seam was doing the darts' work, and testers found the
+  // back flat with a dent under the band, Dec 2026, finding E14.)
+  const backIn = 2;
+  // Pull-on trousers take no more than 0.5 cm in at the centre front, so the waist stays wide enough to pass the
+  // hips without the side seams swinging far out above them.
   const frontIn = elastic ? 0.5 : 1;
   // Menswear (after Aldrich's menswear trouser block) shares the crotch more evenly: a longer front fork
   // for room at the front, a shorter back one, which with the higher back waist gives a steeper seat seam.
@@ -922,6 +943,6 @@ function ruffledTrousers(body: TrousersMeasurements, style: Partial<TrousersStyl
     meta: { ruffleDepth: depth, gatheredTo: r(d.hemCm / 2) },
   };
   // The legs' hems are now seams the ruffle is gathered onto.
-  const pieces = [...d.pieces.map((pc) => (pc === d.pieces[0] || pc === d.pieces[1] ? { ...pc, allowances: { ...pc.allowances, hem: sa }, meta: { ...pc.meta, ruffleSeam: true } } : pc)), strip];
+  const pieces = [...d.pieces.map((pc) => (pc === d.pieces[0] || pc === d.pieces[1] ? { ...pc, allowances: { ...pc.allowances, hem: sa }, hemTurnsUp: false, meta: { ...pc.meta, ruffleSeam: true } } : pc)), strip];
   return { ...d, pieces, lengthCm: whole.lengthCm, ruffle: { depth, cutLength, cutWidth } };
 }

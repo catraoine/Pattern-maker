@@ -83,6 +83,16 @@ describe('the pattern geometry check', () => {
     expect(patternProblems([square(o, [[p(10, 5), p(1, 0)]])])).toEqual([]);
     expect(patternProblems([square(o, [[p(8, 5), p(1, 0)]])])[0]).toMatch(/off the edge/);
   });
+  it('finds a notch that points into the piece, or prints as nothing', () => {
+    const o = new Path(p(0, 0)).line(p(10, 0), 'waist').line(p(10, 10), 'side').line(p(0, 10), 'hem').line(p(0, 0), 'centre');
+    o.closed = true;
+    // The Chocolate Barrel's knee notches pointed in, so their slits printed inside the leg (tester, Dec 6).
+    expect(patternProblems([square(o, [[p(10, 5), p(-1, 0)]])])[0]).toMatch(/prints inside the piece/);
+    // A notch with no direction drew a slit of no length.
+    expect(patternProblems([square(o, [[p(10, 5), p(0, 0)]])])[0]).toMatch(/prints as nothing/);
+    // On an edge with no allowance (a fold, a strip) the snip goes into the piece, and that is right.
+    expect(patternProblems([{ ...square(o, [[p(10, 5), p(1, 0)]]), allowances: { side: 0 } }])).toEqual([]);
+  });
   it('finds side seam notches that do not meet', () => {
     const piece = (name: string, at: number): Piece => {
       const o = new Path(p(0, 0)).line(p(10, 0), 'waist').line(p(10, 20), 'side').line(p(0, 20), 'hem').line(p(0, 0), 'centre');

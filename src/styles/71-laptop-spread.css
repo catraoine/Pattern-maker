@@ -1,0 +1,96 @@
+/* On a laptop the page spreads across the screen, not a narrow column in the middle (Cat picked 23B, Dec 8: "more space
+   taken up horizontally, not making items bigger in the same narrow space"). Style and Print already use the width.
+   The !important marks win over the many earlier width rules for this page (42-desktop-review, 59-make-starts, 61-chalk). */
+@media (min-width: 1100px) {
+  /* What to make: the four ways to start in one row, the blocks across the whole width. */
+  .welcome:has(.make-starts) .welcome-card.centred {
+    max-width: none !important;
+    width: min(1640px, calc(100vw - 112px)) !important;
+    margin: 0 auto;
+  }
+  /* Two by two on a small laptop, so no start's words wrap to one word a line; four in a row from 1500 wide (each name keeps one line). */
+  .make-starts {
+    display: grid !important;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+  }
+  .make-starts > .make-start {
+    display: grid !important;
+    grid-template-columns: auto 1fr auto;
+    column-gap: 16px;
+    row-gap: 4px;
+    align-items: center;
+    width: auto !important;
+    min-height: 104px;
+    padding: 18px !important;
+    text-align: left;
+  }
+  .make-starts > .make-start .make-start-pic {
+    width: 72px !important;
+    height: 72px !important;
+  }
+  .make-starts > .make-start .make-start-name {
+    grid-column: 2;
+  }
+  .make-starts > .make-start .make-start-go {
+    grid-column: 3;
+  }
+  .main .make-starts > p.make-or {
+    grid-column: 1 / -1;
+    margin-top: 44px;
+    font-size: 34px;
+  }
+  .make-grid {
+    width: auto !important;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)) !important;
+  }
+
+  /* Your account: the folds in two columns across the card; Saved patterns, open, across both. */
+  .account .folds,
+  .account p.fineprint.plain {
+    max-width: none !important;
+    width: auto !important;
+  }
+  .account .folds {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 56px;
+    align-items: start;
+  }
+  .account .folds > section.fold:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 1500px) {
+  .make-starts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* "Do these look right?" across the screen too (FR walk, Dec 9: a narrow column with most of the width empty): the same
+   width as What to make, the rows in three columns side by side, the button under them at its own size. */
+@media (min-width: 1100px) {
+  .welcome .welcome-card.measure-step:not(.has-hero):not(.centred):has(.check-list:not(.idea-picks)) {
+    max-width: none !important;
+    width: min(1640px, calc(100vw - 112px)) !important;
+    margin: 0 auto;
+  }
+  .measure-step:not(.has-hero):not(.centred) .check-list:not(.idea-picks) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 48px;
+    border-top: 0;
+  }
+  .measure-step:not(.has-hero):not(.centred) .check-list:not(.idea-picks) > li {
+    border-top: 1px solid var(--line);
+  }
+  /* A reason by its row spans the whole width, so its row's neighbours keep their line. */
+  .measure-step:not(.has-hero):not(.centred) .check-list:not(.idea-picks) > li:has(.check-reason) {
+    grid-column: 1 / -1;
+  }
+  .measure-step:not(.has-hero):not(.centred):has(.check-list:not(.idea-picks)) button.primary {
+    width: fit-content !important;
+    min-width: 360px;
+    padding-inline: 48px;
+  }
+}

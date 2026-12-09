@@ -1,0 +1,137 @@
+/* Home (Product: Build the home collection, Dec 5 2026), for Cat only while it's built: a window's numbers beside its
+   outline drawn to scale, then the cutting plan for each panel. */
+.home-window {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 8px 0 40px;
+}
+.home-measure {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+  margin: 16px 0;
+}
+@media (max-width: 720px) {
+  .home-measure {
+    grid-template-columns: 1fr;
+  }
+}
+.home-drawing {
+  width: 100%;
+  max-height: 420px;
+}
+.home-glass {
+  fill: color-mix(in srgb, var(--ink) 6%, transparent);
+  stroke: var(--guide);
+  stroke-width: 1;
+}
+.home-top {
+  fill: none;
+  stroke: var(--gild);
+  stroke-width: 3;
+}
+.home-floor {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.home-asks {
+  display: grid;
+  gap: 14px;
+}
+.home-ask {
+  display: grid;
+  gap: 4px;
+}
+.home-ask-label {
+  font-weight: 600;
+}
+.home-ask input {
+  max-width: 200px;
+  font-size: 20px;
+}
+.home-problems {
+  list-style: none;
+  padding: 0;
+}
+.home-panel {
+  margin: 12px 0;
+  border-top: 1px solid var(--guide);
+  padding-top: 10px;
+}
+.home-panel summary {
+  cursor: pointer;
+  min-height: 44px;
+}
+.home-table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  margin-top: 8px;
+}
+.home-table th,
+.home-table td {
+  padding: 4px 14px 4px 0;
+  text-align: left;
+  border-bottom: 1px solid var(--guide);
+}
+.home-lit {
+  stroke: var(--gild);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+/* One number at a time: the drawing kept small so the question, its box and Next sit on one phone screen. */
+.home-step {
+  max-width: 560px;
+}
+.home-step .home-drawing {
+  max-height: 220px;
+  margin: 8px 0 16px;
+}
+.home-step .home-ask-label {
+  margin: 0;
+}
+.home-step-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+.home-numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+.home-numbers dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.home-numbers dd {
+  margin: 0;
+}
+.home-fabric {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  margin: 8px 0 16px;
+}
+.home-fabric-width input {
+  width: 80px;
+  margin: 0 6px;
+}
+/* While one edge is lit, the top line steps back so only the edge being measured is champagne. */
+.home-top.quiet {
+  stroke: var(--guide);
+  stroke-width: 1;
+}
+/* On a phone the outline stays small, so the numbers and the plan come up without a long scroll (Cat, Dec 5). */
+@media (max-width: 720px) {
+  .home-drawing,
+  .home-step .home-drawing {
+    max-height: 180px;
+  }
+  .home-numbers {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}

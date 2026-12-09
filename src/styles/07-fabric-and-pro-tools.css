@@ -548,10 +548,13 @@ table.history td.moved {
   border-color: var(--gild);
 }
 
+/* Under a pointer it lightens a touch and keeps its dark words: the general hover for outlined buttons turned the words
+   cream on this cream fill, so the button went blank (release FO walk, Dec 8). */
 @media (hover: hover) {
-  .house-look button.secondary.make-look:hover {
+  .house-look button.secondary.make-look:hover:not(:disabled) {
     background: var(--ink);
     border-color: var(--ink);
+    color: var(--paper);
   }
 }
 

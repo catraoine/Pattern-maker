@@ -160,10 +160,13 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       bishop: ['Full lower down and gathered into a band at the end.', 'skill'],
       cap: ['A tiny sleeve that just covers the top of the shoulder.', 'easy'],
       flutter: ['A short sleeve that flares out and ripples at the hem. Best in a light, drapey fabric.'],
+      bell: ['Flares out from under the arm to a wide, swinging hem. Best in a fabric that drapes.'],
+      trumpet: ['Close to the arm down to the elbow, then flares out to a wide hem. Best in a fabric that drapes.'],
+      lantern: ['Two pieces joined halfway down: it swells out to the seam and narrows again. Best in a crisp fabric.', 'skill'],
     },
     sleeveFullness: {
-      soft: ['The usual fullness: a gentle puff, or a bishop that swells softly to its band.', 'easy'],
-      full: ['Nearly twice the arm: a high, blousy puff, or a bishop that billows to its band.', 'skill'],
+      soft: ['The usual fullness: a gentle puff, a softly swelling bishop, or a bell, trumpet or lantern half as wide again.', 'easy'],
+      full: ['Nearly twice the arm: a high, blousy puff, a billowing bishop, or a wide bell, trumpet or lantern.', 'skill'],
     },
     sleeveCut: {
       set_in: ['The sleeve is sewn into a round armhole at your shoulder point. The usual way.', 'easy'],
@@ -217,7 +220,7 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       keyhole: ['A small teardrop opening at the top of the back, closed at the neck with a button and a fine loop.'],
     },
     structure: {
-      none: ['No boning, so the bodice is soft and moves with you.', 'easy'],
+      none: ['No boning, so it stays soft and moves with you.', 'easy'],
       boned: ['Thin, flexible bones sewn into the seams hold it firmly in shape, like a corset.', 'skill'],
       shirred: ['Rows of elastic thread gather the back so the top pulls on and hugs you. No zip, no boning.'],
     },
@@ -362,6 +365,10 @@ const EXPLAIN: Record<ExplainSet, Record<string, Record<string, Line>>> = {
       raglan: ['A seam from the neck to the underarm, the shoulder cut as part of the sleeve. Sporty and easy to move in.'],
       none: ['No sleeves: a tailored waistcoat, its armholes finished with the lining. No shoulder pads.'],
     },
+    sleeveWidth: {
+      standard: ['Room to move, narrowing a little to the wrist.', 'easy'],
+      wide: ['8 cm more round the arm, falling nearly straight to a roomy hem. On a dropped shoulder the armhole sits lower.'],
+    },
     pads: {
       soft: ['Thin pads that smooth the shoulder without changing its shape.'],
       structured: ['Firmer pads that give a sharp, squared shoulder.'],
@@ -424,6 +431,9 @@ const SHORT: Record<string, string> = {
   'leg.wide': 'Wide all the way down.',
   'length.capri': 'Ends a little above the ankle.',
   'length.full': 'Reaches the top of your shoe.',
+  // A jacket's or vest's own, not the top's "Cut off just under the bust" it fell back to (FO walk, Dec 8).
+  'outer.length.cropped': 'Ends above the hip, near the waist.',
+  'tee.length.cropped': 'Ends above the waist.',
   'outer.length.hip': 'Ends at the hip. The classic length.',
   'outer.length.long': 'Ends below the hip, on the thigh.',
   'pads.none': 'No pads: your own shoulder.',
@@ -515,8 +525,11 @@ const SHORT: Record<string, string> = {
   'sleeveShape.bishop': 'Full low down, gathered into a band.',
   'sleeveShape.cap': 'Just covers the top of the shoulder.',
   'sleeveShape.flutter': 'Short, flared and rippling.',
-  'sleeveFullness.soft': 'A gentle puff or bishop.',
-  'sleeveFullness.full': 'Nearly twice the arm: blousy.',
+  'sleeveShape.bell': 'Flares from under the arm.',
+  'sleeveShape.lantern': 'Swells to a seam halfway down.',
+  'sleeveShape.trumpet': 'Close to the elbow, then flares.',
+  'sleeveFullness.soft': 'A gentle puff, bishop or flare.',
+  'sleeveFullness.full': 'Nearly twice the arm, blousy or wide.',
   'plungeDepth.standard': 'Open shoulders, ends above the waist.',
   'plungeDepth.waist': 'A narrow V down to the waist.',
   'sleeveCut.set_in': 'Sewn into a round armhole. The usual.',
@@ -552,6 +565,8 @@ const SHORT: Record<string, string> = {
   'collar.shawl': 'One smooth curve, no notch.',
   'lapel.classic': 'The usual width and roll.',
   'lapel.wide': 'Broader, bolder lapels.',
+  'sleeveWidth.standard': 'Narrows a little to the wrist.',
+  'sleeveWidth.wide': '8 cm more round the arm, near straight.',
   'lapel.plunge': 'Rolls down to one waist button.',
   'collar.hood': 'A two-piece hood.',
   'back.plain': 'High, close to the neck.',
@@ -594,6 +609,13 @@ const SHORT: Record<string, string> = {
   'trim.rib': 'A rib band at the hem, and any cuffs.',
   'flare.flared': 'Cinched, then flaring over the hips.',
 };
+
+/** A sleeveless jacket's hem, in place of the jacket's "hems at the bottom and the cuffs": the Black Vest's help said
+ *  "plain cuffs if any" on a vest with none (pretend tester FP walk, Dec 9). Its first sentence is the phone's line. */
+export function outerSay(c: { sleeve?: string }, group: string, pick: unknown): string | undefined {
+  if (group !== 'trim' || c.sleeve !== 'none') return undefined;
+  return pick === 'rib' ? 'A rib-knit band at the hem. The body blouses a little above it.' : pick === 'none' ? 'A plain turned-up hem.' : undefined;
+}
 
 /** The phone's one short line for a choice: its own short line, or the full line's first sentence when that is short. */
 export function shortLine(set: ExplainSet, group: string, id: string, text: string) {

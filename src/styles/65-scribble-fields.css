@@ -1,0 +1,34 @@
+/* What you type, in Cat's scribble (Dec 6, Cat picked A): the words and numbers going into a box are written in the
+   same loose hand as the film's notes, so typing feels like writing on the pattern. Only the box itself: once saved,
+   the numbers show in plain type everywhere else (labels, summaries, the pattern, the PDF).
+   The hand's own full stop is a faint fleck that vanishes into the cement wall, and its 5 reads like an s, so 102.5
+   could be read as 1025: the full stop and the 5 come from the app's plain type instead, so no number is misread.
+   Reenie Beanie, Typeco 2010, SIL Open Font License 1.1. */
+@font-face {
+  font-family: 'Scribble';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/reenie-beanie-latin-400-normal.woff2') format('woff2');
+  /* The hand is small for its size: drawn larger, so it reads as large as the plain type did. */
+  size-adjust: 150%;
+  unicode-range: U+0000-002D, U+002F-0034, U+0036-00FF, U+2018-201F;
+}
+.main :is(input:is([type='text'], [type='number'], [type='email'], [type='search'], [type='tel'], [type='url'], :not([type])), textarea) {
+  font-family: 'Scribble', var(--sans);
+  letter-spacing: 0.02em;
+}
+/* The feet and inches boxes take the width of a hidden copy of their number (13-wide-and-tape.css): the copy is
+   written in the same hand, or the wider scribble runs past its box on a wide screen. */
+.main .ft-in-size::after {
+  font-family: 'Scribble', var(--sans);
+  letter-spacing: 0.02em;
+}
+/* The hand's line is taller than the plain type's: at the measuring box's full size it grew the box a few pixels and
+   pushed Next off a short phone's screen (Back length at 375x553). On a phone the box keeps its own 48px line. */
+@media (max-width: 760px) {
+  .entry-row > input {
+    line-height: 48px;
+    height: 48px;
+  }
+}

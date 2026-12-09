@@ -50,9 +50,9 @@ describe('the Ice Peplum booklet agrees with its pattern', () => {
       expect(c.detail).not.toMatch(/collar/);
     });
 
-    it(`${name}: the neck binding is sewn on the neck's stitching line, then trimmed`, () => {
+    it(`${name}: the neck binding is sewn at the neck's own allowance, then trimmed`, () => {
       const t = step(/^Bind the neckline$/);
-      expect(t).toMatch(/sew it on the neck's stitching line, 1 cm from the edge\. Trim the seam to 0\.5 cm/);
+      expect(t).toMatch(/sew it 1 cm from the edge\. Trim the seam to 0\.5 cm/);
       expect(t).not.toMatch(/sew 0\.5 cm from the edge/);
     });
 
@@ -127,7 +127,7 @@ describe('the Ice Peplum finished marks', () => {
     // on past the waist, and is marked there.
     it(`${name}: the waist the booklet lists is marked on the top, at the waist`, () => {
       const w = marks.find((f) => f.title.startsWith('FINISHED WAIST '));
-      expect(w?.piece).toMatch(/^Bodice/);
+      expect(w?.piece).toMatch(/^Top/);
       // The bullseye on the drafted waist, wherever its words had room: it had moved down with its words, up to 3 cm
       // below the waist, so a tester measured the side front's width in the wrong place (EM walk, Nov 28).
       const waistY = pieces.find((pc) => pc.name === w!.piece)!.draft!.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))!.at.y;
