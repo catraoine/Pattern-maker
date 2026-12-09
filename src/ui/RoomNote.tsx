@@ -54,8 +54,8 @@ const NOTES: Record<NoteId, Note> = {
   sew: {
     title: 'Sew along',
     lines: [
-      'Start sewing opens your steps one at a time, each drawn from your own pattern’s pieces.',
-      'Keep it open beside the machine and tap Next step as you go.',
+      '“Start sewing” opens your steps one at a time, each drawn from your own pattern’s pieces.',
+      'Keep it open beside the machine and tap “Next step” as you go.',
     ],
   },
 };
