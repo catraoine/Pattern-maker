@@ -55,11 +55,13 @@ const ID = { body: 1, head: 0.97, hair: 0.8, tape: 0.68, eye: 0.56, iris: 0.44 }
 const VERT = /* glsl */ `
   attribute vec3 nat;
   varying vec3 vN;
+  varying vec3 vObjN;
   varying vec3 vNat;
   varying vec2 vUv;
   varying vec3 vPos;
   void main() {
     vPos = position;
+    vObjN = normal;
     vN = normalMatrix * normal;
     vNat = nat;
     vUv = uv;
@@ -88,11 +90,17 @@ const FRAG = /* glsl */ `
   uniform float knotY; // the knot's height on the head as it came, where the hair's strands gather
   uniform vec3 seamY; // the chin's, the eyes' and the crown's heights as the head stands
   varying vec3 vPos;
+  varying vec3 vObjN;
   varying vec3 vN;
   varying vec3 vNat;
   varying vec2 vUv;
 
   const float PART = 0.035;
+  // How far a point is from a stroke between two others.
+  float segD(vec2 p, vec2 a, vec2 b) {
+    vec2 pa = p - a, ba = b - a;
+    return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
+  }
   // Where the hair lies on the head: from a hairline high on the forehead, back over the ear and down to the nape.
   float hairAt(vec3 p) {
     float h = (p.y - headBox.x) / (headBox.y - headBox.x); // 0 crown, 1 chin
@@ -151,6 +159,18 @@ const FRAG = /* glsl */ `
         }
       }
       float hr = hairKind > 0.5 ? hairAt(vNat) : 0.0;
+      // The jawline, drawn as a line of its own where the jaw turns under (Cat, Dec 9: "a bit more of a strong
+      // jawline", "not fading in her neck"): beside so wide a neck there is no break in depth to find it by.
+      float jh = (vNat.y - headBox.x) / (headBox.y - headBox.x), jd = (vNat.z - headBox.z) / (headBox.w - headBox.z);
+      if (hr < 0.5 && jh > 0.7 && jd > 0.38) {
+        // From under the ear, round the angle of the jaw, and along it toward the chin; seen from the side only (from
+        // the front the face's own outline is already the line), and fading out before the chin.
+        vec2 q = vec2(jd, jh);
+        float dj = min(min(segD(q, vec2(0.425, 0.76), vec2(0.45, 0.875)), segD(q, vec2(0.45, 0.875), vec2(0.6, 0.94))), segD(q, vec2(0.6, 0.94), vec2(0.77, 0.985)));
+        float jw = fwidth(jh) * 1.9;
+        float seen = smoothstep(0.3, 0.55, n.z) * smoothstep(0.3, 0.6, abs(normalize(vObjN).x)) * (1.0 - smoothstep(0.66, 0.77, jd)) * smoothstep(0.76, 0.8, jh);
+        col = mix(col, ink, (1.0 - smoothstep(jw * 0.45, jw, dj)) * seen);
+      }
       // Not on the underside of the chin, where the lines wandered.
       if (seams > 0.5 && hr < 0.5 && (vNat.y < headBox.y - 0.04 || vNat.y > headBox.y + 0.05)) {
         // The seams carried up the neck and over the face (Cat, Dec 9): the centre line, and the panel lines up the
@@ -221,7 +241,9 @@ const EDGE = /* glsl */ `
       vec2 fine = o * px * w * 0.6;
       float za = depthAt(vUv + wide), zb = depthAt(vUv - wide);
       // A break in depth, not a slope: the two sides do not average to the middle.
-      edge = max(edge, smoothstep(0.035, 0.07, abs(za + zb - 2.0 * z) / z * 8.0));
+      // On the head a smaller break counts, so the jaw is drawn as a line where it stands clear of the neck.
+      float brk = mix(1.0, 0.6, clamp(face, 0.0, 1.0));
+      edge = max(edge, smoothstep(0.035 * brk, 0.07 * brk, abs(za + zb - 2.0 * z) / z * 8.0));
       vec4 ca = texture2D(tColor, vUv + wide), cb = texture2D(tColor, vUv - wide);
       edge = max(edge, smoothstep(0.03, 0.06, max(abs(ca.a - c.a), abs(cb.a - c.a))) * step(0.01, max(c.a, max(ca.a, cb.a))));
       vec3 na = texture2D(tNormal, vUv + fine).xyz * 2.0 - 1.0, nb = texture2D(tNormal, vUv - fine).xyz * 2.0 - 1.0;
@@ -393,10 +415,13 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     const hh = (y - crown) / (chin - crown), jaw = 1 - look.jaw * Math.min(1, Math.max(0, (hh - 0.55) / 0.4));
     // The ears laid closer to the head: seen from the front they stood out too far for so small a drawing.
     const dd = (z - back) / (front - back), ear = Math.abs(x) > 0.3 && dd < 0.5 && hh > 0.4 && hh < 0.85 ? (0.3 + (Math.abs(x) - 0.3) * look.ears) / Math.abs(x) : 1;
-    // Under the chin the skin slopes back and down into the throat (Cat, Dec 9: "a weird thing with her neck under
-    // her chin"): left flat it met the neck in a hard step.
-    const under = y > chin - 0.035 ? 0.05 * sm01((front - 0.25 - z) / 0.1) * (1 - h.ring[i]) : 0;
-    const sx = pivot[0] + (x * jaw * ear - pivot[0]) * k, sy = pivot[1] + (y + under - pivot[1]) * k, sz = pivot[2] + (z - pivot[2]) * k;
+    // A fuller chin and a firmer jaw (Cat, Dec 9: "her chin is too small", "a bit more of a strong jawline"): the lower
+    // face is drawn a little longer and the chin a little forward, so the jaw stands clear of the neck all the way
+    // round and its edge is drawn as one line. It also covers the top of the form's neck, which showed as a second
+    // line under her chin.
+    const low = sm01((hh - 0.7) / 0.28) * (1 - h.ring[i]) * sm01((dd - 0.3) / 0.12);
+    const cdy = 0.07 * low, cdz = 0.04 * low * sm01((dd - 0.55) / 0.3);
+    const sx = pivot[0] + (x * jaw * ear - pivot[0]) * k, sy = pivot[1] + (y + cdy - pivot[1]) * k, sz = pivot[2] + (z + cdz - pivot[2]) * k;
     const a = Math.atan2(x, z), w = h.ring[i];
     // The head's neck comes a little way down over the form's, a hair outside it, so no join shows between them.
     const ry = Math.min(y, neckY + 0.06), Ro = formR(a, ry) * 1.004;

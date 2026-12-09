@@ -19,7 +19,7 @@ const limbs = pose ? await (await fetch(`/measure-limbs/limbs-${pose}.json`)).js
 // Five faces to choose from (?look=1..5), each a set of the face's own numbers; any one can still be set by name.
 const FACES: Record<string, Record<string, string | number>> = {
   1: { eye: 1, jaw: 0.06, iris: 0.46, pupil: 0.17, light: 0, lashes: 0, lips: 1, brow: 0.4 },
-  2: { eye: 1.14, jaw: 0.1, iris: 0.5, pupil: 0.19, light: 0.06, lashes: 3, lips: 1.15, brow: 0.5 },
+  2: { eye: 1.14, jaw: 0.02, iris: 0.5, pupil: 0.19, light: 0.06, lashes: 3, lips: 1.15, brow: 0.5 },
   3: { eye: 1.08, jaw: 0.08, iris: 0, pupil: 0.36, light: 0.09, lashes: 2, lips: 1.1, brow: 0.5 },
   4: { eyes: 'lowered', eye: 1, jaw: 0.08, iris: 0, pupil: 0, light: 0, lashes: 3, lips: 1.12, brow: 0.45 },
   5: { eye: 1.08, jaw: 0.2, iris: 0.48, pupil: 0.18, light: 0.055, lashes: 1, lips: 1.22, brow: 0.45 },
