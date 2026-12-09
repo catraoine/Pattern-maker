@@ -82,6 +82,7 @@ const FRAG = /* glsl */ `
   varying vec3 vNat;
   varying vec2 vUv;
 
+  const float PART = 0.035;
   // Where the hair lies on the head: from a hairline high on the forehead, back over the ear and down to the nape.
   float hairAt(vec3 p) {
     float h = (p.y - headBox.x) / (headBox.y - headBox.x); // 0 crown, 1 chin
@@ -91,10 +92,13 @@ const FRAG = /* glsl */ `
     // the centre front and the temples drawn back a little.
     float line = mix(0.80, 0.47, smoothstep(0.05, 0.19, d));
     line = mix(line, 0.50, smoothstep(0.30, 0.37, d));
-    line = mix(line, 0.43, smoothstep(0.39, 0.52, d));
-    line = mix(line, 0.215, smoothstep(0.52, 0.9, d));
+    line = mix(line, 0.45, smoothstep(0.39, 0.52, d));
+    // Low on the forehead and full at the temples (Cat, Dec 9: the first hairline looked receding).
+    line = mix(line, 0.275, smoothstep(0.6, 0.86, d));
     // Rounded down toward the temples, as a hairline is.
-    line += 0.03 * smoothstep(0.08, 0.26, side) * smoothstep(0.7, 0.95, d);
+    line += 0.07 * smoothstep(0.1, 0.27, side) * smoothstep(0.7, 0.95, d);
+    // A small notch where the hair parts, a little off centre.
+    line -= 0.03 * exp(-pow((p.x - PART) / 0.022, 2.0)) * smoothstep(0.75, 0.95, d);
     return 1.0 - smoothstep(-0.004, 0.004, h - line);
   }
 
@@ -150,11 +154,15 @@ const FRAG = /* glsl */ `
           // a little uneven and broken, as hair pulled back loosely is.
           // Each strand runs from the face over the head to the knot: a line of one bearing about the knot's level.
           float bearing = atan(vNat.x, knotY - vNat.y + 0.35);
-          float f = bearing * 24.0 + 0.5 * sin(vNat.z * 17.0 + bearing * 4.0) + ang * 0.0;
+          float f = bearing * 24.0 + 0.5 * sin(vNat.z * 17.0 + bearing * 4.0) + 1.6 * sign(vNat.x - PART) * smoothstep(0.5, 0.95, (vNat.z - headBox.z) / (headBox.w - headBox.z));
           float lane = floor(f / 3.14159);
           float broken = step(0.42, fract(sin(lane * 12.9898) * 43758.5453 + vNat.z * 2.6));
           float strand = (1.0 - smoothstep(0.0, fwidth(f) * 1.3, abs(sin(f)))) * broken * 0.7;
-          col = mix(col, mix(col, ink, strand), hr);
+          // The part: a line from the hairline back over the top, fading out before the crown; the strands each
+          // side of it fall away from it.
+          float dpt = (vNat.z - headBox.z) / (headBox.w - headBox.z);
+          float part = (1.0 - smoothstep(0.0, fwidth(vNat.x) * 1.6, abs(vNat.x - PART - 0.02 * (1.0 - dpt)))) * smoothstep(0.42, 0.62, dpt);
+          col = mix(col, mix(col, ink, max(strand, part * 0.85)), hr);
         } else {
           float strand = smoothstep(0.82, 1.0, abs(sin(ang * 34.0 + vNat.y * 9.0))) * 0.5;
           vec3 hairCol = mix(ink, ink * 2.4 + 0.03, max(strand * 0.6, smoothstep(0.60, 0.82, d) * 0.5));
@@ -381,9 +389,9 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
       const hh = (h.pos[i * 3 + 1] - crown) / (chin - crown), d = (h.pos[i * 3 + 2] - back) / (front - back), side = Math.abs(h.pos[i * 3]);
       let line = mix(0.8, 0.47, sm(0.05, 0.19, d));
       line = mix(line, 0.5, sm(0.3, 0.37, d));
-      line = mix(line, 0.43, sm(0.39, 0.52, d));
-      line = mix(line, 0.215, sm(0.52, 0.9, d));
-      line += 0.03 * sm(0.08, 0.26, side) * sm(0.7, 0.95, d);
+      line = mix(line, 0.45, sm(0.39, 0.52, d));
+      line = mix(line, 0.275, sm(0.6, 0.86, d));
+      line += 0.07 * sm(0.1, 0.27, side) * sm(0.7, 0.95, d);
       const lift = 0.03 * k * sm(0, 0.09, line - hh);
       pos[i * 3] += nor.getX(i) * lift;
       pos[i * 3 + 1] += nor.getY(i) * lift;
@@ -422,33 +430,60 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
   if (look.hair === 'bun') {
     // A low, loose knot at the nape (Cat, Dec 9: a messy bun, low): a few uneven coils with strands escaping, high
     // enough to stay clear of the bone at the back of the neck, where the neck and back length tapes start.
-    const hy = crown + (chin - crown) * 0.7, hz = back + 0.04;
+    const hy = crown + (chin - crown) * 0.72, hz = back + 0.04;
     headMat.uniforms.knotY.value = hy;
-    // In lines: one full rounded knot with a smaller tuck beside it, each wound with its own lines.
-    const coils: [number, number, number, number][] = look.lines ? [[0, 0, 0, 0.175], [0.09, 0.07, -0.02, 0.095]] : [[0, 0, 0, 0.13]];
-    coils.forEach(([x, y, z, rad], i) => {
-      const m = look.lines ? drawn({ id: [0.84, 0.76][i % 2], coil: rad * k }, 0) : drawn({ id: ID.hair, plain: 1, calico: col(look.ink).multiplyScalar(1.25) }, 0);
+    // In lines: a loose knot (Cat, Dec 9: "looser and more charming"), several soft uneven coils slipping a little
+    // to one side, each wound with its own lines. Each coil: x, y, z, radius, tilt.
+    const coils: [number, number, number, number, number][] = look.lines
+      ? [[0.01, 0, 0, 0.15, 0.2], [0.1, 0.07, -0.025, 0.1, -0.5], [-0.1, 0.045, -0.02, 0.092, 0.7], [-0.03, -0.1, -0.03, 0.085, 0.1], [0.05, 0.13, -0.035, 0.07, -0.2]]
+      : [[0, 0, 0, 0.13, 0]];
+    coils.forEach(([x, y, z, rad, tilt], i) => {
+      const m = look.lines ? drawn({ id: [0.84, 0.76, 0.8][i % 3], coil: rad * k }, 0) : drawn({ id: ID.hair, plain: 1, calico: col(look.ink).multiplyScalar(1.25) }, 0);
       const coil = new THREE.Mesh(new THREE.SphereGeometry(rad * k, 40, 24), m);
       needs(coil.geometry);
-      coil.scale.set(1.08, 0.95, 0.72);
+      coil.scale.set(1.12, 0.9, 0.7);
+      coil.rotation.z = tilt;
       coil.position.copy(at([x, hy + y, hz - z]));
       turning.add(coil);
     });
     if (look.lines) {
-      // Loose strands: fine lines escaping the knot and falling at the nape and behind the ears. Each is a hair-thin
-      // thread in the calico, so all that is drawn of it is its ink line.
-      const strands: [number, number, number][][] = [
-        [[-0.1, 0.1, 0.02], [-0.16, 0.2, 0.06], [-0.19, 0.3, 0.1], [-0.2, 0.36, 0.11]],
-        [[-0.06, 0.13, 0.01], [-0.1, 0.22, 0.05], [-0.1, 0.31, 0.09]],
-        [[0.11, 0.1, 0.02], [0.15, 0.19, 0.06], [0.14, 0.27, 0.09]],
-        [[0.13, -0.08, 0.0], [0.2, -0.13, 0.03], [0.24, -0.1, 0.06]],
-        [[-0.12, -0.1, 0.0], [-0.19, -0.16, 0.03], [-0.24, -0.14, 0.06]],
+      // Loose hair as soft chunks, not wires (Cat, Dec 9): each lock a little body of hair in the calico, fullest in
+      // its middle and tapering to a point, so it is drawn by its outline. Two fall by the face in front of the ears,
+      // the rest slip from the knot at the nape. A point is across the head, down it (0 crown, 1 chin) and
+      // front to back (0 back, 1 front).
+      const P = (x: number, hDown: number, d: number): [number, number, number] => [x, crown + (chin - crown) * hDown, back + (front - back) * d];
+      const locks: { pts: [number, number, number][]; w: number }[] = [
+        { pts: [P(0.25, 0.3, 0.66), P(0.285, 0.43, 0.7), P(0.3, 0.56, 0.7), P(0.285, 0.7, 0.68), P(0.262, 0.83, 0.69), P(0.275, 0.93, 0.72)], w: 0.024 },
+        { pts: [P(-0.25, 0.3, 0.66), P(-0.285, 0.43, 0.7), P(-0.302, 0.55, 0.7), P(-0.29, 0.67, 0.68), P(-0.268, 0.77, 0.69), P(-0.28, 0.85, 0.71)], w: 0.021 },
+        { pts: [P(-0.08, 0.84, 0.1), P(-0.14, 0.93, 0.13), P(-0.14, 1.03, 0.18), P(-0.18, 1.12, 0.22)], w: 0.024 },
+        { pts: [P(0.09, 0.86, 0.1), P(0.13, 0.95, 0.14), P(0.11, 1.04, 0.19), P(0.14, 1.1, 0.22)], w: 0.019 },
+        { pts: [P(-0.01, 0.9, 0.08), P(-0.04, 0.98, 0.12), P(-0.01, 1.06, 0.16)], w: 0.015 },
       ];
-      for (const pts of strands) {
-        const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => at([x, hy + y, hz - 0.01 + z])));
-        const strand = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.0014 * k, 5, false), drawn({ id: ID.head, plain: 1 }, 0));
-        needs(strand.geometry);
-        turning.add(strand);
+      for (const { pts, w } of locks) {
+        const curve = new THREE.CatmullRomCurve3(pts.map((q) => at(q)));
+        const SEG = 36, RAD = 8;
+        const g = new THREE.TubeGeometry(curve, SEG, w * k, RAD, false);
+        const p = g.getAttribute('position');
+        const c = new THREE.Vector3(), v = new THREE.Vector3(), out = new THREE.Vector3(), mid = at([0, 0, (back + front) / 2]);
+        for (let i = 0; i <= SEG; i++) {
+          const t = i / SEG;
+          curve.getPointAt(t, c);
+          // Full where it leaves the hair (its root lies under the hair, so it grows out of it), drawn out to a point.
+          const taper = Math.pow(1 - Math.pow(t, 1.7), 0.75) * (0.85 + 0.15 * Math.sin(Math.PI * t));
+          for (let j = 0; j <= RAD; j++) {
+            const n = i * (RAD + 1) + j;
+            v.fromBufferAttribute(p, n).sub(c).multiplyScalar(taper);
+            // Laid flat against the head, as a lock of hair lies, by taking most of its thickness out of the way
+            // that points out from the head.
+            out.set(c.x, 0, c.z - mid.z).normalize();
+            v.addScaledVector(out, -0.6 * v.dot(out)).add(c);
+            p.setXYZ(n, v.x, v.y, v.z);
+          }
+        }
+        g.computeVertexNormals();
+        const lock = new THREE.Mesh(g, drawn({ id: 0.8 }, 0));
+        needs(lock.geometry);
+        turning.add(lock);
       }
     }
   }

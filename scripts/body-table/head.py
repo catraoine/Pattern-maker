@@ -13,7 +13,7 @@ SX = 0.845 / 1.82
 CUT_FORM = -1.69
 # The form's neck is drawn a little long for a head to sit on, so the head is set down onto it by SINK: the cut is
 # taken that much higher up the real neck.
-SINK = float(sys.argv[3]) if len(sys.argv) > 3 else 0.3
+SINK = float(sys.argv[3]) if len(sys.argv) > 3 else 0.42
 CUT = 5.37 + (CUT_FORM + 1.47) / 0.8 + SINK
 keep = (v[f][:, :, 1] > CUT - 0.02).any(1)
 faces = f[keep]
