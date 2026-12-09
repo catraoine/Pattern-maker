@@ -50,7 +50,7 @@ export function asFrenchSeam(st: SewStep, seam: string): SewStep {
     .replace(/,? right sides together/g, '')
     .replace(/ Sew (the underarm seam )?[\d.]+ cm from the edge[^.]*\./g, '')
     .replace(/ and press (it|the seams?) open[^.]*\./, '.');
-  return { ...st, text: `${kept} ${st.title === 'Sew the sleeve seams' ? 'Sew each underarm seam as a French seam' : 'Sew them as French seams'}. ${FRENCH(seam)}.` };
+  return { ...st, text: `${kept} ${st.title === 'Sew the sleeve seams' ? 'Sew each underarm seam as a French seam' : 'Sew them as French seams'}. ${FRENCH(seam, st.title === 'Sew the sleeve seams' ? 'the back of the sleeve' : 'the back')}.` };
 }
 
 /** A narrow binding cut from the sheer itself, for the edges a French seam cannot go round. */
