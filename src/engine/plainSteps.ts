@@ -69,7 +69,7 @@ export function saidPlainly(steps: SewStep[]): SewStep[] {
     // A lined dress has its shoulders still open at the side seams: they are pinned for the try-on. (This runs before
     // the long lining step is split, so the shoulders are found by their sentence as well as by their step.)
     if (steps.some((s, k) => k > i && (s.title === 'Close the shoulders' || /\bSew the outer shoulders\b/.test(s.text)))) text = text.replace(' Try the dress on now:', ' Pin the shoulders together and try the dress on now:');
-    if (lined && st.title === 'Neaten the edges' && /\bshoulder\b/.test(text) && !text.includes(LINED_EDGES)) text += LINED_EDGES;
+    if (lined && st.title === 'Neaten the edges' && /\bshoulders?\b/.test(text) && !text.includes(LINED_EDGES)) text += LINED_EDGES;
     if (pleats >= 0 && i < pleats) text = text.replace(TRY_SKIRT, '');
     if (i === pleats && steps.some((s, k) => k < pleats && s.text.includes(TRY_SKIRT))) {
       // After the folds are basted and before they are pressed: a crease set with steam does not move.
