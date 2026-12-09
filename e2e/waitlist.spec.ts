@@ -89,13 +89,14 @@ test('back from the confirm email, the waitlist says you are on the list', async
   expect(new URL(page.url()).search).toBe('');
 });
 
-test('on a phone the waitlist sits over the form drawn at full size from the start, and the language is a tag on the email line', async ({ page }, info) => {
+test('on a phone the waitlist slides up over the form drawn at full size, and the language is a row of flags', async ({ page }, info) => {
   await page.goto('/?fresh');
   await skipLoading(page);
   const main = page.getByRole('main');
   const hero = page.locator('.welcome-hero');
-  // A stranger can join at once: no loading screen and nothing to wait for (the waitlist review, Cat's A, 2026-11-10).
-  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: 1500 });
+  // On a phone the form opens at the welcome's full size and the waitlist slides up over it once its lines are drawn
+  // (Cat's D, Dec 9: "the forms shouldn't start so tiny"); on a computer it sits beside the form from the start.
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: info.project.name === 'phone' ? 6000 : 1500 });
   await expect(main).toContainText('The first 250 lock in 30% off Premium.');
   if (info.project.name === 'phone') {
     // Curtain Up (Cat's O2, 2026-10-25): the form keeps Begin's full height, cropped from the bottom by the waitlist.
@@ -103,10 +104,12 @@ test('on a phone the waitlist sits over the form drawn at full size from the sta
     const canvas = (await hero.locator('canvas').boundingBox())!.height;
     expect(canvas).toBeGreaterThan(shown + 60);
   }
-  // L1 (2026-10-25): the language is picked from the tag at the end of the email line.
-  await expect(main.getByText('EN', { exact: true })).toBeVisible();
-  await main.getByLabel('I sew in').selectOption('de');
-  await expect(main.getByText('DE', { exact: true })).toBeVisible();
+  // The language is a row of colour flags under the email line (Cat's D, Dec 9), English picked to start.
+  const flags = main.getByRole('radiogroup', { name: 'I sew in' });
+  await expect(flags.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+  await flags.getByRole('radio', { name: 'Deutsch' }).click();
+  await expect(flags.getByRole('radio', { name: 'Deutsch' })).toHaveAttribute('aria-checked', 'true');
+  await expect(flags.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'false');
   await expect(main).toContainText('We\'ll tell you when Maison Tracé speaks it.');
 });
 

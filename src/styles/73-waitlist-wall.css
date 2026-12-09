@@ -1,0 +1,127 @@
+/* The waitlist on the cement wall (Cat picked D Grand stamp, Dec 9): the app welcome's calico form, play button and
+   tape, with the house stamp large and centred over the page, the words centred under it, How it works written by
+   hand on the form, and the language as a row of colour flags. */
+
+/* The stamp, large and centred: the page's one headline mark. */
+.app:has(.waitlist-page) .topbar:not(.steady) {
+  justify-content: center;
+}
+.app:has(.waitlist-page) .topbar:not(.steady) .brand.stamp {
+  margin: 0 auto;
+  font-size: 26px;
+  letter-spacing: 0.3em;
+  /* The spacing leaves room after the last letter: this keeps each word centred. */
+  padding-left: 0.3em;
+}
+.app:has(.waitlist-page) .brand.stamp .stamp-word {
+  margin-left: auto;
+  margin-right: auto;
+  background-size:
+    100% 100%,
+    520px 520px;
+}
+@media (min-width: 960px) {
+  .app:has(.waitlist-page) .topbar:not(.steady) .brand.stamp {
+    font-size: 40px;
+  }
+}
+
+/* The words centred under the stamp on a phone. */
+@media not all and (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card h1,
+  html[data-welcome='wall'] .waitlist-page .waitlist-line,
+  html[data-welcome='wall'] .waitlist-page .waitlist-tester,
+  html[data-welcome='wall'] .waitlist-page .fineprint {
+    text-align: center;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card h1 .t-label {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  html[data-welcome='wall'] .waitlist-page .lang-flags {
+    justify-content: center;
+  }
+}
+
+/* A phone keeps more of the form in view once the waitlist has risen (Cat: "cover a bit"), with the gaps between the
+   words a touch closer to make the room. */
+@media not all and (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card {
+    gap: 14px;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero {
+    min-height: 290px;
+  }
+}
+
+/* How it works in handwriting, inked on the calico like the film's first frame, in place of the gold label. */
+html[data-welcome='wall'] .waitlist-page .tour-play-label {
+  padding: 0 4px;
+  color: #1d1a17;
+  background: none;
+  font-family: 'Scribble', var(--sans);
+  font-size: 28px;
+  font-weight: 400;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-shadow: none;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  html[data-welcome='wall'] .waitlist-page .tour-play-label {
+    color: #1d1a17;
+    background: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+  }
+}
+
+/* The flags: drawn small in full colour, the chosen one underlined in champagne. */
+.lang-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+}
+.lang-flags-label {
+  margin-right: 6px;
+  font-size: 15px;
+  color: rgba(242, 236, 224, 0.92);
+}
+html[data-ground='wall'] .lang-flags-label {
+  text-shadow:
+    0.5px 0 0 rgba(0, 0, 0, 0.45),
+    -0.5px 0 0 rgba(0, 0, 0, 0.45),
+    0 0.5px 0 rgba(0, 0, 0, 0.45),
+    0 -0.5px 0 rgba(0, 0, 0, 0.45),
+    0 0 1px rgba(0, 0, 0, 0.5);
+}
+.lang-flag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lang-flag svg {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.lang-flag.on::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  height: 2px;
+  background: #e3cf9f;
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.lang-flag:focus-visible {
+  outline: 1px solid var(--gild);
+  outline-offset: -2px;
+}
