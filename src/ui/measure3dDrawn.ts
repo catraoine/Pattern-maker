@@ -151,7 +151,8 @@ const FRAG = /* glsl */ `
         }
       }
       float hr = hairKind > 0.5 ? hairAt(vNat) : 0.0;
-      if (seams > 0.5 && hr < 0.5) {
+      // Not on the underside of the chin, where the lines wandered.
+      if (seams > 0.5 && hr < 0.5 && (vNat.y < headBox.y - 0.04 || vNat.y > headBox.y + 0.05)) {
         // The seams carried up the neck and over the face (Cat, Dec 9): the centre line, and the panel lines up the
         // sides of the neck and the face, clear of the eyes.
         float y = vPos.y;
@@ -383,6 +384,7 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     hp[i * 3] = x;
     hp[i * 3 + 1] = y;
   }
+  const sm01 = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
   // Scaled about where the skull sits on the neck, so a smaller head still meets the neck.
   const pivot: [number, number, number] = [0, neckY - 0.12, (back + front) / 2 - 0.05];
   for (let i = 0; i < n; i++) {
@@ -391,7 +393,10 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     const hh = (y - crown) / (chin - crown), jaw = 1 - look.jaw * Math.min(1, Math.max(0, (hh - 0.55) / 0.4));
     // The ears laid closer to the head: seen from the front they stood out too far for so small a drawing.
     const dd = (z - back) / (front - back), ear = Math.abs(x) > 0.3 && dd < 0.5 && hh > 0.4 && hh < 0.85 ? (0.3 + (Math.abs(x) - 0.3) * look.ears) / Math.abs(x) : 1;
-    const sx = pivot[0] + (x * jaw * ear - pivot[0]) * k, sy = pivot[1] + (y - pivot[1]) * k, sz = pivot[2] + (z - pivot[2]) * k;
+    // Under the chin the skin slopes back and down into the throat (Cat, Dec 9: "a weird thing with her neck under
+    // her chin"): left flat it met the neck in a hard step.
+    const under = y > chin - 0.035 ? 0.05 * sm01((front - 0.25 - z) / 0.1) * (1 - h.ring[i]) : 0;
+    const sx = pivot[0] + (x * jaw * ear - pivot[0]) * k, sy = pivot[1] + (y + under - pivot[1]) * k, sz = pivot[2] + (z - pivot[2]) * k;
     const a = Math.atan2(x, z), w = h.ring[i];
     // The head's neck comes a little way down over the form's, a hair outside it, so no join shows between them.
     const ry = Math.min(y, neckY + 0.06), Ro = formR(a, ry) * 1.004;
