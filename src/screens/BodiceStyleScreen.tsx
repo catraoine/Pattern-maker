@@ -129,6 +129,7 @@ export const REPLACES: Record<string, (keyof BodiceChoices)[]> = {
 /** A neckline drawn on the form, even or uneven: its question shows no named neckline picked (ER walk, Nov 29: an uneven
  *  neckline drawn on the Blush Shift left Crew picked). */
 export const drawnNeck = (c: BodiceChoices) => c.neck !== undefined || c.unevenNeck !== undefined;
+const FIT_NAMES = Object.fromEntries(BODICE_GROUPS.find((g) => g.id === 'fit')!.options) as Record<BodiceChoices['fit'], string>;
 const handShaped = (c: BodiceChoices, id: string) => (REPLACES[id] ?? []).some((k) => c[k] !== undefined);
 
 type View = 'sketch' | 'round' | 'flat' | 'pattern';
@@ -435,6 +436,13 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
               <Explain set="bodice" group={g.id} options={g.options.map(([id, label]) => [id, id === 'bust_waist' ? 'In the princess seams' : label] as const)} pick={valueOf(g.id)} say={valueOf(g.id) === 'bust_waist' ? 'The princess seams shape it at the bust and waist. The closest fit.' : undefined} />
             ) : (
               <Explain set="bodice" group={g.id} options={g.options} pick={handShaped(choices, g.id) ? undefined : valueOf(g.id)} />
+            )}
+            {/* The Ice Peplum carries its own bust ease since fit week, so no fit is pressed: on a phone the open question showed
+                four fits, none picked and no line, while the computer's folded line said Fitted (pretend tester FQ walk, Dec 9). */}
+            {g.id === 'fit' && handShaped(choices, 'fit') && choices.bustEase !== undefined && (
+              <p className="muted small shaped-why">
+                {FIT_NAMES[choices.fit]}, with {Math.round(choices.bustEase * 10) / 10} cm of ease at the bust, as on the drawing. Tap a fit to use its usual ease.
+              </p>
             )}
             {g.id === 'neckline' && drawnNeck(choices) && (
               <p className="muted small">

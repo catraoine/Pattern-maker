@@ -17,7 +17,7 @@ export interface LengthAsk {
   max: number;
   onCm: (cm: number) => void;
   /** What hangs on below the length typed, and how far: a peplum below its seam. */
-  below?: { what: string; cm: number };
+  below?: { what: string; cm: number; why?: string };
 }
 
 /** Opens the box; given by the Style layout, so every drawing's length label can offer it. */
@@ -37,11 +37,12 @@ const half = (v: number) => Math.round(v * 2) / 2;
 
 /** What hangs below the typed length, said against the seam and against the waist. "The peplum hangs about 21 cm below
  *  it" left "it" unclear, and the figure fell to 17 cm as the seam went lower, which read backwards (pretend tester FP
- *  walk, Dec 9): the peplum shortens so it still ends above the seat. Where its hem sits says that. */
+ *  walk, Dec 9): the peplum shortens so it still ends above the seat. Where its hem sits says that, and `why` says the
+ *  reason: a tester lowered the seam to lengthen the top and the hem barely moved (FQ walk, Dec 9). */
 export function belowWords(ask: Pick<LengthAsk, 'from' | 'cm' | 'below'>, unit: Unit) {
   if (!ask.below) return '';
   const from = unit === 'in' ? inInches(ask.from) : ask.from;
-  return `${ask.below.what} hangs about ${fmtLength(half(ask.below.cm), unit)} below the seam, so its hem sits about ${fmtLength(half(ask.cm + ask.below.cm), unit)} ${from}.`;
+  return `${ask.below.what} hangs about ${fmtLength(half(ask.below.cm), unit)} below the seam, so its hem sits about ${fmtLength(half(ask.cm + ask.below.cm), unit)} ${from}.${ask.below.why ? ` ${ask.below.why}` : ''}`;
 }
 const tenth = (v: number) => Math.round(v * 10) / 10;
 /** In the sewist's unit, as she would type it: cm to the millimetre, inches to the eighth ("20⅞"). A dragged 53.8 cm
