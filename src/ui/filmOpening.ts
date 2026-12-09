@@ -227,7 +227,7 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
 /** On a phone the form lands this much lower than the waist page draws it, in the middle of the wall under the film's
  *  words, so nothing glides down after the tape (Cat, Dec 8: "bring lower during this spin so it doesn't have to lower
  *  after"); the film's editor sets its measuring takes this much lower to match. */
-export const TALL_SINK = 140;
+const TALL_SINK = 140;
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   tall: {
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
