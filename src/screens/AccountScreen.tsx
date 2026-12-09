@@ -13,8 +13,9 @@ import { deletePhoto } from '../photoStore';
 import { garmentKind } from '../fit';
 import { Account, ME, Person, SavedPattern, activePerson, formOf, personName } from '../account';
 import { withEstimates } from '../estimate';
-import { choicesFlat } from '../collection';
+import { COLLECTION, choicesFlat, lookFabric } from '../collection';
 import { Envelope } from '../ui/Envelope';
+import { SavedCloset } from '../ui/SavedCloset';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { BODICE_FIELDS, SKIRT_FIELDS, TROUSERS_FIELDS, Unit, type FormKind } from '../measurements';
 import { describePattern } from './describe';
@@ -121,6 +122,16 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
   // Sent fit notes carry the measurements of whoever the pattern was saved for.
   const personFor = (p: SavedPattern) => account.people.find((x) => x.id === (p.personId ?? ME)) ?? person;
   const valuesFor = (p: SavedPattern) => personFor(p).values;
+  // Each saved pattern's drawing, for the closet's rail: drawn from the same numbers as its row's envelope.
+  const closetPieces = useMemo(
+    () => account.patterns.map((p) => {
+        // A house look keeps its cloth on the rail, found by the name it was saved under; anything else hangs in calico.
+        const look = COLLECTION.find((l) => l.name === p.name);
+        return { id: p.id, name: p.name, flat: choicesFlat(p.choices, withEstimates(valuesFor(p), formOf(personFor(p)))), fabric: look && lookFabric(look.fabric) };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- valuesFor and personFor read only account and person
+    [account, person],
+  );
   const whoFor = (p: SavedPattern) => {
     const who = p.personId && p.personId !== ME ? account.people.find((x) => x.id === p.personId) : undefined;
     return who ? personName(account, who) : undefined;
@@ -168,11 +179,14 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
               <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
             </div>
           ) : (
+            <>
+            <SavedCloset pieces={closetPieces} onOpen={(id) => { const p = account.patterns.find((x) => x.id === id); if (p) onOpen(p); }} />
             <ul className="saved">
               {account.patterns.map((p) => (
                 <PatternRow key={p.id} pattern={p} values={valuesFor(p)} form={formOf(personFor(p))} helped={personFor(p).helped} whoFor={whoFor(p)} startFitting={openFit === p.id} tester={!!account.testerCode} onOpen={() => onOpen(p)} onRename={(n) => onRename(p.id, n)} onRemove={() => onRemove(p.id)} onFit={(f) => onFit(p.id, f)} />
               ))}
             </ul>
+            </>
           )}
           {saved > 0 && cloud?.usable && !cloud.user && (
             <p className="small keep-safe">
