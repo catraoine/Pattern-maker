@@ -14,7 +14,8 @@ import { InCorner } from './StyleLayout';
 import { useEnlarged } from './EnlargeSketch';
 import { UndoToast, useUndo, type KeptUndo, type Undo } from './useUndo';
 import { draftPlay, useDraftPlay } from './Preview';
-import { P, add, len, mul, sub } from '../engine/geometry';
+import { P, add, len, mul, p, sub } from '../engine/geometry';
+import { fitName, spanAt } from './pieceName';
 import type { Piece } from '../engine/piece';
 import { CutEdit, CutKind, DartEdit, PatternEdit, START_BY, applyPatternEdits, cutEnds, cutMark, dartMark, dartMoveTo, isCut, isDartMove, openHandle, pointsOn } from '../engine/pieceEdit';
 import { Handle, PointEdit, handlesOf, measureAt, pointOnEdge } from '../engine/pointEdit';
@@ -34,7 +35,8 @@ export const PointEditContext = createContext<PointEditing | null>(null);
 /** Pixels per centimetre on the tape, as on the measuring pages' tape. */
 const TAPE_PX = 39;
 const HOLD_MS = 450;
-const GAP = 3;
+/** Between pieces, in cm. At 3 cm the bodice front and back read as touching on a phone (Cat, Dec 8). */
+const GAP = 6;
 /** How near a finger has to land to take a point, in screen pixels: about a fingertip (a 44 pt target). */
 const HIT_PX = 22;
 /** How near an edge a tap adds a point there, in screen pixels. */
@@ -718,9 +720,22 @@ function PointEditor({ base, edits: saved, setEdits: save, undo }: PointEditing 
             ))}
             {/* Turned along a narrow piece, as the printed label is: across it, the name ran over the outlines and off the
                 window's edge ("DICE CENTRE FRONT", pretend tester EC walk, Nov 22). */}
-            <text x={place[pc.name].x + (pc.labels[0]?.at.x ?? 0)} y={place[pc.name].y + (pc.labels[0]?.at.y ?? 0)} transform={pc.labels[0]?.rotate ? `rotate(${pc.labels[0].rotate} ${place[pc.name].x + pc.labels[0].at.x} ${place[pc.name].y + pc.labels[0].at.y})` : undefined} fontSize={r * 2.45} textAnchor="middle" className="pe-name">
-              {pc.name.toUpperCase()}
-            </text>
+            {(() => {
+              const at = pc.labels[0]?.at ?? p(0, 0);
+              const x = place[pc.name].x + at.x;
+              const y = place[pc.name].y + at.y;
+              // (Wrapped and sized to the piece's width where it sits; a turned label runs along the piece, and keeps one line.)
+              const { lines, size } = pc.labels[0]?.rotate ? { lines: [pc.name.toUpperCase()], size: r * 2.45 } : fitName(pc.name.toUpperCase(), spanAt(pc.outline.points(12), at.y), r * 2.45);
+              return (
+                <text x={x} y={y - ((lines.length - 1) * size * 1.15) / 2} transform={pc.labels[0]?.rotate ? `rotate(${pc.labels[0].rotate} ${x} ${y})` : undefined} fontSize={size} textAnchor="middle" className="pe-name">
+                  {lines.map((l, k) => (
+                    <tspan key={k} x={x} dy={k ? size * 1.15 : 0}>
+                      {l}
+                    </tspan>
+                  ))}
+                </text>
+              );
+            })()}
           </g>
         ))}
         {changed && base.map((pc) => place[pc.name] && <path key={pc.name} d={pathD(pc, place[pc.name])} className="pe-ghost" data-piece={pc.name} vectorEffect="non-scaling-stroke" />)}
