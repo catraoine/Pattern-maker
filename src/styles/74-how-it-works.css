@@ -533,3 +533,42 @@
     animation: none;
   }
 }
+
+/* The room's light on each chapter's first spot (Cat's 9B): a still, soft pool that comes on just after the page loads,
+   lifting the wall or the black a little where it lands. :where() keeps a host's own fixed or sticky place. */
+:where(.lit-host) {
+  position: relative;
+}
+.room-light {
+  position: absolute;
+  /* A little past the spot above and below, never past it sideways: wider, it made the phone's page scroll sideways. */
+  inset: -45% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 232, 180, 0.24), rgba(255, 226, 170, 0.09) 55%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: room-light-on 1.6s 0.6s ease-out both;
+}
+/* On the cement the same light reads fainter than on black, so the measuring box's pool is a touch stronger. */
+.entry-box > .room-light {
+  background: radial-gradient(closest-side, rgba(255, 232, 180, 0.36), rgba(255, 226, 170, 0.13) 55%, transparent);
+}
+/* In the phone's Download bar the pool stays inside the bar. */
+.print-go > .room-light {
+  inset: 0;
+}
+/* Style's first choices sit under the step's name, not in the middle of the panel. */
+.style-panel > .room-light {
+  inset: 10px 0 auto;
+  height: 170px;
+}
+@keyframes room-light-on {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .room-light {
+    animation: none;
+  }
+}

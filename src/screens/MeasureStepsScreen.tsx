@@ -21,6 +21,7 @@ import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } 
 import { testerHeaders } from '../ui/testerHeaders';
 import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
+import { RoomLight } from '../ui/RoomLight';
 
 interface Props {
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
@@ -1330,7 +1331,8 @@ export function MeasurePage({
           else onNext();
         }}
       >
-        <div className={note ? 'entry-box error' : 'entry-box'}>
+        <div className={note ? 'entry-box error lit-host' : 'entry-box lit-host'}>
+          <RoomLight />
           {/* The title already names it (Cat, 2026-10-20): the label is kept for screen readers only. */}
           <label htmlFor="step-value" className="visually-hidden">
             {fieldLabel}

@@ -68,3 +68,13 @@ test('tapping Evan’s art sticks the E + C note on its glass', async ({ page },
   await art.click();
   await expect(page.locator('.evan-note')).toHaveCount(0);
 });
+
+// The room's light on each chapter's first spot (Cat's 9B, Dec 9): Style's first choices, then Download pattern.
+test('the room light sits on the first thing to tap', async ({ page }) => {
+  await startWithExample(page);
+  await expect(page.locator('.style-panel > .room-light')).toHaveCount(1);
+  await goPrint(page);
+  await expect(page.locator('.print-go > .room-light')).toHaveCount(1);
+  // The light never makes the page wider than the screen.
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
