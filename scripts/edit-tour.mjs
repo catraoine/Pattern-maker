@@ -1156,7 +1156,8 @@ const CUTS = {
       // No fade in on the pattern (nor out, when the shop follows): a fade inside a dissolve dips it to black.
       // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
       await (async () => {
-        const before = existsSync(PIECES_MARKS) ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const drafts = existsSync(join(SHOTS, 'draft.mp4'));
+        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await draftItMoment('The pattern follows.'), 0.5), await piecesMoment(true), 0.5) : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
         const turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
@@ -1222,7 +1223,8 @@ async function realDress(dur = 5.2) {
 // The pattern tools on her pieces (Cat, Nov 18: "or design straight from your pattern"): the bust dart moved to the
 // shoulder, then a yoke cut off the back, from the recorder's pattern-marks.json.
 const PIECES_MARKS = join(SHOTS, 'pattern-marks.json');
-const piecesMoment = async () => {
+// afterDraft: Draft it comes first, its line already up, so the pieces come straight on under it.
+const piecesMoment = async (afterDraft = false) => {
   const M = JSON.parse(readFileSync(PIECES_MARKS, 'utf8'));
   // In three parts, each played clean with no blending (blended over the whole take, the lines being drawn trailed
   // ghosts: Cat, Dec 3, "it glitches in a messy way make it smooth and super duper slick"): the dart line drawn, the
@@ -1237,7 +1239,7 @@ const piecesMoment = async () => {
   const made = [];
   for (const [k, q] of parts.entries()) {
     // The line is up throughout: each part carries it from its own start, fading only at the very end.
-    made.push(await piece({ shot: 'pattern', ...q, fadeIn: k ? 0 : 0.5, fadeOut: k === parts.length - 1 ? f0 : 0, notes: [[line, k ? -1 : 0.3, k === parts.length - 1 ? q.dur - 0.3 : q.dur + 1]] }));
+    made.push(await piece({ shot: 'pattern', ...q, fadeIn: k || afterDraft ? 0 : 0.5, fadeOut: k === parts.length - 1 ? f0 : 0, notes: [[line, k || afterDraft ? -1 : 0.3, k === parts.length - 1 ? q.dur - 0.3 : q.dur + 1]] }));
   }
   return dissolve(await dissolve(made[0], made[1], 0.45), made[2], 0.45);
 };
@@ -1245,9 +1247,9 @@ const f0 = 0.5;
 const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your pattern,<br>in seconds.', noteAt = 0.3, ...more } = {}) => piece({ shot: 'pattern', ...PATTERN, fadeIn: 0.4, fadeOut: 0.4, ...more, notes: [[await note(line, 'low', false), noteAt, (more.dur ?? PATTERN.dur) - 0.2]] });
 // Draft it: the app's own button pressed, the pattern drafting itself on the wall, step by step with the pencil and its
 // captions (Cat, Dec 8: "Do we have watch it draft in there? Add for sure"). A little quicker than life (28 steps).
-const DRAFT_IT = WIDE ? { crop: [0.02, 0.2, 0.6, 0.75], from: 1.2, dur: 4.4, speed: 1.8 } : { crop: [0.02, 0.16, 0.96, 0.47], from: 1.2, dur: 4.4, speed: 1.8 };
+const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
 const draftItMoment = async (line) => piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] });
-const pieces = process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const pieces = process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 // On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
 // 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
