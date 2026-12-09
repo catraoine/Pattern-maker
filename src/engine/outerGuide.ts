@@ -173,7 +173,7 @@ export function outerGuide(
       title: raglan ? 'Sew the side seams' : 'Sew the shoulders and side seams',
       text: raglan
         ? `Sew the side seams, matching the notches, and press them open over a sleeve board. There are no shoulder seams: the shoulders are part of the raglan sleeves, which go in next.`
-        : `Sew the fronts to the back at the shoulders, right sides together, easing the back shoulder in to fit (it is 1 cm longer). Sew the side seams, ${sideMatch}. Press every seam open over a sleeve board or a ham.`,
+        : `Sew the fronts to the back at the shoulders, right sides together, easing the back shoulder in to fit (it is 1 cm longer). Sew the side seams, ${sideMatch}. Try the ${word} on now, with the fronts pinned closed centre front on centre front: this is the easiest moment to take it in or let it out at the side seams. Whatever you change there, change the lining's side seams by the same amount${bare ? '' : ', and run the new line back into the old one before the armhole, so the sleeve still fits'}. Press every seam open over a sleeve board or a ham.`,
     },
     ...(raglan
       ? [
@@ -204,7 +204,7 @@ export function outerGuide(
           {
             title: 'Join the collar and lapels',
             // The trim comes first: it read "Before you sew" after the sewing and turning (pretend tester DM walk, Nov 19).
-            text: `${bare ? "First trim 3 mm off the under collar's outer edge and off each front's lapel edge from the gorge to the break, so the upper collar and the facings are a little bigger and the seam rolls out of sight. " : ''}Pin the facings and upper collar to the ${word} right sides together, matching the gorge seams exactly. ${d.lapel?.shawl ? 'Sew round the outer edge of the collar and on in one smooth curve across each gorge seam (a shawl has no notch), down the lapels to the break point and the front edge to the hem. Trim, clip the curve, and turn.' : 'Sew round the outer edge of the collar as far as the gorge seam. At that corner, where the collar meets the lapel, stop with the needle exactly on the seam, lift the seam allowances out of the way and start again on the other side, so no stitch crosses the seam. Carry on down each lapel to the break point and the front edge to the hem. Trim, clip into the two corners, and turn.'} Roll the lapels and collar along the roll line and press so the seam rolls just to the underside.`,
+            text: `${bare ? "First trim 3 mm off the under collar's outer edge and off each front's lapel edge from the gorge to the break point, so the upper collar and the facings are a little bigger and the seam rolls out of sight. " : ''}Pin the facings and upper collar to the ${word} right sides together, matching the gorge seams exactly. ${d.lapel?.shawl ? 'Sew round the outer edge of the collar and on in one smooth curve across each gorge seam (a shawl has no notch), down the lapels to the break point and the front edge to the hem. Trim, clip the curve, and turn.' : 'Sew round the outer edge of the collar as far as the gorge seam. At that corner, where the collar meets the lapel, stop with the needle exactly on the seam, lift the seam allowances out of the way and start again on the other side, so no stitch crosses the seam. Carry on down each lapel to the break point and the front edge to the hem. Trim, clip into the two corners, and turn.'} Roll the lapels and collar along the roll line and press so the seam rolls just to the underside.`,
           },
         ]
       : [

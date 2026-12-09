@@ -30,5 +30,5 @@ test('a look left partway is carried on by its name', async ({ page }) => {
   await main.getByRole('listitem').filter({ hasText: 'Ice Peplum' }).first().getByRole('button', { name: /^Make/ }).first().click();
   await expect(main.getByRole('heading', { level: 1, name: 'Your high bust' })).toBeVisible();
   await page.goto('/');
-  await expect(main.getByRole('button', { name: 'Carry on with your Ice Peplum Top' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Carry on with your top' })).toBeVisible();
 });

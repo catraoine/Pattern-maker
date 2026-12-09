@@ -21,6 +21,7 @@ import { OpenDetail } from './FabricHeadsUp';
 import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
+import { RoomLight } from './RoomLight';
 
 /** Whether the style window has lit up yet in this visit. */
 let litOnce = false;
@@ -1210,7 +1211,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className={!wide && split(active) ? 'style-panel one-q' : 'style-panel'}
+          className={!wide && split(active) ? 'style-panel one-q lit-host' : 'style-panel lit-host'}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1234,6 +1235,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {active === steps[0] && (wide || qAt <= 0) && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
           {!asking && lengthOn && (hintHere || pointLength) && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
+          {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
+          {active === steps[0] && (wide || qAt <= 0) && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}
@@ -1407,7 +1410,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               </button>
             )}
             {!lastPrint && saveSlot}
-            <p className="eyebrow">{name}</p>
+            <p className="eyebrow">{Name}</p>
             <SaveSlot.Provider value={saveAt}>
               <details className="review-fold">
                 <summary>Finished measurements, pieces and fabric</summary>

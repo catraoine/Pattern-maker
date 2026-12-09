@@ -26,7 +26,7 @@ import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
-import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, grownWords, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
+import { CODE_CARD_BOTTOM, Face, TITLE_BLOCK_RIGHT, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, grownWords, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
 
 // The page footer sits inside the 1 cm margin: closer to the edge most home printers cannot print, and some
 // drivers then offer to shrink the page, which breaks the scale.
@@ -529,7 +529,10 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // named a sheet the sewist couldn't find, and the labels read as not matching (barrel trouser tester, Dec 4).
       const nameSize = big ? 280 : 90;
       const below = PAGE_MARGIN + CODE_CARD_BOTTOM - oy;
-      const middle = r === 0 && c === 0 && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
+      // Every page the title block crosses, not page 1 alone: on Letter in inches, page A2's name sat across the foot of
+      // the test square (pretend tester FP walk, Dec 9).
+      const underBlock = r === 0 && ox < TITLE_BLOCK_RIGHT;
+      const middle = underBlock && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
       drawText(page, name, { x: (pw / 2) * CM, y: middle * CM - nameSize / 3, size: nameSize, font: fonts.label, grey: 0.92, centre: true, tracking: 0.05 });
 
       // The strips cut away on the left and top are tinted pale grey under the pattern, so the cut line reads as the edge
@@ -634,7 +637,9 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
     }
   }
   if (!book) return doc.save();
-  if (extras?.summary) addSummaryPage(doc, fonts, sheet, paper === 'a0' ? 'a4' : paper, used, total, extras.title, extras.summary, [stepX, stepY], extras.name);
+  // The fabric lines are printed once, on the sewing page where they are used: every booklet had the whole paragraph twice
+  // (pretend tester FN and FP walks, Dec 8 and 9).
+  if (extras?.summary) addSummaryPage(doc, fonts, sheet, paper === 'a0' ? 'a4' : paper, used, total, extras.title, extras.guide?.fabric?.length ? { ...extras.summary, fabric: undefined } : extras.summary, [stepX, stepY], extras.name);
   if (extras?.summary?.lays?.length) addLayPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.summary.lays);
   if (extras?.summary?.byHand?.length) addHandPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.byHand);
   if (extras?.summary?.drafting?.length) addDraftingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.drafting);

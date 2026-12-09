@@ -13,6 +13,7 @@ import { CutPart, type CutProps } from './CutPart';
 import { cutReturning, dropCutReturn, dropFabricReturn, fabricReturning } from '../ui/printReturn';
 import { usePageHistory } from '../nav';
 import { stepsMark } from '../sewKeep';
+import { RoomLight } from '../ui/RoomLight';
 
 // Sew, the fourth step after Print (Cat, Nov 21), in two pages since Nov 28: Cut it first (the fabric, the cutting
 // layout, what you'll need and the toile), then Sew it, with Sewing mode's start, where you left off, and every step as a
@@ -159,7 +160,8 @@ export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle
                 ? `Starts at step ${sewFrom + 1}, ${steps[sewFrom].title}, once it's cut. Each step is drawn from your own pieces. Keep it open by your machine.`
                 : `${steps.length} steps, one at a time, each drawn from your own pieces. Keep it open by your machine.`}
           </p>
-          <div className="sew-start-go">
+          <div className="sew-start-go lit-host">
+            <RoomLight />
             <button type="button" className="primary" onClick={() => setOpen(sewFrom && !at ? { from: sewFrom } : {})}>
               {at ? 'Carry on sewing' : 'Start sewing'} <span aria-hidden="true">›</span>
             </button>
@@ -193,7 +195,7 @@ export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle
       <WrittenSteps guide={made.guide} />
       {open && (
         <Suspense fallback={null}>
-          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} title={title} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} onClose={() => setOpen(undefined)} />
+          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} onClose={() => setOpen(undefined)} />
         </Suspense>
       )}
     </>

@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { countStep, flushReports, keepMyRef, signupRef, signupSource } from '../report/report';
 import { CODE_MESSAGE, checkCode } from '../access';
 import { cleanCode } from '../photo/limit';
-import { SEW_LANGS, SEW_LANG_NAME, type SewLang } from '../langs';
+import type { SewLang } from '../langs';
+import { LangFlags } from './LangFlags';
 import type { Cloud } from '../cloud/useCloud';
 import type { Founding } from '../cloud/useFounding';
 import type { OwnerAnswer } from '../cloud/useOwner';
@@ -144,27 +145,14 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
       {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10) */}
       <p className="waitlist-line">Opening 2027. {FOUNDING_LINE}</p>
       <form className="stack" onSubmit={join}>
-        {/* The language is a small tag at the end of the email line, not a line of its own (Cat's L1, 2026-10-25): it
-            shows the language's short name and opens the full list. */}
         <div className="field plain waitlist-email">
           <label htmlFor="wl-email" className="visually-hidden">
             Your email
           </label>
           <input id="wl-email" name="email" type="email" required maxLength={200} autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <span className="waitlist-lang">
-            <span aria-hidden="true">{lang.toUpperCase()}</span>
-            <label htmlFor="wl-lang" className="visually-hidden">
-              I sew in
-            </label>
-            <select id="wl-lang" name="language" value={lang} onChange={(e) => setLang(e.target.value as SewLang)}>
-              {SEW_LANGS.map((id) => (
-                <option key={id} value={id}>
-                  {SEW_LANG_NAME[id]}
-                </option>
-              ))}
-            </select>
-          </span>
         </div>
+        {/* The language as a row of colour flags under the email line (Cat's D, Dec 9); it was a small tag on the line. */}
+        <LangFlags value={lang} onChange={setLang} />
         {lang !== 'en' && <p className="waitlist-lang-note">We'll tell you when Maison Tracé speaks it.</p>}
         <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="mt-hp" value={website} onChange={(e) => setWebsite(e.target.value)} />
         <button type="submit" className="primary" disabled={state === 'sending'}>

@@ -242,7 +242,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
         ((g) => (lining ? withTrouserLining(g, trousers, { metres: liningM ?? trousersFabricMetres(lining), width: finish.fabricWidth, seam: fmtCm(seams.seam) }) : g))(
           // In denim the inside leg is felled, as its card says (denimSeams.ts).
           ((g) => (special === 'denim' ? withDenimSeams(g, fmtCm(seams.seam)) : g))(
-            trousersGuide(trousers, lays.find((l) => l.fabric === 'self')?.metres ?? trousersFabricMetres(trousers), { seams, width: finish.fabricWidth, length: trousersChoices.length, lined: !!lining }),
+            trousersGuide(trousers, lays.find((l) => l.fabric === 'self')?.metres ?? trousersFabricMetres(trousers), { seams, width: finish.fabricWidth, length: trousersChoices.length, ownLength: trousersChoices.lengthCm !== undefined, lined: !!lining }),
           ),
         ),
         fabric,
