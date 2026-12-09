@@ -12,6 +12,8 @@ const uses = (word: Word, words: string) => (typeof word === 'function' ? word(w
 
 const WORDS: [Word, string][] = [
   [/\bselvedges?\b/i, 'The selvedge is the firm woven edge down each side of the cloth.'],
+  // (Not "bias binding" or "bias tape", which are things bought by that name.)
+  [/\bbias\b(?! binding| tape)/i, 'The bias is the diagonal of the cloth, halfway between its lengthwise and crosswise threads, where it stretches most.'],
   [/\bstaystitch/i, 'The word staystitch means a row of ordinary stitching through one layer, just inside the seam allowance, that stops a curved edge stretching.'],
   [/\bbast(e|ed|ing)\b/i, 'The word baste means to sew with long, loose stitches, by hand or on the machine\'s longest stitch, to hold the layers until the real seam is sewn.'],
   [/\bunderstitch/i, 'The word understitch means to sew the lining or facing to the seam allowances, close beside the seam, so it rolls to the inside and stays out of sight.'],

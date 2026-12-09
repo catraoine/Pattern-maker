@@ -56,4 +56,10 @@ describe('steps for a beginner reading them cold', () => {
     expect(saidPlainly([side, step('Close the shoulders', 'Sew the outer shoulders.')])[0].text).toMatch(/Pin the shoulders together and try the dress on now:/);
     expect(saidPlainly([step('Sew the shoulders', 'x'), side])[1]).toBe(side);
   });
+
+  // "pull gently on the bias" in every booklet's first step, with the word never explained (FP walk, Dec 9).
+  it('explains the bias, but not for bias binding bought by that name', () => {
+    expect(wordsExplained([step('A', 'Bind the edge with bias binding.')])[0].text).not.toMatch(/The bias is/);
+    expect(wordsExplained([step('A', 'Pull gently on the bias. Sew.')])[0].text).toBe('Pull gently on the bias. The bias is the diagonal of the cloth, halfway between its lengthwise and crosswise threads, where it stretches most. Sew.');
+  });
 });
