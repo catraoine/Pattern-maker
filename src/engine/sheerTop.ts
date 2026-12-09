@@ -38,8 +38,10 @@ export function loopsFor(d: LoopedBack): number {
  *  or from the fold: "outside the stitching line" left testers asking which of 1.5, 0.9 and 0.6 cm was the allowance
  *  and which way the fold faces (fit forms, Nov 29 and Dec 1). The two rows add up to the allowance; the first never
  *  comes closer to the edge than a machine can sew. */
+/** How far from the cut edges a French seam's first row is sewn, in cm. */
+const frenchFirst = (seam: string) => Math.max(0.4, Math.round((parseFloat(seam) - 0.6) * 10) / 10);
 const FRENCH = (seam: string, toward = 'the back') =>
-  `With the pieces wrong sides together, sew ${Math.max(0.4, Math.round((parseFloat(seam) - 0.6) * 10) / 10)} cm from the cut edges. Trim the allowance to 0.3 cm from that stitching and press it to one side. Fold the pieces right sides together along the stitching, so it sits right on the fold, and press. Sew 0.6 cm from the fold, shutting the raw edges in: the finished seam is a narrow ridge on the inside. Press it toward ${toward}`;
+  `With the pieces wrong sides together, sew ${frenchFirst(seam)} cm from the cut edges. Trim the allowance to 0.3 cm from that stitching and press it to one side. Fold the pieces right sides together along the stitching, so it sits right on the fold, and press. Sew 0.6 cm from the fold, shutting the raw edges in: the finished seam is a narrow ridge on the inside. Press it toward ${toward}`;
 
 /** A shoulder, side or sleeve seam step, sewn as a French seam: the pinning and fitting words stay; the sewing and
  *  pressing are the French seam's. */
@@ -59,7 +61,7 @@ const SELF_BIND =
 export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zipCm'> & { backLoops?: boolean }, seam: string, neck: string): SewingGuide {
   // How far a snip may go into a princess seam's edge and still be cut off when the first row is trimmed to 0.3 cm: a
   // deeper snip stays inside the French seam and frays there on a sheer (pretend tester FQ walk, Dec 9).
-  const snip = Math.round((Math.max(0.4, parseFloat(seam) - 0.6) - 0.3) * 10) / 10;
+  const snip = Math.round((frenchFirst(seam) - 0.3) * 10) / 10;
   const steps: SewStep[] = [];
   for (const st of g.steps) {
     switch (st.title) {
