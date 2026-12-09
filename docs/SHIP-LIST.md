@@ -34,7 +34,7 @@ is In testing, with a row in the table below, until two testers sew it.
 | Tester codes, send to device, keep data | `src/ui/TesterCode.tsx`, `src/moveLink.ts`, `src/store.ts` | live |
 | "How did it fit?" after printing, the four counts, In testing labels | PR #113 | queued |
 | Waitlist and tester sign-ups | `src/screens/SignupScreen.tsx`, `netlify/functions/signup.mts` | live |
-| Real sign-in | `src/cloud/`, `src/ui/CloudAccount.tsx`, `netlify/functions/delete-account.mts`, `supabase/` | built, hidden behind `?signin=preview` until the 7 to 13 Dec fix week |
+| Real sign-in | `src/cloud/`, `src/ui/CloudAccount.tsx`, `netlify/functions/delete-account.mts`, `supabase/` | live for everyone from the Dec 2026 fix week (`VITE_SIGNIN=on` on Netlify); account holders sign in on the waitlist page to come in on a new device |
 
 ## Launch garments
 

@@ -2,13 +2,19 @@ import { signinShown } from './cloud/flag';
 // The Privacy Policy and Terms of Use shown in the app. Drafts for a lawyer to review; the source documents are
 // Cat's "Maison Tracé Privacy Policy (draft)" and "Maison Tracé Terms of Use (draft)". Keep the two in step.
 
+// Accounts (sign-in with an emailed code, or Google; see src/cloud) change where things are kept. They're on for
+// everyone since the fix week of December 2026 (VITE_SIGNIN=on); before that the wording follows whether this device
+// shows sign-in, so the preview reads right too.
+const ACCOUNTS = signinShown;
+
 /** The owner's details, shown in the privacy policy and terms. Keep in step with the Claude Docs drafts. */
 export const OWNER = {
   name: 'Catraoine Mary Buckley',
   address: 'Vancouver, British Columbia, Canada',
   email: 'hello@maisontrace.co',
   law: 'British Columbia and the federal laws of Canada that apply there',
-  effective: '12 November 2026',
+  // The date moves with the account wording: the policy with accounts in it took effect when sign-in opened to everyone.
+  effective: ACCOUNTS ? '9 December 2026' : '12 November 2026',
   minimumAge: '16',
   liabilityCap: 'CA$50',
   courts: 'British Columbia, sitting in Vancouver',
@@ -28,9 +34,6 @@ export interface LegalDoc {
 
 const contact = `${OWNER.name}, ${OWNER.address}. Email ${OWNER.email}.`;
 
-// Accounts (sign-in with an emailed link; see src/cloud) change where things are kept. Until they're switched on for
-// everyone, the wording below follows whether this device shows sign-in, so the preview reads right too.
-const ACCOUNTS = signinShown;
 /** Where something is kept: on the device, and in the account once there are accounts. */
 const kept = ACCOUNTS ? 'Your device, or your account if you sign in' : 'Your device';
 const received = (otherwise = 'No') => (ACCOUNTS ? `Only if you sign in${otherwise === 'No' ? '' : `, or if ${otherwise}`}` : otherwise === 'No' ? 'No' : `No, unless ${otherwise}`);

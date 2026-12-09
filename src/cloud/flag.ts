@@ -33,8 +33,8 @@ export const signinArriving = (hash = typeof location === 'undefined' ? '' : loc
 
 /** Whether this device asked for sign-in itself (?signin=preview, or an email link arriving), not only because sign-in is
  *  on for everyone. The waitlist offers its owner sign-in only then (src/ui/Waitlist.tsx), so strangers never see a sign-in
- *  that can't let them in. Read once, when the app loads. */
-export const signinAsked = signinPreview() || signinArriving();
+ *  that can't let them in. Read once, when the app loads. Used only to build signinShown since sign-in opened to everyone. */
+const signinAsked = signinPreview() || signinArriving();
 
 /** Whether Your account offers signing in. Read once, when the app loads, before it tidies the address. */
 export const signinShown = SIGNIN_ON || signinAsked;

@@ -58,7 +58,7 @@ import { useCloud } from './cloud/useCloud';
 import { useFounding } from './cloud/useFounding';
 import { useOwner } from './cloud/useOwner';
 import { EARLY_ACCESS_FROM, earlyAccessOpen } from './founding';
-import { signinAsked, signinShown } from './cloud/flag';
+import { signinShown } from './cloud/flag';
 import { LegalScreen } from './screens/LegalScreen';
 import { PhotoAllowance, UnlockGarment } from './ui/PlanPrompts';
 import { BILLING_ON, GARMENT_NAMES, canPhotoDraft, countPhotoDraft, hasGarment, plansShown, savedLimit } from './plans';
@@ -338,6 +338,12 @@ export default function App() {
     rememberAccess();
     setAccess(true);
   }, [gated, founding, earlyOpen]);
+  // An account holder on a new device (sign-in on for everyone, Dec 2026): the tester code kept in their account comes to
+  // this device as the account joins it, and a stored code lets a device in (hasAccess), so a tester's new phone needs no
+  // tester email. What the waitlist's sign-in says meanwhile: the owner's answer, but "Checking your account…" while the
+  // account is still joining this device, so a tester never reads "can't come in" on the way in.
+  const joining = cloud.status === 'checking' || cloud.status === 'syncing' || cloud.status === 'ask';
+  const accountAnswer = ownerAnswer === false && cloud.user && joining ? undefined : ownerAnswer;
   useEffect(() => {
     if (gated && step !== 'welcome' && step !== 'privacy' && step !== 'terms' && step !== 'made') setStep('welcome');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- setStep is rebuilt each render; the effect only follows gated and step
@@ -1211,7 +1217,7 @@ export default function App() {
               formStart={formStart}
               form={form}
               onLegal={openLegal}
-              waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : cloud.usable && signinAsked ? { cloud, founding, retry: retryOwner, forOwner: true, owner: ownerAnswer } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
+              waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : cloud.usable && signinShown ? { cloud, founding, retry: retryOwner, forOwner: true, owner: accountAnswer } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
               onFinish={() => {
                 setAccount({ ...account, onboarded: true, mode });
                 // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
