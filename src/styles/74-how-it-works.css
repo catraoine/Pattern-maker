@@ -377,3 +377,120 @@
     mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
   }
 }
+
+/* Finished in the Sew room (Cat's 6A): the films' Sew room fills the screen, the piece pinned on the bare wall above
+   the machine, "Finished" written over it. Places are fractions of the drawing, so they hold at any screen size. */
+.sew-finished {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: #5f5f5f;
+  cursor: pointer;
+  animation: sew-finished-in 0.7s ease-out both;
+}
+.sew-finished:focus {
+  outline: none;
+}
+.sew-finished-room {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100vw, 100dvh * 1080 / 1920);
+  aspect-ratio: 1080 / 1920;
+  translate: -50% -50%;
+  container-type: inline-size;
+}
+.sew-finished-room img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Words and piece in one column on the bare wall above the machine, the piece taking what the words leave. */
+.sew-finished-board {
+  position: absolute;
+  left: 33%;
+  width: 53%;
+  top: 11%;
+  height: 28.5%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sew-finished-words {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 6.4cqw;
+  line-height: 0.95;
+  color: #f2ece0;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.sew-finished-big {
+  font-size: 11cqw;
+}
+.sew-finished-piece {
+  flex: 1;
+  align-self: stretch;
+  min-height: 0;
+  margin-top: 2%;
+  display: flex;
+  animation: sew-finished-pin 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.sew-finished-piece > * {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.sew-finished-piece svg {
+  width: 100%;
+  height: 100%;
+}
+/* FRONT and BACK are for the pattern, not a finished piece on the wall. */
+.sew-finished-piece .flat-label {
+  display: none;
+}
+.sew-finished-close {
+  position: absolute;
+  top: max(10px, env(safe-area-inset-top));
+  right: 10px;
+  color: #f2ece0;
+}
+@media (min-aspect-ratio: 1/1) {
+  .sew-finished-room {
+    width: max(100vw, 100dvh * 1920 / 1080);
+    aspect-ratio: 1920 / 1080;
+  }
+  .sew-finished-board {
+    left: 34%;
+    width: 44%;
+    top: 3.5%;
+    height: 28%;
+  }
+  .sew-finished-words {
+    font-size: 1.9cqw;
+  }
+  .sew-finished-big {
+    font-size: 3.2cqw;
+  }
+}
+@keyframes sew-finished-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sew-finished-pin {
+  from {
+    opacity: 0;
+    transform: translateY(6%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sew-finished,
+  .sew-finished-piece {
+    animation: none;
+  }
+}

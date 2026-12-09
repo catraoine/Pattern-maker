@@ -11,6 +11,7 @@ import { isNote, stepLines } from '../engine/stepLines';
 import { framesFor } from '../engine/stepFrames';
 import { DiagramKey, StepDiagram } from './StepDiagram';
 import { ReadAloud } from './ReadAloud';
+import { SewFinished } from './SewFinished';
 
 // Sewing mode (Cat's C, Nov 21): the steps one at a time, each with a drawing of the garment's own pieces where the
 // edges being sewn draw themselves in, so it reads at arm's length beside the machine. The words are the steps' own.
@@ -22,6 +23,8 @@ interface Props {
   /** The finished garment, front and back, for the steps that finish it. */
   flat: ReactNode;
   title: string;
+  /** What to call it when it is finished: the look's name or the garment's (the title is the whole description). */
+  name?: string;
   /** Where this pattern's place is kept, so coming back opens on the step you were on. */
   keep: string;
   inCm: (s: string) => string;
@@ -33,7 +36,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from, muslin, onClose }: Props) {
+export function SewingMode({ steps, pieces, lays, flat, title, name = title, keep, inCm, from, muslin, onClose }: Props) {
   const [at, setAt] = useState(() => {
     if (from === undefined) return readAt(keep, steps.length);
     saveAt(keep, from);
@@ -50,9 +53,11 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
     setTicks(next);
     saveTicks(keep, next);
   };
+  // Done on the last step shows the piece finished in the Sew room (Cat's 6A, Dec 9) before Sewing mode closes.
+  const [done, setDone] = useState(false);
   const finish = () => {
     saveDone(keep);
-    onClose();
+    setDone(true);
   };
   const go = (n: number) => {
     const to = Math.max(0, Math.min(steps.length - 1, n));
@@ -72,6 +77,7 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
+      if (done) return;
       if (e.key === 'ArrowRight') go(at + 1);
       if (e.key === 'ArrowLeft') go(at - 1);
     };
@@ -204,6 +210,7 @@ export function SewingMode({ steps, pieces, lays, flat, title, keep, inCm, from,
           </li>
         ))}
       </ol>
+      {done && <SewFinished flat={flat} name={name} onClose={onClose} />}
     </div>,
     document.body,
   );
