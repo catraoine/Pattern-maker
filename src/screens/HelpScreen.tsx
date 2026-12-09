@@ -46,7 +46,7 @@ const ANSWERS: [string, string][] = [
 ];
 
 /**
- * Help & feedback (Cat's H3, Nov 6, 2026): opened from the small links at the foot of Your account. The answers first,
+ * Help & feedback (Cat's H3, Nov 6, 2026): opened from its row in Your account's main list (under Your data since Dec 9, Cat's 1A), for everyone. The answers first,
  * then a note to us for anything else. Kept plain, not a praise grab (Cat, Nov 5).
  */
 export function HelpScreen({ from, tester, onDone }: Props) {
@@ -104,7 +104,7 @@ function NotePage({ from, tester, onClose, onDone }: { from: string; tester: boo
         <CloseX onClick={onClose} />
       </div>
       <h1 id="notetitle">Send us a note</h1>
-      <p className="muted">Something confusing or broken? Every note is read. We add which screen you came from and what phone or computer you use, so you don’t have to.</p>
+      <p className="muted">Something confusing, broken, or an idea? Every note is read. We add which screen you came from and what phone or computer you use, so you don’t have to.</p>
       <form
         className="stack"
         // Our own words for a mistyped email, the same on every browser, instead of each browser's bubble.
