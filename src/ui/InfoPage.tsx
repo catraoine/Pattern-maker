@@ -271,11 +271,14 @@ const PAGES: Record<Exclude<InfoPage, 'fit' | 'feel' | 'move' | 'draw'>, () => R
     <>
       <p className="eyebrow">Style</p>
       <Title>Styling your pattern</Title>
+      {/* The clip's skirt is the example's, at its own length: a tester whose skirt was shorter read it as hers changed,
+          and on the Black Vest, which has no dot, as an instruction (FQ walk, Dec 9). */}
+      <p>Shown here on an example skirt. Your own garment keeps its length until you change it.</p>
       <InfoClip
         name="style"
         label="The example skirt on Front: its hem dragged shorter, then shown on Flat and Pattern."
         steps={[
-          [0, 'Drag the dot to set the length.'],
+          [0, 'Where the window has a dot, drag it to set the length.'],
           [5.1, 'Flat shows it laid flat.'],
           [7.8, 'Pattern shows the pieces you will cut.'],
         ]}
