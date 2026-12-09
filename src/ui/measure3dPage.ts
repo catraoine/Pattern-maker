@@ -16,12 +16,22 @@ const wholeName = q.get('whole');
 const whole = wholeName ? await (await fetch(`/measure-limbs/body-${wholeName}.json`)).json() : undefined;
 const limbs = pose ? await (await fetch(`/measure-limbs/limbs-${pose}.json`)).json() : undefined;
 // The drawn look: ?drawn=1 with the head's choices (hair, eyes, paint, head size, line weight, shade).
+// Five faces to choose from (?look=1..5), each a set of the face's own numbers; any one can still be set by name.
+const FACES: Record<string, Record<string, string | number>> = {
+  1: { eye: 1, jaw: 0.06, iris: 0.46, pupil: 0.17, light: 0, lashes: 0, lips: 1, brow: 0.4 },
+  2: { eye: 1.14, jaw: 0.1, iris: 0.5, pupil: 0.19, light: 0.06, lashes: 3, lips: 1.15, brow: 0.5 },
+  3: { eye: 1.08, jaw: 0.08, iris: 0, pupil: 0.36, light: 0.09, lashes: 2, lips: 1.1, brow: 0.5 },
+  4: { eyes: 'lowered', eye: 1, jaw: 0.08, iris: 0, pupil: 0, light: 0, lashes: 3, lips: 1.12, brow: 0.45 },
+  5: { eye: 1.08, jaw: 0.2, iris: 0.48, pupil: 0.18, light: 0.055, lashes: 1, lips: 1.22, brow: 0.45 },
+};
+const face = FACES[q.get('look') ?? '2'] ?? FACES[2];
+const fnum = (k: string) => Number(q.get(k) ?? face[k]);
 const drawn: DrawnLook | undefined = q.get('drawn')
   ? {
       head: (await (await fetch('/measure-limbs/head.json')).json()) as HeadData,
       calico: q.get('calico') ?? '#efe6d2', tone: q.get('tone') ?? '#d9c8a8', ink: q.get('ink') ?? '#2b2418',
-      hair: (q.get('hair') ?? 'bun') as Hair, eyes: (q.get('eyes') ?? 'ink') as Eyes, paint: q.get('paint') !== '0',
-      headScale: Number(q.get('head') ?? 1.05), line: Number(q.get('line') ?? 1.5), shade: Number(q.get('shading') ?? 1), jaw: Number(q.get('jaw') ?? 0.1), eye: Number(q.get('eye') ?? 1.3), ears: Number(q.get('ears') ?? 0.55), seams: q.get('seams') !== '0', lines: q.get('fill') !== '1', lip: q.get('lip') ?? '#cdb596',
+      hair: (q.get('hair') ?? 'bun') as Hair, eyes: (q.get('eyes') ?? face.eyes ?? 'ink') as Eyes, paint: q.get('paint') !== '0',
+      headScale: Number(q.get('head') ?? 1.05), line: Number(q.get('line') ?? 1.5), shade: Number(q.get('shading') ?? 1), jaw: fnum('jaw'), eye: fnum('eye'), iris: fnum('iris'), pupil: fnum('pupil'), light: fnum('light'), lashes: fnum('lashes'), lips: fnum('lips'), brow: fnum('brow'), ears: Number(q.get('ears') ?? 0.55), seams: q.get('seams') !== '0', lines: q.get('fill') !== '1', lip: q.get('lip') ?? '#cdb596',
     }
   : undefined;
 const scene = createMeasureScene(canvas, shot, (q.get('look') ?? 'none') as Lift, q.get('limbs') !== '0', (q.get('finish') ?? 'satin') as Finish, limbs, q.get('tape') === 'dark', q.get('shade') ?? undefined, q.get('face') ? { face: q.get('face')!, ink: q.get('ink') ?? '#2b2418' } : undefined, q.get('shadow') === '1', whole, Number(q.get('tw') ?? 1.6), id, q.get('knot') === 'front', drawn);

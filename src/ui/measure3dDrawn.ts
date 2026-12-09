@@ -9,7 +9,7 @@ import * as THREE from 'three';
 export interface HeadData { pos: number[]; idx: number[]; ring: number[]; eyes: [number, number, number, number][] }
 
 export type Hair = 'none' | 'bun';
-export type Eyes = 'statue' | 'ink' | 'lash';
+export type Eyes = 'statue' | 'ink' | 'lash' | 'lowered';
 export interface DrawnLook {
   head: HeadData;
   /** The calico, its tone of shade, and the ink. */
@@ -34,6 +34,14 @@ export interface DrawnLook {
   ears: number;
   /** How much wider the eyes are opened (1 = as the body it came from). */
   eye: number;
+  /** The eye's drawing: how big the ring of the iris and the pupil are (0 = none), the point of light in the pupil, and how many lashes. */
+  iris: number;
+  pupil: number;
+  light: number;
+  lashes: number;
+  /** How full the lips are (1 = as the body it came from) and how heavy the brows (1 = full weight). */
+  lips: number;
+  brow: number;
   /** The lips' tone. */
   lip: string;
   /** How much of the form is in shade: 0 none (flat calico), 1 a full tone down the side away from the light. */
@@ -271,19 +279,23 @@ function facePaint(look: DrawnLook, eyes: HeadData['eyes']) {
   };
   for (const s of [-1, 1]) {
     // A brow: soft and fairly straight, fullest a third of the way out, tapering to nothing past the eye.
-    const bw = look.lines ? 0.55 : 1;
+    const bw = look.lines ? look.brow : 1;
     // A brow: soft, lifting to a gentle arch two thirds of the way out, tapering to nothing past the eye.
     const by = ey - 0.02 * (eh - 1) - 0.004;
     pen([[s * (ex - 0.068), by - 0.068, 0.005 * bw], [s * (ex - 0.04), by - 0.079, 0.015 * bw], [s * (ex + 0.012), by - 0.094, 0.013 * bw], [s * (ex + 0.056), by - 0.094, 0.008 * bw], [s * (ex + 0.092), by - 0.074, 0.001]], look.lines ? 1 : 0.78);
     // The upper lash line: firm along the lid, with a flick past the outer corner, and a few lashes toward it.
     const L = (dx: number, dy: number, w: number): [number, number, number] => [s * (ex + dx * ew), ey + dy * eh, w];
-    if (look.eyes !== 'statue') {
+    if (look.eyes === 'lowered') {
+      // Lids lowered: the lash line as one soft curve, dipping, with the lashes falling from it.
+      pen([L(-0.052, 0.004, 0.003), L(-0.03, 0.015, 0.012), L(0.002, 0.02, 0.016), L(0.032, 0.015, 0.015), L(0.054, 0.004, 0.009), L(0.072, -0.008, 0.001)]);
+      for (const [dx, dy, len] of [[0.006, 0.02, 0.012], [0.022, 0.018, 0.014], [0.038, 0.012, 0.014]].slice(0, look.lashes)) pen([L(dx, dy, 0.004), L(dx + len * 0.4, dy + len * 0.8, 0.0025), L(dx + len * 0.9, dy + len * 1.05, 0.0005)]);
+    } else if (look.eyes !== 'statue') {
       pen([L(-0.052, 0.004, 0.002), L(-0.03, -0.015, 0.007 * bw + 0.003), L(0, -0.0235, 0.011 * bw + 0.004), L(0.034, -0.014, 0.011 * bw + 0.004), L(0.052, -0.002, 0.008 * bw + 0.002), L(0.074, -0.016, 0.001)]);
-      for (const [dx, dy, len] of [[0.02, -0.021, 0.012], [0.034, -0.015, 0.014], [0.046, -0.007, 0.014]]) pen([L(dx, dy, 0.004), L(dx + len * 0.55, dy - len * 0.75, 0.0025), L(dx + len, dy - len * 1.05, 0.0005)]);
+      for (const [dx, dy, len] of [[0.02, -0.021, 0.012], [0.034, -0.015, 0.014], [0.046, -0.007, 0.014]].slice(0, look.lashes)) pen([L(dx, dy, 0.004), L(dx + len * 0.55, dy - len * 0.75, 0.0025), L(dx + len, dy - len * 1.05, 0.0005)]);
     }
   }
   // The lips, in a tone of the calico a little deeper than its shade.
-  const my = ey + 0.277, mw = 0.094, lf = 1.2;
+  const my = ey + 0.277, mw = 0.094, lf = look.lips;
   g.fillStyle = look.lip;
   g.lineWidth = (0.0035 / size) * W;
   g.beginPath();
@@ -367,7 +379,7 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
       y = e[1] + dy * (1 + (look.eye - 1) * 1.15 * w);
     }
     const mdy = y - my0, mw = Math.exp(-(x * x) / (0.12 * 0.12) - (mdy * mdy) / (0.05 * 0.05));
-    y = my0 + mdy * (1 + 0.2 * mw);
+    y = my0 + mdy * (1 + (look.lips - 1) * mw);
     hp[i * 3] = x;
     hp[i * 3 + 1] = y;
   }
@@ -439,7 +451,7 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
   for (const e of h.eyes) {
     // A bigger eye to fill the wider lids, set back so it does not bulge.
     const r0 = e[3] * k, r = r0 * (1 + (look.eye - 1) * 0.8);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), drawn({ id: ID.eye, shadeAmt: 0, calico: col(look.calico).lerp(col('#ffffff'), 0.35) }, 0));
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), drawn(look.eyes === 'lowered' ? { id: ID.head, shadeAmt: 0 } : { id: ID.eye, shadeAmt: 0, calico: col(look.calico).lerp(col('#ffffff'), 0.35) }, 0));
     needs(ball.geometry);
     const eyeAt = at(e);
     eyeAt.z -= (r - r0) * 0.75;
@@ -457,10 +469,10 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
         turning.add(m);
       };
       if (look.lines) {
-        cap(0.5, 1.012, col(look.calico).lerp(col('#ffffff'), 0.2));
-        cap(0.2, 1.02, col(look.ink));
+        if (look.iris) cap(look.iris, 1.012, col(look.calico).lerp(col('#ffffff'), 0.2));
+        if (look.pupil) cap(look.pupil, 1.02, col(look.ink));
         // A point of light in the pupil, which is most of what makes an eye look alive.
-        cap(0.07, 1.03, col('#ffffff'), 0.13);
+        if (look.light) cap(look.light, 1.03, col('#ffffff'), 0.13);
       } else cap(0.46, 1.012, col(look.ink));
     }
   }
