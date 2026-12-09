@@ -644,18 +644,21 @@ body:has(.welcome.pulling) .topbar {
 .photo-check p {
   margin: 0;
 }
-/* On a laptop the wide film rarely fills the space exactly, and the page's wall beside it is the same concrete at a
-   different scale, so the film's edge showed as a lighter band (FR walk, 1366 px). There the player is sized to the film
-   itself (16:9, centred), so its edges are the picture's edges, and those fade softly into the page's wall. Only the
-   sides and a sliver of the top: the film's words sit well inside both. TourPlayer measures the box it gets (filmFit),
-   so the hand-over from the welcome still lands where the film draws its form. */
+/* The film's own wall is the same concrete as the page's at another scale, and the film rarely fills the space exactly,
+   so the film's edge showed as a lighter band or a smaller wall's edge (FR walk at 1366 px; Cat, Dec 9, on her phone:
+   "I can see the edge of a smaller grey wall screen on top of the back wall"). Its edges fade softly into the page's
+   wall instead. The masks have the film's own shape, so sized to contain and centred they sit exactly on the picture
+   (object-fit: contain) whatever the screen; the player's box and the welcome hand-over are unchanged. Only a sliver
+   of each edge: the film's words and screens sit well inside them, a little less at a phone film's foot. */
+html[data-ground='wall'] .tour-video {
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='16' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-opacity='0'/><stop offset='0.05'/><stop offset='0.95'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='9' height='16' fill='url(%23g)'/></svg>"), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='16' preserveAspectRatio='none'><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-opacity='0'/><stop offset='0.045'/><stop offset='0.985'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='9' height='16' fill='url(%23g)'/></svg>");
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-composite: intersect;
+}
 @media (min-aspect-ratio: 1/1) {
   html[data-ground='wall'] .tour-video {
-    width: auto;
-    max-width: 100%;
-    aspect-ratio: 16 / 9;
-    align-self: center;
-    mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%), linear-gradient(180deg, transparent 0, #000 3%);
-    mask-composite: intersect;
+    mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-opacity='0'/><stop offset='0.06'/><stop offset='0.94'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='16' height='9' fill='url(%23g)'/></svg>"), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='9' preserveAspectRatio='none'><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-opacity='0'/><stop offset='0.03'/><stop offset='1'/><stop offset='1' stop-opacity='1'/></linearGradient><rect width='16' height='9' fill='url(%23g)'/></svg>");
   }
 }

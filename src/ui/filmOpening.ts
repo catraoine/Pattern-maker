@@ -105,8 +105,9 @@ type FormPose = { S: number; x: number; y: number; box: { x: number; y: number; 
 // The turn is half way round, always the same way (Cat, Dec 8: the turn out and back "kind of changes spin direction";
 // Dec 9: the slow spin, "half as long"): its lines are evenly spaced all round, so the back turned to the front lands
 // its seams exactly where the waist page draws them. The glide eases
-// in and out more gently than a plain sine (Cat, Dec 8: "could be smoother").
-const WALL_OPENING = { glideAt: 0.1, glideS: 5.05, turn: Math.PI, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 2.2, titleOut: 3.0, titleOutS: 0.6 };
+// in and out more gently than a plain sine (Cat, Dec 8: "could be smoother"). The title stays up until just before the
+// first line writes on (Cat, Dec 9: "how it works should linger a bit longer").
+const WALL_OPENING = { glideAt: 0.1, glideS: 5.05, turn: Math.PI, titleAt: 0.4, perLetter: 1 / 12, labelAt: 0.1, labelS: 2.2, titleOut: 4.2, titleOutS: 0.6 };
 /** When the wall opening has landed on the waist page: the film carries on from here. */
 export const WALL_OPENING_END = WALL_OPENING.glideAt + WALL_OPENING.glideS;
 
