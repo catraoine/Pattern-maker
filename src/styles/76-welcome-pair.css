@@ -303,3 +303,22 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
     animation: none;
   }
 }
+
+/* The form sits a little higher on a phone, closer under the stamp, on both pages (Cat, Dec 9: "a lot of space up
+   there"). The words keep their place; the form takes the room. A short phone already pulls it up further
+   (67-welcome-screen.css). The film's opening starts from wherever the form is drawn (TourPlayer), so it still rolls in
+   from the form. */
+@media (max-width: 959.98px) and (min-height: 621px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .welcome-hero {
+    margin-top: -28px;
+  }
+}
+
+/* The flag steps out of the way while How it works plays, as the page's words do. */
+.lang-pick {
+  transition: opacity 0.4s;
+}
+body:has(.welcome.pulling) .lang-pick {
+  opacity: 0;
+  pointer-events: none;
+}
