@@ -19,11 +19,13 @@ interface Props {
   onClose: () => void;
   /** The chapter's handwritten How it works label, under the rows (Cat's 1C, Dec 9). */
   how?: ReactNode;
+  /** Something that lives in the room drawing itself, such as the note on Evan's art in Style (Cat's 8A, Dec 9). */
+  inRoom?: ReactNode;
 }
 
 const WALK = 1400; // ms: frame grows 0.15-0.45 s, walk in 0.45-1.3 s, black from 1.1 s; then the place opens.
 
-export function ChapterCover({ name, room, places, onClose, how }: Props) {
+export function ChapterCover({ name, room, places, onClose, how, inRoom }: Props) {
   const [going, setGoing] = useState<number>();
   const door = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -71,6 +73,7 @@ export function ChapterCover({ name, room, places, onClose, how }: Props) {
       <div className="cover-door" ref={door}>
         <div className="cover-room">
           <img src={room} alt="" />
+          {inRoom}
         </div>
       </div>
       <div className="cover-black" aria-hidden="true" />

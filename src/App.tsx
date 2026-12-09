@@ -78,6 +78,7 @@ import { EasierReading, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
+import { EvanNote } from './ui/EvanNote';
 import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
@@ -1154,6 +1155,7 @@ export default function App() {
             <ChapterCover
               name="Style"
               room="/rooms/style.webp"
+              inRoom={<EvanNote />}
               onClose={() => setCover(undefined)}
               places={[
                 { label: 'What to make', go: chooseGarment },

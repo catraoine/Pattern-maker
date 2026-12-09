@@ -494,3 +494,42 @@
     animation: none;
   }
 }
+
+/* E + C on Evan's art (Cat's 8A): the art's glass is the tap, the note sticks on its top right corner, faded. */
+.evan-art {
+  position: absolute;
+  left: 6.4%;
+  top: 4.1%;
+  width: 42.7%;
+  height: 56.5%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.evan-art:focus-visible {
+  outline: 1.5px solid #f2ece0;
+  outline-offset: 2px;
+}
+.evan-note {
+  position: absolute;
+  left: 36.5%;
+  top: 6.2%;
+  width: 10.5%;
+  pointer-events: none;
+  opacity: 0.8;
+  rotate: 5deg;
+  filter: drop-shadow(0.5px 1.5px 1.5px rgba(0, 0, 0, 0.3));
+  animation: evan-note-stick 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.2) both;
+}
+@keyframes evan-note-stick {
+  from {
+    opacity: 0;
+    transform: scale(1.35) translate(8%, -10%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .evan-note {
+    animation: none;
+  }
+}

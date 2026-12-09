@@ -53,3 +53,18 @@ test('Carry on walks through the house to your chapter, once a visit', async ({ 
   await page.getByRole('button', { name: /^Carry on with your/ }).click();
   await expect(page.locator('.house-walk')).toHaveCount(0);
 });
+
+// E + C on Evan's art (Cat's 8A, Dec 9): a tap on the art in Style's room sticks the note on, a second takes it off.
+test('tapping Evan’s art sticks the E + C note on its glass', async ({ page }, info) => {
+  await startWithExample(page);
+  await goPrint(page);
+  await stepButton(page, 'Style').click();
+  const art = page.getByRole('main').locator('.chapter-cover').getByRole('button', { name: 'Evan’s art' });
+  await expect(page.locator('.evan-note')).toHaveCount(0);
+  await art.click();
+  await expect(page.locator('.evan-note')).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.locator('.cover-door').screenshot({ path: info.outputPath('evan-note.png') });
+  await art.click();
+  await expect(page.locator('.evan-note')).toHaveCount(0);
+});
