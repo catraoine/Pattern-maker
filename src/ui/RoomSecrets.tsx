@@ -5,7 +5,7 @@ import { useState, type MouseEvent } from 'react';
 // stay on their object at any size. Only rooms the app shows as pictures have them: the Style cover's square and the
 // Sew room behind Finished. Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
 
-type Kind = 'petal' | 'window' | 'pin' | 'cat';
+type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'cat';
 type Box = [number, number, number, number]; // left, top, width, height, as fractions of the picture
 interface Secret {
   kind: Kind;
@@ -28,10 +28,12 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   'sew-tall': [
     { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72] },
     { kind: 'pin', label: 'The pincushion', box: [0.46, 0.49, 0.09, 0.06] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.57, 0.4, 0.3, 0.12] },
   ],
   'sew-wide': [
     { kind: 'window', label: 'The window', box: [0.035, 0, 0.22, 0.69] },
     { kind: 'pin', label: 'The pincushion', box: [0.36, 0.42, 0.045, 0.06] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.4, 0.31, 0.11, 0.14] },
   ],
 };
 
@@ -117,6 +119,19 @@ function Effect({ kind, season }: { kind: Kind; season: Season }) {
       <svg className="secret-fx pin" viewBox="0 0 20 60" aria-hidden="true">
         <line x1="10" y1="16" x2="10" y2="58" stroke="#c9c9c9" strokeWidth="1.6" />
         <circle cx="10" cy="10" r="6" fill="#f4efe6" stroke="#1d1b19" strokeWidth="1.2" />
+      </svg>
+    );
+  // The machine: a letter K stitches itself across a scrap of cloth on the table, for the one who sews here.
+  if (kind === 'machine')
+    return (
+      <svg className="secret-fx stitch" viewBox="0 0 60 40" aria-hidden="true">
+        <defs>
+          <mask id="stitch-reveal">
+            <path className="stitch-run" d="M20 8 L20 32 M36 8 L21 21 L37 32" fill="none" stroke="#fff" strokeWidth="5" pathLength="1" />
+          </mask>
+        </defs>
+        <path d="M4 6 L56 3 L57 36 L3 37 Z" fill="#f1d5d0" stroke="#7a5a55" strokeWidth="0.8" strokeLinejoin="round" />
+        <path d="M20 8 L20 32 M36 8 L21 21 L37 32" fill="none" stroke="#3a5aa6" strokeWidth="1.4" strokeDasharray="2.4 1.6" mask="url(#stitch-reveal)" />
       </svg>
     );
   // The window: weather drifts past the glass for a few seconds.

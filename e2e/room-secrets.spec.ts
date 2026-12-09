@@ -41,6 +41,8 @@ test('the Sew room behind Finished has weather at the window and a pin that pops
   await page.waitForTimeout(800);
   await finished.getByRole('button', { name: 'The window' }).click();
   await finished.getByRole('button', { name: 'The pincushion' }).click();
+  await finished.getByRole('button', { name: 'The sewing machine' }).click();
+  await expect(finished.locator('.secret-fx.stitch')).toBeVisible();
   await expect(finished.locator('.weather')).toBeVisible();
   await expect(finished.locator('.secret-fx.pin')).toBeVisible();
   await page.waitForTimeout(1500);
