@@ -96,7 +96,7 @@ test('on a phone the waitlist slides up over the form drawn at full size, and th
   const hero = page.locator('.welcome-hero');
   // On a phone the form opens at the welcome's full size and the waitlist slides up over it once its lines are drawn
   // (Cat's D, Dec 9: "the forms shouldn't start so tiny"); on a computer it sits beside the form from the start.
-  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: info.project.name === 'phone' ? 6000 : 1500 });
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: info.project.use.isMobile ? 6000 : 1500 });
   await expect(main).toContainText('The first 250 lock in 30% off Premium.');
   if (info.project.name === 'phone') {
     // Curtain Up (Cat's O2, 2026-10-25): the form keeps Begin's full height, cropped from the bottom by the waitlist.
