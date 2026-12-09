@@ -83,9 +83,7 @@
   pointer-events: none;
   z-index: 0;
 }
-/* The hanger is always under the clothes (Cat, Dec 9): the hangers' layer keeps its pictures' room but shows none of
-   them, and the clothes' layer shows no hook. */
-.closet-piece.hangers img,
+/* The hanger is always under the clothes (Cat, Dec 9): the hangers' layer has no pictures, the clothes' layer no hook. */
 .closet-piece.clothes .closet-hook {
   visibility: hidden;
 }

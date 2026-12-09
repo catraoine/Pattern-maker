@@ -80,9 +80,8 @@ export function ClosetOpening() {
             PIECES.map(([f, w, l, r, down], i) => (
               <div key={`${layer}-${f}`} className={`closet-piece ${layer}`} style={{ left: 40 + i * 52 - w / 2, zIndex: layer === 'hangers' ? 1 : i % 2 ? 3 : 2, animationDelay: `${1.5 + i * 0.06}s` }}>
                 <HangerHook className="closet-hook" />
-                <span className="closet-hang">
-                  <img src={`/closet/${f}.webp`} alt="" style={{ width: w }} />
-                  {layer === 'hangers' && <HangerOnPicture w={w} left={l} right={r} down={down} className="closet-hanger" />}
+                <span className="closet-hang" style={{ width: w }}>
+                  {layer === 'hangers' ? <HangerOnPicture w={w} left={l} right={r} down={down} className="closet-hanger" /> : <img src={`/closet/${f}.webp`} alt="" style={{ width: w }} />}
                 </span>
               </div>
             )),
