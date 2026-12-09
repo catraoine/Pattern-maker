@@ -75,14 +75,24 @@
 }
 .saved-closet-hook {
   display: block;
+  width: 20px;
+  height: 24px;
+  margin: -14px auto 0;
+  transform: translateX(2px); /* its stem, 40% across, over the middle of the drawing */
+}
+/* The hanger's stem and wooden bar are drawn over the garment, in its own centimetres (Hanger.tsx). */
+.saved-closet-hang {
+  display: block;
   position: relative;
-  width: 22px;
-  height: 13px;
-  margin: -6px auto -1px;
-  border: 2.2px solid #111;
-  border-bottom: 0;
-  border-radius: 11px 11px 0 0;
-  box-sizing: border-box;
+}
+.saved-closet-hanger {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
 }
 .saved-closet-door {
   position: absolute;

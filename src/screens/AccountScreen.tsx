@@ -13,7 +13,7 @@ import { deletePhoto } from '../photoStore';
 import { garmentKind } from '../fit';
 import { Account, ME, Person, SavedPattern, activePerson, formOf, personName } from '../account';
 import { withEstimates } from '../estimate';
-import { COLLECTION, choicesFlat, lookFabric } from '../collection';
+import { COLLECTION, choicesFlat, lookFabric, lookNameOf } from '../collection';
 import { Envelope } from '../ui/Envelope';
 import { SavedCloset } from '../ui/SavedCloset';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
@@ -125,9 +125,13 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
   // Each saved pattern's drawing, for the closet's rail: drawn from the same numbers as its row's envelope.
   const closetPieces = useMemo(
     () => account.patterns.map((p) => {
-        // A house look keeps its cloth on the rail, found by the name it was saved under; anything else hangs in calico.
-        const look = COLLECTION.find((l) => l.name === p.name);
-        return { id: p.id, name: p.name, flat: choicesFlat(p.choices, withEstimates(valuesFor(p), formOf(personFor(p)))), fabric: look && lookFabric(look.fabric) };
+        // A house look keeps its cloth on the rail. It is found by its design, as Print's title card finds it, so a renamed
+        // one or a second "Blush Shift 2" still hangs in blush (Cat, Dec 8); failing that, by the name it was saved under,
+        // less any number. Anything else hangs in calico.
+        const values = valuesFor(p);
+        const base = p.name.replace(/ \d+$/, '');
+        const look = COLLECTION.find((l) => lookNameOf(l.garment, p.choices, values) === l.name) ?? COLLECTION.find((l) => l.name === base);
+        return { id: p.id, name: p.name, flat: choicesFlat(p.choices, withEstimates(values, formOf(personFor(p)))), fabric: look && lookFabric(look.fabric) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- valuesFor and personFor read only account and person
     [account, person],

@@ -2,7 +2,9 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import type { Flat } from '../engine/flat';
 import type { MyFabric } from '../engine/fabrics';
 import { GarmentFabric } from './FabricFill';
+import { HangerHook, HangerOver } from './Hanger';
 import { alone, widestView } from './HouseFlat';
+import { hangSleeves } from './hangSleeves';
 import { TechFlatView } from './TechFlatView';
 
 /**
@@ -48,7 +50,7 @@ export function SavedCloset({ pieces, onOpen }: { pieces: ClosetPiece[]; onOpen:
   const hung = pieces.filter((p): p is ClosetPiece & { flat: Flat } => !!p.flat);
   if (!hung.length) return null;
   // One scale for every piece, as on The collection's drawings: a centimetre is as wide on the shift as on the skirt.
-  const fronts = hung.map((p) => ({ ...p, front: alone(p.flat, 0) }));
+  const fronts = hung.map((p) => ({ ...p, front: alone(hangSleeves(p.flat), 0) }));
   const total = fronts.reduce((s, p) => s + widestView(p.front) + 2 * PAD, 0);
   return (
     <div className={doors ? 'saved-closet opening' : 'saved-closet'}>
@@ -60,10 +62,13 @@ export function SavedCloset({ pieces, onOpen }: { pieces: ClosetPiece[]; onOpen:
           return (
             <div key={p.id} className="saved-closet-piece" style={style}>
               <button type="button" onClick={() => onOpen(p.id)} aria-label={`Open ${p.name}`}>
-                <span className="saved-closet-hook" aria-hidden="true" />
-                <GarmentFabric fabric={p.fabric}>
-                  <TechFlatView flat={p.front} title={p.name.toLowerCase()} part />
-                </GarmentFabric>
+                <HangerHook className="saved-closet-hook" />
+                <span className="saved-closet-hang">
+                  <GarmentFabric fabric={p.fabric}>
+                    <TechFlatView flat={p.front} title={p.name.toLowerCase()} part />
+                  </GarmentFabric>
+                  <HangerOver flat={p.front} pad={PAD} className="saved-closet-hanger" />
+                </span>
               </button>
             </div>
           );
