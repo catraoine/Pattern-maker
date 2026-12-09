@@ -1317,10 +1317,23 @@ const CUTS = {
       await (async () => {
         const drafts = existsSync(join(SHOTS, 'draft.mp4'));
         const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
-        const turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] });
+        const turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
-        return beats.turn = await dissolve(before, turn, 0.6);
+        // The dress turning dissolves into the Print room, print and project, then the Sew room, each into the next, so
+        // a hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes
+        // need to fade in a bit smoother").
+        const printAndSew = async () => {
+        const printing = await dissolve(await dissolve(
+          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }),
+          await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
+          await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
+        // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
+        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), 0.6);
+        const both = await dissolve(printing, sewing, 1.2);
+        return both;
+        };
+        return beats.turn = await dissolve(await dissolve(before, turn, 0.6), await printAndSew(), 1.2);
       })(),
       // The All round comes up from black after the pattern, so the turning dress never shows through the sheet.
       // On black (Cat, Nov 15: keep All round on a black background); on a phone lifted in the cut, so its legs clear
@@ -1335,16 +1348,6 @@ const CUTS = {
       // The dress turning, its Print room, print and project, then the Sew room, each dissolving into the next, so a
       // hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes need
       // to fade in a bit smoother").
-      await (async () => {
-        const printing = await dissolve(await dissolve(
-          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }),
-          await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
-          await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
-        // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
-        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), 0.6);
-        const both = await dissolve(printing, sewing, 1.2);
-        return REVIEW ? dissolve(await piece({ shot: 'review', ...REVIEW, fadeIn: f }), both, 1.2) : both;
-      })(),
       // REAL_END=1 closes on her real dress instead (the dress turning dissolving into it), once the shoot's clip is in.
       ...(process.env.REAL_END === '1'
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]
