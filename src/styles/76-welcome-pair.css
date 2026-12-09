@@ -52,12 +52,20 @@ html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.me
   content: '';
   position: absolute;
   z-index: -1;
-  left: -100vw;
-  right: -100vw;
-  top: -56px;
-  height: 200vh;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5) 72px, rgba(0, 0, 0, 0.56));
+  left: -18px;
+  right: -18px;
+  top: -64px;
+  height: calc(100% + 240px);
+  background: rgba(0, 0, 0, 0.52);
+  /* Soft on every edge, so it never reads as a box cut across the form (Fable read, Dec 9). */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 56px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 56px), transparent);
+  mask-composite: intersect;
   pointer-events: none;
+}
+html[data-welcome='wall'] .waitlist-page:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+  height: calc(100% + 340px);
 }
 @media (min-width: 960px) and (min-aspect-ratio: 1/1) {
   html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
@@ -65,7 +73,6 @@ html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.me
     right: -72px;
     top: -80px;
     height: calc(100% + 260px);
-    background: rgba(0, 0, 0, 0.52);
     -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
     -webkit-mask-composite: source-in;
     mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
@@ -221,5 +228,27 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
   /* The longer waitlist line a size smaller, so Join stays in view on a short phone (an iPhone 13 in Safari: 664px). */
   html[data-welcome='wall'] .waitlist-page .welcome-card h1 .t-label {
     font-size: 31px;
+  }
+}
+
+/* Brighter, a touch bigger small words, where they read grey on the dark panel on a laptop (Fable read, Dec 9). */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+  color: #f2ece0;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+  color: rgba(242, 236, 224, 0.9);
+}
+html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
+  color: rgba(242, 236, 224, 0.78);
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+    font-size: 16px;
+  }
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+    font-size: 16px;
+  }
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+    font-size: 13px;
   }
 }
