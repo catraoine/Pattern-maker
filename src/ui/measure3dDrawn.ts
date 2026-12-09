@@ -26,6 +26,8 @@ export interface DrawnLook {
   line: number;
   /** How much the jaw is drawn in toward the chin (0 = as the body it came from). */
   jaw: number;
+  /** Lines only, no colour (Cat, Dec 9): the hair in the calico, the eyes left light, the lips a line. */
+  lines: boolean;
   /** The calico form's seam lines drawn on the body. */
   seams: boolean;
   /** How far the ears stand out (1 = as the body it came from). */
@@ -45,7 +47,9 @@ const VERT = /* glsl */ `
   varying vec3 vN;
   varying vec3 vNat;
   varying vec2 vUv;
+  varying vec3 vPos;
   void main() {
+    vPos = position;
     vN = normalMatrix * normal;
     vNat = nat;
     vUv = uv;
@@ -69,6 +73,11 @@ const FRAG = /* glsl */ `
   uniform float hasMap;
   uniform float plain;
   uniform float seams;
+  uniform float lines;
+  uniform float coil; // a knot of hair: its radius, for the lines that wind round it
+  uniform float knotY; // the knot's height on the head as it came, where the hair's strands gather
+  uniform vec3 seamY; // the chin's, the eyes' and the crown's heights as the head stands
+  varying vec3 vPos;
   varying vec3 vN;
   varying vec3 vNat;
   varying vec2 vUv;
@@ -97,18 +106,25 @@ const FRAG = /* glsl */ `
     float lit = mix(1.0, smoothstep(0.33, 0.47, d), shadeAmt);
     vec3 col = mix(tone, calico, lit);
     float a = id;
-    if (seams > 0.5 && vNat.y > -1.47 && vNat.y < 1.02) {
-      // The calico form's own seams, drawn on the body: centre front and back, and a panel line each side through
-      // the fullest point of the bust, in to the waist and out again to the hip.
-      float y = vNat.y;
-      float panel = y < -0.58 ? mix(0.36, 0.40, smoothstep(-1.34, -0.58, y)) : y < 0.1 ? mix(0.40, 0.30, smoothstep(-0.58, 0.1, y)) : mix(0.30, 0.42, smoothstep(0.1, 0.9, y));
-      float dx = min(abs(vNat.x), abs(abs(vNat.x) - panel));
-      float wpx = fwidth(vNat.x) * 0.9;
-      float seam = (1.0 - smoothstep(wpx * 0.5, wpx * 1.4, dx)) * step(abs(vNat.x), 0.6) * smoothstep(1.02, 0.94, y) * smoothstep(-1.47, -1.40, y);
+    if (seams > 0.5 && isHead < 0.5 && vPos.y < 1.02) {
+      // The calico form's own seams, drawn on the body: centre front and back, and a panel line each side from the
+      // side of the neck, out along the shoulder, through the fullest point of the bust, in to the waist and out
+      // again to the hip.
+      float y = vPos.y;
+      float panel = y < -1.34 ? mix(0.15, 0.36, smoothstep(-1.56, -1.34, y)) : y < -0.58 ? mix(0.36, 0.40, smoothstep(-1.34, -0.58, y)) : y < 0.1 ? mix(0.40, 0.30, smoothstep(-0.58, 0.1, y)) : mix(0.30, 0.42, smoothstep(0.1, 0.9, y));
+      float dx = min(abs(vPos.x), abs(abs(vPos.x) - panel));
+      float wpx = fwidth(vPos.x) * 0.9;
+      float seam = (1.0 - smoothstep(wpx * 0.5, wpx * 1.4, dx)) * step(abs(vPos.x), 0.6) * smoothstep(1.02, 0.94, y);
       col = mix(col, ink, seam * 0.85);
     }
     if (hasMap > 0.5) col = texture2D(map, vUv).rgb;
     if (plain > 0.5) col = calico;
+    if (coil > 0.0) {
+      // The knot's own lines: hair wound round and tucked in.
+      float turn = atan(vPos.x, vPos.y), out2 = length(vPos.xy) / coil;
+      float f = turn * 2.0 + out2 * 9.0 + 0.4 * sin(turn * 3.0);
+      col = mix(col, ink, (1.0 - smoothstep(0.0, fwidth(f) * 1.3, abs(sin(f)))) * 0.7 * step(0.12, out2));
+    }
     if (isHead > 0.5) {
       if (hasPaint > 0.5 && vNat.z > headBox.z + (headBox.w - headBox.z) * 0.45) {
         vec2 uv = (vNat.xy - paintBox.xy) / paintBox.zw;
@@ -117,14 +133,33 @@ const FRAG = /* glsl */ `
           col = mix(col, p.rgb, p.a);
         }
       }
-      if (hairKind > 0.5) {
-        float hr = hairAt(vNat);
-        // The hair in ink, with a quiet lighter band where the light catches it.
-        // Fine strands drawn back from the face, and a quiet lighter band where the light catches it.
+      float hr = hairKind > 0.5 ? hairAt(vNat) : 0.0;
+      if (seams > 0.5 && hr < 0.5) {
+        // The seams carried up the neck and over the face (Cat, Dec 9): the centre line, and the panel lines up the
+        // sides of the neck and the face, clear of the eyes.
+        float y = vPos.y;
+        float panel = y > seamY.x ? 0.15 : y > seamY.y ? mix(0.218, 0.15, smoothstep(seamY.y, seamY.x, y)) : mix(0.2, 0.218, smoothstep(seamY.z, seamY.y, y));
+        float dx = min(abs(vPos.x), abs(abs(vPos.x) - panel));
+        float wpx = fwidth(vPos.x) * 0.9;
+        col = mix(col, ink, (1.0 - smoothstep(wpx * 0.5, wpx * 1.4, dx)) * step(abs(vPos.x), 0.27) * 0.85);
+      }
+      if (hr > 0.0) {
         float ang = atan(vNat.x, vNat.z - mix(headBox.z, headBox.w, 0.45));
-        float strand = smoothstep(0.82, 1.0, abs(sin(ang * 34.0 + vNat.y * 9.0))) * 0.5;
-        vec3 hairCol = mix(ink, ink * 2.4 + 0.03, max(strand * 0.6, smoothstep(0.60, 0.82, d) * 0.5));
-        col = mix(col, hairCol, hr);
+        if (lines > 0.5) {
+          // Hair in the calico itself, told by its lines alone: strands drawn back from the face toward the knot,
+          // a little uneven and broken, as hair pulled back loosely is.
+          // Each strand runs from the face over the head to the knot: a line of one bearing about the knot's level.
+          float bearing = atan(vNat.x, knotY - vNat.y + 0.35);
+          float f = bearing * 24.0 + 0.5 * sin(vNat.z * 17.0 + bearing * 4.0) + ang * 0.0;
+          float lane = floor(f / 3.14159);
+          float broken = step(0.42, fract(sin(lane * 12.9898) * 43758.5453 + vNat.z * 2.6));
+          float strand = (1.0 - smoothstep(0.0, fwidth(f) * 1.3, abs(sin(f)))) * broken * 0.7;
+          col = mix(col, mix(col, ink, strand), hr);
+        } else {
+          float strand = smoothstep(0.82, 1.0, abs(sin(ang * 34.0 + vNat.y * 9.0))) * 0.5;
+          vec3 hairCol = mix(ink, ink * 2.4 + 0.03, max(strand * 0.6, smoothstep(0.60, 0.82, d) * 0.5));
+          col = mix(col, hairCol, hr);
+        }
         a = mix(a, ${ID.hair.toFixed(2)}, step(0.5, hr));
       }
     }
@@ -221,13 +256,15 @@ function facePaint(look: DrawnLook, eyes: HeadData['eyes']) {
   };
   for (const s of [-1, 1]) {
     // A brow: soft and fairly straight, fullest a third of the way out, tapering to nothing past the eye.
-    pen([[s * (ex - 0.066), ey - 0.07, 0.006], [s * (ex - 0.04), ey - 0.078, 0.015], [s * (ex + 0.01), ey - 0.089, 0.013], [s * (ex + 0.055), ey - 0.088, 0.008], [s * (ex + 0.088), ey - 0.07, 0.001]], 0.78);
+    const bw = look.lines ? 0.4 : 1;
+    pen([[s * (ex - 0.066), ey - 0.07, 0.006 * bw], [s * (ex - 0.04), ey - 0.078, 0.015 * bw], [s * (ex + 0.01), ey - 0.089, 0.013 * bw], [s * (ex + 0.055), ey - 0.088, 0.008 * bw], [s * (ex + 0.088), ey - 0.07, 0.001]], look.lines ? 1 : 0.78);
     // The upper lash line: firm along the lid, with a short flick past the outer corner.
-    if (look.eyes !== 'statue') pen([[s * (ex - 0.052), ey + 0.004, 0.002], [s * (ex - 0.03), ey - 0.015, 0.007], [s * ex, ey - 0.0235, 0.011], [s * (ex + 0.034), ey - 0.014, 0.011], [s * (ex + 0.052), ey - 0.002, 0.008], [s * (ex + 0.068), ey - 0.012, 0.001]]);
+    if (look.eyes !== 'statue') pen([[s * (ex - 0.052), ey + 0.004, 0.002], [s * (ex - 0.03), ey - 0.015, 0.007 * bw + 0.002], [s * ex, ey - 0.0235, 0.011 * bw + 0.002], [s * (ex + 0.034), ey - 0.014, 0.011 * bw + 0.002], [s * (ex + 0.052), ey - 0.002, 0.008 * bw + 0.001], [s * (ex + 0.068), ey - 0.012, 0.001]]);
   }
   // The lips, in a tone of the calico a little deeper than its shade.
   const my = ey + 0.277, mw = 0.094;
   g.fillStyle = look.lip;
+  g.lineWidth = (0.0035 / size) * W;
   g.beginPath();
   g.moveTo(X(-mw), Y(my));
   g.bezierCurveTo(X(-mw * 0.55), Y(my - 0.012), X(-0.04), Y(my - 0.03), X(-0.022), Y(my - 0.027));
@@ -236,7 +273,8 @@ function facePaint(look: DrawnLook, eyes: HeadData['eyes']) {
   g.bezierCurveTo(X(0.04), Y(my - 0.03), X(mw * 0.55), Y(my - 0.012), X(mw), Y(my));
   g.bezierCurveTo(X(mw * 0.6), Y(my + 0.03), X(0.035), Y(my + 0.041), X(0), Y(my + 0.041));
   g.bezierCurveTo(X(-0.035), Y(my + 0.041), X(-mw * 0.6), Y(my + 0.03), X(-mw), Y(my));
-  g.fill();
+  if (look.lines) g.stroke();
+  else g.fill();
   return { tex: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, flipY: false }), box: new THREE.Vector4(x0, y0, size, size) };
 }
 
@@ -244,7 +282,7 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
   const col = (c: string) => new THREE.Color(c);
   const base = () => ({
     calico: { value: col(look.calico) }, tone: { value: col(look.tone) }, ink: { value: col(look.ink) }, id: { value: ID.body }, shadeAmt: { value: look.shade },
-    isHead: { value: 0 }, seams: { value: 0 }, hairKind: { value: 0 }, headBox: { value: new THREE.Vector4() }, paint: { value: null as THREE.Texture | null }, hasPaint: { value: 0 },
+    isHead: { value: 0 }, seams: { value: 0 }, lines: { value: look.lines ? 1 : 0 }, coil: { value: 0 }, knotY: { value: 0 }, seamY: { value: new THREE.Vector3() }, hairKind: { value: 0 }, headBox: { value: new THREE.Vector4() }, paint: { value: null as THREE.Texture | null }, hasPaint: { value: 0 },
     paintBox: { value: new THREE.Vector4() }, map: { value: null as THREE.Texture | null }, hasMap: { value: 0 }, plain: { value: 0 },
   });
   const drawn = (over: Record<string, unknown> = {}, offset = 1) => {
@@ -356,7 +394,7 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     outward();
   }
   const paint = look.paint ? facePaint(look, h.eyes) : undefined;
-  const headMat = drawn({ id: ID.head, isHead: 1, hairKind: look.hair === 'none' ? 0 : 1, headBox: new THREE.Vector4(crown, chin, back, front), paint: paint?.tex ?? null, hasPaint: paint ? 1 : 0, paintBox: paint?.box ?? new THREE.Vector4() });
+  const headMat = drawn({ id: ID.head, isHead: 1, seams: look.seams ? 1 : 0, seamY: new THREE.Vector3(pivot[1] + (chin - pivot[1]) * k, pivot[1] + (h.eyes[0][1] - pivot[1]) * k, pivot[1] + (crown - pivot[1]) * k), hairKind: look.hair === 'none' ? 0 : 1, headBox: new THREE.Vector4(crown, chin, back, front), paint: paint?.tex ?? null, hasPaint: paint ? 1 : 0, paintBox: paint?.box ?? new THREE.Vector4() });
   turning.add(new THREE.Mesh(hg, headMat));
   const at = (p: number[]) => new THREE.Vector3(pivot[0] + (p[0] - pivot[0]) * k, pivot[1] + (p[1] - pivot[1]) * k, pivot[2] + (p[2] - pivot[2]) * k);
   for (const e of h.eyes) {
@@ -366,21 +404,53 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     ball.position.copy(at(e));
     turning.add(ball);
     if (look.eyes === 'ink') {
-      // The iris: a cap of ink on the front of the eye, looking straight ahead.
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(r * 1.012, 32, 12, 0, Math.PI * 2, 0, 0.46), drawn({ id: ID.iris, plain: 1, calico: col(look.ink) }, 0));
-      needs(iris.geometry);
-      iris.rotation.x = Math.PI / 2;
-      iris.position.copy(at(e));
-      turning.add(iris);
+      // The iris: a cap on the front of the eye, looking straight ahead. In ink; or, drawn in lines only, left light
+      // with its edge drawn and a small pupil.
+      const cap = (rad: number, lift: number, colour: THREE.Color) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r * lift, 32, 12, 0, Math.PI * 2, 0, rad), drawn({ id: ID.iris, plain: 1, calico: colour }, 0));
+        needs(m.geometry);
+        m.rotation.x = Math.PI / 2;
+        m.position.copy(at(e));
+        turning.add(m);
+      };
+      if (look.lines) {
+        cap(0.46, 1.012, col(look.calico).lerp(col('#ffffff'), 0.2));
+        cap(0.17, 1.02, col(look.ink));
+      } else cap(0.46, 1.012, col(look.ink));
     }
   }
   if (look.hair === 'bun') {
-    // A low knot at the back of the head, clear of the nape so the neck's tapes are never hidden.
-    const bun = new THREE.Mesh(new THREE.SphereGeometry(0.13 * k, 32, 20), drawn({ id: ID.hair, plain: 1, calico: col(look.ink).multiplyScalar(1.25) }, 0));
-    needs(bun.geometry);
-    bun.scale.set(1.1, 0.92, 0.85);
-    bun.position.copy(at([0, crown + (chin - crown) * 0.5, back - 0.045]));
-    turning.add(bun);
+    // A low, loose knot at the nape (Cat, Dec 9: a messy bun, low): a few uneven coils with strands escaping, high
+    // enough to stay clear of the bone at the back of the neck, where the neck and back length tapes start.
+    const hy = crown + (chin - crown) * 0.7, hz = back + 0.04;
+    headMat.uniforms.knotY.value = hy;
+    // In lines: one full rounded knot with a smaller tuck beside it, each wound with its own lines.
+    const coils: [number, number, number, number][] = look.lines ? [[0, 0, 0, 0.175], [0.09, 0.07, -0.02, 0.095]] : [[0, 0, 0, 0.13]];
+    coils.forEach(([x, y, z, rad], i) => {
+      const m = look.lines ? drawn({ id: [0.84, 0.76][i % 2], coil: rad * k }, 0) : drawn({ id: ID.hair, plain: 1, calico: col(look.ink).multiplyScalar(1.25) }, 0);
+      const coil = new THREE.Mesh(new THREE.SphereGeometry(rad * k, 40, 24), m);
+      needs(coil.geometry);
+      coil.scale.set(1.08, 0.95, 0.72);
+      coil.position.copy(at([x, hy + y, hz - z]));
+      turning.add(coil);
+    });
+    if (look.lines) {
+      // Loose strands: fine lines escaping the knot and falling at the nape and behind the ears. Each is a hair-thin
+      // thread in the calico, so all that is drawn of it is its ink line.
+      const strands: [number, number, number][][] = [
+        [[-0.1, 0.1, 0.02], [-0.16, 0.2, 0.06], [-0.19, 0.3, 0.1], [-0.2, 0.36, 0.11]],
+        [[-0.06, 0.13, 0.01], [-0.1, 0.22, 0.05], [-0.1, 0.31, 0.09]],
+        [[0.11, 0.1, 0.02], [0.15, 0.19, 0.06], [0.14, 0.27, 0.09]],
+        [[0.13, -0.08, 0.0], [0.2, -0.13, 0.03], [0.24, -0.1, 0.06]],
+        [[-0.12, -0.1, 0.0], [-0.19, -0.16, 0.03], [-0.24, -0.14, 0.06]],
+      ];
+      for (const pts of strands) {
+        const curve = new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => at([x, hy + y, hz - 0.01 + z])));
+        const strand = new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.0014 * k, 5, false), drawn({ id: ID.head, plain: 1 }, 0));
+        needs(strand.geometry);
+        turning.add(strand);
+      }
+    }
   }
 
   const colour = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });

@@ -21,7 +21,7 @@ const drawn: DrawnLook | undefined = q.get('drawn')
       head: (await (await fetch('/measure-limbs/head.json')).json()) as HeadData,
       calico: q.get('calico') ?? '#efe6d2', tone: q.get('tone') ?? '#d9c8a8', ink: q.get('ink') ?? '#2b2418',
       hair: (q.get('hair') ?? 'bun') as Hair, eyes: (q.get('eyes') ?? 'ink') as Eyes, paint: q.get('paint') !== '0',
-      headScale: Number(q.get('head') ?? 1.05), line: Number(q.get('line') ?? 1.5), shade: Number(q.get('shading') ?? 1), jaw: Number(q.get('jaw') ?? 0.06), ears: Number(q.get('ears') ?? 0.55), seams: q.get('seams') === '1', lip: q.get('lip') ?? '#cdb596',
+      headScale: Number(q.get('head') ?? 1.05), line: Number(q.get('line') ?? 1.5), shade: Number(q.get('shading') ?? 1), jaw: Number(q.get('jaw') ?? 0.06), ears: Number(q.get('ears') ?? 0.55), seams: q.get('seams') !== '0', lines: q.get('fill') !== '1', lip: q.get('lip') ?? '#cdb596',
     }
   : undefined;
 const scene = createMeasureScene(canvas, shot, (q.get('look') ?? 'none') as Lift, q.get('limbs') !== '0', (q.get('finish') ?? 'satin') as Finish, limbs, q.get('tape') === 'dark', q.get('shade') ?? undefined, q.get('face') ? { face: q.get('face')!, ink: q.get('ink') ?? '#2b2418' } : undefined, q.get('shadow') === '1', whole, Number(q.get('tw') ?? 1.6), id, q.get('knot') === 'front', drawn);
