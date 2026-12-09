@@ -27,6 +27,7 @@ import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
 import { HIDDEN_COLLECTIONS, ownerViewOn } from '../ownerView';
 import { InterestCard } from '../ui/InterestCard';
+import { STEPS, type Step } from '../navigation';
 import { ExtrasSignup } from '../ui/ExtrasSignup';
 import type { OfferId } from '../offers';
 import { TesterReport } from '../ui/TesterReport';
@@ -65,6 +66,8 @@ interface Props {
   /** Opens the Privacy Policy or the Terms of Use. */
   onLegal: (page: 'privacy' | 'terms' | 'tester' | 'news' | 'brands' | 'nights' | 'made' | 'help') => void;
   onBackup: () => void;
+  /** Plays a chapter's house film again (Cat, Dec 9: a way back to the films once they've played). */
+  onFilm?: (chapter: Step) => void;
   /** The link that carries everything on this device to another one; see moveLink.ts. */
   sendLink: () => Promise<string>;
   /** Keep or clear a fit tester's code. */
@@ -105,7 +108,7 @@ function Fold({ id, title, summary, open, children }: { id: string; title: strin
   );
 }
 
-export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurements, onSwitchPerson, onAddPerson, onRemovePerson, onClientBook, onCheckFile, onBodyDouble, onOpen, onRename, onRemove, onFit, openFit, onReset, onLegal, onBackup, sendLink, onTesterCode, bustDart, onRestore, mode = 'all', onMode, onPlans, cloud, founding }: Props) {
+export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurements, onSwitchPerson, onAddPerson, onRemovePerson, onClientBook, onCheckFile, onBodyDouble, onOpen, onRename, onRemove, onFit, openFit, onReset, onLegal, onFilm, onBackup, sendLink, onTesterCode, bustDart, onRestore, mode = 'all', onMode, onPlans, cloud, founding }: Props) {
   const limit = savedLimit(account);
   const [confirmReset, setConfirmReset] = useState(false);
   const [restoreMsg, setRestoreMsg] = useState('');
@@ -369,6 +372,20 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
             <span className="fold-sum">Questions, ideas, something broken</span>
           </button>
         </section>
+
+        {/* The four chapter films, to watch again: each plays once on its own, the first time you come into its chapter. Under
+            Help & feedback, which stays right under Your data (Cat's 1A). */}
+        {onFilm && (
+          <Fold id="filmstitle" title="The house films" summary="Watch each chapter's film again">
+            <div className="films-again">
+              {STEPS.map((s) => (
+                <button key={s.id} type="button" className="film-again" onClick={() => onFilm(s.id)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </Fold>
+        )}
 
         {/* "Tester" for the testers' own things, "In testing" only for options not yet sewn: the two read as one (cold read EE, Nov 24). */}
         <Fold id="testtitle" title="Tester" summary={account.testerCode ? 'Tester code on' : 'For testers'}>

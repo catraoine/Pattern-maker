@@ -29,6 +29,7 @@
 
 ## Naming (Oct 29)
 
+- **The Maison** (Dec 9, Cat: "Ok agreed") = the proper name of the house drawn on the wall, the house the chapter films walk through. It is used only in a few special spots, such as the welcome film and "Welcome back to the Maison". Instructions, buttons and labels keep plain "house" and "room" ("the house films", "go into the room"). Maison is not fully translated anywhere: people know it. Tracé is explained where it helps (traced, drafted to you).
 - **Collection** = the seasonal house looks (SS27 Collection, AW27...). Never call them drops or releases.
 - **Drop** = only the numbered, sewist-designed limited piece (Drop 01, Jun 24, 2027).
 - **The collection preview** (Oct 30, replaces "the wardrobe story") = Cat sews and wears pieces

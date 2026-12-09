@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CloseX } from './CloseX';
 import { RoomSecrets } from './RoomSecrets';
+import { NoteTag } from './RoomNote';
 import { GarmentFabric } from './FabricFill';
 import type { MyFabric } from '../engine/fabrics';
 
@@ -31,6 +32,8 @@ export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; 
           <img src="/rooms/sew-tall.webp" alt="" />
         </picture>
         <RoomSecrets room={wide ? 'sew-wide' : 'sew-tall'} />
+        {/* The tag hangs off the sewing table's front edge, clear of the pin and the chair. */}
+        <NoteTag id="sew" at={wide ? [0.555, 0.505] : [0.93, 0.553]} label="The tag on the sewing table" />
         <div className="sew-finished-board">
           <p className="sew-finished-words">
             <span className="sew-finished-big">Finished</span>
