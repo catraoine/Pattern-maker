@@ -18,3 +18,11 @@ describe('the words under a peplum seam length', () => {
     expect(belowWords(ask(6, 21), 'in')).toMatch(/in below the seam, so its hem sits about [\d¼½¾⅛⅜⅝⅞ ]+ in below the waist\.$/);
   });
 });
+
+// FQ walk (Dec 9): lowering the seam to lengthen the top barely moved the hem, and nothing said why.
+describe('the reason a lower seam gives a shorter peplum', () => {
+  it('is said after where the hem sits', () => {
+    const words = belowWords({ from: 'below the waist', cm: 12, below: { what: 'The peplum', cm: 17, why: 'A lower seam makes a shorter peplum, so it still ends above your seat.' } }, 'cm');
+    expect(words).toMatch(/below the waist\. A lower seam makes a shorter peplum, so it still ends above your seat\.$/);
+  });
+});

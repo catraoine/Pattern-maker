@@ -458,7 +458,7 @@ export function BodiceShape({ draft, m, choices, side, drawing, label, sleeve, a
           svg={svg}
           lines={[
             ...(hip
-              ? [{ words: `↕ ${lengthLabel}`, ask: { name: draft.peplum ? 'Peplum seam' : 'Top length', from: 'below the waist', cm: draft.drop, ...dropLimits(m, choices), onCm: (cm: number) => onDone(choices, dragDrop(m, choices, cm, true)), ...(draft.peplum ? { below: { what: 'The peplum', cm: draft.peplum.depthCm } } : {}) } }]
+              ? [{ words: `↕ ${lengthLabel}`, ask: { name: draft.peplum ? 'Peplum seam' : 'Top length', from: 'below the waist', cm: draft.drop, ...dropLimits(m, choices), onCm: (cm: number) => onDone(choices, dragDrop(m, choices, cm, true)), ...(draft.peplum ? { below: { what: 'The peplum', cm: draft.peplum.depthCm, why: 'A lower seam makes a shorter peplum, so it still ends above your seat.' } } : {}) } }]
               : []),
             { words: `↔ ${easeLabel}` },
           ]}
