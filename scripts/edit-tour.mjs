@@ -28,6 +28,8 @@ await page.goto(APP);
 await page.waitForTimeout(1500);
 const CSS = `
   html,body{margin:0;background:transparent!important;width:${VW}px;height:${VH}px;overflow:hidden}
+  /* The app now lays its wall on a fixed layer of its own (body::before), which would paint behind every line of words. */
+  html::before,html::after,body::before,body::after{display:none!important}
   .f{position:fixed;inset:0;color:#efe4cc;font-family:'Instrument Sans',sans-serif}
   .k{font:400 10px/1 'Chakra Petch',monospace;letter-spacing:.34em;text-transform:uppercase;color:#d9c49b}
   .r{width:96px;height:1px;background:#d9c49b;margin:18px 0}

@@ -22,6 +22,9 @@ await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-access'
 await ctx.addInitScript(() => { window.__filmTape = true; window.__filmTapeFront = true; });
 // The film never shows the Easier reading eye (Cat, Dec 8: "take out eye"), and the number typed on the waist page is
 // set brighter on the wall so it reads at film size (Cat, Dec 8: "62 is way too dim").
+// The chapter covers (Style's room and its rows) are passed, as the app's own test fixtures do: the film goes straight into each
+// chapter's work.
+await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-no-covers', '1'); } catch { /* storage off: the cover shows */ } });
 await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.eye-dim, .testing-why, .testing-tag { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
 const p = await ctx.newPage();
 // The partner shops' cards for polyester cloth (polyester and poly-cotton) are left out of the film (Cat, Dec 8: "don't show polyester fabrics"):
@@ -257,7 +260,7 @@ async function intoStyle() {
     if (await startStyling.count()) await startStyling.first().click();
     await wait(200);
   }
-  await styled.first().waitFor();
+  await styled.first().waitFor().catch(async (e) => { await p.screenshot({ path: '/tmp/film/fail.png' }); throw e; });
 }
 /** A slow, eased scroll, smoother than the browser's own. */
 const glide = (to, ms) => p.evaluate(([to, ms]) => new Promise((done) => {

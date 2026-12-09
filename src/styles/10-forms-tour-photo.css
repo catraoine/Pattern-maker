@@ -651,7 +651,7 @@ body:has(.welcome.pulling) .topbar {
    (object-fit: contain) whatever the screen; the player's box and the welcome hand-over are unchanged. Only a sliver
    of each edge: the film's words and screens sit well inside them, a little less at a phone film's foot. */
 html[data-ground='wall'] .tour-video {
-  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='16' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-opacity='0'/><stop offset='0.05'/><stop offset='0.95'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='9' height='16' fill='url(%23g)'/></svg>"), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='16' preserveAspectRatio='none'><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-opacity='0'/><stop offset='0.03'/><stop offset='0.985'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='9' height='16' fill='url(%23g)'/></svg>");
+  mask-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='16' preserveAspectRatio='none'><linearGradient id='g'><stop offset='0' stop-opacity='0'/><stop offset='0.05'/><stop offset='0.95'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='9' height='16' fill='url(%23g)'/></svg>"), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='9' height='16' preserveAspectRatio='none'><linearGradient id='g' x2='0' y2='1'><stop offset='0' stop-opacity='0'/><stop offset='0.045'/><stop offset='0.985'/><stop offset='1' stop-opacity='0'/></linearGradient><rect width='9' height='16' fill='url(%23g)'/></svg>");
   mask-size: contain;
   mask-position: center;
   mask-repeat: no-repeat;
