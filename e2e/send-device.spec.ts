@@ -22,6 +22,8 @@ test('send to another device: a link from one browser brings measurements and pa
 
   // A fresh browser: nothing saved there yet.
   const other = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // A second device skips the chapter films and covers too, as the fixtures' page does.
+  await other.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
   const there = await other.newPage();
   await there.goto(url.replace(/^https?:\/\/[^/]+/, ''));
   const arrived = there.getByRole('main');
@@ -54,6 +56,8 @@ test('bringing work from a device with nothing measured keeps the measurements a
 
   // The other device: the sample body only, nothing of its own.
   const other = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  // A second device skips the chapter films and covers too, as the fixtures' page does.
+  await other.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
   const there = await other.newPage();
   await there.addInitScript(() => {
     localStorage.setItem('maison-trace-access', 'tester');
