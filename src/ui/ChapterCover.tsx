@@ -19,7 +19,7 @@ interface Props {
   onClose: () => void;
   /** The chapter's handwritten How it works label, under the rows (Cat's 1C, Dec 9). */
   how?: ReactNode;
-  /** Something that lives in the room drawing itself, such as the note on Evan's art in Style (Cat's 8A, Dec 9). */
+  /** Something that lives in the room drawing itself, such as the note on the art in Style (Cat's 8A, Dec 9). */
   inRoom?: ReactNode;
 }
 

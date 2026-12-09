@@ -57,7 +57,9 @@ export function SewingMode({ steps, pieces, lays, flat, title, name = title, kee
   const [done, setDone] = useState(false);
   const finish = () => {
     saveDone(keep);
-    setDone(true);
+    // Without a drawing of the piece (a pattern read from a file) there is nothing to hang, so it closes as before.
+    if (flat) setDone(true);
+    else onClose();
   };
   const go = (n: number) => {
     const to = Math.max(0, Math.min(steps.length - 1, n));
@@ -134,7 +136,8 @@ export function SewingMode({ steps, pieces, lays, flat, title, name = title, kee
           Step {at + 1} of {steps.length}
         </span>
         {/* Keyed by the step, so moving on stops the voice and the next step starts from its title (Cat, Dec 5). */}
-        <ReadAloud key={at} title={`Step ${at + 1}. ${step.title}`} lines={lines} onLine={setReading} />
+        {/* Off once it is finished, so the voice does not read on behind the Sew room. */}
+        {!done && <ReadAloud key={at} title={`Step ${at + 1}. ${step.title}`} lines={lines} onLine={setReading} />}
         <CloseX className="sewmode-close" onClick={onClose} />
       </div>
       <div className="sewmode-bar" aria-hidden="true">

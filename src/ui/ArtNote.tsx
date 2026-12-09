@@ -1,15 +1,15 @@
 import { useState } from 'react';
 
-// E + C on Evan's art (Cat's 8A, Dec 9): tap the art in the Style room and a small, faded orange note sticks to the
+// E + C on the art (Cat's 8A, Dec 9): tap the framed art in the Style room and a small, faded orange note sticks to the
 // top right corner of its glass, a narrow heart drawn round "E + C" in thin blue pen. A second tap takes it off.
 // Places are fractions of the room drawing (public/rooms/style.webp): the art's glass, and the note on its corner.
-export function EvanNote() {
+export function ArtNote() {
   const [on, setOn] = useState(false);
   return (
     <>
-      <button type="button" className="evan-art" aria-label="Evan’s art" aria-pressed={on} onClick={() => setOn(!on)} />
+      <button type="button" className="room-art" aria-label="The art on the wall" aria-pressed={on} onClick={() => setOn(!on)} />
       {on && (
-        <svg className="evan-note" viewBox="0 0 60 60" aria-hidden="true">
+        <svg className="art-note" viewBox="0 0 60 60" aria-hidden="true">
           <rect width="60" height="60" fill="#eab48a" />
           <path d="M30 51 C17 39 13 30 14.5 21 C16 12.5 25 11 30 19.5 C35 11 44 12.5 45.5 21 C47 30 43 39 30 51Z" fill="none" stroke="#3a5aa6" strokeWidth="1" strokeLinejoin="round" strokeLinecap="round" />
           {/* E + C written with the same thin pen as the heart (a font drew them thick at this size), close together. */}

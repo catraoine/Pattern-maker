@@ -43,9 +43,18 @@ export function HouseWalk({ to, onArrive, onDone }: { to: Step; onArrive: () => 
     }
     const a = setTimeout(arrive, ARRIVE_MS);
     const d = setTimeout(onDone, WALK_MS);
+    // Keys skip it too, and Enter or Space don't press the Carry on still focused underneath a second time.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      arrive();
+      onDone();
+    };
+    window.addEventListener('keydown', key);
     return () => {
       clearTimeout(a);
       clearTimeout(d);
+      window.removeEventListener('keydown', key);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once as the walk starts; arrive and onDone don't change while it plays
   }, []);
@@ -54,7 +63,8 @@ export function HouseWalk({ to, onArrive, onDone }: { to: Step; onArrive: () => 
     <div
       className="house-walk"
       aria-hidden="true"
-      onPointerDown={() => {
+      // On click, not pointer down: closing on the press let the tap's click land on the chapter drawn underneath.
+      onClick={() => {
         arrive();
         onDone();
       }}

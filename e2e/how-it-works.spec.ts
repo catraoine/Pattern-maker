@@ -54,19 +54,19 @@ test('Carry on walks through the house to your chapter, once a visit', async ({ 
   await expect(page.locator('.house-walk')).toHaveCount(0);
 });
 
-// E + C on Evan's art (Cat's 8A, Dec 9): a tap on the art in Style's room sticks the note on, a second takes it off.
-test('tapping Evan’s art sticks the E + C note on its glass', async ({ page }, info) => {
+// E + C on the art (Cat's 8A, Dec 9): a tap on the art in Style's room sticks the note on, a second takes it off.
+test('tapping the art sticks the E + C note on its glass', async ({ page }, info) => {
   await startWithExample(page);
   await goPrint(page);
   await stepButton(page, 'Style').click();
-  const art = page.getByRole('main').locator('.chapter-cover').getByRole('button', { name: 'Evan’s art' });
-  await expect(page.locator('.evan-note')).toHaveCount(0);
+  const art = page.getByRole('main').locator('.chapter-cover').getByRole('button', { name: 'The art on the wall' });
+  await expect(page.locator('.art-note')).toHaveCount(0);
   await art.click();
-  await expect(page.locator('.evan-note')).toBeVisible();
+  await expect(page.locator('.art-note')).toBeVisible();
   await page.waitForTimeout(600);
   await page.locator('.cover-door').screenshot({ path: info.outputPath('evan-note.png') });
   await art.click();
-  await expect(page.locator('.evan-note')).toHaveCount(0);
+  await expect(page.locator('.art-note')).toHaveCount(0);
 });
 
 // The room's light on each chapter's first spot (Cat's 9B, Dec 9): Style's first choices, then Download pattern.

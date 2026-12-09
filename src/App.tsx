@@ -78,7 +78,7 @@ import { EasierReading, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
-import { EvanNote } from './ui/EvanNote';
+import { ArtNote } from './ui/ArtNote';
 import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
@@ -719,7 +719,12 @@ export default function App() {
   const endDoor = useCallback(() => setDoor(undefined), []);
   // Carry on through your door (Cat's 5A, Dec 9): Welcome back's Carry on shows the house with your chapter's door lit.
   const [walk, setWalk] = useState<{ to: Step; go: () => void }>();
-  const throughDoor = (to: Step, go: () => void) => (houseWalkPlays() ? setWalk({ to, go }) : go());
+  // A second Carry on while the walk plays is ignored: the walk's own arrival opens the chapter.
+  const throughDoor = (to: Step, go: () => void) => {
+    if (walk) return;
+    if (houseWalkPlays()) setWalk({ to, go });
+    else go();
+  };
   const tabAt = useRef(0);
   const chapterWas = useRef(STEP_OF[step]);
   useEffect(() => {
@@ -1155,7 +1160,7 @@ export default function App() {
             <ChapterCover
               name="Style"
               room="/rooms/style.webp"
-              inRoom={<EvanNote />}
+              inRoom={<ArtNote />}
               onClose={() => setCover(undefined)}
               places={[
                 { label: 'What to make', go: chooseGarment },
