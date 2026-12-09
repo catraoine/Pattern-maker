@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FS** (Dec 9, Cat's 9:57 am "Ship"): How it works film swapped for the approved cut (FR's cut lost the
-app screens in places); "Do these look right?" spreads across computer screens; lined pieces and French sleeve seam step
-wording; Fit map and Feel info clips re-recorded. On top of FR. Rollback = release FR. Releases CW to FS went out Nov 17
-to Dec 9;
+Live: **release FT** (Dec 9, Cat's 11:46 am "Ship"): FR walk fixes: chapter films without a flash, end card goes in by
+itself, bigger How X works, Finished centred on laptop, laptop chapter films and How it works film edges fixed; inch files
+name zips you can buy, vest fabric widths, "0 in" ease; Help & feedback under every tool clip and as a row in Your
+account. On top of FS. Rollback = release FS. Releases CW to FT went out Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
