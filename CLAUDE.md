@@ -14,7 +14,9 @@ docs/handbook/decisions-log.md.
 
 3. Match the file's own style: single quotes, long lines. Never run a formatter (Prettier or any other) over existing
    files: the repo has no formatter config, and one pass rewrote 4,600 lines for a 260-line change (Nov 4).
-4. Keep new garment logic in its own file. Don't grow `src/engine/drape/garment.ts`; add beside it.
+4. Keep new garment logic in its own file. `drape()` in `src/engine/drape/garment.ts` only runs the steps in order; a
+   new step goes in the file for its family (`skirtPasses`, `sleevePasses`, `topPasses`, `collarPasses`, ...) or a new
+   file beside it.
 5. Comments explain why, in plain words, like the rest of the code.
 6. A new design option starts as In testing (`src/launch.ts`) until it is fit-tested.
 7. Saved work must still open after your change: give every new setting a default in `INITIAL` /
