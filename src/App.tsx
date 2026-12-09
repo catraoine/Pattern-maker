@@ -1309,25 +1309,16 @@ export default function App() {
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-<<<<<<< HEAD
-                        if (isSaved) {
-                          const to = lastChapter(`${person.id}:${garment}`);
-                          return throughDoor(to === 'sew' ? 'sew' : 'export', () => setStep(to));
-                        }
+                        // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
+                        // (drafted to the example body, or never downloaded on this device): carrying on after sewing
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk). Each way in goes through its door.
+                        const chapter = lastChapter(`${person.id}:${garment}`);
+                        if (chapter) return throughDoor(chapter === 'sew' ? 'sew' : 'export', () => setStep(chapter));
+                        if (isSaved) return throughDoor('export', () => setStep('export'));
                         throughDoor('style', () => {
                           if (lookName) openLookNext();
                           setStep('style');
                         });
-=======
-                        // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
-                        // (drafted to the example body, or never downloaded on this device): carrying on after sewing
-                        // led back to the look, not the step you stopped at (Dec 9 clarity walk).
-                        const chapter = lastChapter(`${person.id}:${garment}`);
-                        if (chapter) return setStep(chapter);
-                        if (isSaved) return setStep('export');
-                        if (lookName) openLookNext();
-                        setStep('style');
->>>>>>> refs/tmp/p809
                       },
                       onSaved: () => setStep('account'),
                       onNew: startNew,
@@ -1336,16 +1327,9 @@ export default function App() {
                     ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
                       // only led to a list of the first five, without the piece's ones already given (EJ walk, Nov 27).
                       {
-<<<<<<< HEAD
-                        // A look picked from the collection is called by its name here too, as once it's measured
-                        // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
-                        garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
-                        onResume: () => throughDoor('measure', () => openSteps({ kind: 'resume' })),
-=======
                         // Called by its kind, as once it's measured (Cat, Dec 9).
                         garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
-                        onResume: () => openSteps({ kind: 'resume' }),
->>>>>>> refs/tmp/p809
+                        onResume: () => throughDoor('measure', () => openSteps({ kind: 'resume' })),
                         onSaved: () => setStep('account'),
                         onNew: startNew,
                       }
