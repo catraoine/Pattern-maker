@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FT** (Dec 9, Cat's 11:46 am "Ship"): FR walk fixes: chapter films without a flash, end card goes in by
-itself, bigger How X works, Finished centred on laptop, laptop chapter films and How it works film edges fixed; inch files
-name zips you can buy, vest fabric widths, "0 in" ease; Help & feedback under every tool clip and as a row in Your
-account. On top of FS. Rollback = release FS. Releases CW to FT went out Nov 17 to Dec 9;
+Live: **release FU** (Dec 9, Cat's 1:47 pm "Ship"): boned strapless or sweetheart top edge lies on the body in All round
+(3D only); hidden tap surprises in the Style room and the Sew Finished room, and the little ink cat. On top of FT.
+Rollback = release FT. Releases CW to FU went out Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
