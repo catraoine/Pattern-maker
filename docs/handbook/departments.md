@@ -75,7 +75,7 @@ document and unsent draft at once.
 
 Cat wants the whole story of how Maison Tracé came together kept, for a talk one day. Before any department deletes or
 replaces files in project files or Drive (a storage cleanup, the bug hunt trimming its nights, old film renders, old
-option sheets, old code copies), it first saves one still or a short small clip (under 20 MB, 720p) of each version
+option sheets, old code copies), it first saves one still or a short small clip (under 7 MB, 720p) of each version
 being removed to the progress archive: Drive, 09 Creative > 10 Progress archive, named `YYYY-MM-DD-subject-what`, with
 a line in its index. Several near-identical versions need only the first, the picked one and the last. Old versions of
 the app itself need nothing: every version since Oct 13 is on GitHub and can be rebuilt and photographed. Found Dec 9:
