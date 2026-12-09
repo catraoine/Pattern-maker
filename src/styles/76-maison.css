@@ -80,9 +80,10 @@
   pointer-events: none;
 }
 .maison-open-leaf {
-  fill: #0b0b0b;
-  stroke: #0b0b0b;
-  stroke-width: 3;
+  /* a thin lit edge so the swung leaf reads as a drawn door, not a flat black shape */
+  fill: #121212;
+  stroke: #8f846f;
+  stroke-width: 1.2;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
