@@ -107,6 +107,7 @@ import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
 import { DiagramColour, drawingColour } from './ui/diagramColourContext';
+import { setHelpOpener } from './ui/helpLink';
 
 
 
@@ -318,6 +319,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the question comes up, not on every step change
   }, [cloud.status]);
   const openLegal = (page: 'privacy' | 'terms' | 'tester' | 'news' | 'brands' | 'nights' | 'made' | 'help') => setStep(page);
+  // The info pages' Help & feedback line opens the same Help screen as Me does (helpLink.ts).
+  useEffect(() => {
+    setHelpOpener(() => setStep('help'));
+    return () => setHelpOpener(undefined);
+  }, [setStep]);
   // The waitlist (Cat's W1, 2026-10-21): until launch, a visitor without a tester link sees the welcome with a waitlist
   // where Begin was, and the Privacy and Terms pages, nothing else. Measure-me and move links still open, as they
   // come from someone already using the app.
