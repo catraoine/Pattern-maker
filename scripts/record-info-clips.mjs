@@ -200,6 +200,24 @@ const styleWindow = ({ p }) =>
   });
 
 const CLIPS = {
+  // Style's own page (FP walk, Dec 8: it was the one page with no clip). The example skirt on Front: the hem dot dragged,
+  // then the views.
+  style: {
+    before: async ({ main, wait }) => {
+      await view(main, 'Front').click();
+      await wait(1500);
+    },
+    frame: styleWindow,
+    run: async ({ main, tap, drag, centre, step }) => {
+      step('Drag the dot to set the length.');
+      const hem = await centre(main.getByRole('slider', { name: 'Skirt length' }).first());
+      await drag(hem, [hem[0], hem[1] - 40], 1600);
+      step('Flat shows it laid flat.');
+      await tap(view(main, 'Flat'), 2200);
+      step('Pattern shows the pieces you will cut.');
+      await tap(view(main, 'Pattern'), 2600);
+    },
+  },
   move: {
     before: async ({ main, wait }) => {
       await view(main, 'Pattern').click();
