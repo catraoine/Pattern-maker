@@ -7,7 +7,7 @@ import { BodiceDraft } from './engine/bodice';
 import { withAllowances } from './engine/allowances';
 import { pickBody } from './engine/body';
 import { Fitting, carriedFitting, describeCarried, describeFitting, saveVersion, alterationSheet } from './engine/fitting';
-import { layPlans } from './engine/layplan';
+import { layPlans, widthFor } from './engine/layplan';
 import { FabricStyle, clothFor } from './engine/fabrics';
 import { FabricStyleOf } from './ui/FabricHeadsUp';
 import { needsNap, withSpecialAllowances } from './engine/specialFabrics';
@@ -483,7 +483,9 @@ export default function App() {
   }, [gated]);
   const setMode = (m: Mode) => setAccount({ ...account, mode: m });
   const storedFinish = { ...DEFAULT_FINISH, ...saved.finish };
-  const finish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
+  // The cloth width in the sewist's unit: inch sewists lay out on 45, 54 or 60 in cloth, the widths inch shops sell.
+  const unitFinish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
+  const finish = { ...unitFinish, fabricWidth: widthFor(unitFinish.fabricWidth, saved.unit) };
   const setFinish = (f: Finish) => setSaved({ ...saved, finish: keepFinish(storedFinish, f, mode) });
   const fabric = finish.fabric;
   // What every garment drafts from (see garmentDrafts.ts), and the open garment's entry in the catalogue. A jacket not

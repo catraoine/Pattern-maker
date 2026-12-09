@@ -37,7 +37,7 @@ import { SleeveDraft, SleeveMeasurements, sleeveNote } from './engine/sleeve';
 import { sewnCrownEase } from './engine/qc';
 import type { Piece } from './engine/piece';
 import { Fitting, describeFitting } from './engine/fitting';
-import { FABRIC_WIDTHS, type FabricWidth, layPlans } from './engine/layplan';
+import { type FabricWidth, layPlans, widthWords, widthsLike } from './engine/layplan';
 import { MyFabric, clothFor, withFabric } from './engine/fabrics';
 import { SPECIALS, cutSingle, needsNap, withCheckMarks, withSpecialAllowances } from './engine/specialFabrics';
 import { printNap, printOf } from './engine/prints';
@@ -331,7 +331,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
     // era pattern review, Nov 14). So the layout, the metres and a note on the first page are for the next width it does
     // fit, or the note says that none does.
     const tooWide = d.noSeam === 'bias' && !lays.some((l) => l.fabric === 'self');
-    const wider = tooWide ? FABRIC_WIDTHS.filter((w) => w > finish.fabricWidth).map((w) => ({ w, lays: layAt(w) })).find((x) => x.lays.some((l) => l.fabric === 'self')) : undefined;
+    const wider = tooWide ? widthsLike(finish.fabricWidth).filter((w) => w > finish.fabricWidth).map((w) => ({ w, lays: layAt(w) })).find((x) => x.lays.some((l) => l.fabric === 'self')) : undefined;
     if (wider) lays = wider.lays;
     const clothWidth = wider?.w ?? finish.fabricWidth;
     const metres = (f: 'self' | 'lining' | 'interlining') => lays.find((l) => l.fabric === f)?.metres ?? bodiceFabricMetres(d.bodice, sleeve) + fabricMetres(d.skirt);
@@ -375,8 +375,8 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
         ...(tooWide
           ? [
               wider
-                ? `Cut whole on the bias, the front and back are too wide for ${finish.fabricWidth} cm cloth: the cutting layout and the fabric amount here are for cloth ${wider.w} cm wide. If yours is narrower, choose a shorter length or less flare at the hem.`
-                : `Cut whole on the bias, the front and back are too wide for ${Math.max(...FABRIC_WIDTHS)} cm cloth, the widest most cloth is sold, so no cutting layout is given and the fabric amount is a guess. Choose a shorter length or less flare at the hem, or buy extra-wide cloth and lay the pieces out on it first.`,
+                ? `Cut whole on the bias, the front and back are too wide for ${widthWords(finish.fabricWidth)} cloth: the cutting layout and the fabric amount here are for cloth ${widthWords(wider.w)} wide. If yours is narrower, choose a shorter length or less flare at the hem.`
+                : `Cut whole on the bias, the front and back are too wide for ${widthWords(Math.max(...widthsLike(finish.fabricWidth)))} cloth, the widest most cloth is sold, so no cutting layout is given and the fabric amount is a guess. Choose a shorter length or less flare at the hem, or buy extra-wide cloth and lay the pieces out on it first.`,
             ]
           : []),
         ...fittingNotes,
