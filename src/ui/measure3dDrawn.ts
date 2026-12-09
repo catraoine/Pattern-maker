@@ -32,6 +32,8 @@ export interface DrawnLook {
   seams: boolean;
   /** How far the ears stand out (1 = as the body it came from). */
   ears: number;
+  /** How much wider the eyes are opened (1 = as the body it came from). */
+  eye: number;
   /** The lips' tone. */
   lip: string;
   /** How much of the form is in shade: 0 none (flat calico), 1 a full tone down the side away from the light. */
@@ -90,11 +92,14 @@ const FRAG = /* glsl */ `
     float side = abs(p.x);
     // The hairline's height at each depth: low at the nape, over the ear, up to the forehead, with a soft peak at
     // the centre front and the temples drawn back a little.
-    float line = mix(0.80, 0.47, smoothstep(0.05, 0.19, d));
-    line = mix(line, 0.50, smoothstep(0.30, 0.37, d));
-    line = mix(line, 0.45, smoothstep(0.39, 0.52, d));
+    // Down to the nape all the way round the back, and right in behind the ear (Cat, Dec 9: she looked bald behind
+    // her ears), then up and over the ear. It slopes from the ear lobe back down to the nape, so there is no square step.
+    float line = mix(0.89, 0.73, smoothstep(0.1, 0.34, d));
+    line = mix(line, 0.47, smoothstep(0.33, 0.42, d));
+    line = mix(line, 0.50, smoothstep(0.44, 0.5, d));
+    line = mix(line, 0.45, smoothstep(0.52, 0.6, d));
     // Low on the forehead and full at the temples (Cat, Dec 9: the first hairline looked receding).
-    line = mix(line, 0.275, smoothstep(0.6, 0.86, d));
+    line = mix(line, 0.275, smoothstep(0.64, 0.88, d));
     // Rounded down toward the temples, as a hairline is.
     line += 0.07 * smoothstep(0.1, 0.27, side) * smoothstep(0.7, 0.95, d);
     // A small notch where the hair parts, a little off centre.
@@ -235,6 +240,8 @@ function facePaint(look: DrawnLook, eyes: HeadData['eyes']) {
   const x0 = -size / 2, y0 = eyes[0][1] - size / 3;
   const X = (x: number) => ((x - x0) / size) * W, Y = (y: number) => ((y - y0) / size) * H;
   const ey = eyes[0][1], ex = Math.abs(eyes[0][0]);
+  // The lids as the wider eye leaves them: out from the eye's middle by as much.
+  const ew = 1 + (look.eye - 1) * 0.85, eh = 1 + (look.eye - 1) * 1.15;
   g.lineCap = 'round';
   g.lineJoin = 'round';
   g.strokeStyle = look.ink;
@@ -264,23 +271,29 @@ function facePaint(look: DrawnLook, eyes: HeadData['eyes']) {
   };
   for (const s of [-1, 1]) {
     // A brow: soft and fairly straight, fullest a third of the way out, tapering to nothing past the eye.
-    const bw = look.lines ? 0.4 : 1;
-    pen([[s * (ex - 0.066), ey - 0.07, 0.006 * bw], [s * (ex - 0.04), ey - 0.078, 0.015 * bw], [s * (ex + 0.01), ey - 0.089, 0.013 * bw], [s * (ex + 0.055), ey - 0.088, 0.008 * bw], [s * (ex + 0.088), ey - 0.07, 0.001]], look.lines ? 1 : 0.78);
-    // The upper lash line: firm along the lid, with a short flick past the outer corner.
-    if (look.eyes !== 'statue') pen([[s * (ex - 0.052), ey + 0.004, 0.002], [s * (ex - 0.03), ey - 0.015, 0.007 * bw + 0.002], [s * ex, ey - 0.0235, 0.011 * bw + 0.002], [s * (ex + 0.034), ey - 0.014, 0.011 * bw + 0.002], [s * (ex + 0.052), ey - 0.002, 0.008 * bw + 0.001], [s * (ex + 0.068), ey - 0.012, 0.001]]);
+    const bw = look.lines ? 0.55 : 1;
+    // A brow: soft, lifting to a gentle arch two thirds of the way out, tapering to nothing past the eye.
+    const by = ey - 0.02 * (eh - 1) - 0.004;
+    pen([[s * (ex - 0.068), by - 0.068, 0.005 * bw], [s * (ex - 0.04), by - 0.079, 0.015 * bw], [s * (ex + 0.012), by - 0.094, 0.013 * bw], [s * (ex + 0.056), by - 0.094, 0.008 * bw], [s * (ex + 0.092), by - 0.074, 0.001]], look.lines ? 1 : 0.78);
+    // The upper lash line: firm along the lid, with a flick past the outer corner, and a few lashes toward it.
+    const L = (dx: number, dy: number, w: number): [number, number, number] => [s * (ex + dx * ew), ey + dy * eh, w];
+    if (look.eyes !== 'statue') {
+      pen([L(-0.052, 0.004, 0.002), L(-0.03, -0.015, 0.007 * bw + 0.003), L(0, -0.0235, 0.011 * bw + 0.004), L(0.034, -0.014, 0.011 * bw + 0.004), L(0.052, -0.002, 0.008 * bw + 0.002), L(0.074, -0.016, 0.001)]);
+      for (const [dx, dy, len] of [[0.02, -0.021, 0.012], [0.034, -0.015, 0.014], [0.046, -0.007, 0.014]]) pen([L(dx, dy, 0.004), L(dx + len * 0.55, dy - len * 0.75, 0.0025), L(dx + len, dy - len * 1.05, 0.0005)]);
+    }
   }
   // The lips, in a tone of the calico a little deeper than its shade.
-  const my = ey + 0.277, mw = 0.094;
+  const my = ey + 0.277, mw = 0.094, lf = 1.2;
   g.fillStyle = look.lip;
   g.lineWidth = (0.0035 / size) * W;
   g.beginPath();
   g.moveTo(X(-mw), Y(my));
-  g.bezierCurveTo(X(-mw * 0.55), Y(my - 0.012), X(-0.04), Y(my - 0.03), X(-0.022), Y(my - 0.027));
-  g.quadraticCurveTo(X(-0.008), Y(my - 0.025), X(0), Y(my - 0.019));
-  g.quadraticCurveTo(X(0.008), Y(my - 0.025), X(0.022), Y(my - 0.027));
-  g.bezierCurveTo(X(0.04), Y(my - 0.03), X(mw * 0.55), Y(my - 0.012), X(mw), Y(my));
-  g.bezierCurveTo(X(mw * 0.6), Y(my + 0.03), X(0.035), Y(my + 0.041), X(0), Y(my + 0.041));
-  g.bezierCurveTo(X(-0.035), Y(my + 0.041), X(-mw * 0.6), Y(my + 0.03), X(-mw), Y(my));
+  g.bezierCurveTo(X(-mw * 0.55), Y(my - 0.012 * lf), X(-0.04), Y(my - 0.03 * lf), X(-0.022), Y(my - 0.027 * lf));
+  g.quadraticCurveTo(X(-0.008), Y(my - 0.025 * lf), X(0), Y(my - 0.019 * lf));
+  g.quadraticCurveTo(X(0.008), Y(my - 0.025 * lf), X(0.022), Y(my - 0.027 * lf));
+  g.bezierCurveTo(X(0.04), Y(my - 0.03 * lf), X(mw * 0.55), Y(my - 0.012 * lf), X(mw), Y(my));
+  g.bezierCurveTo(X(mw * 0.6), Y(my + 0.03 * lf), X(0.035), Y(my + 0.041 * lf), X(0), Y(my + 0.041 * lf));
+  g.bezierCurveTo(X(-0.035), Y(my + 0.041 * lf), X(-mw * 0.6), Y(my + 0.03 * lf), X(-mw), Y(my));
   if (look.lines) g.stroke();
   else g.fill();
   return { tex: Object.assign(new THREE.CanvasTexture(c), { colorSpace: THREE.SRGBColorSpace, flipY: false }), box: new THREE.Vector4(x0, y0, size, size) };
@@ -341,10 +354,27 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
   // The chin: the lowest point well forward of the neck.
   for (let i = 0; i < n; i++) if (h.pos[i * 3 + 2] > front - (front - back) * 0.25) chin = Math.max(chin, h.pos[i * 3 + 1]);
   const k = look.headScale;
+  // A prettier face (Cat, Dec 9: "a bit prettier, bigger eyes"): the eyes opened wider and the lips a little fuller,
+  // each by drawing the face out from its own middle, fading to nothing round it.
+  const hp = Float32Array.from(h.pos);
+  const my0 = h.eyes[0][1] + 0.277;
+  for (let i = 0; i < n; i++) {
+    if (h.pos[i * 3 + 2] < (back + front) / 2) continue;
+    let x = h.pos[i * 3], y = h.pos[i * 3 + 1];
+    for (const e of h.eyes) {
+      const dx = x - e[0], dy = y - e[1], w = Math.exp(-(dx * dx + dy * dy) / (0.07 * 0.07));
+      x = e[0] + dx * (1 + (look.eye - 1) * 0.85 * w);
+      y = e[1] + dy * (1 + (look.eye - 1) * 1.15 * w);
+    }
+    const mdy = y - my0, mw = Math.exp(-(x * x) / (0.12 * 0.12) - (mdy * mdy) / (0.05 * 0.05));
+    y = my0 + mdy * (1 + 0.2 * mw);
+    hp[i * 3] = x;
+    hp[i * 3 + 1] = y;
+  }
   // Scaled about where the skull sits on the neck, so a smaller head still meets the neck.
   const pivot: [number, number, number] = [0, neckY - 0.12, (back + front) / 2 - 0.05];
   for (let i = 0; i < n; i++) {
-    const x = h.pos[i * 3], y = h.pos[i * 3 + 1], z = h.pos[i * 3 + 2];
+    const x = hp[i * 3], y = hp[i * 3 + 1], z = hp[i * 3 + 2];
     // The jaw drawn in a touch toward the chin, for a finer face.
     const hh = (y - crown) / (chin - crown), jaw = 1 - look.jaw * Math.min(1, Math.max(0, (hh - 0.55) / 0.4));
     // The ears laid closer to the head: seen from the front they stood out too far for so small a drawing.
@@ -357,7 +387,7 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
   }
   const hg = new THREE.BufferGeometry();
   hg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  hg.setAttribute('nat', new THREE.Float32BufferAttribute(h.pos, 3));
+  hg.setAttribute('nat', new THREE.Float32BufferAttribute(hp, 3));
   hg.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
   const idx = h.idx.slice();
   for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]];
@@ -387,10 +417,11 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     const nor = hg.getAttribute('normal');
     for (let i = 0; i < n; i++) {
       const hh = (h.pos[i * 3 + 1] - crown) / (chin - crown), d = (h.pos[i * 3 + 2] - back) / (front - back), side = Math.abs(h.pos[i * 3]);
-      let line = mix(0.8, 0.47, sm(0.05, 0.19, d));
-      line = mix(line, 0.5, sm(0.3, 0.37, d));
-      line = mix(line, 0.45, sm(0.39, 0.52, d));
-      line = mix(line, 0.275, sm(0.6, 0.86, d));
+      let line = mix(0.89, 0.73, sm(0.1, 0.34, d));
+      line = mix(line, 0.47, sm(0.33, 0.42, d));
+      line = mix(line, 0.5, sm(0.44, 0.5, d));
+      line = mix(line, 0.45, sm(0.52, 0.6, d));
+      line = mix(line, 0.275, sm(0.64, 0.88, d));
       line += 0.07 * sm(0.1, 0.27, side) * sm(0.7, 0.95, d);
       const lift = 0.03 * k * sm(0, 0.09, line - hh);
       pos[i * 3] += nor.getX(i) * lift;
@@ -406,24 +437,30 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
   turning.add(new THREE.Mesh(hg, headMat));
   const at = (p: number[]) => new THREE.Vector3(pivot[0] + (p[0] - pivot[0]) * k, pivot[1] + (p[1] - pivot[1]) * k, pivot[2] + (p[2] - pivot[2]) * k);
   for (const e of h.eyes) {
-    const r = e[3] * k;
+    // A bigger eye to fill the wider lids, set back so it does not bulge.
+    const r0 = e[3] * k, r = r0 * (1 + (look.eye - 1) * 0.8);
     const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 32, 20), drawn({ id: ID.eye, shadeAmt: 0, calico: col(look.calico).lerp(col('#ffffff'), 0.35) }, 0));
     needs(ball.geometry);
-    ball.position.copy(at(e));
+    const eyeAt = at(e);
+    eyeAt.z -= (r - r0) * 0.75;
+    ball.position.copy(eyeAt);
     turning.add(ball);
     if (look.eyes === 'ink') {
       // The iris: a cap on the front of the eye, looking straight ahead. In ink; or, drawn in lines only, left light
       // with its edge drawn and a small pupil.
-      const cap = (rad: number, lift: number, colour: THREE.Color) => {
+      const cap = (rad: number, lift: number, colour: THREE.Color, tip = 0) => {
         const m = new THREE.Mesh(new THREE.SphereGeometry(r * lift, 32, 12, 0, Math.PI * 2, 0, rad), drawn({ id: ID.iris, plain: 1, calico: colour }, 0));
         needs(m.geometry);
-        m.rotation.x = Math.PI / 2;
-        m.position.copy(at(e));
+        m.rotation.x = Math.PI / 2 + tip;
+        m.rotation.z = tip;
+        m.position.copy(eyeAt);
         turning.add(m);
       };
       if (look.lines) {
-        cap(0.46, 1.012, col(look.calico).lerp(col('#ffffff'), 0.2));
-        cap(0.17, 1.02, col(look.ink));
+        cap(0.5, 1.012, col(look.calico).lerp(col('#ffffff'), 0.2));
+        cap(0.2, 1.02, col(look.ink));
+        // A point of light in the pupil, which is most of what makes an eye look alive.
+        cap(0.07, 1.03, col('#ffffff'), 0.13);
       } else cap(0.46, 1.012, col(look.ink));
     }
   }
