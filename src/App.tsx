@@ -116,6 +116,19 @@ const lastChapter = (pattern: string): View | undefined => {
     return undefined;
   }
 };
+/** When this device last opened the app, so someone back within a week goes straight to Welcome back, and someone away
+ *  longer meets the opening again (Cat, Dec 9: "based on length between last session"). */
+const LAST_VISIT_KEY = 'maison-trace-last-visit';
+const BACK_WITHIN = 7 * 24 * 60 * 60 * 1000;
+const lastVisitRecent = (() => {
+  try {
+    const at = Number(localStorage.getItem(LAST_VISIT_KEY));
+    localStorage.setItem(LAST_VISIT_KEY, String(Date.now()));
+    return at > 0 && Date.now() - at < BACK_WITHIN;
+  } catch {
+    return false;
+  }
+})();
 /** The screens a reload may open again. */
 const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
 
@@ -394,9 +407,10 @@ export default function App() {
   // Strangers on the waitlist skip the loading screen: the Join box is there from the first second, not after about nine
   // (the waitlist review, Cat's A + B1, 2026-11-10). Testers and Cat still get the full opening.
   const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
-  // Someone coming back with a piece to carry on meets Welcome back at once: the opening played in full on every visit,
-  // about five seconds before anything could be tapped (Dec 9 clarity walk). First visits keep it.
-  const comingBack = !gated && account.onboarded && canLeaveMeasure;
+  // Someone back within a week with a piece to carry on meets Welcome back at once: the opening played in full on every
+  // visit, about five seconds before anything could be tapped (Dec 9 clarity walk). First visits, and anyone away a
+  // week or more, keep it.
+  const comingBack = !gated && lastVisitRecent && account.onboarded && canLeaveMeasure;
   const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore && !comingBack);
   useEffect(() => {
     if (restore && !gated) setStep(restore);
@@ -1244,10 +1258,11 @@ export default function App() {
               }}
               resume={
                 account.onboarded && canLeaveMeasure
-                  ? // Called by its look's name, and opened on the look, as when it was made: "Carry on with your skirt" led to
-                    // the first question, not the Black Pleated Skirt (pretend tester, Nov 18).
+                  ? // Opened on the look, as when it was made: "Carry on with your skirt" led to the first question, not the
+                    // Black Pleated Skirt (pretend tester, Nov 18). Called by its kind, not the look's name: a long name ran
+                    // to three lines on the tape, and the kind is enough to know it by (Cat, Dec 9: "carry on with your top").
                     {
-                      garment: lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment]),
+                      garment: vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment],
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
@@ -1267,9 +1282,8 @@ export default function App() {
                     ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
                       // only led to a list of the first five, without the piece's ones already given (EJ walk, Nov 27).
                       {
-                        // A look picked from the collection is called by its name here too, as once it's measured
-                        // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
-                        garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
+                        // Called by its kind, as once it's measured (Cat, Dec 9).
+                        garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
                         onResume: () => openSteps({ kind: 'resume' }),
                         onSaved: () => setStep('account'),
                         onNew: startNew,

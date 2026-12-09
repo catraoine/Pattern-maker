@@ -251,6 +251,9 @@ export async function chooseDrop(page: Page, name: string, item: string | RegExp
 export async function stepTabs(page: Page) {
   const tabs = main(page).getByRole('tablist', { name: 'Style choices' });
   const opener = main(page).locator('button.chapter-step');
+  // Style may still be opening (Carry on now goes straight there, with no opening to wait through): give the list or
+  // its opener a moment before deciding which is shown. Some screens (Review) show neither, so not finding one is fine.
+  await tabs.or(opener).first().waitFor({ timeout: 5000 }).catch(() => {});
   if (!(await tabs.isVisible()) && (await opener.isVisible())) await opener.click();
   return tabs;
 }
@@ -396,6 +399,8 @@ export async function openReview(page: Page): Promise<boolean> {
   await seeChoices(page);
   const review = main(page).getByRole('button', { name: /^Review( all choices)?$/ }).first();
   const print = main(page).getByRole('button', { name: 'Print my pattern' });
+  // Style may still be opening (Carry on goes straight there now): wait for it before looking for Review.
+  await expect(review.or(print).or(main(page).locator('.q-head')).first()).toBeVisible();
   // On a phone Review is the bar's button at the last question (Cat's K, Nov 8): jump there through the list.
   if (!(await review.or(print).first().isVisible()) && (await main(page).locator('.q-head').isVisible())) {
     await (await stepTabs(page)).getByRole('tab').last().click();

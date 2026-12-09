@@ -76,7 +76,7 @@ test('carrying on with a printed look opens on Print', async ({ page }, info) =>
   await makeAndPrint(page, 'Blush Shift', info);
   await page.goto('/');
   await skipLoading(page);
-  await main(page).getByRole('button', { name: 'Carry on with your Blush Shift' }).click();
+  await main(page).getByRole('button', { name: 'Carry on with your dress' }).click();
   await expect(main(page).getByRole('heading', { name: 'Print it' })).toBeVisible();
   await expect(main(page).getByRole('button', { name: /^Download pattern \(\d+ pages?\)$/ })).toBeVisible();
 });
