@@ -56,7 +56,7 @@
   /* Room to tap round a small door: at least 44 px. */
   content: '';
   position: absolute;
-  inset: max(-6px, calc((44px - 100%) / 2 * -1)) -6px;
+  inset: min(-6px, calc((100% - 44px) / 2)) min(-6px, calc((100% - 44px) / 2));
 }
 .maison-door:focus-visible {
   outline: 2px solid #cfb98e;

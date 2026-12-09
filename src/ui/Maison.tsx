@@ -44,9 +44,19 @@ export function Maison({ here, name, onDoor, onHow, onHelp, onAccount }: Props) 
   const go = (to: Step) => {
     if (into) return;
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (still || localStorage.getItem('maison-trace-no-covers') === '1') return onDoor(to);
+    let tests = false;
+    try {
+      tests = localStorage.getItem('maison-trace-no-covers') === '1';
+    } catch {
+      // Storage blocked: the door still opens, with the lean in.
+    }
+    if (still || tests) return onDoor(to);
     setInto(to);
-    timer.current = setTimeout(() => onDoor(to), 520);
+    timer.current = setTimeout(() => {
+      onDoor(to);
+      // Style's cover can open over the house rather than leave it: the house comes back as it was behind the cover.
+      setInto(undefined);
+    }, 520);
   };
   const origin = (s: Step) => {
     const [x, y, w, h] = DOOR[s];

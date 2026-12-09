@@ -116,6 +116,8 @@ import { setHelpOpener } from './ui/helpLink';
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
  * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
 const CHAPTER_KEY = 'maison-trace-chapter';
+/** The chapter last open in this tab, for the Maison. */
+const LAST_IN_KEY = 'maison-trace-last-in';
 const lastChapter = (pattern: string): View | undefined => {
   try {
     const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
@@ -768,11 +770,28 @@ export default function App() {
   const filmAfterWalk = useRef<Step>();
   const tabAt = useRef(0);
   // The chapter you were last in: the Maison lights its door and carries on there.
-  const [lastIn, setLastIn] = useState<Step>(STEP_OF[step] ?? 'measure');
+  // Kept for the tab, so a reload on the Maison still lights the chapter you were in.
+  const [lastIn, setLastIn] = useState<Step>(() => {
+    try {
+      const kept = sessionStorage.getItem(LAST_IN_KEY);
+      if (kept && STEPS.some((s) => s.id === kept)) return kept as Step;
+    } catch {
+      // Storage blocked: start from the screen.
+    }
+    return STEP_OF[step] ?? 'measure';
+  });
   useEffect(() => {
     const now = STEP_OF[step];
-    if (now) setLastIn(now);
+    if (!now) return;
+    setLastIn(now);
+    try {
+      sessionStorage.setItem(LAST_IN_KEY, now);
+    } catch {
+      // Storage blocked: the Maison lights Measure after a reload, which does no harm.
+    }
   }, [step]);
+  // The chapter the Maison shows as yours: Measure until the measurements are in.
+  const maisonHere: Step = canLeaveMeasure ? lastIn : 'measure';
   const chapterWas = useRef(STEP_OF[step]);
   useEffect(() => {
     const was = chapterWas.current;
@@ -1183,7 +1202,7 @@ export default function App() {
                   type="button"
                   className={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar house on' : 'avatar house'}
                   aria-label="The house"
-                  aria-current={step === 'maison' ? 'page' : undefined}
+                  aria-current={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'page' : undefined}
                   onClick={() => setStep('maison')}
                 >
                   <span className="av-label">
@@ -1482,10 +1501,10 @@ export default function App() {
           {step === 'made' && <MadeScreen onPrivacy={() => openLegal('privacy')} />}
           {step === 'maison' && (
             <Maison
-              here={canLeaveMeasure ? lastIn : 'measure'}
+              here={maisonHere}
               name={account.name.trim() ? owner : undefined}
               onDoor={openStep}
-              onHow={() => setHow(lastIn === 'export' ? 'print' : lastIn)}
+              onHow={() => setHow(maisonHere === 'export' ? 'print' : maisonHere)}
               onHelp={() => setStep('help')}
               onAccount={() => setStep('account')}
             />
