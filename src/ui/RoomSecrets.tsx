@@ -1,0 +1,146 @@
+import { useState, type MouseEvent } from 'react';
+
+// Hidden things in the house (Cat's picks Dec 9, on the Hidden things sheet): small surprises in the room drawings that
+// move or appear when tapped, like the note on the art. Places are fractions of the room picture they sit on, so they
+// stay on their object at any size. Only rooms the app shows as pictures have them: the Style cover's square and the
+// Sew room behind Finished. Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
+
+type Kind = 'petal' | 'window' | 'pin' | 'cat';
+type Box = [number, number, number, number]; // left, top, width, height, as fractions of the picture
+interface Secret {
+  kind: Kind;
+  label: string;
+  box: Box;
+}
+
+// Every window in the house shows the weather of the season it is now (Cat: "match seasons and change").
+type Season = 'winter' | 'spring' | 'summer' | 'autumn';
+function seasonNow(d = new Date()): Season {
+  const m = d.getMonth();
+  return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
+}
+
+type SecretRoom = 'style-cover' | 'sew-tall' | 'sew-wide';
+const SECRETS: Record<SecretRoom, Secret[]> = {
+  // public/rooms/style.webp (square crop of the Style room hold)
+  'style-cover': [{ kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16] }],
+  // public/rooms/sew-tall.webp and sew-wide.webp
+  'sew-tall': [
+    { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72] },
+    { kind: 'pin', label: 'The pincushion', box: [0.46, 0.49, 0.09, 0.06] },
+  ],
+  'sew-wide': [
+    { kind: 'window', label: 'The window', box: [0.035, 0, 0.22, 0.69] },
+    { kind: 'pin', label: 'The pincushion', box: [0.36, 0.42, 0.045, 0.06] },
+  ],
+};
+
+// The little ink cat sits in one room a visit, a different one each time, and strolls off when tapped.
+const CAT_SPOTS: Partial<Record<SecretRoom, Box>> = {
+  'style-cover': [0.88, 0.17, 0.07, 0.11], // on the rail's top bar
+  'sew-tall': [0.12, 0.83, 0.11, 0.08], // on the floor under the window
+  'sew-wide': [0.6, 0.79, 0.045, 0.1], // on the floor beside the table
+};
+const CAT_KEY = 'maison-trace-cat-room';
+const CAT_GONE = 'maison-trace-cat-gone';
+function catRoom(): string | undefined {
+  try {
+    let at = sessionStorage.getItem(CAT_KEY);
+    if (!at) {
+      // Style or Sew, chosen afresh each visit (the wide and tall Sew rooms count as one place).
+      at = Math.random() < 0.5 ? 'style' : 'sew';
+      sessionStorage.setItem(CAT_KEY, at);
+    }
+    return sessionStorage.getItem(CAT_GONE) ? undefined : at;
+  } catch {
+    return undefined;
+  }
+}
+
+const at = ([l, t, w, h]: Box) => ({ left: `${l * 100}%`, top: `${t * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+
+export function RoomSecrets({ room }: { room: SecretRoom }) {
+  // Each tap restarts its thing, so a second tap plays it again.
+  const [played, setPlayed] = useState<Record<string, number>>({});
+  const [catOff, setCatOff] = useState(false);
+  const [cat] = useState(() => catRoom() === room.split('-')[0] && CAT_SPOTS[room]);
+  const [season] = useState(seasonNow);
+  const play = (k: string) => (e: MouseEvent) => {
+    // The Sew room behind Finished closes on a tap: a tap on a secret stays in the room.
+    e.stopPropagation();
+    setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+  };
+  return (
+    <div className="room-secrets">
+      {SECRETS[room].map((s) => (
+        <div key={s.kind} className={`secret secret-${s.kind}`} style={at(s.box)}>
+          {played[s.kind] ? <Effect key={played[s.kind]} kind={s.kind} season={season} /> : null}
+          <button type="button" className="secret-tap" aria-label={s.label} onClick={play(s.kind)} />
+        </div>
+      ))}
+      {cat && (
+        <div className={catOff ? 'secret secret-cat off' : 'secret secret-cat'} style={at(cat)}>
+          <InkCat />
+          {!catOff && (
+            <button
+              type="button"
+              className="secret-tap"
+              aria-label="The cat"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCatOff(true);
+                try {
+                  sessionStorage.setItem(CAT_GONE, '1');
+                } catch {
+                  // Storage blocked: the cat may sit there again on this visit, which does no harm.
+                }
+              }}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Effect({ kind, season }: { kind: Kind; season: Season }) {
+  if (kind === 'petal')
+    return (
+      <span className="secret-fx" aria-hidden="true">
+        {[0, 1, 2].map((i) => (
+          <i key={i} className="petal" style={{ animationDelay: `${i * 0.35}s` }} />
+        ))}
+      </span>
+    );
+  if (kind === 'pin')
+    return (
+      <svg className="secret-fx pin" viewBox="0 0 20 60" aria-hidden="true">
+        <line x1="10" y1="16" x2="10" y2="58" stroke="#c9c9c9" strokeWidth="1.6" />
+        <circle cx="10" cy="10" r="6" fill="#f4efe6" stroke="#1d1b19" strokeWidth="1.2" />
+      </svg>
+    );
+  // The window: weather drifts past the glass for a few seconds.
+  return (
+    <span className={`secret-fx weather ${season}`} aria-hidden="true">
+      {Array.from({ length: season === 'summer' ? 0 : 32 }, (_, i) => (
+        <i key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${((i * 53) % 30) / 10}s`, animationDuration: `${3 + ((i * 7) % 10) / 5}s` }} />
+      ))}
+    </span>
+  );
+}
+
+// A small cat drawn in ink, sitting, its tail curled round.
+function InkCat() {
+  return (
+    <svg className="ink-cat" viewBox="-40 -110 100 112" aria-hidden="true">
+      <g fill="#1d1b19">
+        <path d="M-30 0 C -34 -40, -20 -62, 0 -64 C 20 -62, 30 -40, 26 0 Z" />
+        <circle cx="0" cy="-78" r="18" />
+        <path d="M-15 -90 L-12 -106 L-3 -94 Z M15 -90 L12 -106 L3 -94 Z" />
+      </g>
+      <path className="ink-cat-tail" d="M24 -4 C 50 -6, 56 -30, 44 -48" fill="none" stroke="#1d1b19" strokeWidth="6" strokeLinecap="round" />
+      <circle cx="-6" cy="-80" r="2.4" fill="#f1d5d0" />
+      <circle cx="6" cy="-80" r="2.4" fill="#f1d5d0" />
+    </svg>
+  );
+}

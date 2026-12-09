@@ -1,5 +1,6 @@
-import { ReactNode, useEffect, useRef, type KeyboardEvent } from 'react';
+import { ReactNode, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CloseX } from './CloseX';
+import { RoomSecrets } from './RoomSecrets';
 import { GarmentFabric } from './FabricFill';
 import type { MyFabric } from '../engine/fabrics';
 
@@ -11,6 +12,8 @@ export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; 
   const box = useRef<HTMLDivElement>(null);
   // A tap closes it only once it has faded in: a quick double tap on Done opened it and closed it at once.
   const opened = useRef(Date.now());
+  // The same test as the picture's wide source, so the room's hidden things sit on the drawing shown.
+  const [wide] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-aspect-ratio: 1/1)').matches);
   useEffect(() => {
     box.current?.focus();
   }, []);
@@ -27,6 +30,7 @@ export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; 
           <source media="(min-aspect-ratio: 1/1)" srcSet="/rooms/sew-wide.webp" />
           <img src="/rooms/sew-tall.webp" alt="" />
         </picture>
+        <RoomSecrets room={wide ? 'sew-wide' : 'sew-tall'} />
         <div className="sew-finished-board">
           <p className="sew-finished-words">
             <span className="sew-finished-big">Finished</span>

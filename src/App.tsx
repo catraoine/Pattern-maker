@@ -76,6 +76,7 @@ import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from '.
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
+import { RoomSecrets } from './ui/RoomSecrets';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
@@ -1217,7 +1218,12 @@ export default function App() {
             <ChapterCover
               name="Style"
               room="/rooms/style.webp"
-              inRoom={<ArtNote />}
+              inRoom={
+                <>
+                  <ArtNote />
+                  <RoomSecrets room="style-cover" />
+                </>
+              }
               onClose={() => setCover(undefined)}
               places={[
                 { label: 'What to make', go: chooseGarment },
