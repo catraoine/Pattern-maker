@@ -46,7 +46,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen';
 import { CODE_MESSAGE, checkCode, hasAccess, rememberAccess, testerFromLink, withoutTester } from './access';
 import { cleanCode } from './photo/limit';
 import { atNewScreen, keepOffline } from './swUpdate';
-import { preloadScreens, screen } from './screens/load';
+import { extra, preloadScreens, screen } from './screens/load';
 import { FABRIC, StartOver, openLookNext, openTabNext } from './ui/StyleLayout';
 import { fabricReturning, leavePrintForFabric, openCutNext } from './ui/printReturn';
 import { KeptCount } from './ui/SaveControl';
@@ -155,7 +155,7 @@ const BrandsScreen = screen(() => import('./screens/BrandsScreen').then((m) => m
 const NightsScreen = screen(() => import('./screens/NightsScreen').then((m) => m.NightsScreen));
 const MadeScreen = screen(() => import('./screens/MadeScreen').then((m) => m.MadeScreen));
 const HelpScreen = screen(() => import('./screens/HelpScreen').then((m) => m.HelpScreen));
-const PinNotes = screen(() => import('./ui/PinNotes').then((m) => m.PinNotes));
+const PinNotes = extra(() => import('./ui/PinNotes').then((m) => m.PinNotes));
 const PlansScreen = screen(() => import('./screens/PlansScreen').then((m) => m.PlansScreen));
 const FittingScreen = screen(() => import('./screens/FittingScreen').then((m) => m.FittingScreen));
 const TrueScaleScreen = screen(() => import('./screens/TrueScaleScreen').then((m) => m.TrueScaleScreen));
