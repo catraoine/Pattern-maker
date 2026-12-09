@@ -265,17 +265,24 @@ function Steps({ eyebrow, title, intro, steps, after }: { eyebrow: string; title
 // The views' and later tools' pages. Their steps are the words their old Demo clips said, which were checked against
 // the app when the clips were made; each gets a clip of the real screen when it is recorded again (Cat, Nov 30).
 const PAGES: Record<Exclude<InfoPage, 'fit' | 'feel' | 'move' | 'draw'>, () => ReactNode> = {
+  // Not "drag the hem": on the Ice Peplum the dot moves the peplum seam, and the Black Vest has set lengths only (FP walk,
+  // Dec 8). Its clip is the example skirt, where the dot is the hem.
   style: () => (
-    <Steps
-      eyebrow="Style"
-      title="Styling your pattern"
-      intro="Every choice here redraws your pattern to fit your measurements. The window shows the garment as you change it."
-      steps={[
-        'Pick a shape, and your pattern redraws to fit you.',
-        'Drag the hem up or down to set the length.',
-        'Front shows the garment on your form, Flat shows it laid flat, All round turns it in its cloth, and Pattern shows the pieces you will cut.',
-      ]}
-    />
+    <>
+      <p className="eyebrow">Style</p>
+      <Title>Styling your pattern</Title>
+      <InfoClip
+        name="style"
+        label="The example skirt on Front: its hem dragged shorter, then shown on Flat and Pattern."
+        steps={[
+          [0, 'Drag the dot to set the length.'],
+          [5.1, 'Flat shows it laid flat.'],
+          [7.8, 'Pattern shows the pieces you will cut.'],
+        ]}
+      />
+      <p>Every choice here redraws your pattern to fit your measurements. Pick a shape, then choose a length, or drag the dot in the window where there is one.</p>
+      <p>Front shows the garment on your form, and All round turns it in its cloth.</p>
+    </>
   ),
   allround: () => (
     <Steps
