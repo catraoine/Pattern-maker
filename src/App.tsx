@@ -77,6 +77,7 @@ import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
+import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
@@ -1233,6 +1234,7 @@ export default function App() {
                 <>
                   <ArtNote />
                   <RoomSecrets room="style-cover" />
+                  <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" />
                 </>
               }
               onClose={() => setCover(undefined)}

@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Step } from '../navigation';
+import { NoteCard } from './RoomNote';
 
 // Carry on through your door (Cat's 5A, Dec 9): on Welcome back, Carry on shows the house from the chapter films, the
 // door of the chapter you are going back to lit, and walks in through it. Once a visit; a tap skips it; none with less
@@ -30,6 +31,10 @@ export function houseWalkPlays() {
 
 export function HouseWalk({ to, onArrive, onDone }: { to: Step; onArrive: () => void; onDone: () => void }) {
   const arrived = useRef(false);
+  // The brass plaque inside the front door (Cat's 1A, Dec 9): a tap holds the walk and opens what Maison Tracé means;
+  // closing it carries on into the chapter.
+  const [plaque, setPlaque] = useState(false);
+  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const arrive = () => {
     if (arrived.current) return;
     arrived.current = true;
@@ -43,9 +48,12 @@ export function HouseWalk({ to, onArrive, onDone }: { to: Step; onArrive: () => 
     }
     const a = setTimeout(arrive, ARRIVE_MS);
     const d = setTimeout(onDone, WALK_MS);
+    timers.current = [a, d];
     // Keys skip it too, and Enter or Space don't press the Carry on still focused underneath a second time.
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return;
+      // With the plaque's note open, its own Escape closes it and carries on.
+      if (timers.current.length === 0) return;
       e.preventDefault();
       arrive();
       onDone();
@@ -61,7 +69,7 @@ export function HouseWalk({ to, onArrive, onDone }: { to: Step; onArrive: () => 
   const [x, y] = DOORS[to];
   return (
     <div
-      className="house-walk"
+      className={plaque ? 'house-walk held' : 'house-walk'}
       aria-hidden="true"
       // On click, not pointer down: closing on the press let the tap's click land on the chapter drawn underneath.
       onClick={() => {
@@ -72,7 +80,28 @@ export function HouseWalk({ to, onArrive, onDone }: { to: Step; onArrive: () => 
       <div className="house-walk-pic" style={{ transformOrigin: `${x * 100}% ${y * 100}%` }}>
         <img src="/rooms/house.webp" alt="" />
         <span className="house-walk-light" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />
+        <button
+          type="button"
+          className="house-plaque"
+          tabIndex={-1}
+          aria-label="Maison Tracé"
+          onClick={(e) => {
+            e.stopPropagation();
+            timers.current.forEach(clearTimeout);
+            timers.current = [];
+            setPlaque(true);
+          }}
+        />
       </div>
+      {plaque && (
+        <NoteCard
+          id="maison"
+          onClose={() => {
+            arrive();
+            onDone();
+          }}
+        />
+      )}
     </div>
   );
 }

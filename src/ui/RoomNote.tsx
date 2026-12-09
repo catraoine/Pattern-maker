@@ -1,0 +1,126 @@
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+// Notes to find in the house (Cat, Dec 9: 1A 2A 3ABCD on "The Maison note and more"): a small paper tag hangs in each
+// room, and the brass plaque by the house's front door; a tap opens a short card on the wall with something worth
+// knowing. Friendly, never a rule sheet. Measure and Print hold their notes ready for when their rooms are in the app.
+
+type NoteId = 'maison' | 'measure' | 'style' | 'print' | 'sew';
+
+interface Note {
+  title: string;
+  /** Said under the title, small and spaced: how the name sounds. */
+  sound?: string;
+  /** A dictionary-style line, set apart from the rest. */
+  define?: string;
+  lines: string[];
+  /** Signed off in handwriting. */
+  sign?: string;
+}
+
+// Every claim here is true in the app (checked Dec 9): the 10 cm test square is on the pattern's first pages, Print says
+// "Print at 100% (actual size)", the copy shop way asks for A0, What to make has the photo, words, collection, era and
+// block ways in, and Sew it opens one step at a time with Next step.
+const NOTES: Record<NoteId, Note> = {
+  maison: {
+    title: 'Maison Tracé',
+    sound: 'may-zon  tra-say',
+    define: 'tracé (noun), in tailoring: the drafted line of a pattern, its outline traced onto paper, then onto cloth.',
+    lines: ['Every line here is traced from your own measurements.'],
+    sign: 'Patterns drafted to you.',
+  },
+  measure: {
+    title: 'Take your time here',
+    lines: [
+      'Your measurements make or break the fit: every line of your pattern comes from them.',
+      'So grab a friend to hold the tape, stand the way you normally do, and measure twice. It’s worth it.',
+    ],
+  },
+  style: {
+    title: 'Start anywhere',
+    lines: [
+      'The rail is just one way in. Start from a photo, your own words, the collection, an era piece or a plain block, then change any line you like.',
+      'Whatever you make is drafted to you.',
+    ],
+  },
+  print: {
+    title: 'Before you cut',
+    lines: [
+      'Print at 100% (actual size), never “fit to page”.',
+      'Then measure the test square. If it’s 10 cm, everything is right; if not, check the print setting before you tape the pages.',
+      'Or skip the taping and take the A0 file to a copy shop.',
+    ],
+  },
+  sew: {
+    title: 'Sew along',
+    lines: [
+      'Start sewing opens your steps one at a time, each drawn from your own pattern’s pieces.',
+      'Keep it open beside the machine and tap Next step as you go.',
+    ],
+  },
+};
+
+/** The card itself, over the whole screen; a tap anywhere, the close mark or Escape closes it. */
+export function NoteCard({ id, onClose }: { id: NoteId; onClose: () => void }) {
+  const n = NOTES[id];
+  useEffect(() => {
+    // Caught first and kept to itself, so Escape closes only the note, not the cover or room it opened over.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopPropagation();
+      onClose();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [onClose]);
+  return createPortal(
+    <div
+      className="room-note"
+      onClick={(e) => {
+        // Inside a room that closes on any tap (Sew's Finished), the note's own tap stays its own.
+        e.stopPropagation();
+        onClose();
+      }}
+    >
+      <div className="room-note-card" role="dialog" aria-modal="true" aria-labelledby="room-note-title">
+        <button type="button" className="room-note-x" aria-label="Close" autoFocus onClick={onClose}>
+          ×
+        </button>
+        <h2 id="room-note-title">{n.title}</h2>
+        {n.sound && <p className="room-note-sound">{n.sound}</p>}
+        {n.define && <p className="room-note-define">{n.define}</p>}
+        {n.lines.map((l) => (
+          <p key={l}>{l}</p>
+        ))}
+        {n.sign && <p className="room-note-sign">{n.sign}</p>}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+/** A little paper swing tag in a room drawing, hung at [x, y] (fractions of the drawing); a tap opens its note. */
+export function NoteTag({ id, at, label }: { id: NoteId; at: [number, number]; label: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        className="note-tag"
+        style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }}
+        aria-label={label}
+        onClick={(e) => {
+          e.stopPropagation();
+          setOpen(true);
+        }}
+      >
+        <svg viewBox="0 0 24 44" aria-hidden="true">
+          <path d="M12 0 L12 14" stroke="#2b2418" strokeWidth="1" />
+          <path d="M5 14 L19 14 L22 20 L22 42 L2 42 L2 20 Z" fill="#efe4cc" stroke="#2b2418" strokeWidth="1.2" />
+          <circle cx="12" cy="19" r="1.8" fill="none" stroke="#2b2418" />
+        </svg>
+      </button>
+      {open && <NoteCard id={id} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
