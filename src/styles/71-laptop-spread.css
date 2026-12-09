@@ -66,3 +66,31 @@
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* "Do these look right?" across the screen too (FR walk, Dec 9: a narrow column with most of the width empty): the same
+   width as What to make, the rows in three columns side by side, the button under them at its own size. */
+@media (min-width: 1100px) {
+  .welcome .welcome-card.measure-step:not(.has-hero):not(.centred):has(.check-list:not(.idea-picks)) {
+    max-width: none !important;
+    width: min(1640px, calc(100vw - 112px)) !important;
+    margin: 0 auto;
+  }
+  .measure-step:not(.has-hero):not(.centred) .check-list:not(.idea-picks) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 48px;
+    border-top: 0;
+  }
+  .measure-step:not(.has-hero):not(.centred) .check-list:not(.idea-picks) > li {
+    border-top: 1px solid var(--line);
+  }
+  /* A reason by its row spans the whole width, so its row's neighbours keep their line. */
+  .measure-step:not(.has-hero):not(.centred) .check-list:not(.idea-picks) > li:has(.check-reason) {
+    grid-column: 1 / -1;
+  }
+  .measure-step:not(.has-hero):not(.centred):has(.check-list:not(.idea-picks)) button.primary {
+    width: fit-content !important;
+    min-width: 360px;
+    padding-inline: 48px;
+  }
+}
