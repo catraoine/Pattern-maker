@@ -21,7 +21,7 @@ import { BODICE_FIELDS, SKIRT_FIELDS, TROUSERS_FIELDS, Unit, type FormKind } fro
 import { describePattern } from './describe';
 import { FitForm } from '../ui/FitForm';
 import { FitFeedback, fitReport, fitSummary, sendFitReport } from '../fit';
-import type { MeasurementId, MeasurementValues } from '../measurements';
+import type { Garment, MeasurementId, MeasurementValues } from '../measurements';
 import { Mode, shows } from '../mode';
 import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
@@ -130,7 +130,9 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         // less any number. Anything else hangs in calico.
         const values = valuesFor(p);
         const base = p.name.replace(/ \d+$/, '');
-        const look = COLLECTION.find((l) => lookNameOf(l.garment, p.choices, values) === l.name) ?? COLLECTION.find((l) => l.name === base);
+        // (Only a look of the pattern's own garment: a skirt's choices say nothing of being a skirt.)
+        const garment = (p.choices as { garment?: Garment }).garment ?? 'skirt';
+        const look = COLLECTION.find((l) => l.garment === garment && lookNameOf(garment, p.choices, values) === l.name) ?? COLLECTION.find((l) => l.name === base);
         return { id: p.id, name: p.name, flat: choicesFlat(p.choices, withEstimates(values, formOf(personFor(p)))), fabric: look && lookFabric(look.fabric) };
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- valuesFor and personFor read only account and person

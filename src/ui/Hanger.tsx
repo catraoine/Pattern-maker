@@ -37,6 +37,7 @@ function Bar({ from, to, top }: { from: [number, number]; to: [number, number]; 
 export function HangerOver({ flat, pad, className }: { flat: Flat; pad: number; className: string }) {
   const v = flat.views[0];
   const body = v.shapes.filter((_, i) => !v.sleeves?.includes(i)).flat();
+  if (!body.length) return null;
   const top = Math.min(...body.map((q) => q.y));
   // The bar lies on the shoulders: as far out as the body reaches in its top few centimetres (the sleeves hang below).
   const near = body.filter((q) => q.y < top + SHOULDER_CM);
