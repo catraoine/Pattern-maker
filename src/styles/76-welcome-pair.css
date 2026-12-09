@@ -163,20 +163,13 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
   text-shadow: none;
 }
 
-/* The language as one flag at the end of the email line; the others open in a small black box under it. */
-.waitlist-email {
-  position: relative;
-}
-.waitlist-email input {
-  padding-right: 58px;
-}
+/* The language as one small flag in the top right corner, opposite the stamp; the others open in a small black box
+   under it. On the page itself (LangPick draws it on the body), so it scrolls away with the stamp. */
 .lang-pick {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  top: 0;
-  display: flex;
-  align-items: center;
+  z-index: 30;
+  top: 10px;
+  right: 12px;
 }
 .lang-pick-now {
   display: flex;
@@ -184,7 +177,7 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
   gap: 5px;
   min-width: 0;
   min-height: 44px;
-  padding: 0 2px 0 6px;
+  padding: 0 4px 0 6px;
   border: 0;
   background: none;
   color: rgba(242, 236, 224, 0.85);
@@ -192,6 +185,8 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
 }
 .lang-pick-now svg:first-child {
   display: block;
+  width: 24px;
+  height: 16px;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
 }
 .lang-pick-now:focus-visible {
@@ -200,16 +195,22 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
 }
 .lang-pick-menu {
   position: absolute;
-  z-index: 5;
-  right: -6px;
-  top: calc(100% - 2px);
+  right: 0;
+  top: calc(100% - 4px);
   padding: 2px 6px;
   background: rgba(0, 0, 0, 0.9);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
 }
 .lang-pick-menu .lang-flags {
+  flex-direction: column;
   flex-wrap: nowrap;
   gap: 0;
+}
+@media (min-width: 960px) {
+  .lang-pick {
+    top: 14px;
+    right: 24px;
+  }
 }
 
 /* The waitlist's form drawn a little smaller on a phone, so more of it shows above the words, as on the welcome (Cat:

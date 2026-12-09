@@ -150,9 +150,9 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
             Your email
           </label>
           <input id="wl-email" name="email" type="email" required maxLength={200} autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          {/* The language as one flag on the email line, the others opening from it (Cat, Dec 9). */}
-          <LangPick value={lang} onChange={setLang} />
         </div>
+        {/* The language as one flag in the page's corner, the others opening from it (Cat, Dec 9). */}
+        <LangPick value={lang} onChange={setLang} />
         {lang !== 'en' && <p className="waitlist-lang-note">We'll tell you when Maison Tracé speaks it.</p>}
         <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="mt-hp" value={website} onChange={(e) => setWebsite(e.target.value)} />
         <button type="submit" className="primary" disabled={state === 'sending'}>

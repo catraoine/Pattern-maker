@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { SEW_LANGS, SEW_LANG_NAME, type SewLang } from '../langs';
 
 /** The flags drawn small, in full colour with an ink outline, like the app's colour drawings (Cat, Dec 9: "Put the
@@ -76,8 +77,9 @@ function LangFlags({ value, onChange }: { value: SewLang; onChange: (lang: SewLa
   );
 }
 
-/** The language as one flag at the end of the email line, the others opening from it (Cat, Dec 9: the row of seven
- *  flags and its "I sew in" cluttered the waitlist; "only 1 with selector, on the line of email"). */
+/** The language as one small flag in the page's top right corner, opposite the stamp, the others opening from it (Cat,
+ *  Dec 9: the row of seven flags and its "I sew in" cluttered the waitlist; on the email line it read like a phone
+ *  number's country code, so it moved to the corner). Drawn on the page itself, out of the waitlist's rising words. */
 export function LangPick({ value, onChange }: { value: SewLang; onChange: (lang: SewLang) => void }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -97,7 +99,7 @@ export function LangPick({ value, onChange }: { value: SewLang; onChange: (lang:
       document.removeEventListener('keydown', esc);
     };
   }, [open]);
-  return (
+  return createPortal(
     <div className="lang-pick" ref={box}>
       <button type="button" className="lang-pick-now" aria-expanded={open} aria-label={`I sew in ${SEW_LANG_NAME[value]}`} title={`I sew in ${SEW_LANG_NAME[value]}`} onClick={() => setOpen(!open)}>
         <Flag id={value} at="now" />
@@ -116,6 +118,7 @@ export function LangPick({ value, onChange }: { value: SewLang; onChange: (lang:
           />
         </div>
       )}
-    </div>
+    </div>,
+    document.body,
   );
 }
