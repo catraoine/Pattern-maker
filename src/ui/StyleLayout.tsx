@@ -112,8 +112,35 @@ let lookNext = false;
 export const openLookNext = (open = true) => {
   lookNext = open;
 };
-/** The step last open on a garment's style screen, so coming back to it (from Review, Print or anywhere) opens there. */
-let leftOn: { name: string; tab: string; q?: string } | undefined;
+/** The step last open on a garment's style screen, so coming back to it (from Review, Print or anywhere) opens there.
+ *  Kept past the tab too: Carry on after leaving partway through styling landed on Your look, four taps from the step
+ *  that was open (FQ walk, Dec 9). `editing` says the questions were open, not Your look. */
+type Place = { name: string; tab: string; q?: string; editing?: boolean };
+// Under the app's own prefix, so a ?fresh link or Delete everything clears it with the rest.
+const PLACE_KEY = 'pattern-maker:style-place';
+let leftOn: Place | undefined = (() => {
+  try {
+    return (JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as Place | null) ?? undefined;
+  } catch {
+    return undefined;
+  }
+})();
+const storePlace = (p: Place | undefined) => {
+  leftOn = p;
+  try {
+    if (p) localStorage.setItem(PLACE_KEY, JSON.stringify(p));
+    else localStorage.removeItem(PLACE_KEY);
+  } catch {
+    // Storage off: the place is kept for this visit only.
+  }
+};
+/** A new start forgets where the last piece's styling was left. */
+export const forgetStylePlace = () => storePlace(undefined);
+/** Carry on into a collection look: it opens on Your look, unless the questions were open when it was left. */
+let carrying = false;
+export const carryOnStyle = () => {
+  carrying = true;
+};
 
 
 // The choices sit on a few tabs (Cat, 2026-10-18), so the whole row fits on a phone and the tailor's words
@@ -657,7 +684,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // through its measurements, or from Style in the top bar, the intro read as restyling from scratch, though the look was
   // set (pretend tester EJ walk, Nov 27). The intro still shows the first time Change a detail opens the questions.
   useLayoutEffect(() => {
-    if (lookNext || (look && intro)) lookReview();
+    const leftEditing = carrying && mine && leftOn!.editing;
+    if (lookNext || (look && intro) || (carrying && look && !leftEditing)) lookReview();
+    carrying = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, []);
   // The open question on each step. Every question starts folded (Cat, 2026-11-06: the first one stood open, so
@@ -665,8 +694,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The question open on that step too (Cat's K, Nov 8: on a phone each question is its own screen).
   const [folds, setFolds] = useState<Record<string, string>>(() => (!nextTab && mine && leftOn!.q ? { [leftOn!.tab]: leftOn!.q } : {}));
   useEffect(() => {
-    if (active) leftOn = { name, tab: active, q: folds[active] };
-  }, [name, active, folds]);
+    if (active) storePlace({ name, tab: active, q: folds[active], editing: page === 'edit' });
+  }, [name, active, folds, page]);
   const [steady] = useState(steadyNow);
   // On a computer a question opened below an open one leaves that one open (kept): shut, it pulled the question clicked
   // up from under the pointer by as much as its answer was tall, 100 to 420 px (pretend tester walk EQ, Nov 29).

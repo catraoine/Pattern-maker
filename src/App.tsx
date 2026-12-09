@@ -47,7 +47,7 @@ import { CODE_MESSAGE, checkCode, hasAccess, rememberAccess, testerFromLink, wit
 import { cleanCode } from './photo/limit';
 import { atNewScreen, keepOffline } from './swUpdate';
 import { extra, preloadScreens, screen } from './screens/load';
-import { FABRIC, StartOver, openLookNext, openTabNext } from './ui/StyleLayout';
+import { FABRIC, StartOver, carryOnStyle, forgetStylePlace, openLookNext, openTabNext } from './ui/StyleLayout';
 import { fabricReturning, leavePrintForFabric, openCutNext } from './ui/printReturn';
 import { KeptCount } from './ui/SaveControl';
 import { GARMENT_NAME, baseDone, forgetMeasuringFor, leftPartway } from './measureFlow';
@@ -698,6 +698,7 @@ export default function App() {
     } catch {
       // Storage off: nothing was kept.
     }
+    forgetStylePlace();
     setAccount(keepThenFresh(garment).account);
     setFreshStart(true);
     chooseGarment();
@@ -1316,7 +1317,8 @@ export default function App() {
                         if (chapter) return throughDoor(chapter === 'sew' ? 'sew' : 'export', () => setStep(chapter));
                         if (isSaved) return throughDoor('export', () => setStep('export'));
                         throughDoor('style', () => {
-                          if (lookName) openLookNext();
+                          // A look opens on itself, unless it was left partway through changing a detail (FQ walk, Dec 9).
+                          if (lookName) carryOnStyle();
                           setStep('style');
                         });
                       },
