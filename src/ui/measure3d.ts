@@ -8,6 +8,7 @@ import { FORM_FLOOR, FORM_LEG, FORM_LEG_X } from './ContourForm';
 import { cap, material, sweep } from './allRoundMesh';
 import { GILD, GROUND, hex } from './palette';
 import LIMBS from './measureLimbs.json';
+import { drawnLook, type DrawnLook } from './measure3dDrawn';
 import { drape, flush, girthOn, hit, join, lengthOn, type Part, type Surface } from './measure3dPaths';
 
 type V3 = [number, number, number];
@@ -617,8 +618,8 @@ function fitBody(body: WholeBody) {
   return { pos: out, joints };
 }
 
-export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot, lift: Lift = 'none', limbs = true, finish: Finish = 'satin', limbData: typeof LIMBS = LIMBS, darkTape = false, shade?: string, tapeColours?: { face: string; ink: string }, tapeShadow = false, whole?: WholeBody, tapeCm = 1.6, id?: string, knotFront = false) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot, lift: Lift = 'none', limbs = true, finish: Finish = 'satin', limbData: typeof LIMBS = LIMBS, darkTape = false, shade?: string, tapeColours?: { face: string; ink: string }, tapeShadow = false, whole?: WholeBody, tapeCm = 1.6, id?: string, knotFront = false, drawn?: DrawnLook) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !!drawn, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.9;
@@ -855,9 +856,12 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
 
   const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
   camera.up.set(0, -1, 0);
+  // The drawn look (calico, ink line, a head with a face) redraws everything built above; see measure3dDrawn.ts.
+  const ink = drawn ? drawnLook(renderer, scene, turning, formMeshes, drawn, formR, NECK_TOP + 0.06) : undefined;
 
   const render = (f: MeasureFrame, w: number, h: number) => {
-    renderer.setSize(w, h, false);
+    // Drawn at twice the size and shown at the frame's own, so the ink line is smooth.
+    renderer.setSize(drawn ? w * 2 : w, drawn ? h * 2 : h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     // The aim turns with the form: a point at (x, z) turned by the form's turn.
@@ -879,7 +883,8 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
     knot.visible = kt > 0;
     knot.scale.setScalar(Math.max(0.001, kt));
     place(end, 0, 1);
-    renderer.render(scene, camera);
+    if (ink) ink.render(camera);
+    else renderer.render(scene, camera);
   };
   return { render, total: rib.total * CM, view: shot.view };
 }
