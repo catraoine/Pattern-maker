@@ -723,7 +723,7 @@
 }
 
 /* The way back to the chapter films (Cat, Dec 9): handwritten like the How it works label, a size smaller, with no ring,
-   so it reads as the label's quieter partner under it on a cover, and as four handwritten names in Your account. */
+   so it reads as the label's quieter partner under it on a cover. (All four films are in the Maison.) */
 .film-again {
   display: inline-block;
   min-height: 44px;
@@ -747,14 +747,6 @@
 .cover-how .film-again {
   display: block;
   margin: 4px auto 0;
-}
-.films-again {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 18px;
-}
-.films-again .film-again {
-  padding-left: 0;
 }
 @media (min-width: 900px) {
   .film-again {

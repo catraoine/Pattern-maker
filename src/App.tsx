@@ -1561,7 +1561,6 @@ export default function App() {
               onMode={setMode}
               account={account}
               onLegal={openLegal}
-              onFilm={playFilm}
               unit={saved.unit}
               onName={(name) => setAccount({ ...account, name })}
               onUnit={(unit) => setSaved({ ...saved, unit })}
