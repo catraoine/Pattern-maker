@@ -621,9 +621,10 @@ async function photoMoment(line = 'Start from a photo.', lineEnd = 4.1) {
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     const k = ${WIDE ? 1.6 : 2.1}, px0 = ${WIDE ? 420 : 120}, py0 = ${WIDE ? 220 : 420};
     const iw = 250 * k, ih = 330 * k, pad = 14 * k, pw = iw + 2 * pad, ph = ih + pad + 56 * k;
-    const p = ease(t / 0.6);
+    // Up from the first frame: the collection dissolves straight into it, no bare wall between (Dec 9).
+    const p = 1;
     g.save(); g.globalAlpha = p;
-    g.translate(px0 + pw / 2, py0 + ph / 2 + (1 - p) * 20); g.rotate(-4 * Math.PI / 180);
+    g.translate(px0 + pw / 2, py0 + ph / 2); g.rotate(-4 * Math.PI / 180);
     g.shadowColor = 'rgba(0,0,0,0.55)'; g.shadowBlur = 36; g.shadowOffsetY = 18;
     g.fillStyle = '#efe4cc'; g.fillRect(-pw / 2, -ph / 2, pw, ph); g.shadowColor = 'transparent';
     const im = a.photo, s = Math.max(iw / im.width, ih / im.height);
@@ -653,7 +654,7 @@ async function photoMoment(line = 'Start from a photo.', lineEnd = 4.1) {
     if (l > 0) { g.save(); g.strokeStyle = '#f2c2b8'; g.lineWidth = 6; g.lineCap = 'round'; g.setLineDash([400 * l, 400]);
       g.beginPath(); ${WIDE ? 'g.moveTo(960, 520); g.bezierCurveTo(1000, 470, 1040, 470, 1070, 500);' : 'g.moveTo(470, 1290); g.bezierCurveTo(420, 1330, 450, 1400, 540, 1410);'} g.stroke(); g.restore(); }
   `, { photo: dataUrl(resolve('scripts/tour/photo-python-dress.jpg'), 'image/jpeg'), dress: dataUrl(resolve(`scripts/tour/photo-drawing-${WIDE ? 'wide' : 'phone'}.png`), 'image/png') });
-  return piece({ onWall: true, src: drawn, dur: 4.4, fadeIn: 0.3, fadeOut: 0.5, notes: [[await note(line), 0.2, lineEnd]] }); // 4.4 s, long enough to read the line (Cat, Nov 21)
+  return piece({ onWall: true, src: drawn, dur: 4.4, fadeIn: 0, fadeOut: 0.5, notes: [[await note(line), 0.2, lineEnd]] }); // 4.4 s, long enough to read the line (Cat, Nov 21)
 }
 async function shopMoment() {
   // The Fabric step's own partner-shop list for the silk picked, gliding down through the swatches (Cat, Nov 14: all
@@ -1117,8 +1118,7 @@ const CUTS = {
           await dissolve(hold, drawing, 1.8),
         ];
       })(),
-      await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: f, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }),
-      await photoMoment('or start from a photo.'),
+      await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
       // 2026-10-24: no flash back to the dress between them), each dissolving into the next.
       // Shop the fabric sits with Style, straight after the dress is styled (Cat, 2026-11-02: not after the
