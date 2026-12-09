@@ -464,7 +464,32 @@ if (process.env.TOUR_GRID) {
   await start();
   const ct0 = Date.now();
   const cmark = (what) => { chooseMarks[what] = Number(((Date.now() - ct0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'choose-marks.json'), JSON.stringify(chooseMarks)); };
-  await wait(1100);
+  await wait(900);
+  // The page glides up to show the blocks under the doors, and back, before the tap (Cat, Dec 8: "The screen with the
+  // choose selections should scroll up to see garment blocks a bit"). By a transform, so the glide is smooth.
+  if (process.env.TOUR_CHOOSE_GLIDE !== '0') {
+    const glideMain = (by, ms) => p.evaluate(([by, ms]) => new Promise((done) => {
+      const el = document.querySelector('main');
+      el.style.willChange = 'transform';
+      const from = Number(el.dataset.glideY ?? 0);
+      const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      let t0;
+      const step = (now) => {
+        t0 ??= now;
+        const x = Math.max(0, Math.min(1, (now - t0) / ms));
+        const y = from + (by - from) * ease(x);
+        el.style.transform = `translateY(${(-y).toFixed(3)}px)`;
+        if (x < 1) requestAnimationFrame(step); else { el.dataset.glideY = String(by); done(); }
+      };
+      requestAnimationFrame(step);
+    }), [by, ms]);
+    cmark('glide');
+    await glideMain(await p.evaluate(() => Math.round(innerHeight * (innerWidth > 900 ? 0.2 : 0.3))), 1500);
+    await wait(900);
+    await glideMain(0, 1300);
+    await main.evaluate((el) => { el.style.transform = ''; el.style.willChange = ''; delete el.dataset.glideY; });
+    await wait(500);
+  }
   cmark('tap');
   await press(main.getByRole('button', { name: /^Describe your vision/ }), 0);
   // The describe and answer pages keep their own titles: only the grid's question is left out.
@@ -978,6 +1003,21 @@ if (DRAW) {
 } else {
   await tap(patternView, 0);
   await main.getByRole('button', { name: 'Move points' }).waitFor({ timeout: 20000 });
+  // draft: the app's own Draft it playing, the pattern drafting itself line by line on the wall (Cat, Dec 8: "Do we
+  // have watch it draft in there? Add for sure"). Paused before Move points.
+  const draftIt = main.locator('.watch-draft .watch-play').filter({ visible: true }).first();
+  if (await draftIt.count()) {
+    const draftTop = await p.addStyleTag({ content: captionRoom });
+    await wait(900);
+    await start();
+    await wait(700);
+    await press(draftIt, 0);
+    await wait(Number(process.env.TOUR_DRAFT_MS ?? 15000));
+    await stop('draft');
+    if (await draftIt.count()) await draftIt.evaluate((el) => el.click());
+    await draftTop.evaluate((el) => el.remove());
+    await wait(800);
+  } else console.log('  no Draft it button');
   await tap(main.getByRole('button', { name: 'Move points' }), 1200);
   await p.locator('main svg.point-svg').waitFor({ timeout: 20000 });
   // The paper behind the pieces, as the app draws it.
@@ -1297,6 +1337,17 @@ await wait(600);
   await wait(1300);
   await press(p.locator('.sewmode').getByRole('button', { name: /^Next step/ }), 0);
   await wait(2400);
+  // More steps, each with its picture stitching in, so the film can show the sewing demos playing one after another
+  // (Cat, Dec 8: "show off sewing section more, have sewing demos playing"). Each step's start is kept in sew-marks.json.
+  const sm = [];
+  for (let i = 0; i < Number(process.env.TOUR_SEW_MORE ?? 4); i++) {
+    const next = p.locator('.sewmode').getByRole('button', { name: /^Next step/ });
+    if (!(await next.count())) break;
+    sm.push(Number((Date.now() / 1000 - skipped - frames[0].t).toFixed(2)));
+    await press(next, 0);
+    await wait(2800);
+  }
+  writeFileSync(join(OUT, 'sew-marks.json'), JSON.stringify(sm));
   await stop('sew');
   await p.locator('.sewmode .sewmode-close').click();
   await sewTop.evaluate((el) => el.remove());
