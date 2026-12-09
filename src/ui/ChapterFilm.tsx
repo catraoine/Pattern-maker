@@ -39,6 +39,15 @@ export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: 
   // A screen wider than tall gets the film drawn wide (the same house, the laptop rooms).
   const [wide] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-aspect-ratio: 1/1)').matches);
   const file = `/chapters/${chapter}${wide ? '-wide' : ''}`;
+  // The film's last frame holds the room closer than the cover under it does, so it fades into the page rather than
+  // cutting to it (colour thread, Dec 9). A second tap while it fades does nothing more.
+  const [leaving, setLeaving] = useState(false);
+  const close = () => {
+    if (leaving) return;
+    setLeaving(true);
+    video.current?.pause();
+    setTimeout(onDone, 400);
+  };
   useEffect(() => {
     try {
       localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), chapter])]));
@@ -54,13 +63,13 @@ export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: 
       setMuted(true);
       v.play().catch(() => setEnded(true));
     });
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && onDone();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once as the film opens; onDone doesn't change while it plays
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once as the film opens; Escape's close is the one from that first render, which only needs onDone
   }, []);
   return (
-    <div className="chapter-film" role="dialog" aria-modal="true" aria-label="Chapter film" ref={box} tabIndex={-1} onClick={onDone}>
+    <div className={leaving ? 'chapter-film leaving' : 'chapter-film'} role="dialog" aria-modal="true" aria-label="Chapter film" ref={box} tabIndex={-1} onClick={close}>
       <div className={wide ? 'chapter-film-frame wide' : 'chapter-film-frame'}>
         <video ref={video} src={`${file}.mp4`} poster={`${file}.jpg`} playsInline preload="auto" onEnded={() => setEnded(true)} aria-hidden="true" />
       </div>
@@ -78,7 +87,7 @@ export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: 
         </button>
       )}
       {!ended && (
-        <button type="button" className="how-skip chapter-film-skip" onClick={onDone}>
+        <button type="button" className="how-skip chapter-film-skip" onClick={close}>
           Skip <span aria-hidden="true">›</span>
         </button>
       )}
@@ -86,7 +95,7 @@ export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: 
         // Clicks inside the end row don't close the film behind them.
         <div className="chapter-film-end" onClick={(e) => e.stopPropagation()}>
           <HowLabel chapter={HOW_OF[chapter]} onPlay={() => onHow(HOW_OF[chapter])} />
-          <button type="button" className="chapter-film-in" onClick={onDone}>
+          <button type="button" className="chapter-film-in" onClick={close}>
             Go in <span aria-hidden="true">›</span>
           </button>
         </div>
