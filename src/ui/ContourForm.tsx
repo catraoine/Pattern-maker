@@ -473,12 +473,14 @@ export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number
   if (fuller > 0) R = fuller >= 1 ? R_WOMENSWEAR_WELCOME : curvierBy(R_WOMENSWEAR, fuller);
   const was = ink;
   ink = CALICO_FORM;
+  backSeams = true;
   g.lineCap = 'round';
   g.lineJoin = 'round';
   try {
     paintCalicoFigure(g, S, cx, (y) => wy + (y - 0.1) * S, lineFor(S), spin);
   } finally {
     ink = was;
+    backSeams = false;
     pickForm(undefined);
   }
 }
@@ -1310,8 +1312,12 @@ function paintWaistString(g: CanvasRenderingContext2D, S: number, cx: number, Y:
 }
 
 /** The long lines that stay on the calico form, as angles round it: the centre front and two princess seams, like the
- *  seams of a real dress form's cover, and a line near each side to show it is round. */
-const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, Math.PI - 0.12];
+ *  seams of a real dress form's cover, and a line near each side to show it is round. The back has its own centre and
+ *  princess seams, so a form that turns keeps lines on it all the way round (Cat, Dec 8: "make sure form lines stay on
+ *  form during spin"); facing front they are behind it and not drawn. Only the film's turning form draws them
+ *  (backSeams), so the app's own back and side views are unchanged until Cat says otherwise. */
+let backSeams = false;
+const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, Math.PI - 0.12, (3 * Math.PI) / 2, (3 * Math.PI) / 2 - 0.62, (3 * Math.PI) / 2 + 0.62];
 
 /** The form in calico from the neck to the floor: one filled shape for the body and both legs, the ink outline round it,
  *  and its seams following the body as it turns. The head and arms are painted after, in the same calico.
@@ -1367,10 +1373,15 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   g.strokeStyle = FORM_SEAM;
   g.lineWidth = 0.75;
   for (const a of SEAM_ANGLES) {
+    if (a > Math.PI && !backSeams) continue;
     const th = a - spin;
     if (Math.sin(th) <= 1e-6) continue;
     const u = Math.cos(th);
-    const onBody = (y: number): Pt => [cx + u * R(y) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH];
+    // A line turning round to the edge fades as it goes, and never sits outside the outline (the turning form drew it
+    // just past its edge, as a second outline).
+    const edge = smooth((0.999 - Math.abs(u)) / 0.006);
+    if (edge <= 0) continue;
+    const onBody = (y: number): Pt => [cx + u * Math.min(R(y), outer(y) * 0.985) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH];
     const centre = Math.abs(u) < 0.05;
     const princess = !centre && Math.abs(u) < 0.75;
     if (princess) {
@@ -1387,10 +1398,10 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
         return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
       const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= 1.5);
-      g.globalAlpha = 0.7;
+      g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom + 1));
       for (let i = fadeFrom; i < pts.length - 1; i++) {
-        g.globalAlpha = 0.7 * (1 - (i - fadeFrom) / (pts.length - 1 - fadeFrom));
+        g.globalAlpha = 0.7 * edge * (1 - (i - fadeFrom) / (pts.length - 1 - fadeFrom));
         stroke(g, pts[i], pts[i + 1]);
       }
     } else {
@@ -1398,10 +1409,10 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       const to = centre ? CROTCH - 0.02 : 1.15;
       const pts = ys.concat(down).filter((y) => y < to).map(onBody);
       const fadeFrom = centre ? pts.length : Math.floor(pts.length * 0.8);
-      g.globalAlpha = 0.7;
+      g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom));
       for (let i = fadeFrom; i < pts.length - 1; i++) {
-        g.globalAlpha = 0.7 * (1 - (i - fadeFrom) / (pts.length - fadeFrom));
+        g.globalAlpha = 0.7 * edge * (1 - (i - fadeFrom) / (pts.length - fadeFrom));
         stroke(g, pts[i], pts[i + 1]);
       }
     }

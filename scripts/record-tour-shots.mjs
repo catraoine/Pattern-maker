@@ -24,6 +24,12 @@ await ctx.addInitScript(() => { window.__filmTape = true; });
 // set brighter on the wall so it reads at film size (Cat, Dec 8: "62 is way too dim").
 await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.eye-dim { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
 const p = await ctx.newPage();
+// The partner shops' cards for polyester cloth (polyester and poly-cotton) are left out of the film (Cat, Dec 8: "don't show polyester fabrics"):
+// the launch pieces are made in natural cloth. Hidden as they appear, so the cards after them close up.
+await p.addInitScript(() => {
+  const hide = () => document.querySelectorAll('.shopfab').forEach((b) => { if (/poly/i.test(b.textContent ?? '')) b.style.display = 'none'; });
+  addEventListener('DOMContentLoaded', () => { hide(); new MutationObserver(hide).observe(document.body, { childList: true, subtree: true }); });
+});
 const main = p.getByRole('main');
 const wait = (ms) => p.waitForTimeout(ms);
 

@@ -141,7 +141,7 @@ const eased = (stops, i) => {
 // notes: captions, each [picture, when it fades in, when it fades out], so a first-time viewer knows what each tap does.
 // onWall: the take is of one of the app's wall screens (the measuring pages, What to make), shown whole on the film's
 // wall; otherwise the take is a black screen, set on the wall as a screen (SCREEN).
-async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, crop = SHOT_CROP[shot] }) {
+async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, sink = 0, crop = SHOT_CROP[shot] }) {
   // A screen on the wall is cut to what it shows (crop), so no band of black is laid over it (Cat, Dec 8: "a big dumb"
   // black band, left over from where the narration used to sit).
   const edge = frame && onWall ? await mask(frame, onWall) : undefined;
@@ -197,6 +197,8 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   // screen's right edge brought to the middle).
   if (pan) v += `,pad=iw+${Math.round(pan * W)}:ih:0:0:0x000000,crop=${W}:${H}:${Math.round(pan * W)}:0`;
   if (drop) v += `,pad=iw:ih+${Math.round(drop * H)}:0:${Math.round(drop * H)}:0x000000,crop=${W}:${H}:0:0`;
+  // sink: film pixels a wall take is set lower, the film's own wall showing above it through a soft edge.
+  if (sink) v += `,format=rgba,pad=iw:ih+${sink}:0:${sink}:color=0x00000000,crop=${W}:${H}:0:0,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*clip((Y-${sink})/90,0,1)'`;
   if (slide) v += `,pad=iw*2:ih:iw:0:0x000000,crop=${W}:${H}:x='${W}*(0.3*min(1,t/${slide})+0.7*pow(min(1,t/${slide}),2))':y=0`;
   // tint: [r, g, b] multipliers, e.g. to take the cream pattern paper down to a deeper champagne.
   if (tint) v += `,colorchannelmixer=rr=${tint[0]}:gg=${tint[1]}:bb=${tint[2]}`;
@@ -455,7 +457,9 @@ const pages = (dur, fades) => (existsSync(SHEET) ? piece({ src: sheetPan(dur), d
 // Rendered frame by frame, so every line is sharp and the timing exact.
 const DRAFT = join(SHOTS, 'draft.svg');
 const NUMBERS = [['Waist', 62], ['Bust', 82], ['Hips', 90], ['Length', 112], ['Height', 176]];
-async function draftFilm(dur) {
+// wall: drawn in white on the film's wall, as the app's Draft it draws on Cat's cement, without the numbers, set in the
+// middle of the wall under the words (Cat, Dec 8: the pattern "should draft clear and beautiful").
+async function draftFilm(dur, { wall = false } = {}) {
   const svg = readFileSync(DRAFT, 'utf8');
   const frames = Math.round(dur * FPS);
   const dir = mkdtempSync(join(work, 'draft-'));
@@ -464,11 +468,11 @@ async function draftFilm(dur) {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
     const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
     document.body.innerHTML = h;
-  }, [CSS + `html,body{background:#000!important}
+  }, [CSS + (wall ? `${WALL_CSS} .dns{display:none!important} .dr svg > :not(polygon):not(polyline):not(text){display:none!important} .dr{padding-top:${Math.round(BAND.top * VH)}px!important;box-sizing:border-box}` : '') + `html,body{background:${wall ? 'transparent' : '#000!important'}}
     .dr{position:fixed;inset:0;display:flex;${WIDE ? 'flex-direction:row;align-items:center;justify-content:center;gap:56px' : 'flex-direction:column;align-items:center;justify-content:center;gap:20px;padding-top:40px'}}
-    .dr svg{${WIDE ? 'height:700px;width:auto' : 'width:410px;height:auto'};--paper:transparent;--ink:#d9c49b;overflow:visible}
+    .dr svg{${WIDE ? `height:${wall ? 580 : 700}px;width:auto` : 'width:424px;height:auto'};--paper:transparent;--ink:${wall ? '#f4eee4' : '#d9c49b'};overflow:visible}
     .dr svg polygon{stroke-width:${WIDE ? 0.32 : 0.42}px}.dr svg polyline{stroke-width:${WIDE ? 0.2 : 0.26}px}
-    .dr svg text{fill:#d9c49b!important;stroke:none!important;opacity:0}
+    .dr svg text{fill:${wall ? '#f4eee4' : '#d9c49b'}!important;stroke:none!important;opacity:0}
     .dns{display:flex;${WIDE ? 'flex-direction:column;gap:22px;width:200px' : 'flex-direction:row;gap:16px'}}
     .dn{display:flex;flex-direction:column;gap:6px;opacity:0;${WIDE ? '' : 'align-items:center'}}
     .dn b{font:500 ${WIDE ? 40 : 22}px/1 'Instrument Sans',sans-serif;color:#efe4cc}
@@ -974,7 +978,7 @@ const describeMoment = (dur) => canvasMoment(dur, `
   g.fillStyle = '#c8b27f'; g.fillRect(L, lineY, colW, Math.max(2, 1.2 * k));
   g.restore();
   // The dress it becomes, drawn big, coming up as the words are written.
-  const f = ease((t - 1.5) / 1.1);
+  const f = ease((t - 2.5) / 1.0); // the dress comes up once most of the idea is written (Cat, Dec 8: slightly later)
   if (f > 0) {
     const dw = dh * d.width / d.height;
     g.save(); g.globalAlpha = f; g.translate(0, (1 - f) * 16);
@@ -984,12 +988,12 @@ const describeMoment = (dur) => canvasMoment(dur, `
 `, { dress: dataUrl(resolve('scripts/tour/describe-dress-cut.png'), 'image/png') });
 // A chapter's room (Creative: Chapter art films, Dec 8: the stair on the wall, the door opening, the room): its 4 s cut
 // for the film's shape, last second held. CHAPTER_ART points at the folder of cuts.
-const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/renders';
+const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/journey-house/cuts'; // the house journey Cat locked (Dec 8): lights on at each door, the door held through the push
 // After the first, a room starts a moment in, on the stair, so the climb isn't played in full four times (Fable, Dec 8).
 // Since the journeys (Chapter art, Dec 8: each chapter its own way through one house, in chapter order) no two
 // rooms start alike, so each plays its whole 4 s cut.
 const ROOM_AGAIN = { from: 0, dur: 4 };
-const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-journey-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.3, fadeOut: 0.4, ...more });
+const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.8, fadeOut: 0.4, ...more }); // the hallway fades in slowly (Cat, Dec 8)
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
 const INTRO = process.env.TOUR_INTRO ?? 'wall'; // the wall opening (Dec 8); was W Welcome Push (Cat, 2026-10-30)
 const TITLE = `<h1 class="t" style="font-size:${HEAD}px;white-space:nowrap">How it works</h1>`;
@@ -1062,7 +1066,8 @@ const CUTS = {
     // heading and Weight row masked, under the second line (Cat, Nov 18: "Measure section does need narration").
     // Whole and still, so the opening's form lands on the take's own form (filmOpening's wall opening); the waist page's
     // words are left out in the take itself.
-    const WAIST_IN = { onWall: true }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
+    // On a phone the take is set lower by the opening's TALL_SINK, where the opening lands the form (Cat, Dec 8).
+    const WAIST_IN = { onWall: true, sink: WIDE ? 0 : Math.round(Number(readFileSync(resolve('src/ui/filmOpening.ts'), 'utf8').match(/TALL_SINK = (\d+)/)[1]) * (W / VW)) }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
     // From the tape round the waist to the number in, ending just before Next is pressed: the recorder holds the
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
     // From the moment the form has landed on the waist page (the app's own carry is done under the take's dip).
@@ -1121,16 +1126,26 @@ const CUTS = {
           // The grid runs to the tap, and the picked garment, filled champagne, is held there a beat so the choice is seen
           // (Cat, Dec 3: "The selection needs to be shown - so hold there longer"): the app turns the page a moment after.
           const PICK_AT = Number(process.env.PICK_AT ?? C.tap + 0.4); // still on the doors: the page turns about half a second after the tap (Cat, Dec 8: the page showed twice)
-          const grid = span(0.3, PICK_AT, C.glide !== undefined ? 1 : 0.7); // at the take's own pace once the page glides to the blocks and back (Cat, Dec 8) // the doors held longer (Cat, Dec 8: "needs to stay on longer")
+          const grid = span(0.3, PICK_AT, C.glide !== undefined ? 1 : 0.7);
+          // The page glides down to the blocks at its own pace, and the way back up is quicker (Cat, Dec 8: "Design scroll
+          // back lingers too long").
+          const back = C.glide !== undefined ? C.glide + 2.0 : undefined;
+          const doors = async () => back === undefined || back >= PICK_AT
+            ? piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: 0, notes: [[said, 0.2, grid.dur + 1]] })
+            : dissolve(
+                await piece({ onWall: true, shot: 'choose', ...span(0.3, back, 1), ...look, fadeIn: 0, fadeOut: 0, notes: [[said, 0.2, back + 1]] }),
+                await piece({ onWall: true, shot: 'choose', ...span(back, PICK_AT, 1.8), ...look, fadeIn: 0, notes: [[said, -1, (PICK_AT - back) / 1.8 + 1]] }),
+                0.04,
+              ); // at the take's own pace once the page glides to the blocks and back (Cat, Dec 8) // the doors held longer (Cat, Dec 8: "needs to stay on longer")
           const pickPic = join(work, 'pick-still.png');
           execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(PICK_AT), '-i', join(SHOTS, 'choose.mp4'), '-frames:v', '1', pickPic]);
           // The typing ends as See what we can make is pressed, and the film goes on to the collection: the app's answer
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
           return [
             await dissolve(
-              await dissolve(await piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: 0, notes: [[said, 0.2, grid.dur + 1]] }), await piece({ onWall: true, still: pickPic, dur: 2.6, ...look, notes: [[said, -1, 3.2]] }), 0.05),
+              await dissolve(await doors(), await piece({ onWall: true, still: pickPic, dur: 2.6, ...look, notes: [[said, -1, 3.2]] }), 0.05),
               // The page made for the film: its heading, the idea written large, the dress beside it (Cat, Dec 8, 2A).
-              await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, fadeOut: f, notes: [[said, -1, 4.3]] }),
+              await piece({ onWall: true, src: await describeMoment(5.2), dur: 5.2, fadeOut: f, notes: [[said, -1, 4.9]] }),
               0.3,
             ),
           ];
@@ -1248,7 +1263,7 @@ const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your
 // Draft it: the app's own button pressed, the pattern drafting itself on the wall, step by step with the pencil and its
 // captions (Cat, Dec 8: "Do we have watch it draft in there? Add for sure"). A little quicker than life (28 steps).
 const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
-const draftItMoment = async (line) => piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] });
+const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftFilm(5.4, { wall: true }), dur: 5.0, notes: [[await note(line), 0.3, 5.0]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
 const pieces = process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 // On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every

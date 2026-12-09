@@ -123,7 +123,10 @@ export const wallGlide = (t: number) => smoother((t - WALL_OPENING.glideAt) / WA
 export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: FormPose, t: number) {
   const O = WALL_OPENING;
   const k = wallGlide(t);
-  const spin = O.turn * k;
+  // The turn eases more gently than the glide, so it never whips round in the middle (Cat, Dec 8: "make spin a bit
+  // slower and smooth").
+  const u = Math.max(0, Math.min(1, (t - O.glideAt) / O.glideS));
+  const spin = O.turn * u * u * (3 - 2 * u);
   const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
   const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
   // On a layer the size of g's canvas, in the same units, so the foot can fade to see-through, showing the wall.
@@ -177,7 +180,9 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
   // Where the narration's line sits: its middle, at its full size.
   g.font = `${px}px 'Reenie Beanie', cursive`;
   const wEnd = g.measureText(text).width;
-  const end = { x: wide ? 96 + wEnd / 2 : vw / 2, y: wide ? 112 - px * 0.3 : 78 - px * 0.3 };
+  // On a phone a little lower than before, where a one-line narration sits (Cat, Dec 8: How it works "doesn't have to go
+  // sooo high").
+  const end = { x: wide ? 96 + wEnd / 2 : vw / 2, y: wide ? 112 - px * 0.3 : 112 - px * 0.3 };
   g.globalAlpha = 1 - out;
   if (label) {
     const k = smoother((t - O.labelAt) / O.labelS);
@@ -219,10 +224,14 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
  *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
  *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
  *  if the welcome's or the measuring pages' layout changes. */
+/** On a phone the form lands this much lower than the waist page draws it, in the middle of the wall under the film's
+ *  words, so nothing glides down after the tape (Cat, Dec 8: "bring lower during this spin so it doesn't have to lower
+ *  after"); the film's editor sets its measuring takes this much lower to match. */
+export const TALL_SINK = 140;
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   tall: {
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
-    to: { S: 239.2, x: 216, y: 289.91, box: { x: 16, y: 114, w: 400, h: 351.81 }, fade: 0 },
+    to: { S: 239.2, x: 216, y: 289.91 + TALL_SINK, box: { x: 16, y: 114 + TALL_SINK, w: 400, h: 351.81 }, fade: 0 },
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },
