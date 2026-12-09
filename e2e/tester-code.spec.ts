@@ -1,4 +1,4 @@
-import { expect, openFold, openPhoto, startWithExample, stepButton, test } from './fixtures';
+import { expect, openAccount, openFold, openPhoto, startWithExample, stepButton, test } from './fixtures';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
 
@@ -12,7 +12,7 @@ test('fit tester code: checked once, kept, and sent with each photo reading', as
     await route.fulfill({ json: { ok: true, tester: code.toLowerCase() === 'atelier26' } });
   });
   await startWithExample(page);
-  await page.getByRole('banner').getByRole('button', { name: /account/i }).click();
+  await openAccount(page);
   const fold = await openFold(page, 'Tester');
   const box = fold.getByLabel('Tester code');
   await box.fill('wrong');

@@ -1,0 +1,219 @@
+/* The Maison (Cat's 1A 2A 4C, Dec 9): the whole drawn house on the cement wall, your chapter's door open and lit, then Carry on and the house's rows. On a phone the house sits over the button and rows; on a
+   computer the house stands on the left and the button and rows beside it, as on the welcome. */
+
+.maison {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+  padding-bottom: 24px;
+}
+.maison-house-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.maison-title {
+  margin: 0;
+  font: 500 15px/1.2 'Chakra Petch', sans-serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  text-indent: 0.24em;
+  color: #efe4cc;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+/* The drawing keeps its own shape: as wide as fits, and short enough that Carry on shows under it on a phone. */
+.maison-house {
+  position: relative;
+  width: min(72vw, calc((100dvh - 330px) * 1080 / 1920), 340px);
+  min-width: 200px;
+  aspect-ratio: 1080 / 1920;
+  transition: transform 520ms cubic-bezier(0.55, 0, 0.8, 0.2), opacity 520ms ease-in;
+}
+.maison-house.into {
+  transform: scale(3.2);
+  opacity: 0;
+}
+.maison-house img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+/* Each door is a button over the drawn door. */
+.maison-door {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  min-width: 0;
+  min-height: 0;
+}
+.maison-door::after {
+  /* Room to tap round a small door: at least 44 px. */
+  content: '';
+  position: absolute;
+  inset: min(-6px, calc((100% - 44px) / 2)) min(-6px, calc((100% - 44px) / 2));
+}
+.maison-door:focus-visible {
+  outline: 2px solid #cfb98e;
+  outline-offset: 3px;
+}
+/* Your door stands open on the lit room; the ones you've been through keep their light on; the ones ahead are dark
+   (Cat's 4C, Dec 9: no words on the doors). */
+.maison-open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.maison-open-room {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.maison-open-leaf {
+  /* a thin lit edge so the swung leaf reads as a drawn door, not a flat black shape */
+  fill: #121212;
+  stroke: #8f846f;
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.maison-open-knob {
+  fill: #8a8a8a;
+}
+/* The floor's hanging lamp switched on: a warm bulb over the drawn one, bright on your floor, faint behind you. */
+.maison-lamp {
+  position: absolute;
+  width: 3.4%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fff4d6;
+  box-shadow:
+    0 0 6px 2px rgba(255, 236, 190, 0.85),
+    0 0 22px 8px rgba(255, 226, 170, 0.35);
+  pointer-events: none;
+}
+.maison-lamp.been {
+  background: #f1e2bd;
+  box-shadow: 0 0 10px 3px rgba(255, 226, 170, 0.3);
+  opacity: 0.75;
+}
+/* The lamp's warm pool round the door, as in the house films: full on your door, softer on the ones behind you. */
+.maison-light {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 470%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.5), rgba(255, 226, 170, 0.16) 55%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.maison-door.been .maison-light {
+  width: 360%;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.42), rgba(255, 226, 170, 0.14) 55%, transparent);
+}
+/* Shut, with the light on: a warm line round the door's edge, so it reads as lit, not dark. */
+.maison-door.been {
+  box-shadow:
+    0 0 0 1px rgba(255, 232, 185, 0.55),
+    0 0 12px rgba(255, 232, 185, 0.35);
+}
+.maison-side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.maison-go {
+  width: 100%;
+}
+.maison-rows {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid rgba(239, 228, 204, 0.35);
+}
+.maison-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid rgba(239, 228, 204, 0.35);
+  background: none;
+  color: #efe4cc;
+  font: 500 16px/1.3 'Instrument Sans', sans-serif;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+}
+.maison-fold > summary {
+  list-style: none;
+}
+.maison-fold > summary::-webkit-details-marker {
+  display: none;
+}
+/* Opens in place, a ruled row with + / -, as every fold. */
+.maison-fold > summary::after {
+  content: '+';
+  color: #cfb98e;
+}
+.maison-fold[open] > summary::after {
+  content: '\2212';
+}
+.maison-films {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 0 14px;
+  border-bottom: 1px solid rgba(239, 228, 204, 0.35);
+}
+.maison-row > span:last-child {
+  color: #cfb98e;
+}
+.maison-row-note {
+  font-weight: 400;
+  color: #d6cdbb;
+}
+/* On a phone the corner eye would sit over Your account: the copy beside the house's foot takes its place. */
+@media (max-width: 760px) {
+  html:is([data-ground='wall'], [data-dim='on']) body:has(.maison) .eye-dim:not(.in-picture) {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .maison-house {
+    transition: none;
+  }
+}
+/* On a computer: the house on the left, Carry on and the rows beside it. */
+@media (min-width: 900px) {
+  .maison {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(48px, 8vw, 140px);
+    min-height: calc(100dvh - 120px);
+  }
+  .maison-house {
+    width: min(calc((100dvh - 150px) * 1080 / 1920), 460px);
+  }
+  .maison-side {
+    width: min(420px, 36vw);
+  }
+}

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { chooseDrop, MEASUREMENTS, expect, skipLoading, test } from './fixtures';
+import { chooseDrop, MEASUREMENTS, expect, openAccount, skipLoading, test } from './fixtures';
 
 // Measuring for another garment once some measurements are in (Cat's A, 2026-10-24): "Make something else" goes
 // straight to the garments, and the next one asks only what it still needs, a missing bust included, on its own
@@ -46,7 +46,7 @@ test('make something else goes to the garments and asks only what is missing', a
   await skipLoading(page);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
-  await page.getByRole('button', { name: /Your account/ }).click();
+  await openAccount(page);
   await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Measure' }).click();
   await expect(main.getByRole('heading', { level: 1, name: 'Your measurements' })).toBeVisible();
 
@@ -77,7 +77,7 @@ test('a garment missing an opening measurement asks it on its own pages, then st
   await skipLoading(page);
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
-  await page.getByRole('button', { name: /Your account/ }).click();
+  await openAccount(page);
   await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Measure' }).click();
   await chooseDrop(page, 'Garment', 'A new garment');
   await main.getByRole('button', { name: /^Top/ }).click();

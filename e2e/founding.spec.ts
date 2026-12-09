@@ -62,5 +62,5 @@ test('an email not on the founding list stays on the waitlist, and is told why',
   await expect(main.getByText("That email isn't on the founding list.", { exact: false })).toBeVisible();
   // Still on the waitlist page: nothing of the app opened.
   await expect(main.getByRole('button', { name: 'Begin' })).toHaveCount(0);
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
 });
