@@ -1280,7 +1280,10 @@ const CUTS = {
           // after the tap, the page shows without it for a few frames: ER walk, Nov 29), the two eased across.
           // The grid runs to the tap, and the picked garment, filled champagne, is held there a beat so the choice is seen
           // (Cat, Dec 3: "The selection needs to be shown - so hold there longer"): the app turns the page a moment after.
-          const PICK_AT = Number(process.env.PICK_AT ?? C.tap + 0.4); // still on the doors: the page turns about half a second after the tap (Cat, Dec 8: the page showed twice)
+          // Since Dec 9 the page stays down on the blocks and the tap on Describe your vision is off screen above, so the
+          // doors run up to just before the tap (the app turns the page about 0.1 s after it) and hold there a short beat.
+          const ONE_WAY = C.glide !== undefined && C.glideBack === undefined;
+          const PICK_AT = Number(process.env.PICK_AT ?? (ONE_WAY ? C.tap - 0.12 : C.tap + 0.4)); // still on the doors: the page turns about half a second after the tap (Cat, Dec 8: the page showed twice)
           const grid = span(0.3, PICK_AT, C.glide !== undefined ? 1 : 0.7);
           // The page glides down to the blocks at its own pace, and the way back up is quicker (Cat, Dec 8: "Design scroll
           // back lingers too long").
@@ -1299,7 +1302,7 @@ const CUTS = {
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
           return [
             await dissolve(
-              await dissolve(await doors(), await piece({ onWall: true, still: pickPic, dur: 2.6, ...look, notes: [[said, -1, 3.2]] }), 0.05),
+              await dissolve(await doors(), await piece({ onWall: true, still: pickPic, dur: ONE_WAY ? 1.0 : 2.6, ...look, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05),
               // The page made for the film: its heading, the idea written large, the dress beside it (Cat, Dec 8, 2A).
               await piece({ onWall: true, src: await describeMoment(5.2), dur: 5.2, fadeOut: f, notes: [[said, -1, 4.9]] }),
               0.3,
