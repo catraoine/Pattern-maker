@@ -457,6 +457,10 @@ await wait(900);
 // Describe your vision door at the top of the page): the page, a tap on Describe your vision, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
 // pinned to the one the live app gave for these words, so the film never depends on the AI's reply on the night.
 // TOUR_GRID=1 takes the old shot instead, the grid with Dress tapped. Each moment's time goes in choose-marks.json.
+// Until the app has it, the page as Cat asked for it (Dec 9, "in real app too"; built by UX/UI: Colour drawing style
+// across the app): no small words beside each door, and Or, design from a block: larger and brighter. TOUR_MAKE_MOCK=0
+// records the page as the app has it.
+if (process.env.TOUR_MAKE_MOCK !== '0') await p.addStyleTag({ content: `main .make-start-what { display: none !important; } main .make-start { align-items: center !important; } main .make-or { font-family: var(--display) !important; font-stretch: var(--display-width) !important; font-weight: 600 !important; text-transform: uppercase !important; letter-spacing: var(--head-tracking) !important; line-height: 1 !important; color: var(--ink) !important; font-size: ${WIDE ? 34 : 28}px !important; margin: ${WIDE ? '44px 0 12px' : '34px 0 12px'} !important; }` }); // as built in the app (PR 812, Dec 9)
 if (process.env.TOUR_GRID) {
   await start();
   await wait(900);

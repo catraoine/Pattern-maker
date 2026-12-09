@@ -1137,7 +1137,15 @@ const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-fi
 // Since the journeys (Chapter art, Dec 8: each chapter its own way through one house, in chapter order) no two
 // rooms start alike, so each plays its whole 4 s cut.
 const ROOM_AGAIN = { from: 0, dur: 4 };
-const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 1.4, fadeOut: 0.4, ...more }); // the hallway fades in slowly and smoothly (Cat, Dec 8: twice)
+// The hallway fades in slowly and smoothly (Cat, Dec 8: twice), held still on its first frame while it comes up, so the
+// light coming on and the door opening are seen after the fade, not under it (Cat, Dec 8: "lights should go on when
+// you arrive at doors").
+const HALL_HOLD = 0.9;
+const roomMoment = async (name, more = {}) => {
+  const src = join(work, `hall-${name}.mp4`);
+  if (!existsSync(src)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), '-vf', `tpad=start_duration=${HALL_HOLD}:start_mode=clone,format=yuv420p`, '-an', '-c:v', 'libx264', '-crf', '16', '-r', String(FPS), src]);
+  return piece({ onWall: true, src, fadeIn: 1.4, fadeOut: 0.4, ...more, dur: (more.dur ?? 4) + HALL_HOLD });
+};
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
 const INTRO = process.env.TOUR_INTRO ?? 'wall'; // the wall opening (Dec 8); was W Welcome Push (Cat, 2026-10-30)
 const TITLE = `<h1 class="t" style="font-size:${HEAD}px;white-space:nowrap">How it works</h1>`;
@@ -1454,6 +1462,13 @@ const [turnAt, endAt] = [beats.turn && startOf(beats.turn) + beats.turnIn, start
 const lift = turnAt === undefined ? '0' : `0.3*clip((t-${turnAt.toFixed(2)})/1.5,0,1)*(1-clip((t-${(turnAt + beats.turnLen - 1).toFixed(2)})/1.5,0,1))`;
 const hush = endAt === undefined ? '0' : `0.35*clip((t-${(endAt + 2.5).toFixed(2)})/2,0,1)`;
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
+// The hallways' own sound: the music steps back, the light clicks on, the door's latch and swing (Cat, Dec 9: "Sound is
+// way off on hallway"). HALL_SOUND=0 leaves the music alone.
+if (process.env.HALL_SOUND !== '0') {
+  const withSound = join(work, 'hall-sound.mp4');
+  execFileSync('python3', [resolve('scripts/tour/hall-sound.py'), OUT, withSound, ROOMS], { stdio: 'inherit' });
+  execFileSync('cp', [withSound, OUT]);
+}
 // A WebM copy beside it, for browsers without H.264.
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', OUT, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-c:a', 'libopus', '-b:a', '96k', OUT.replace(/\.mp4$/, '.webm')]);
 rmSync(work, { recursive: true, force: true });

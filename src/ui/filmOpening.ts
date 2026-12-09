@@ -123,10 +123,11 @@ export const wallGlide = (t: number) => smoother((t - WALL_OPENING.glideAt) / WA
 export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: FormPose, t: number) {
   const O = WALL_OPENING;
   const k = wallGlide(t);
-  // The turn eases more gently than the glide, so it never whips round in the middle (Cat, Dec 8: "make spin a bit
-  // slower and smooth").
-  const u = Math.max(0, Math.min(1, (t - O.glideAt) / O.glideS));
-  const spin = O.turn * u * u * (3 - 2 * u);
+  // The turn eases in and out over a fifth of the glide at each end and turns at one even speed between, so its
+  // fastest is as slow as the time allows (Cat, Dec 8: "make spin a bit slower and smooth"; Dec 9: "spin slower").
+  const u = Math.max(0, Math.min(1, (t - O.glideAt) / O.glideS)), r = 0.22;
+  const turned = u < r ? (u * u) / (2 * r * (1 - r)) : u > 1 - r ? 1 - ((1 - u) * (1 - u)) / (2 * r * (1 - r)) : (u - r / 2) / (1 - r);
+  const spin = O.turn * turned;
   const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
   const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
   // On a layer the size of g's canvas, in the same units, so the foot can fade to see-through, showing the wall.
@@ -227,7 +228,7 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
 /** On a phone the form lands this much lower than the waist page draws it, in the middle of the wall under the film's
  *  words, so nothing glides down after the tape (Cat, Dec 8: "bring lower during this spin so it doesn't have to lower
  *  after"); the film's editor sets its measuring takes this much lower to match. */
-const TALL_SINK = 140;
+const TALL_SINK = 60; // lands with the form's top just under the words (Cat, Dec 9: her red line)
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   tall: {
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
