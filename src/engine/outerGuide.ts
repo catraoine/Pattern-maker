@@ -173,7 +173,7 @@ export function outerGuide(
       title: raglan ? 'Sew the side seams' : 'Sew the shoulders and side seams',
       text: raglan
         ? `Sew the side seams, matching the notches, and press them open over a sleeve board. There are no shoulder seams: the shoulders are part of the raglan sleeves, which go in next.`
-        : `Sew the fronts to the back at the shoulders, right sides together, easing the back shoulder in to fit (it is 1 cm longer). Sew the side seams, ${sideMatch}. Try the ${word} on now, with the fronts pinned closed centre front on centre front: this is the easiest moment to take it in or let it out at the side seams. Press every seam open over a sleeve board or a ham.`,
+        : `Sew the fronts to the back at the shoulders, right sides together, easing the back shoulder in to fit (it is 1 cm longer). Sew the side seams, ${sideMatch}. Try the ${word} on now, with the fronts pinned closed centre front on centre front: this is the easiest moment to take it in or let it out at the side seams. Whatever you change there, change the lining's side seams by the same amount${bare ? '' : ', and run the new line back into the old one before the armhole, so the sleeve still fits'}. Press every seam open over a sleeve board or a ham.`,
     },
     ...(raglan
       ? [

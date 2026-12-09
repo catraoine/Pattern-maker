@@ -794,7 +794,7 @@ const unfolded = (st: SewingGuide['steps'][number]): SewingGuide['steps'][number
  *  card promised a rolled hem that no step sewed; pretend tester FP walk, Dec 9.) */
 function braidedHem(guide: SewingGuide, lines: string[]): string[] {
   if (!guide.steps.some((st) => st.text.includes('horsehair braid'))) return lines;
-  const narrow = guide.steps.some((st) => /\bnarrow(ly)? hem|\bhem[^.]*\bnarrow/i.test(st.text) && !st.text.includes('horsehair braid'));
+  const narrow = guide.steps.some((st) => /\bnarrow(ly)?( [\w-]+){0,2} hem|\bhem (rolled|turned|stitched) narrow/i.test(st.text) && !st.text.includes('horsehair braid'));
   return lines.map((l) => l.replace('a 1 cm hem rolled narrow', narrow ? 'a 1 cm hem rolled narrow, the peplum hem on horsehair braid' : 'the peplum hem on horsehair braid'));
 }
 

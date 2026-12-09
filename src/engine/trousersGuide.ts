@@ -57,6 +57,8 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
   const loops = d.loops ?? 0;
   // Beside a left side zip the in-seam pocket is on the right only.
   const rightOnly = d.pocketSides === 'right';
+  // What is already sewn into the side seams when the pair is first tried on.
+  const inSides = [inseam || slant ? (rightOnly ? 'the pocket' : 'the pockets') : '', sideZip ? 'the zip' : ''].filter(Boolean).join(' and ');
   const pocketCut = inseam
     ? rightOnly
       ? ' Cut the two pocket bags (a pair, for the right side) from the fabric, or from a lightweight cotton for less bulk, and snip their POCKET notches.'
@@ -178,11 +180,12 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
     ...(elastic
       ? casingSteps(elastic, seam, waist, 'trousers', 'the centre back seam')
       : [
+          // (The centre back is named first: by now a side seam holds the pockets, and a side zip.)
           // The other tester pieces each have a try-on before their seams are finished; the trousers had none until
           // the hem, when the waistband is already on (pretend tester FP walk, Dec 9).
           {
             title: `Try the ${things} on`,
-            text: `${fly || sideZip ? 'Close the zip and try' : 'Try'} the ${things} on before the waistband goes on: this is the easiest moment to take them in or let them out. Look in a mirror from the front, the side and the back. The side seams should hang straight, and the seat should lie smooth, neither pulling nor baggy. To change the fit, unpick the centre back seam or the side seams from the waist down as far as you need, pin a new line that runs smoothly back into the old one, and sew it again. If you change the waist, the waistband must change by the same amount.`,
+            text: `${fly || sideZip ? 'Close the zip and try' : 'Try'} the ${things} on before the waistband goes on: this is the easiest moment to take them in or let them out. Look in a mirror from the front, the side and the back. The side seams should hang straight, and the seat should lie smooth, neither pulling nor baggy. To change the fit at the waist or the seat, unpick the centre back seam from the waist down as far as you need, pin a new line that runs smoothly back into the old one, and sew it again. ${inSides ? `The side seams can be moved the same way, but ${inSides} in them must come out first, so try the centre back first` : 'The side seams can be moved the same way'}. If you change the waist, the waistband must change by the same amount.`,
           },
           ...(loops
             ? [
@@ -218,8 +221,8 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
           : finish.ownLength
             ? `this pair is cut to finish ${n1(d.lengthCm)} down the outside leg from your waist, so check each hem ends where you want it and is level all round`
             : finish.length
-            ? HEM_AT[finish.length]
-            : 'full-length trousers just touch the top of the shoe at the front, ankle-length ones end just above the ankle bone'
+              ? HEM_AT[finish.length]
+              : 'full-length trousers just touch the top of the shoe at the front, ankle-length ones end just above the ankle bone'
       }. Press up 1 cm, then turn up the rest of the ${hem} cm hem allowance, and slip-stitch by hand so no stitches show on the outside.`,
     },
     {
