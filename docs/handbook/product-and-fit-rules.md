@@ -425,6 +425,11 @@ Two freezes, not one (labelled Nov 22, rules review):
    as it folds inside the dart: meshed, a French dart's poked out past the hem corner, and a waist dart's at the hem
    was a sliver that flew off and made the view zoom out to fit it (Dec 2). A skirt's diagonal or high-low hem is
    smoothed along its edge like a top's hem, so a crisp trumpet's hem doesn't show saw-teeth.
+61. **A boned top edge lies on the body** (Dec 9, weekly eye check; 3D view only, no pattern changes): a strapless or
+   sweetheart top's boned top edge is laid against the body all round after the drape, with the few centimetres of
+   cloth under it following, as boning and the grip in the edge hold it there on a real one. Before, the sim held the
+   edge at its height but not in to the body, and the side front's corners stood off it as points at the side seam
+   (`src/engine/drape/bonedEdge.ts`).
 
 ## Menswear fit (fit audit, Nov 22)
 

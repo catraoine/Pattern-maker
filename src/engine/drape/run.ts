@@ -35,6 +35,7 @@ import { layLapelFoot } from './lapelFoot';
 import { fairStraps } from './strapFair';
 import { fairCowl } from './cowlFair';
 import { fairSkirtHem, fairTorsoHem } from './hemFair';
+import { layBonedEdge } from './bonedEdge';
 import { pickBody } from '../body';
 import type { FormKind } from '../../measurements';
 
@@ -199,6 +200,9 @@ function sewDrape(job: DrapeJob, sleevedHoldZ?: number, tierFoldCap?: number): D
   // A sleeveless shoulder's strap laid straight over the shoulder, not fanned out past its seam.
   if (job.kind === 'dress' || job.kind === 'bodice') fairStraps(d);
   if (job.kind === 'dress' || job.kind === 'bodice') fairCowl(d, sp);
+  // A boned top's top edge laid against the body, where its corners stood out as points (bonedEdge.ts).
+  const bonedTop = job.kind === 'bodice' ? job.draft.top?.boned : job.kind === 'dress' ? job.draft.bodice.top?.boned : false;
+  if (bonedTop && !knob('__noBonedEdge')) layBonedEdge(d, sp);
   // A tailored collar leans in to hug the neck round the sides and back (collarHug.ts): a vest's from the Look 02 fixes,
   // a jacket's or coat's further round towards the gorge, where it stood off the neck as a funnel (Cat "move forward
   // with collar", Nov 11).
