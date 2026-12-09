@@ -438,6 +438,9 @@ export async function goCut(page: Page) {
   if (await back.isVisible()) await back.click();
   else {
     await goPrint(page);
+    // Print settled first: on Mac Safari a tap on Next while Print was still drawing its page was lost, and Cut it never
+    // came (Dec 9, now that Carry on goes straight to the piece with no opening before it).
+    await expect(main(page).getByRole('group', { name: 'Paper' })).toBeVisible({ timeout: 30_000 });
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
   }
   // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;
