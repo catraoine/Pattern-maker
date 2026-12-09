@@ -12,6 +12,10 @@ test('the orchid on Style’s cover drops petals, and the cat strolls off when t
   await goPrint(page);
   await stepButton(page, 'Style').click();
   const room = page.getByRole('main').locator('.chapter-cover .cover-room');
+  // The chair and the dress are drawn on their own and move themselves.
+  await room.getByRole('button', { name: 'The chair' }).click();
+  await room.getByRole('button', { name: 'The pink dress' }).click();
+  await expect(room.locator('.secret-prop.moved')).toHaveCount(2);
   await room.getByRole('button', { name: 'The orchid' }).click();
   await expect(room.locator('.petal')).toHaveCount(3);
   await page.waitForTimeout(700);

@@ -5,12 +5,15 @@ import { useState, type MouseEvent } from 'react';
 // stay on their object at any size. Only rooms the app shows as pictures have them: the Style cover's square and the
 // Sew room behind Finished. Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
 
-type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'cat';
+type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'chair' | 'dress' | 'cat';
 type Box = [number, number, number, number]; // left, top, width, height, as fractions of the picture
 interface Secret {
   kind: Kind;
   label: string;
   box: Box;
+  /** A drawn thing that itself moves: its own picture, cut from the room (the room picture has it taken out), and the
+   *  point it turns about, as fractions of its box. */
+  prop?: { src: string; origin: [number, number] };
 }
 
 // Every window in the house shows the weather of the season it is now (Cat: "match seasons and change").
@@ -23,7 +26,13 @@ function seasonNow(d = new Date()): Season {
 type SecretRoom = 'style-cover' | 'sew-tall' | 'sew-wide';
 const SECRETS: Record<SecretRoom, Secret[]> = {
   // public/rooms/style.webp (square crop of the Style room hold)
-  'style-cover': [{ kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16] }],
+  // The chair and the dress are their own pictures (from the films thread's layers, Dec 9) over the room with them taken
+  // out: the chair's shell swivels round on its base, the dress swings on its hanger from the hook.
+  'style-cover': [
+    { kind: 'chair', label: 'The chair', box: [84 / 1080, 837 / 1080, 406 / 1080, 476 / 1080], prop: { src: '/rooms/style-chair.webp', origin: [196 / 406, 1] } },
+    { kind: 'dress', label: 'The pink dress', box: [476 / 1080, 290 / 1080, 139 / 1080, 608 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [88 / 139, 3 / 608] } },
+    { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16] },
+  ],
   // public/rooms/sew-tall.webp and sew-wide.webp
   'sew-tall': [
     { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72] },
@@ -60,6 +69,9 @@ function catRoom(): string | undefined {
 }
 
 const at = ([l, t, w, h]: Box) => ({ left: `${l * 100}%`, top: `${t * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+// A tap place stops at the picture's edge: one running past it (the chair, cut by the cover's square) was scrolled into
+// view when tapped, shifting the whole room inside its frame.
+const inside = ([l, t, w, h]: Box) => ({ width: `${(Math.min(w, 1 - l) / w) * 100}%`, height: `${(Math.min(h, 1 - t) / h) * 100}%` });
 
 export function RoomSecrets({ room }: { room: SecretRoom }) {
   // Each tap restarts its thing, so a second tap plays it again.
@@ -76,8 +88,17 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
     <div className="room-secrets">
       {SECRETS[room].map((s) => (
         <div key={s.kind} className={`secret secret-${s.kind}`} style={at(s.box)}>
-          {played[s.kind] ? <Effect key={played[s.kind]} kind={s.kind} season={season} /> : null}
-          <button type="button" className="secret-tap" aria-label={s.label} onClick={play(s.kind)} />
+          {s.prop && (
+            <img
+              key={played[s.kind] ?? 0}
+              className={played[s.kind] ? 'secret-prop moved' : 'secret-prop'}
+              src={s.prop.src}
+              alt=""
+              style={{ transformOrigin: `${s.prop.origin[0] * 100}% ${s.prop.origin[1] * 100}%` }}
+            />
+          )}
+          {!s.prop && played[s.kind] ? <Effect key={played[s.kind]} kind={s.kind} season={season} /> : null}
+          <button type="button" className="secret-tap" aria-label={s.label} style={inside(s.box)} onClick={play(s.kind)} />
         </div>
       ))}
       {cat && (
