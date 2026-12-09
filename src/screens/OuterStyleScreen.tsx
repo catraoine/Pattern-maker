@@ -26,6 +26,7 @@ import { MyFabric, fabricEase, outerFabrics } from '../engine/fabrics';
 import { FabricCard, FabricSummary } from '../ui/FabricCard';
 import { ChoicePic, chipsClass } from '../ui/ChoicePic';
 import { Explain } from '../ui/Explain';
+import { outerSay } from '../explain';
 import { OUTER_SLEEVE_HELP, readOuterSleeve } from '../ui/formSleeves';
 import { outerPocketLines, readOuterPocket, readOuterVent } from '../ui/formOuter';
 import { DrawOnForm, armFor, formWidth } from '../ui/DrawOnForm';
@@ -271,7 +272,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                 );
               })}
             </div>
-            <Explain set="outer" group={g.id} options={g.options} pick={pick(g.id)} />
+            <Explain set="outer" group={g.id} options={g.options} pick={pick(g.id)} say={outerSay(choices, g.id, pick(g.id))} />
             {g.id === 'shaping' && choices.fit === 'fitted' && <p className="muted small">A fitted {kind} keeps its waist shaping, so boxy needs a regular or relaxed fit.</p>}
             {g.id === 'chest' && choices.chest === 'welt' && draft && !draft.chest && (
               <p className="muted small">There is no room for a chest pocket on this front: the bust darts run where it would go. Princess seams leave room for one.</p>
