@@ -35,7 +35,7 @@ const HOW_FILMS: Record<HowChapter, { title: string; moments: [number, string][]
     title: 'How printing works',
     moments: [
       [0.6, 'Pick your paper size.'],
-      [2.7, 'Download your pattern and print it at 100%, never fit to page.'],
+      [2.6, 'Download your pattern and print it at 100%, never fit to page.'],
       [5.5, 'Before you cut, check the 10 cm square measures 10 cm.'],
       [9.9, 'No printer? A copy shop can print it, or send it to yourself.'],
     ],
