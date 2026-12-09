@@ -49,8 +49,12 @@
   html[data-welcome='wall'] .waitlist-page .welcome-card {
     gap: 14px;
   }
+}
+/* As much form as keeps Join in view: up to 290px, less on a shorter screen (an iPhone 13 in Safari shows 664px),
+   where the tester line and Privacy sit just below the fold instead. */
+@media (max-width: 959.98px) {
   html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero {
-    min-height: 290px;
+    min-height: min(290px, calc(100svh - 490px));
   }
 }
 
