@@ -234,8 +234,9 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
   }
 }
 @media (max-width: 959.98px) {
-  /* The longer waitlist line a size smaller, so Join stays in view on a short phone (an iPhone 13 in Safari: 664px). */
-  html[data-welcome='wall'] .waitlist-page .welcome-card h1 .t-label {
+  /* A size smaller on a phone, so the line keeps to two lines and Join stays in view on a short phone (an iPhone 13 in
+     Safari: 664px). */
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
     font-size: 31px;
   }
 }
@@ -326,4 +327,13 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
 body:has(.welcome.pulling) .lang-pick {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The play button as low on the waitlist's form as on the welcome's (Cat, Dec 9): the welcome hangs it at 30% of a
+   taller frame, so the waitlist's shorter frame needs a larger share to put it at the same place on the form. A short
+   phone keeps it in the middle (45-dress-rehearsal.css). */
+@media (max-width: 959.98px) and (min-height: 700.02px) {
+  html[data-welcome='wall'] .waitlist-page .tour-play {
+    top: 44%;
+  }
 }

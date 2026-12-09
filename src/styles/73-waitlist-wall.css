@@ -34,27 +34,8 @@
   }
 }
 
-/* How it works in handwriting, inked on the calico like the film's first frame, in place of the gold label. */
-html[data-welcome='wall'] .waitlist-page .tour-play-label {
-  padding: 0 4px;
-  color: #1d1a17;
-  background: none;
-  font-family: 'Scribble', var(--sans);
-  font-size: 28px;
-  font-weight: 400;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  text-shadow: none;
-}
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  html[data-welcome='wall'] .waitlist-page .tour-play-label {
-    color: #1d1a17;
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-  }
-}
+/* How it works is the welcome's own handwritten label (67-welcome-screen.css), the same on both pages, so the film's
+   opening lifts it off the form the same way (Cat, Dec 9). */
 
 /* The flags: drawn small in full colour, the chosen one underlined in champagne. */
 .lang-flags {

@@ -316,9 +316,10 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
           ) : waitlist ? (
             // Said plainly for strangers, who don't know the app yet (Cat's 2B, Dec 9), in two lines like the welcome's (Cat, Dec 9:
             // the longer line ran to three and crowded the page).
-            <Title id="wtitle" big="Drafted to you" label="Sewing patterns drafted to your measurements." />
+            <Title id="wtitle" big="Drafted to you" label="Made-to-measure sewing patterns to print at home." />
           ) : (
-            <Title id="wtitle" big="Drafted to you" label="Sewing patterns for the piece you have in mind" />
+            // The waitlist's line, the same on both pages (Cat, Dec 9).
+            <Title id="wtitle" big="Drafted to you" label="Made-to-measure sewing patterns to print at home." />
           )
         )}
         {waitlist ? (
