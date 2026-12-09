@@ -1,17 +1,17 @@
-import { expect, openFold, openFresh, skipToExample, startWithExample, test } from './fixtures';
+import { expect, openAccount, openFold, openFresh, skipToExample, startWithExample, test } from './fixtures';
 
 // Billing is off, so nothing locks and the plan screens stay hidden. ?plans=preview shows them for review.
 test('plans: hidden by default, shown in preview without locking anything', async ({ page }, info) => {
   await startWithExample(page);
   const main = page.getByRole('main');
-  await page.getByRole('button', { name: /account/i }).first().click();
+  await openAccount(page);
   await expect(main.getByRole('heading', { name: 'Saved patterns' })).toBeVisible();
   await expect(main.getByRole('region', { name: 'Free' })).toHaveCount(0);
 
   await page.goto('/?plans=preview');
   await openFresh(page);
   await skipToExample(page);
-  await page.getByRole('button', { name: /account/i }).first().click();
+  await openAccount(page);
   await openFold(page, 'Membership');
   const plan = main.getByRole('region', { name: 'Free' });
   await expect(plan).toContainText('Skirt and top');

@@ -102,11 +102,12 @@ test('fresh visitor: welcome, measure, style every garment, print the A4 PDF', a
     });
   }
 
-  // Her name, given in Your account, shows on the header's account button.
+  // Her name, given in Your account, shows beside Your account in the house (the header's corner is the house, Dec 9).
   await openAccount(page);
   await main.getByRole('button', { name: 'Add your name' }).click();
   const name = main.getByRole('textbox', { name: 'Name', exact: true });
   await expect(name).not.toHaveAttribute('placeholder');
   await name.fill('Ada');
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Your account (Ada)' })).toBeVisible();
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  await expect(main.getByRole('navigation', { name: 'In the house' }).getByRole('button', { name: 'Your account Ada' })).toBeVisible();
 });

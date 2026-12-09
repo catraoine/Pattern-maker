@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState } from 'react';
+import { STEPS, type Step } from '../navigation';
+
+// The Maison (Cat's 1A 2A, Dec 9): the house icon in the header's corner opens the whole drawn house, the app's
+// directory. No words on the doors (Cat's 4C): yours stands open, lit; the ones you've been through are shut with their
+// light on; the ones still ahead are shut and dark. Tap a door to walk in. Carry on goes back to the chapter you were in, and Help and Your account live here too, since the house
+// icon took the account square's place.
+
+/** Each chapter's door in the house drawing (public/rooms/house-lines.webp, 1080 x 1920): left, top, width, height,
+ *  as fractions of the drawing. The same doors as HouseWalk's, which give their centres. */
+const DOOR: Record<Step, [number, number, number, number]> = {
+  measure: [0.435, 0.668, 0.132, 0.124],
+  style: [0.435, 0.494, 0.132, 0.124],
+  export: [0.435, 0.323, 0.132, 0.124],
+  sew: [0.435, 0.151, 0.132, 0.124],
+};
+
+/** Where each door sits from yours: been through, yours, or not reached yet. */
+const where = (door: Step, here: Step) => {
+  const order = STEPS.map((s) => s.id);
+  const d = order.indexOf(door);
+  const h = order.indexOf(here);
+  return d === h ? 'here' : d < h ? 'been' : 'ahead';
+};
+
+const CARRY_ON: Record<Step, string> = { measure: 'Carry on measuring', style: 'Carry on styling', export: 'Carry on printing', sew: 'Carry on sewing' };
+
+interface Props {
+  /** The chapter you were last in, lit. */
+  here: Step;
+  /** The person's name, beside Your account, when given. */
+  name?: string;
+  onDoor: (to: Step) => void;
+  onHow: () => void;
+  onHelp: () => void;
+  onAccount: () => void;
+}
+
+export function Maison({ here, name, onDoor, onHow, onHelp, onAccount }: Props) {
+  // A tapped door: the house leans in to it for a moment before the chapter opens, as the house walk does.
+  const [into, setInto] = useState<Step>();
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const go = (to: Step) => {
+    if (into) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still || localStorage.getItem('maison-trace-no-covers') === '1') return onDoor(to);
+    setInto(to);
+    timer.current = setTimeout(() => onDoor(to), 520);
+  };
+  const origin = (s: Step) => {
+    const [x, y, w, h] = DOOR[s];
+    return `${(x + w / 2) * 100}% ${(y + h / 2) * 100}%`;
+  };
+  return (
+    <section className="maison" aria-labelledby="maison-title">
+      <div className="maison-house-col">
+        <h1 id="maison-title" className="maison-title">
+          The Maison
+        </h1>
+        <div className={into ? 'maison-house into' : 'maison-house'} style={into ? { transformOrigin: origin(into) } : undefined}>
+          <img src="/rooms/house-lines.webp" alt="" />
+          {STEPS.map((s) => {
+            const [x, y, w, h] = DOOR[s.id];
+            const at = where(s.id, here);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`maison-door ${at}`}
+                style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
+                aria-label={at === 'here' ? `${s.label}, you are here` : at === 'been' ? `${s.label}, been through` : s.label}
+                aria-current={at === 'here' ? 'step' : undefined}
+                onClick={() => go(s.id)}
+              >
+                {at !== 'ahead' && <span className="maison-light" aria-hidden="true" />}
+                {at === 'here' && (
+                  // The door swung open on its hinge (the handle is on the right), the lit room showing through.
+                  <svg className="maison-open" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                    <rect x="0" y="0" width="100" height="100" className="maison-open-room" />
+                    <polygon points="0,0 -34,-7 -34,107 0,100" className="maison-open-leaf" />
+                    <circle cx="-28" cy="52" r="2.2" className="maison-open-knob" />
+                  </svg>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="maison-side">
+        <button type="button" className="primary maison-go" onClick={() => go(here)}>
+          {CARRY_ON[here]}
+        </button>
+        <nav className="maison-rows" aria-label="In the house">
+          <button type="button" className="maison-row" onClick={onHow}>
+            How it works <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" className="maison-row" onClick={onHelp}>
+            Help and feedback <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" className="maison-row" onClick={onAccount}>
+            <span>
+              Your account{name && <span className="maison-row-note"> {name}</span>}
+            </span>{' '}
+            <span aria-hidden="true">›</span>
+          </button>
+        </nav>
+      </div>
+    </section>
+  );
+}

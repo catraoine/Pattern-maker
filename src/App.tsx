@@ -82,6 +82,7 @@ import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
 import { ChapterFilm, chapterFilmPlays } from './ui/ChapterFilm';
 import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
+import { Maison } from './ui/Maison';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -137,7 +138,7 @@ const lastVisitRecent = (() => {
   }
 })();
 /** The screens a reload may open again. */
-const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
+const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection', 'maison'];
 
 const MeasureScreen = screen(() => import('./screens/MeasureScreen').then((m) => m.MeasureScreen));
 const StyleScreen = screen(() => import('./screens/StyleScreen').then((m) => m.StyleScreen));
@@ -303,7 +304,7 @@ export default function App() {
   const [startView] = useState<View>(incoming?.kind === 'ask' ? 'link' : incoming?.kind === 'reply' ? 'arrive' : isMoveLink(window.location.hash) ? 'move' : legalPath(window.location.pathname) ?? 'welcome');
   // The categories this device can sew for, picked before the first measurement (src/categories.ts).
   const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', owner: ownerViewOn, lingerie: lingerieShown });
-  const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account');
+  const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account' || to === 'maison');
   // A look just made opens on itself on Style, after any measurements it asks for first; gone anywhere else, it doesn't
   // carry over to the next garment's Style.
   useEffect(() => {
@@ -766,6 +767,12 @@ export default function App() {
   // Through the house walk, the chapter opens under the walk: its film waits until the walk has finished.
   const filmAfterWalk = useRef<Step>();
   const tabAt = useRef(0);
+  // The chapter you were last in: the Maison lights its door and carries on there.
+  const [lastIn, setLastIn] = useState<Step>(STEP_OF[step] ?? 'measure');
+  useEffect(() => {
+    const now = STEP_OF[step];
+    if (now) setLastIn(now);
+  }, [step]);
   const chapterWas = useRef(STEP_OF[step]);
   useEffect(() => {
     const was = chapterWas.current;
@@ -879,7 +886,7 @@ export default function App() {
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
   // (Dec 5). 63-cement-wall.css draws it.
   // The waitlist (the public welcome) too, since Dec 9 (Cat: "new style is everywhere", picked D Grand stamp).
-  const onWall = step === 'welcome' || step === 'category' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
+  const onWall = step === 'welcome' || step === 'category' || step === 'maison' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;
@@ -1170,24 +1177,21 @@ export default function App() {
                     );
                   })}
                 </nav>
+                {/* The house (Cat's 1A 2A, Dec 9): a little black house in the corner opens the Maison, the app's directory,
+                    in the account square's place; Your account is a row inside it, so the square stays lit there. */}
                 <button
                   type="button"
-                  className={step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar on' : 'avatar'}
-                  aria-label={`Your account (${owner})`}
-                  aria-current={step === 'account' ? 'page' : undefined}
-                  onClick={() => setStep('account')}
+                  className={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar house on' : 'avatar house'}
+                  aria-label="The house"
+                  aria-current={step === 'maison' ? 'page' : undefined}
+                  onClick={() => setStep('maison')}
                 >
-                  {/* A woven label (Cat's M, Dec 5): black, a champagne line round it, the initial in gold snakeskin. Until
-                      you give your name, a figure rather than the "M" of "Me", which reads as someone else's initial. */}
                   <span className="av-label">
-                    {account.name.trim() ? (
-                      <span className="av-initial">{owner[0].toUpperCase()}</span>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1">
-                        <circle cx="9" cy="6" r="3.2" />
-                        <path d="M2.5 16.5 C3.5 12.5 6 11 9 11 C12 11 14.5 12.5 15.5 16.5" strokeLinecap="round" />
-                      </svg>
-                    )}
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+                      <path d="M3.5 11.5 12 4l8.5 7.5" />
+                      <path d="M6 10v10h12V10" />
+                      <path d="M10.5 20v-5.5h3V20" />
+                    </svg>
                   </span>
                 </button>
               </div>
@@ -1476,6 +1480,16 @@ export default function App() {
           {step === 'brands' && <BrandsScreen onPrivacy={() => openLegal('privacy')} />}
           {step === 'nights' && <NightsScreen onPrivacy={() => openLegal('privacy')} />}
           {step === 'made' && <MadeScreen onPrivacy={() => openLegal('privacy')} />}
+          {step === 'maison' && (
+            <Maison
+              here={canLeaveMeasure ? lastIn : 'measure'}
+              name={account.name.trim() ? owner : undefined}
+              onDoor={openStep}
+              onHow={() => setHow(lastIn === 'export' ? 'print' : lastIn)}
+              onHelp={() => setStep('help')}
+              onAccount={() => setStep('account')}
+            />
+          )}
           {step === 'help' && <HelpScreen from={noteFrom} tester={!!account.testerCode} onDone={back} />}
           {step === 'photo' && plansShown() && <PhotoAllowance account={account} onPlans={openPlans} />}
           {step === 'photo' && canPhotoDraft(account) && (
