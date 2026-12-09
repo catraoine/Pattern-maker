@@ -12,7 +12,6 @@ import { GarmentFabric } from '../ui/FabricFill';
 import { ClothSwatch } from '../ui/ClothSwatch';
 import { darkCloth } from '../ui/clothTone';
 import { lookFabric } from '../collection';
-import { TestingTag } from '../ui/TestingTag';
 import { EraShelf } from './EraShelf';
 import { ERA_PIECES } from '../eraLines';
 import { ClosetOpening } from '../ui/ClosetOpening';
@@ -185,9 +184,8 @@ export function CollectionScreen({ values, onMake, start = 'house' }: Props) {
       {/* The house looks open like a closet, once a visit (Cat picked 22B, Dec 8); the eras shelf opens straight. */}
       {start === 'house' && <ClosetOpening />}
       <header className="collection-head">
-        <p className="eyebrow">
-          <TestingTag tool="collection" />
-        </p>
+        {/* No In testing tag above the title (Cat, Dec 8): before launch the whole app is in testing, and a first-time
+            tester read the small words as jargon. The collection stays on the testing list in launch.ts. */}
         <h1 id="ctitle">The collection</h1>
         {shelf === 'house' && <p className="season-name">{SEASON.code}, {SEASON.name}</p>}
         <p className="muted">

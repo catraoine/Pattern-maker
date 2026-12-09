@@ -54,7 +54,8 @@ test('reads the step aloud, line by line, and stops on the next step', async ({ 
 
   const go = mode.getByRole('button', { name: 'Read this step' });
   await expect(go).toBeVisible();
-  await expect(mode.locator('.sewmode-top .testing-tag')).toBeVisible();
+  // No In testing tag beside it (Cat, Dec 8: testers read it as jargon on every step).
+  await expect(mode.locator('.sewmode-top .testing-tag')).toHaveCount(0);
   await go.click();
   // The title first, with its number, then the first line in the step's own words.
   await expect.poll(() => page.evaluate(() => (window as unknown as { __said: string[] }).__said[0])).toMatch(new RegExp(`^Step \\d+\\. ${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'));
