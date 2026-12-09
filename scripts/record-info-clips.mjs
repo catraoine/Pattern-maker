@@ -35,13 +35,17 @@ async function record(name, clip) {
   const main = p.getByRole('main');
   await wait(2500);
   const code = p.getByRole('button', { name: /Use your code/i });
-  if (await code.isVisible().catch(() => false)) {
+  // The waitlist page can take longer than the wait above to show its tester line (FR, Dec 9).
+  if (await code.waitFor({ timeout: 10000 }).then(() => true).catch(() => false)) {
     await code.click();
     await p.fill('#wl-code', 'EXAMPLE-0000');
     await p.keyboard.press('Enter');
     await wait(1500);
   }
   await main.getByRole('button', { name: 'Begin' }).click();
+  // Begin now plays the opening film over the page: its Skip goes straight on.
+  const skipFilm = p.getByRole('button', { name: /^Skip/ });
+  if (await skipFilm.first().waitFor({ timeout: 4000 }).then(() => true).catch(() => false)) await skipFilm.first().click().catch(() => {});
   await main.getByRole('button', { name: /^(Try it with an example body|Or look around first with an example body)$/ }).click();
   await wait(2500);
   await main.getByRole('button', { name: /Start styling/i }).click({ timeout: 2000 }).catch(() => {});
