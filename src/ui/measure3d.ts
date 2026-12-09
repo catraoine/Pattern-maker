@@ -453,6 +453,8 @@ export interface MeasureFrame {
   /** How much of the waist string is on, 0 to 1, and how far its knot is tied, 0 to 1 (both on when left out). */
   string?: number;
   knot?: number;
+  /** The drawn model's eyes closed for this frame (a blink). */
+  blink?: boolean;
 }
 
 /** How the form is lifted off the black ground (mock-ups for Cat, Nov 10: "the black on black is hard to see"):
@@ -883,7 +885,10 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
     knot.visible = kt > 0;
     knot.scale.setScalar(Math.max(0.001, kt));
     place(end, 0, 1);
-    if (ink) ink.render(camera);
+    if (ink) {
+      ink.blink(!!f.blink);
+      ink.render(camera);
+    }
     else renderer.render(scene, camera);
   };
   return { render, total: rib.total * CM, view: shot.view };
