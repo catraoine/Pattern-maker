@@ -37,6 +37,8 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
           /* not the app's page */
         }
       });
+      // The Style tab goes straight to Style, past its cover; e2e/chapter-cover.spec.ts checks the cover itself.
+      await page.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
       await use();
     },
     { auto: true },

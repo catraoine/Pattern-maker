@@ -75,6 +75,7 @@ import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, useEyeClosed } from './ui/EasierReading';
+import { ChapterCover } from './ui/ChapterCover';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -703,6 +704,10 @@ export default function App() {
   // Where the guided measuring opens: the list of what to make, the next measurement a garment needs, or one to redo.
   // Where the collection was opened from: Style, or the list of what to make (tester journey, Nov 11).
   const [lookFrom, setLookFrom] = useState<'style' | 'steps'>('style');
+  // A chapter's cover, open over the screen it was tapped from (Cat picked 21B, Dec 8). Only Style has its room drawn yet.
+  const [cover, setCover] = useState<Step>();
+  // Any move to another screen closes it.
+  useEffect(() => setCover(undefined), [step]);
   // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
   const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
   // A reload while measuring opens on the page still to take (tester journey, Nov 11).
@@ -797,7 +802,7 @@ export default function App() {
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
   // (Dec 5). 63-cement-wall.css draws it.
   // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
-  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps';
+  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;
@@ -901,10 +906,16 @@ export default function App() {
   };
 
   /** The header's ←: one step back through history, like the phone's back. */
-  const back = () => (canGoBack() ? goBack() : setStep(PARENT[step] ?? 'welcome'));
+  const back = () => (cover ? setCover(undefined) : canGoBack() ? goBack() : setStep(PARENT[step] ?? 'welcome'));
 
   /** A step in the header. Style and Print wait for the measurements, and say so. */
   const openStep = (to: Step) => {
+    if (cover) {
+      // A tab tapped on a cover: its own tab leaves it open, another closes it and goes there as usual.
+      if (cover === to) return;
+      setCover(undefined);
+      if (STEP_OF[step] === to) return;
+    }
     // Still choosing what to make, on the collection opened from the list after measuring: nothing is picked, so the
     // garment is only the first-visit skirt. Measure showed a skirt's list without the bust or weight just given, and
     // Style and Print stayed shut on a skirt's waist to knee, with "Make something else" the only way out (pretend
@@ -934,6 +945,12 @@ export default function App() {
       const why = 'Style and Print open once your measurements are in.';
       if (step !== 'steps') sendToMeasure(why);
       else setStepsNote(why);
+      return;
+    }
+    // Style opens on its cover, tapped from another chapter; tests set maison-trace-no-covers to go straight in.
+    if (to === 'style' && STEP_OF[step] !== 'style' && !(step === 'steps' && stepsPage === 'choose') && localStorage.getItem('maison-trace-no-covers') !== '1') {
+      setCover('style');
+      window.scrollTo(0, 0);
       return;
     }
     setStep(to);
@@ -1053,7 +1070,8 @@ export default function App() {
                 {/* No header back on the chapters (Cat, 2026-11-02: "this arrow causes confusion"): Measure, Style,
                     Print and Sew are tapped to move between them. Guided measuring, side screens, Draw and Review keep it
                     (Style's steps hide it in 25-step-back.css). */}
-                {step !== 'measure' && step !== 'export' && step !== 'sew' && (
+                {/* A chapter's cover keeps it, as the way back to the screen it opened over. */}
+                {(!!cover || (step !== 'measure' && step !== 'export' && step !== 'sew')) && (
                   <button type="button" className="steady-back" aria-label="Back" onClick={back}>
                     ←
                   </button>
@@ -1061,7 +1079,7 @@ export default function App() {
                 <nav aria-label="Steps" className="steps">
                   {STEPS.map((s) => {
                     // Choosing what to make is the start of styling, so Style is lit there, not Measure (cold read EE, Nov 24).
-                    const on = (step === 'steps' && stepsPage === 'choose' ? 'style' : STEP_OF[step]) === s.id;
+                    const on = (cover ?? (step === 'steps' && stepsPage === 'choose' ? 'style' : STEP_OF[step])) === s.id;
                     const locked = s.id !== 'measure' && !canLeaveMeasure;
                     return (
                       <button
@@ -1102,7 +1120,19 @@ export default function App() {
           )}
         </header>
 
-        <main className="main">
+        <main className={cover ? 'main has-cover' : 'main'}>
+          {cover === 'style' && (
+            <ChapterCover
+              name="Style"
+              room="/rooms/style.webp"
+              onClose={() => setCover(undefined)}
+              places={[
+                { label: 'What to make', go: chooseGarment },
+                { label: 'The collection', go: openCollectionFromTitle },
+                { label: 'Style your piece', go: () => setStep('style') },
+              ]}
+            />
+          )}
           <Suspense fallback={null}>
           {/* Hold to leave a note, on a device let in by a tester link only (Cat, Nov 26: "Hold to drop a pin"). */}
           {/* In its own Suspense, so its file arriving never blanks the screen under it. */}
