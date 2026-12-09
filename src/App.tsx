@@ -800,8 +800,8 @@ export default function App() {
   };
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
   // (Dec 5). 63-cement-wall.css draws it.
-  // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
-  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
+  // The waitlist (the public welcome) too, since Dec 9 (Cat: "new style is everywhere", picked D Grand stamp).
+  const onWall = step === 'welcome' || step === 'category' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;
@@ -826,8 +826,9 @@ export default function App() {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
   }, [step]);
-  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
-  const wallWelcome = step === 'welcome' && !gated;
+  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css). The waitlist shares
+  // its play button and tape, with its own touches in 73-waitlist-wall.css.
+  const wallWelcome = step === 'welcome';
   useEffect(() => {
     const root = document.documentElement;
     if (wallWelcome) root.dataset.welcome = 'wall';
@@ -1050,12 +1051,9 @@ export default function App() {
               </button>
               <span>Maison Tracé</span>
             </div>
-          ) : gated ? (
-            <div className="brand">
-              <span>Maison Tracé</span>
-            </div>
-          ) : step === 'welcome' || step === 'link' ? (
-            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5).
+          ) : gated || step === 'welcome' || step === 'link' ? (
+            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5). On the waitlist it is
+            // large and centred over the page (Cat's D Grand stamp, Dec 9; 73-waitlist-wall.css).
             <div className="brand stamp">
               <span aria-label="Maison Tracé">
                 <span className="stamp-word" aria-hidden="true">Maison</span>

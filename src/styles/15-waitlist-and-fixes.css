@@ -56,49 +56,7 @@
 .waitlist-code button {
   white-space: nowrap;
 }
-/* L5 Ask First (2026-10-24), as a tag at the end of the email line (Cat's L1, 2026-10-25): the short name shows, and
-   the drop-down lies over it, unseen, so tapping it opens the full names. */
-.waitlist-email {
-  position: relative;
-}
-.waitlist-email input {
-  width: 100%;
-  padding-right: 84px;
-}
-.waitlist-lang {
-  position: absolute;
-  right: 0;
-  bottom: 8px;
-  display: flex;
-  align-items: center;
-  min-width: 52px;
-  height: 32px;
-  padding: 0 16px 0 12px;
-  border-left: 1px solid var(--guide);
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cfb98e' stroke-width='1.2'/%3E%3C/svg%3E") no-repeat right 0 center / 9px;
-  font-family: var(--mono);
-  font-size: var(--caps-size);
-  letter-spacing: var(--caps-track);
-  color: var(--muted);
-}
-.waitlist-lang select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-height: 0;
-  opacity: 0;
-  font-size: 16px;
-  cursor: pointer;
-}
-.waitlist-lang:focus-within {
-  color: var(--ink);
-  outline: 1px solid var(--gild);
-  outline-offset: 2px;
-}
-.waitlist-lang select option {
-  background: var(--paper);
-  color: var(--ink);
-}
+/* The language is now a row of flags under the email line (LangFlags, 73-waitlist-wall.css; Cat's D, Dec 9). */
 /* O2 Curtain Up (Cat, 2026-10-25): on a phone the waitlist opens with the form at Begin's full size and the waitlist
    out of the way; then the form's canvas keeps that height while the hero shrinks over it, and the waitlist rises in. */
 .welcome.curtain-down .welcome-card > .stack.waitlist,
@@ -125,19 +83,6 @@
     opacity: 0;
     transform: translateY(28px);
   }
-}
-/* Strangers on the waitlist: the curtain is up from the first paint, so the Join box is simply there (Cat's A,
-   2026-11-10). The play button still waits for the form's lines, which take 2.6s from fresh (Cat, 2026-11-06). */
-.welcome.curtain-up.curtain-now .welcome-card > .stack.waitlist,
-.welcome.curtain-up.curtain-now .welcome-card > .fineprint {
-  animation: none;
-}
-.welcome.curtain-up.curtain-now .tour-play {
-  animation-delay: 2.6s;
-}
-.welcome.curtain-up.curtain-now .tour-play-ring,
-.welcome.curtain-up.curtain-now .tour-play-ring::after {
-  animation-delay: 3.1s;
 }
 /* On a computer the words sit beside the form, sized to fit: the subtitle's letters drawing in from wide would
    resize both columns and slide the form across while people look. With no loading screen to hide that, the
