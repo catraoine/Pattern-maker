@@ -1829,7 +1829,7 @@ export default function App() {
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
             <DiagramColour.Provider value={drawingColour(fabric)}>
-            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
+            <SewScreen made={printable} title={title} fabric={fabric} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
                 garment,
                 finish,
                 onFinish: setFinish,

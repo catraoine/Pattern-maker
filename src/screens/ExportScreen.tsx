@@ -554,7 +554,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               {/* Said here too, not only in the small page preview: nothing on Print said there was a code, or that the
                   tester form asks for it (pretend tester, Nov 18). */}
               {tester && !imported && code && (
-                <p className="small muted">
+                <p className="small muted pattern-code-line">
                   Your pattern code is <span data-keep-cm>{code}</span>. It&rsquo;s at the top of the first page of your pattern, and the tester form asks for it.
                 </p>
               )}

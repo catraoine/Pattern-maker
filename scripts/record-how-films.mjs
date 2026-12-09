@@ -17,7 +17,10 @@ const SCALE = 2;
 
 // Champagne, so the ring shows on the wall and on black alike.
 const OVERLAY = `
-#rec-tap{position:fixed;z-index:2147483647;border-radius:50%;pointer-events:none;opacity:0;width:46px;height:46px;margin:-23px 0 0 -23px;border:2.5px solid #cfb98e;background:rgba(207,185,142,.22)}`;
+#rec-tap{position:fixed;z-index:2147483647;border-radius:50%;pointer-events:none;opacity:0;width:46px;height:46px;margin:-23px 0 0 -23px;border:2.5px solid #cfb98e;background:rgba(207,185,142,.22)}
+.tester-look,.style-links,.pattern-code-line{display:none!important}`;
+// (The takes are made as a fit tester, to get past the waitlist: what only a tester sees is hidden, since the films
+// play to everyone and should not say who is testing. Social clarity read, Dec 9.)
 
 async function record(name, film) {
   // Worked on outside the published folder, so a failed take leaves nothing there to ship.
@@ -37,7 +40,8 @@ async function record(name, film) {
     sessionStorage.setItem('maison-trace-closet-seen', '1');
   });
   const main = p.getByRole('main');
-  await wait(2500);
+  // A cold vite takes a moment more before the code check shows.
+  await wait(4500);
   const code = p.getByRole('button', { name: /Use your code/i });
   if (await code.isVisible().catch(() => false)) {
     await code.click();
@@ -45,7 +49,8 @@ async function record(name, film) {
     await p.keyboard.press('Enter');
     await wait(1500);
   }
-  await main.getByRole('button', { name: 'Begin' }).click();
+  // (Begin is no longer inside main.)
+  await p.getByRole('button', { name: /^Begin$/i }).click();
   await wait(3000);
 
   const ring = (x, y) =>

@@ -1,11 +1,13 @@
 import { ReactNode, useEffect, useRef, type KeyboardEvent } from 'react';
 import { CloseX } from './CloseX';
+import { GarmentFabric } from './FabricFill';
+import type { MyFabric } from '../engine/fabrics';
 
 // Finished in the Sew room (Cat's 6A, Dec 9): Done on the last step shows the piece you made, in your own cloth, on
 // the wall of the Sew room from the chapter films, with "Finished" written above it in the same handwriting as How it
 // works. A tap anywhere, the cross or Escape closes it. The room is the films' own drawing (public/rooms/sew-*.webp,
 // from the Sew room holds), filling the screen; the piece is pinned on the bare wall above the machine.
-export function SewFinished({ flat, name, onClose }: { flat: ReactNode; name: string; onClose: () => void }) {
+export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; fabric?: MyFabric; name: string; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   // A tap closes it only once it has faded in: a quick double tap on Done opened it and closed it at once.
   const opened = useRef(Date.now());
@@ -30,7 +32,12 @@ export function SewFinished({ flat, name, onClose }: { flat: ReactNode; name: st
             <span className="sew-finished-big">Finished</span>
             <span>Your {name}</span>
           </p>
-          {flat && <div className="sew-finished-piece">{flat}</div>}
+          {/* In its own cloth: Sewing mode sits outside the Style page's cloth, so the flat came out black (FQ walk). */}
+          {flat && (
+            <div className="sew-finished-piece">
+              <GarmentFabric fabric={fabric}>{flat}</GarmentFabric>
+            </div>
+          )}
         </div>
       </div>
       <CloseX className="sew-finished-close" onClick={onClose} />

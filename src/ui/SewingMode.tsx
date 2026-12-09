@@ -12,6 +12,7 @@ import { framesFor } from '../engine/stepFrames';
 import { DiagramKey, StepDiagram } from './StepDiagram';
 import { ReadAloud } from './ReadAloud';
 import { SewFinished } from './SewFinished';
+import type { MyFabric } from '../engine/fabrics';
 
 // Sewing mode (Cat's C, Nov 21): the steps one at a time, each with a drawing of the garment's own pieces where the
 // edges being sewn draw themselves in, so it reads at arm's length beside the machine. The words are the steps' own.
@@ -25,6 +26,8 @@ interface Props {
   title: string;
   /** What to call it when it is finished: the look's name or the garment's (the title is the whole description). */
   name?: string;
+  /** The cloth the piece is made in, for the finished piece in the Sew room. */
+  fabric?: MyFabric;
   /** Where this pattern's place is kept, so coming back opens on the step you were on. */
   keep: string;
   inCm: (s: string) => string;
@@ -36,7 +39,7 @@ interface Props {
   onClose: () => void;
 }
 
-export function SewingMode({ steps, pieces, lays, flat, title, name = title, keep, inCm, from, muslin, onClose }: Props) {
+export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = title, keep, inCm, from, muslin, onClose }: Props) {
   const [at, setAt] = useState(() => {
     if (from === undefined) return readAt(keep, steps.length);
     saveAt(keep, from);
@@ -213,7 +216,7 @@ export function SewingMode({ steps, pieces, lays, flat, title, name = title, kee
           </li>
         ))}
       </ol>
-      {done && <SewFinished flat={flat} name={name} onClose={onClose} />}
+      {done && <SewFinished flat={flat} fabric={fabric} name={name} onClose={onClose} />}
     </div>,
     document.body,
   );
