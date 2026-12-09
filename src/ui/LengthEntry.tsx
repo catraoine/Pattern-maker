@@ -34,6 +34,15 @@ export function useSaid() {
 }
 
 const half = (v: number) => Math.round(v * 2) / 2;
+
+/** What hangs below the typed length, said against the seam and against the waist. "The peplum hangs about 21 cm below
+ *  it" left "it" unclear, and the figure fell to 17 cm as the seam went lower, which read backwards (pretend tester FP
+ *  walk, Dec 9): the peplum shortens so it still ends above the seat. Where its hem sits says that. */
+export function belowWords(ask: Pick<LengthAsk, 'from' | 'cm' | 'below'>, unit: Unit) {
+  if (!ask.below) return '';
+  const from = unit === 'in' ? inInches(ask.from) : ask.from;
+  return `${ask.below.what} hangs about ${fmtLength(half(ask.below.cm), unit)} below the seam, so its hem sits about ${fmtLength(half(ask.cm + ask.below.cm), unit)} ${from}.`;
+}
 const tenth = (v: number) => Math.round(v * 10) / 10;
 /** In the sewist's unit, as she would type it: cm to the millimetre, inches to the eighth ("20⅞"). A dragged 53.8 cm
  *  opened as 54, against the 53.8 on the label and in the table (pretend tester DO walk, Nov 20). */
@@ -98,7 +107,7 @@ export function LengthBox({ ask, unit, onClose }: { ask: LengthAsk; unit: Unit; 
       </div>
       <p id="length-box-note" className={wrong ? 'length-box-note wrong' : 'length-box-note'} role={wrong ? 'alert' : undefined}>
         {wrong ?? `Any length ${range}.`}
-        {ask.below && ` ${ask.below.what} hangs about ${fmtLength(half(ask.below.cm), unit)} below it.`}
+        {ask.below && ` ${belowWords(ask, unit)}`}
       </p>
     </form>
   );

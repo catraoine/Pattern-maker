@@ -23,13 +23,15 @@ const HEM_AT: Record<TrouserLength, string> = {
 
 /**
  * `finish.length` is the length chosen, which the draft itself does not record; without
- * it the hem step describes both.
+ * it the hem step describes both. `finish.ownLength` says the length is a number of its own, typed, dragged or set by the look: the nearest
+ * named length is still kept beside it, and the hem step told a full-length pair it ended above the ankle bone (pretend
+ * tester FP walk, Dec 9).
  */
 // Unlined, the cutting layout lays the back pocket bags in the fabric, so the fabric bought covers them; the step said
 // lining or pocketing only, and read as the layout being wrong (pretend tester DO walk, Nov 20).
 const BAGS_IN_FABRIC = ', or from the fabric itself: the cutting layout leaves room for them.';
 
-export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams?: SeamWidths; width?: number; length?: TrouserLength; lined?: boolean } = {}): SewingGuide {
+export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams?: SeamWidths; width?: number; length?: TrouserLength; ownLength?: boolean; lined?: boolean } = {}): SewingGuide {
   const sw = finish.seams ?? SEAM_WIDTHS.home;
   const seam = n1(sw.seam);
   const waist = n1(sw.waist);
@@ -55,6 +57,8 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
   const loops = d.loops ?? 0;
   // Beside a left side zip the in-seam pocket is on the right only.
   const rightOnly = d.pocketSides === 'right';
+  // What is already sewn into the side seams when the pair is first tried on.
+  const inSides = [inseam || slant ? (rightOnly ? 'the pocket' : 'the pockets') : '', sideZip ? 'the zip' : ''].filter(Boolean).join(' and ');
   const pocketCut = inseam
     ? rightOnly
       ? ' Cut the two pocket bags (a pair, for the right side) from the fabric, or from a lightweight cotton for less bulk, and snip their POCKET notches.'
@@ -94,7 +98,8 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
       ? [
           {
             title: `Sew the ${darts} darts`,
-            text: 'Fold each dart with right sides together so the dart lines meet. Stitch from the waist to the point, running off the fold, and knot the threads. Press front darts toward the centre front and back darts toward the centre back.',
+            // Only the darts this pair has: a pleated front has none, and the step told its sewist to press them (FO walk, Dec 8).
+            text: `Fold each dart with right sides together so the dart lines meet. Stitch from the waist to the point, running off the fold, and knot the threads. ${d.dartsPerSide.front && d.dartsPerSide.back ? 'Press front darts toward the centre front and back darts toward the centre back' : d.dartsPerSide.back ? 'Press them toward the centre back: on this pair the darts are all on the backs' : 'Press them toward the centre front: on this pair the darts are all on the fronts'}.`,
           },
         ]
       : []),
@@ -175,6 +180,13 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
     ...(elastic
       ? casingSteps(elastic, seam, waist, 'trousers', 'the centre back seam')
       : [
+          // (The centre back is named first: by now a side seam holds the pockets, and a side zip.)
+          // The other tester pieces each have a try-on before their seams are finished; the trousers had none until
+          // the hem, when the waistband is already on (pretend tester FP walk, Dec 9).
+          {
+            title: `Try the ${things} on`,
+            text: `${fly || sideZip ? 'Close the zip and try' : 'Try'} the ${things} on before the waistband goes on: this is the easiest moment to take them in or let them out. Look in a mirror from the front, the side and the back. The side seams should hang straight, and the seat should lie smooth, neither pulling nor baggy. To change the fit at the waist or the seat, unpick the centre back seam from the waist down as far as you need, pin a new line that runs smoothly back into the old one, and sew it again. ${inSides ? `The side seams can be moved the same way, but ${inSides} in them must come out first, so try the centre back first` : 'The side seams can be moved the same way'}. If you change the waist, the waistband must change by the same amount.`,
+          },
           ...(loops
             ? [
                 {
@@ -206,9 +218,11 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
       text: `Try the ${things} on with the shoes you will wear and pin up the hem: ${
         culotte
           ? 'culottes sit at mid-calf'
-          : finish.length
-            ? HEM_AT[finish.length]
-            : 'full-length trousers just touch the top of the shoe at the front, ankle-length ones end just above the ankle bone'
+          : finish.ownLength
+            ? `this pair is cut to finish ${n1(d.lengthCm)} down the outside leg from your waist, so check each hem ends where you want it and is level all round`
+            : finish.length
+              ? HEM_AT[finish.length]
+              : 'full-length trousers just touch the top of the shoe at the front, ankle-length ones end just above the ankle bone'
       }. Press up 1 cm, then turn up the rest of the ${hem} cm hem allowance, and slip-stitch by hand so no stitches show on the outside.`,
     },
     {

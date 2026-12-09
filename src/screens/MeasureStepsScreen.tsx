@@ -21,6 +21,7 @@ import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } 
 import { testerHeaders } from '../ui/testerHeaders';
 import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
+import { RoomLight } from '../ui/RoomLight';
 
 interface Props {
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
@@ -445,13 +446,13 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
         {
           // Four long buttons, then the blocks under their own line (Cat, Dec 5): a photo and words were hidden behind
           // "Something else" and a button on its page, and the ready looks are easy to find without outweighing
-          // designing your own from a block.
+          // designing your own from a block. Each button is its name alone (Cat, Dec 9: take the subheadings out); what
+          // each holds is said on the page it opens (the collection's season, the eras from Edwardian to the nineties).
           <div className="make-starts">
             {onPhoto && (
               <button type="button" className="make-start" onClick={onPhoto}>
                 <MakeStartPic door="photo" />
                 <span className="make-start-name">Upload a photo</span>
-                <span className="make-start-what">Start from a picture</span>
                 <span className="make-start-go" aria-hidden="true">
                   ›
                 </span>
@@ -460,7 +461,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button type="button" className="make-start" onClick={() => setPage({ kind: 'describe' })}>
               <MakeStartPic door="describe" />
               <span className="make-start-name">Describe your vision</span>
-              <span className="make-start-what">Tell us in a few words</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
@@ -470,7 +470,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button type="button" className="make-start" onClick={() => onLooks('house')}>
               <MakeStartPic door="house" />
               <span className="make-start-name">Browse the collection</span>
-              <span className="make-start-what">Seasonal house looks</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
@@ -478,7 +477,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button type="button" className="make-start" onClick={() => onLooks('eras')}>
               <MakeStartPic door="eras" />
               <span className="make-start-name">Browse era pieces</span>
-              <span className="make-start-what">Edwardian to the nineties</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
@@ -1292,6 +1290,12 @@ export function MeasurePage({
     onValues(v);
   };
 
+  // On a computer the cursor waits in the answer line, so the line reads as the place to type: cold readers of the Dec 9
+  // walk couldn't tell where the number went. Not on a phone, where focusing would throw the keyboard up over the page.
+  useEffect(() => {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    (document.getElementById('step-value') as HTMLInputElement | null)?.focus({ preventScroll: true });
+  }, [id, feetInches]);
   return (
     <Shell
       eyebrow={eyebrow}
@@ -1308,7 +1312,7 @@ export function MeasurePage({
       aside={ids && <StepList title={listTitle ?? 'Your measurements'} ids={ids} at={dots[1]} values={values} unit={unit} form={form} />}
       labels={ids && ids.length <= 8 && ids.every((i) => labelLevel(i, form) !== undefined) && <FormLabels ids={ids} at={dots[1]} values={values} unit={unit} form={form} />}
     >
-      <p className="muted step-tip">
+      <p className="muted step-tip" id="step-tip">
         {tapeFirst ? withTape(tipOf(id, helper, form)) : tipOf(id, helper, form)}
         {/* On the tip's own line, so the page still fits a phone without scrolling. */}
         {stringOf(id, helper, form) && <span className="string-tip"> {stringOf(id, helper, form)}</span>}
@@ -1330,7 +1334,8 @@ export function MeasurePage({
           else onNext();
         }}
       >
-        <div className={note ? 'entry-box error' : 'entry-box'}>
+        <div className={note ? 'entry-box error lit-host' : 'entry-box lit-host'}>
+          <RoomLight />
           {/* The title already names it (Cat, 2026-10-20): the label is kept for screen readers only. */}
           <label htmlFor="step-value" className="visually-hidden">
             {fieldLabel}
@@ -1388,7 +1393,8 @@ export function MeasurePage({
                 enterKeyHint="next"
                 value={text ?? toDisplay(value, unit)}
                 aria-invalid={note ? true : undefined}
-                aria-describedby={note ? 'step-msg' : undefined}
+                // The cursor lands here on a computer, past the question: the how-to is read with the box.
+                aria-describedby={note ? 'step-msg step-tip' : 'step-tip'}
                 onBlur={() => setTyping(false)}
                 onChange={(e) => {
                   setTyping(true);

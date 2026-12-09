@@ -77,7 +77,8 @@ const WELT: Frame[] = [
       [...as('right', rect(2, 2, 38, 22)), ...weltDown(), ...as('wrong', rect(5, 2, 35, UP + V, 'fold')), line('machine', p(X0, LO), p(X1, LO)), line('machine', p(X0 + 1, UP), p(X1 - 1, UP)), line('edge', p(X0 + 1, UP + 0.8), p(X0 + 1, UP + 2)), line('edge', p(X1 - 1, UP + 0.8), p(X1 - 1, UP + 2))],
       [
         { at: p(20, 5.6), text: 'POCKET FACING', mid: true },
-        { at: p(X1 - 0.6, UP + 3.2), text: 'STOP SHORT', end: true },
+        // Ended just inside the stitching's end mark, not under it: its T ran into the mark (FO walk, Dec 8).
+        { at: p(X1 - 1.5, UP + 3.2), text: 'STOP SHORT', end: true },
         { at: p(20, LO + 1.2 * V - 1.3), text: 'WELT', mid: true },
       ],
     ),

@@ -44,4 +44,22 @@ describe('steps for a beginner reading them cold', () => {
     expect(out[0].text).not.toMatch(/The word ease means/);
     expect(out[1].text).toMatch(/The word ease means/);
   });
+
+  it("explains tack, but not inside a tailor's tack or a bar-tack", () => {
+    const out = wordsExplained([step('A', "Make a tailor's tack at each dart point. Bar-tack the pocket ends. Tack the facing to the seam.")]);
+    const lines = stepLines(out[0].text);
+    expect(lines.indexOf('The word tack means a few small hand stitches on the spot, to hold one layer to another.')).toBe(lines.length - 1);
+  });
+
+  it('pins the shoulders for the try-on where they are closed in a later step', () => {
+    const side = step('Sew the side seams', 'Sew the sides. Try the dress on now: this is the easiest moment to take it in or let it out at the sides.');
+    expect(saidPlainly([side, step('Close the shoulders', 'Sew the outer shoulders.')])[0].text).toMatch(/Pin the shoulders together and try the dress on now:/);
+    expect(saidPlainly([step('Sew the shoulders', 'x'), side])[1]).toBe(side);
+  });
+
+  // "pull gently on the bias" in every booklet's first step, with the word never explained (FP walk, Dec 9).
+  it('explains the bias, but not for bias binding bought by that name', () => {
+    expect(wordsExplained([step('A', 'Bind the edge with bias binding.')])[0].text).not.toMatch(/The bias is/);
+    expect(wordsExplained([step('A', 'Pull gently on the bias. Sew.')])[0].text).toBe('Pull gently on the bias. The bias is the diagonal of the cloth, halfway between its lengthwise and crosswise threads, where it stretches most. Sew.');
+  });
 });

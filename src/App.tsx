@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { showInInches } from './units';
 import { canGoBack, goBack, pushFresh, useViewHistory } from './nav';
 import { noSeamAllowed } from './engine/dress';
@@ -75,13 +75,17 @@ import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, useEyeClosed } from './ui/EasierReading';
+import { ChapterCover } from './ui/ChapterCover';
+import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
+import { ChapterDoor } from './ui/ChapterDoor';
+import { ArtNote } from './ui/ArtNote';
+import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
 import { garmentEase } from './engine/easeMap';
 import { PatternEdit, applyPatternEdits } from './engine/pieceEdit';
 import { PointEditContext } from './ui/PointEditor';
-import { DemoGarment } from './ui/demoKinds';
 
 // The logo (Cat's pick F1 Loading Block): the loading screen's bodice block, drawn inside the header's square.
 import { Mode, finishFor, keepFinish, modeOf } from './mode';
@@ -108,14 +112,27 @@ import { DiagramColour, drawingColour } from './ui/diagramColourContext';
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
  * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
 const CHAPTER_KEY = 'maison-trace-chapter';
-const lastChapter = (pattern: string): View => {
+const lastChapter = (pattern: string): View | undefined => {
   try {
     const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
-    return kept?.pattern === pattern && kept.step === 'sew' ? 'sew' : 'export';
+    return kept?.pattern === pattern && (kept.step === 'sew' || kept.step === 'export') ? kept.step : undefined;
   } catch {
-    return 'export';
+    return undefined;
   }
 };
+/** When this device last opened the app, so someone back within a week goes straight to Welcome back, and someone away
+ *  longer meets the opening again (Cat, Dec 9: "based on length between last session"). */
+const LAST_VISIT_KEY = 'maison-trace-last-visit';
+const BACK_WITHIN = 7 * 24 * 60 * 60 * 1000;
+const lastVisitRecent = (() => {
+  try {
+    const at = Number(localStorage.getItem(LAST_VISIT_KEY));
+    localStorage.setItem(LAST_VISIT_KEY, String(Date.now()));
+    return at > 0 && Date.now() - at < BACK_WITHIN;
+  } catch {
+    return false;
+  }
+})();
 /** The screens a reload may open again. */
 const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
 
@@ -393,7 +410,12 @@ export default function App() {
   // back to their work go straight to it.
   // Strangers on the waitlist skip the loading screen: the Join box is there from the first second, not after about nine
   // (the waitlist review, Cat's A + B1, 2026-11-10). Testers and Cat still get the full opening.
-  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore);
+  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
+  // Someone back within a week with a piece to carry on meets Welcome back at once: the opening played in full on every
+  // visit, about five seconds before anything could be tapped (Dec 9 clarity walk). First visits, and anyone away a
+  // week or more, keep it.
+  const comingBack = !gated && lastVisitRecent && account.onboarded && canLeaveMeasure;
+  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore && !comingBack);
   useEffect(() => {
     if (restore && !gated) setStep(restore);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: back to the screen this tab was on
@@ -418,12 +440,11 @@ export default function App() {
     firstScreen.current = false;
   }, [step]);
   // The welcome's dress form waits under the loading screen, which wraps its bodice into the form's outline.
-  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : 'fresh');
+  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : comingBack ? 'drawn' : 'fresh');
   const profile = profileName(account);
   const owner = personName(account, account.people.find((p) => p.id === ME)!);
 
   const checks = checksFor(measured, saved.unit, garment, form, skipFor(garment, saved), { weight: person.weight });
-  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
   // The piece whose own measurements were left partway on this device, while there's still something to measure.
   const partwayPiece = !canLeaveMeasure && step === 'welcome' && baseDone(measured) ? leftPartway(measured, form, (g) => skipFor(g, saved)) : undefined;
 
@@ -671,6 +692,12 @@ export default function App() {
    *  far goes into Saved patterns, and only then does it start over. Saved patterns full, it carries on as it was. */
   const [freshStart, setFreshStart] = useState(false);
   const startNew = () => {
+    // Carry on now opens the chapter a pattern was last on even when it isn't saved: a new start forgets it.
+    try {
+      localStorage.removeItem(CHAPTER_KEY);
+    } catch {
+      // Storage off: nothing was kept.
+    }
     setAccount(keepThenFresh(garment).account);
     setFreshStart(true);
     chooseGarment();
@@ -703,6 +730,38 @@ export default function App() {
   // Where the guided measuring opens: the list of what to make, the next measurement a garment needs, or one to redo.
   // Where the collection was opened from: Style, or the list of what to make (tester journey, Nov 11).
   const [lookFrom, setLookFrom] = useState<'style' | 'steps'>('style');
+  // A chapter's cover, open over the screen it was tapped from (Cat picked 21B, Dec 8). Only Style has its room drawn yet.
+  const [cover, setCover] = useState<Step>();
+  // Any move to another screen closes it.
+  useEffect(() => setCover(undefined), [step]);
+  // A chapter's How it works walkthrough, opened from its handwritten label (Cat's 1C, Dec 9).
+  const [how, setHow] = useState<HowChapter>();
+  // The quick door into the next chapter (Cat's 4A, Dec 9): only when a Next button moves on to a later chapter. A
+  // header tab, or a place on a chapter's cover (which walks in through its own door), was tapped just before: no door.
+  const [door, setDoor] = useState<string>();
+  const endDoor = useCallback(() => setDoor(undefined), []);
+  // Carry on through your door (Cat's 5A, Dec 9): Welcome back's Carry on shows the house with your chapter's door lit.
+  const [walk, setWalk] = useState<{ to: Step; go: () => void }>();
+  // A second Carry on while the walk plays is ignored: the walk's own arrival opens the chapter.
+  const throughDoor = (to: Step, go: () => void) => {
+    if (walk) return;
+    if (houseWalkPlays()) setWalk({ to, go });
+    else go();
+  };
+  const tabAt = useRef(0);
+  const chapterWas = useRef(STEP_OF[step]);
+  useEffect(() => {
+    const was = chapterWas.current;
+    const now = STEP_OF[step];
+    chapterWas.current = now;
+    if (!was || !now || Date.now() - tabAt.current < 1000) return;
+    const order = STEPS.map((s) => s.id);
+    if (order.indexOf(now) <= order.indexOf(was)) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // The tests' switch for chapter covers skips this door too, so a test's taps land on the screen, not on the door.
+    if (localStorage.getItem('maison-trace-no-covers') === '1') return;
+    setDoor(STEPS.find((s) => s.id === now)?.label);
+  }, [step]);
   // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
   const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
   // A reload while measuring opens on the page still to take (tester journey, Nov 11).
@@ -796,8 +855,8 @@ export default function App() {
   };
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
   // (Dec 5). 63-cement-wall.css draws it.
-  // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
-  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps';
+  // The waitlist (the public welcome) too, since Dec 9 (Cat: "new style is everywhere", picked D Grand stamp).
+  const onWall = step === 'welcome' || step === 'category' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;
@@ -822,8 +881,9 @@ export default function App() {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
   }, [step]);
-  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
-  const wallWelcome = step === 'welcome' && !gated;
+  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css). The waitlist shares
+  // its play button and tape, with its own touches in 73-waitlist-wall.css.
+  const wallWelcome = step === 'welcome';
   useEffect(() => {
     const root = document.documentElement;
     if (wallWelcome) root.dataset.welcome = 'wall';
@@ -901,10 +961,17 @@ export default function App() {
   };
 
   /** The header's ←: one step back through history, like the phone's back. */
-  const back = () => (canGoBack() ? goBack() : setStep(PARENT[step] ?? 'welcome'));
+  const back = () => (cover ? setCover(undefined) : canGoBack() ? goBack() : setStep(PARENT[step] ?? 'welcome'));
 
   /** A step in the header. Style and Print wait for the measurements, and say so. */
   const openStep = (to: Step) => {
+    tabAt.current = Date.now();
+    if (cover) {
+      // A tab tapped on a cover: its own tab leaves it open, another closes it and goes there as usual.
+      if (cover === to) return;
+      setCover(undefined);
+      if (STEP_OF[step] === to) return;
+    }
     // Still choosing what to make, on the collection opened from the list after measuring: nothing is picked, so the
     // garment is only the first-visit skirt. Measure showed a skirt's list without the bust or weight just given, and
     // Style and Print stayed shut on a skirt's waist to knee, with "Make something else" the only way out (pretend
@@ -934,6 +1001,12 @@ export default function App() {
       const why = 'Style and Print open once your measurements are in.';
       if (step !== 'steps') sendToMeasure(why);
       else setStepsNote(why);
+      return;
+    }
+    // Style opens on its cover, tapped from another chapter; tests set maison-trace-no-covers to go straight in.
+    if (to === 'style' && STEP_OF[step] !== 'style' && !(step === 'steps' && stepsPage === 'choose') && localStorage.getItem('maison-trace-no-covers') !== '1') {
+      setCover('style');
+      window.scrollTo(0, 0);
       return;
     }
     setStep(to);
@@ -1020,7 +1093,6 @@ export default function App() {
           onHandoff={(drawn) => setFormStart(drawn ? 'drawn' : 'fresh')}
         />
       )}
-      <DemoGarment.Provider value={garment}>
       <FabricStyleOf.Provider value={fabricStyle}>
       <PointEditContext.Provider value={pointEditing}>
       {/* Not on a collection look just as it comes: the cold read EK (Nov 27) met it before changing anything, and it
@@ -1035,12 +1107,9 @@ export default function App() {
               </button>
               <span>Maison Tracé</span>
             </div>
-          ) : gated ? (
-            <div className="brand">
-              <span>Maison Tracé</span>
-            </div>
-          ) : step === 'welcome' || step === 'link' ? (
-            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5).
+          ) : gated || step === 'welcome' || step === 'link' ? (
+            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5). On the waitlist it is
+            // large and centred over the page (Cat's D Grand stamp, Dec 9; 73-waitlist-wall.css).
             <div className="brand stamp">
               <span aria-label="Maison Tracé">
                 <span className="stamp-word" aria-hidden="true">Maison</span>
@@ -1053,7 +1122,8 @@ export default function App() {
                 {/* No header back on the chapters (Cat, 2026-11-02: "this arrow causes confusion"): Measure, Style,
                     Print and Sew are tapped to move between them. Guided measuring, side screens, Draw and Review keep it
                     (Style's steps hide it in 25-step-back.css). */}
-                {step !== 'measure' && step !== 'export' && step !== 'sew' && (
+                {/* A chapter's cover keeps it, as the way back to the screen it opened over. */}
+                {(!!cover || (step !== 'measure' && step !== 'export' && step !== 'sew')) && (
                   <button type="button" className="steady-back" aria-label="Back" onClick={back}>
                     ←
                   </button>
@@ -1061,7 +1131,7 @@ export default function App() {
                 <nav aria-label="Steps" className="steps">
                   {STEPS.map((s) => {
                     // Choosing what to make is the start of styling, so Style is lit there, not Measure (cold read EE, Nov 24).
-                    const on = (step === 'steps' && stepsPage === 'choose' ? 'style' : STEP_OF[step]) === s.id;
+                    const on = (cover ?? (step === 'steps' && stepsPage === 'choose' ? 'style' : STEP_OF[step])) === s.id;
                     const locked = s.id !== 'measure' && !canLeaveMeasure;
                     return (
                       <button
@@ -1102,7 +1172,31 @@ export default function App() {
           )}
         </header>
 
-        <main className="main">
+        {/* Over the whole screen, outside main, which a cover hides all but itself in. */}
+        {how && <HowItWorks chapter={how} onClose={() => setHow(undefined)} />}
+        {door && <ChapterDoor name={door} onDone={endDoor} />}
+        {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => setWalk(undefined)} />}
+        <main className={cover ? 'main has-cover' : 'main'}>
+          {cover === 'style' && (
+            <ChapterCover
+              name="Style"
+              room="/rooms/style.webp"
+              inRoom={<ArtNote />}
+              onClose={() => setCover(undefined)}
+              places={[
+                { label: 'What to make', go: chooseGarment },
+                { label: 'The collection', go: openCollectionFromTitle },
+                { label: 'Style your piece', go: () => setStep('style') },
+              ].map((p) => ({
+                ...p,
+                go: () => {
+                  tabAt.current = Date.now();
+                  p.go();
+                },
+              }))}
+              how={<HowLabel chapter="style" onPlay={() => setHow('style')} />}
+            />
+          )}
           <Suspense fallback={null}>
           {/* Hold to leave a note, on a device let in by a tester link only (Cat, Nov 26: "Hold to drop a pin"). */}
           {/* In its own Suspense, so its file arriving never blanks the screen under it. */}
@@ -1180,6 +1274,7 @@ export default function App() {
           )}
           {step === 'welcome' && (
             <WelcomeScreen
+              straightIn={comingBack}
               formStart={formStart}
               form={form}
               onLegal={openLegal}
@@ -1206,16 +1301,24 @@ export default function App() {
               }}
               resume={
                 account.onboarded && canLeaveMeasure
-                  ? // Called by its look's name, and opened on the look, as when it was made: "Carry on with your skirt" led to
-                    // the first question, not the Black Pleated Skirt (pretend tester, Nov 18).
+                  ? // Opened on the look, as when it was made: "Carry on with your skirt" led to the first question, not the
+                    // Black Pleated Skirt (pretend tester, Nov 18). Called by its kind, not the look's name: a long name ran
+                    // to three lines on the tape, and the kind is enough to know it by (Cat, Dec 9: "carry on with your top").
                     {
-                      garment: lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment]),
+                      garment: vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment],
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-                        if (isSaved) return setStep(lastChapter(`${person.id}:${garment}`));
-                        if (lookName) openLookNext();
-                        setStep('style');
+                        // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
+                        // (drafted to the example body, or never downloaded on this device): carrying on after sewing
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk). Each way in goes through its door.
+                        const chapter = lastChapter(`${person.id}:${garment}`);
+                        if (chapter) return throughDoor(chapter === 'sew' ? 'sew' : 'export', () => setStep(chapter));
+                        if (isSaved) return throughDoor('export', () => setStep('export'));
+                        throughDoor('style', () => {
+                          if (lookName) openLookNext();
+                          setStep('style');
+                        });
                       },
                       onSaved: () => setStep('account'),
                       onNew: startNew,
@@ -1224,10 +1327,9 @@ export default function App() {
                     ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
                       // only led to a list of the first five, without the piece's ones already given (EJ walk, Nov 27).
                       {
-                        // A look picked from the collection is called by its name here too, as once it's measured
-                        // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
-                        garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
-                        onResume: () => openSteps({ kind: 'resume' }),
+                        // Called by its kind, as once it's measured (Cat, Dec 9).
+                        garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
+                        onResume: () => throughDoor('measure', () => openSteps({ kind: 'resume' })),
                         onSaved: () => setStep('account'),
                         onNew: startNew,
                       }
@@ -1852,7 +1954,6 @@ export default function App() {
       </StartOver.Provider>
       </PointEditContext.Provider>
       </FabricStyleOf.Provider>
-      </DemoGarment.Provider>
     </>
   );
 }

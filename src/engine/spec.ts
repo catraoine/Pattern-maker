@@ -179,7 +179,8 @@ export function dressSpec(m: DressMeasurements, d: DressDraft, sleeve?: SleeveDr
     // (A raised seam's bodice ends under the bust: its "waist" is that seam, given below against the body there, not the waist.)
     // (A shirt dress's buttons run on down the skirt: the row counts them all, as the first page does.)
     ...bodiceSpec(m, d.bodice, 'waist')
-      .filter((r) => !zip.test(r.label) && !/\(hem\)$/.test(r.label) && !(r.label === 'Waist' && d.seamDrop < 0))
+      // (With no waist seam the top's centre back length is the whole dress, the same number as "Length, nape to hem" below.)
+      .filter((r) => !zip.test(r.label) && !/\(hem\)$/.test(r.label) && !(r.label === 'Waist' && d.seamDrop < 0) && !(r.label === 'Centre back length' && r.finished === d.lengthCm))
       .map((r) => (d.skirtButtons && /^Buttons, centre front/.test(r.label) ? { ...r, finished: `${(d.bodice.buttons?.count ?? 0) + d.skirtButtons.count}` } : r)),
     // (The hip is the dress's own: a shift with no waist seam is cut from the top's block, and the skirt drafted beside it
     // only for its length gave the table 2 cm more hip than the pieces and the first page's note; tester pattern review, Nov 13.)

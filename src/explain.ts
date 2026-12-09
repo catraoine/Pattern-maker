@@ -431,6 +431,9 @@ const SHORT: Record<string, string> = {
   'leg.wide': 'Wide all the way down.',
   'length.capri': 'Ends a little above the ankle.',
   'length.full': 'Reaches the top of your shoe.',
+  // A jacket's or vest's own, not the top's "Cut off just under the bust" it fell back to (FO walk, Dec 8).
+  'outer.length.cropped': 'Ends above the hip, near the waist.',
+  'tee.length.cropped': 'Ends above the waist.',
   'outer.length.hip': 'Ends at the hip. The classic length.',
   'outer.length.long': 'Ends below the hip, on the thigh.',
   'pads.none': 'No pads: your own shoulder.',
@@ -606,6 +609,13 @@ const SHORT: Record<string, string> = {
   'trim.rib': 'A rib band at the hem, and any cuffs.',
   'flare.flared': 'Cinched, then flaring over the hips.',
 };
+
+/** A sleeveless jacket's hem, in place of the jacket's "hems at the bottom and the cuffs": the Black Vest's help said
+ *  "plain cuffs if any" on a vest with none (pretend tester FP walk, Dec 9). Its first sentence is the phone's line. */
+export function outerSay(c: { sleeve?: string }, group: string, pick: unknown): string | undefined {
+  if (group !== 'trim' || c.sleeve !== 'none') return undefined;
+  return pick === 'rib' ? 'A rib-knit band at the hem. The body blouses a little above it.' : pick === 'none' ? 'A plain turned-up hem.' : undefined;
+}
 
 /** The phone's one short line for a choice: its own short line, or the full line's first sentence when that is short. */
 export function shortLine(set: ExplainSet, group: string, id: string, text: string) {

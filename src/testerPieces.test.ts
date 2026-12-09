@@ -80,7 +80,7 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     // "Set out the rules once at the start, then each step can be short" (peplum fit form, Dec 5).
     const all = p.guide.steps.map((s) => s.text);
     expect(all.filter((t) => t.includes('Fold the pieces right sides together along the stitching')).length).toBe(1);
-    expect(step(p, 'Sew the side seams')).toContain('Sew it in two rows as before: 0.9 cm from the cut edges with wrong sides together, trim to 0.3 cm, then 0.6 cm from the fold with right sides together.');
+    expect(step(p, 'Sew the side seams')).toContain('Sew each one in two rows as before: 0.9 cm from the cut edges with wrong sides together, trim to 0.3 cm, then 0.6 cm from the fold with right sides together.');
   });
 
   it('cuts the back loops long enough to cross the folded edge and go round the button', () => {
@@ -441,9 +441,26 @@ describe('sewing in muslin', () => {
     for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest']) {
       const p = made(id, BODIES.middle);
       const line = p.guide.fabric!.find((l) => l.startsWith('Sewing in muslin'))!;
-      expect(line.includes('leave the seams as they are'), id).toBe(p.guide.steps.some((st) => /take (it )?in or let (it )?out/i.test(st.text)));
+      expect(line.includes('leave the seams as they are'), id).toBe(p.guide.steps.some((st) => /take (it |them )?in or let (it |them )?out/i.test(st.text)));
     }
     expect(made('black-pleated-skirt', BODIES.middle).guide.fabric!.find((l) => l.startsWith('Sewing in muslin'))).toContain('leave the seams as they are');
+  });
+  // Every tester piece has a try-on before its seams are finished: the trouser and the vest had none (FP walk, Dec 9).
+  it('has a try-on in every tester piece, and says what a toile is', () => {
+    for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest']) {
+      const p = made(id, BODIES.middle);
+      expect(p.guide.steps.some((st) => /take (it |them )?in or let (it |them )?out/i.test(st.text)), id).toBe(true);
+      expect(p.guide.fabric!.find((l) => l.startsWith('Sewing in muslin')), id).toContain('for a toile, a test garment sewn to check the fit,');
+    }
+  });
+  // The peplum's fabric notes promised "a 1 cm hem rolled narrow" that no step sews, and said a sheer "needs a lining"
+  // on a top with none; the shift's table gave its length twice (FP walk, Dec 9).
+  it("keeps the peplum's fabric notes and the shift's table to what the pattern has", () => {
+    const peplum = made('ice-peplum', BODIES.middle).guide.fabric!.join(' ');
+    expect(peplum).toContain('French seams on the 1.5 cm allowance, and the peplum hem on horsehair braid.');
+    expect(peplum).not.toMatch(/rolled narrow|needs a lining/);
+    const shift = made('blush-shift', BODIES.middle).spec;
+    expect(shift.filter((r) => typeof r.finished === 'number' && /length/i.test(r.label) && r.finished === shift.find((x) => x.label === 'Length, nape to hem')!.finished).map((r) => r.label)).toEqual(['Length, nape to hem']);
   });
 });
 

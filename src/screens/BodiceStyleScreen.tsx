@@ -185,6 +185,10 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
   const sleeves = useMemo(() => (draft && onForm ? sleeveRange(draft, values as BodiceMeasurements & SleeveMeasurements, choices.fit) : undefined), [draft, onForm, values, choices.fit]);
   const round = useMemo(() => (draft ? roundBodice(draft, values, sleeve) : undefined), [draft, values, sleeve]);
   const drapeJob = useMemo(() => (draft ? ({ kind: 'bodice', draft, sleeve } as const) : undefined), [draft, sleeve]);
+  // With princess seams the bust and waist shaping is sewn into them, so the question is named for the shaping and its
+  // pick says where it goes: the Ice Peplum's Shape step read "Darts: Bust and waist" over a top with no darts to sew
+  // (pretend tester FP walk, Dec 9).
+  const seamed = (choices.princess ?? 'none') !== 'none';
   const detail = { bustDart: choices.bustDart ?? 'side', princess: choices.princess ?? 'none', closure: choices.closure ?? 'back_zip', collar: choices.collar ?? 'none', back: valid.back ?? 'plain', structure: valid.structure ?? 'none', peplum: choices.peplum ?? 'none', peplumHem: choices.peplumHem ?? 'level', peplumSize: choices.peplumSize ?? 'standard', plungeDepth: choices.plungeDepth ?? 'standard' };
   // A draped neckline is its own shaping: the dart, seam, opening, collar and boning choices step aside.
   const draped = isDraped(choices);
@@ -378,7 +382,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     >
       <section className="card numbered" aria-labelledby="opts">
         {BODICE_GROUPS.filter((g) => shown(g.id)).map((g) => (
-          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : g.id === 'neckline' && drawnNeck(choices) ? 'Drawn by hand' : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
+          <Group key={g.id} label={g.id === 'length' && draft?.peplum ? 'Peplum seam' : g.id === 'darts' && seamed ? 'Shaping' : g.label} tab={PRO_GROUPS.includes(g.id) ? PRO : undefined} shaped={g.id === 'length' && setDrop > 0 ? `${Math.round(setDrop * 10) / 10} cm below the waist` : g.id === 'neckline' && drawnNeck(choices) ? 'Drawn by hand' : handShaped(choices, g.id) ? g.options.find(([id]) => id === valueOf(g.id))?.[1] : undefined}>
             {/* Above the pictures, not under them: greyed sleeves read as locked until the reason is seen (cold read, Nov 14). */}
             {g.id === 'sleeve' && !arms && (
               <p className="muted small sleeve-why">
@@ -390,7 +394,9 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             )}
             {g.id === 'sleeveShape' && shapesWhy(chosen.length, g.options) && <p className="muted small sleeve-why">{shapesWhy(chosen.length, g.options)}</p>}
             <div className={chipsClass('bodice', g.id)}>
-              {g.options.map(([id, label]) => (
+              {g.options.map(([id, named]) => {
+                const label = g.id === 'darts' && seamed && id === 'bust_waist' ? 'In the princess seams' : named;
+                return (
                 <button
                   key={id}
                   type="button"
@@ -419,11 +425,14 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                   {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
                   {g.id === 'sleeveCuff' && id === 'oversized' && <TestingTag tool="oversized_cuff" />}
                 </button>
-              ))}
+                );
+              })}
             </div>
             {/* (The line under it says buttons and loops too: it said "A zip down the centre back", EI stills, Nov 26.) */}
             {g.id === 'closure' && draft?.backLoops ? (
               <Explain set="bodice" group={g.id} options={g.options.map(([id, label]) => [id, id === 'back_zip' ? 'Back buttons and loops' : label] as const)} pick={valueOf(g.id)} say={valueOf(g.id) === 'back_zip' ? 'Buttons and loops down the centre back.' : undefined} />
+            ) : g.id === 'darts' && seamed ? (
+              <Explain set="bodice" group={g.id} options={g.options.map(([id, label]) => [id, id === 'bust_waist' ? 'In the princess seams' : label] as const)} pick={valueOf(g.id)} say={valueOf(g.id) === 'bust_waist' ? 'The princess seams shape it at the bust and waist. The closest fit.' : undefined} />
             ) : (
               <Explain set="bodice" group={g.id} options={g.options} pick={handShaped(choices, g.id) ? undefined : valueOf(g.id)} />
             )}
@@ -486,7 +495,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             {/* Picked as "Bust and waist" with princess seams on, it read as darts on a top that has none (DW walk, Nov 21). */}
             {g.id === 'darts' && detail.princess !== 'none' && choices.darts === 'bust_waist' && <p className="muted small">With princess seams, this shaping is sewn into the seams: there are no darts to sew.</p>}
             {g.id === 'darts' && choices.fit !== 'relaxed' && (
-              <p className="muted small">{choices.fit === 'fitted' ? 'A fitted top needs bust and waist darts.' : choices.fit === 'oversized' ? 'An oversized top has no darts: its width covers the bust.' : 'Choose a relaxed fit to go without darts.'}</p>
+              <p className="muted small">{choices.fit === 'fitted' ? (seamed ? 'A fitted top needs its bust and waist shaping.' : 'A fitted top needs bust and waist darts.') : choices.fit === 'oversized' ? 'An oversized top has no darts: its width covers the bust.' : 'Choose a relaxed fit to go without darts.'}</p>
             )}
           </Group>
         ))}

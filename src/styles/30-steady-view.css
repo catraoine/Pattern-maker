@@ -164,42 +164,8 @@
   }
 }
 
-/* A phone: the cloth's Feel steps stand in a column at the left of the turning view, beside the garment, instead of
-   a row under it, so a skirt or dress keeps its size in the box (Cat, Nov 11: "does it make sense to have such a small
-   form?"). The garment is narrower than the box, so the column sits in room it never used. */
-@media (max-width: 760px) {
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel {
-    position: absolute;
-    left: 0;
-    bottom: calc(100% + 2px);
-    max-width: 30%;
-    margin: 0;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-row {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-  }
-  /* Two stacked pairs, a gap between them, so Softer or Stiffer and Lighter or Heavier read as two choices. */
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-pair {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0;
-  }
-  /* One stacked list: each step shares its edge with the next, so the column stays clear of the corner's Watch demo.
-     36 px tall, so a finger can hold one: at 22 px they were hard to hit (EW walk, Dec 1). */
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step {
-    min-height: 36px;
-    padding: 2px 8px;
-    text-align: left;
-  }
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-step + .all-round-feel-step {
-    margin-top: -1px;
-  }
-}
+/* (Feel's phone column beside the garment is gone: Feel is one row of plain words over the view's foot on every
+   screen, 56-tool-guides.css, Cat's F4 and P1, Nov 29.) */
 /* The Feel button only shows on a short phone (below). */
 .all-round-feel-toggle {
   display: none;
@@ -217,18 +183,7 @@
   .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel:not(.open) {
     display: none;
   }
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel .all-round-feel-word,
   .style-layout .style-pin > section:not(.live-big) > .preview .all-round-hint {
     display: none;
-  }
-  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-feel.open {
-    z-index: 5;
-    left: -3px;
-    width: max-content;
-    /* Wide enough to cover the corner's Watch demo while it is open. */
-    min-width: 132px;
-    max-width: none;
-    padding: 6px;
-    background: var(--chalk, #dcd5c7);
   }
 }

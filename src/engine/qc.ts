@@ -235,7 +235,9 @@ export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } =
     checks.push({
       group: 'Seams',
       label: 'Crotch seam to your crotch length',
-      detail: `front ${cm(taggedLength(front.outline, 'crotch'))} + back ${cm(taggedLength(back.outline, 'crotch'))} = ${cm(c)}, drafted to ${cm(target)} with ease`,
+      detail: `front ${cm(taggedLength(front.outline, 'crotch'))} + back ${cm(taggedLength(back.outline, 'crotch'))} = ${cm(c)}, drafted to ${cm(target)} with ease, within 0.5 cm`,
+      // Its own allowance said: rounded to the eighth in inches, 25-5/8 against 25-1/2 read as a fault under the list's
+      // "within 1/16 in" for seams that sew together (FO walk, Dec 8).
       ok: Math.abs(c - target) <= 0.5,
     });
   }

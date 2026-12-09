@@ -12,7 +12,7 @@ import { isBodice, isDress, type PatternChoices } from '../garments';
 import { describePattern } from './describe';
 import { bodyOutline } from '../ui/bodyOutline';
 import { testerHeaders } from '../ui/testerHeaders';
-import { DemoButton } from '../ui/DemoButton';
+import { InfoButton } from '../ui/InfoPage';
 import type { PhotoSource } from '../photo/check';
 
 interface Props {
@@ -357,7 +357,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
             </button>
           )}
         </p>
-        <DemoButton demo="photo" />
+        <InfoButton page="photo" />
       </section>
     );
 

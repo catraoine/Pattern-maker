@@ -5,7 +5,7 @@ import type { P } from '../geometry';
 import type { Piece } from '../piece';
 import type { SimInput } from './sim';
 import type { Space } from './space';
-import type { V3, Panel, Draped, TorsoPiece, DrapeOptions, DrapeExtra } from './drapeTypes';
+import type { V3, Panel, Draped, Chain, TorsoPiece, DrapeOptions, DrapeExtra, SlitEdge, StiffPanel } from './drapeTypes';
 
 export interface DrapeState {
   B: Builder;
@@ -54,4 +54,27 @@ export interface DrapeState {
   widthAt: ((c: number) => number) | undefined;
   hemC: number;
   drawnY: (c: number) => number;
+  seamOf: Map<number, { j: number; k: number; t: number; }>;
+  stiffPanels: StiffPanel[];
+  alongChain: (c0: Chain) => (f: number) => V3 | undefined;
+  open: (p: Panel, key: (q: P) => number, run: string, along: (f: number) => V3 | undefined) => void;
+  panelChain: (p: Panel, run: string, key: (q: P) => number) => Chain;
+  frameOf: (posAt: (s: number) => V3, s0: number, s1: number) => (s: number) => { U: V3; w: number; };
+  standFr: Map<Panel, { fr: (s: number) => { U: V3; w: number; }; k0: number; k1: number; }>;
+  neckArc: number;
+  tipC: number;
+  coneOf: ((c: number) => number) | undefined;
+  back: Panel[];
+  front: Panel[];
+  out: (q: P) => number;
+  slitEdges: SlitEdge[];
+  down: (q: P) => number;
+  input: SimInput;
+  pos: Float64Array;
+  seedAmp: number;
+  capRatio: number;
+  capEase: number;
+  rest: number[];
+  capGive: number;
+  armGive: number;
 }

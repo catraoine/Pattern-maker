@@ -79,3 +79,23 @@ describe('close-up drawings follow the words', () => {
     expect(framesFor('Make the back welt pockets', ['Something else entirely.'])).toBeUndefined();
   });
 });
+
+// FO walk (Dec 8): STOP SHORT, ended under the stitching's end mark, ran its T into the mark. A word ended beside a short
+// upright mark keeps clear of it.
+describe('the close-up drawings keep their words off the short end marks', () => {
+  // About a drawing unit a letter, as the booklet draws them (STOP SHORT is about 10.8 units across a 40-unit drawing).
+  const LETTER = 1;
+  for (const set of FRAME_SETS)
+    for (const { dg } of set.frames)
+      it(`${set.title.source}: ${dg.caption.slice(0, 50)}`, () => {
+        const ticks = dg.parts.filter((pt) => pt.kind === 'edge' && pt.pts.length === 2 && Math.abs(pt.pts[0].x - pt.pts[1].x) < 0.01 && Math.abs(pt.pts[0].y - pt.pts[1].y) < 3);
+        for (const n of (dg.notes ?? []).filter((n) => n.end)) {
+          const [x0, x1, y0, y1] = [n.at.x - n.text.length * LETTER, n.at.x, n.at.y - 0.9, n.at.y];
+          for (const t of ticks) {
+            const [ty0, ty1] = [Math.min(t.pts[0].y, t.pts[1].y), Math.max(t.pts[0].y, t.pts[1].y)];
+            const meets = t.pts[0].x > x0 - 0.3 && t.pts[0].x < x1 + 0.3 && ty1 > y0 - 0.6 && ty0 < y1;
+            expect(meets, `${n.text} meets the mark at x ${t.pts[0].x}`).toBe(false);
+          }
+        }
+      });
+});

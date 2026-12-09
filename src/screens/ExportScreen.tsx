@@ -34,7 +34,7 @@ import { GarmentFabric } from '../ui/FabricFill';
 import { amazonLink, amazonTagged, kit } from '../engine/projectorKit';
 import { canShareFiles, download } from '../ui/download';
 import { TestingTag } from '../ui/TestingTag';
-import { DemoButton } from '../ui/DemoButton';
+import { InfoButton } from '../ui/InfoPage';
 import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
@@ -43,6 +43,7 @@ import { signinShown } from '../cloud/flag';
 import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
+import { RoomLight } from '../ui/RoomLight';
 
 /** What to print: the drafted pieces of either garment, with its notes and sewing steps. */
 export interface Printable {
@@ -488,7 +489,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 look: on a 360 phone it sat under the fold, out of the thumb's reach (comfort review, Nov 25). */}
             {/* Once the pattern has left the app, Next: Cut and sew takes the fill and Download steps back to an outline, out
                 of the phone's bar, so the way on is the button that stands out (EM walk, Nov 28: Next was a faint outline). */}
-            <div className={got ? 'print-go done' : 'print-go'}>
+            <div className={got ? 'print-go done' : 'print-go lit-host'}>
+              {!got && <RoomLight />}
               <button type="button" className={got ? 'secondary' : 'primary'} onClick={checked(download_)} disabled={!ready}>
                 {ready
                   ? // On A0 the count is of the big sheets, not every page in the file (Cat, Nov 14), so it says so.
@@ -682,7 +684,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 {/* Its own clip (Cat, 2026-10-29): the line-up is the part that needs showing. */}
                 {/* In a row of its own: loose in the card it landed on the instructions button at the foot of a phone (ES walk, Nov 29). */}
                 <div className="demo-inline">
-                  <DemoButton demo="projector" />
+                  <InfoButton page="projector" />
                 </div>
                 <details className="small fold-link projector-kit">
                   <summary>What you'll need</summary>
@@ -737,7 +739,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               <div className="preview tiles" style={{ ['--cols' as string]: grid.cols }}>
                 <PatternPreview sheet={sheet} label={projector ? 'Pattern on one page for a projector' : `Pattern laid over ${pages} numbered print pages`} />
                 {!projector && <TileOverlay sheet={sheet} paper={paper} />}
-                <DemoButton demo="print" />
+                <InfoButton page="print" />
               </div>
             )}
             {/* Said only when a check found something: a line that everything passed was reassurance (copy review, Nov 14). */}

@@ -4,10 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FO** (Dec 8, Cat's 3:51 pm "Ship"): Chocolate Barrel Trouser fit fix with back darts on every trouser;
-sliding closet doors on the collection; slimmer All round form shoulders; back collar drawing; welcome page and laptop width
-fixes; clearer numbers on the wall; barrel taping words; projector lines 1 mm; walk fixes (inch square link, Lapels with the
-collar, page map names); embroidery band label. On top of FN. Rollback = release FN. Releases CW to FO went out Nov 17 to Dec 8;
+Live: **release FQ** (Dec 9, Cat's 2:19 am "Ship when all is ready"): drawing journey (How styling works walkthrough,
+chapter doors, Carry on to the lit door, finished piece in the Sew room); saved patterns in a closet; waitlist page on the
+cement wall; What to make names only; clarity walk fixes; Style info clip; Ice Peplum and vest Style words; tester step
+fixes (try-ons for trousers and vests, hem at a set length). On top of FP. Rollback = release FP. Releases CW to FQ went out
+Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

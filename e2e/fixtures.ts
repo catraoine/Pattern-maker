@@ -37,6 +37,8 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
           /* not the app's page */
         }
       });
+      // The Style tab goes straight to Style, past its cover; e2e/chapter-cover.spec.ts checks the cover itself.
+      await page.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
       await use();
     },
     { auto: true },
@@ -249,6 +251,9 @@ export async function chooseDrop(page: Page, name: string, item: string | RegExp
 export async function stepTabs(page: Page) {
   const tabs = main(page).getByRole('tablist', { name: 'Style choices' });
   const opener = main(page).locator('button.chapter-step');
+  // Style may still be opening (Carry on now goes straight there, with no opening to wait through): give the list or
+  // its opener a moment before deciding which is shown. Some screens (Review) show neither, so not finding one is fine.
+  await tabs.or(opener).first().waitFor({ timeout: 5000 }).catch(() => {});
   if (!(await tabs.isVisible()) && (await opener.isVisible())) await opener.click();
   return tabs;
 }
@@ -394,6 +399,8 @@ export async function openReview(page: Page): Promise<boolean> {
   await seeChoices(page);
   const review = main(page).getByRole('button', { name: /^Review( all choices)?$/ }).first();
   const print = main(page).getByRole('button', { name: 'Print my pattern' });
+  // Style may still be opening (Carry on goes straight there now): wait for it before looking for Review.
+  await expect(review.or(print).or(main(page).locator('.q-head')).first()).toBeVisible();
   // On a phone Review is the bar's button at the last question (Cat's K, Nov 8): jump there through the list.
   if (!(await review.or(print).first().isVisible()) && (await main(page).locator('.q-head').isVisible())) {
     await (await stepTabs(page)).getByRole('tab').last().click();
@@ -431,6 +438,9 @@ export async function goCut(page: Page) {
   if (await back.isVisible()) await back.click();
   else {
     await goPrint(page);
+    // Print settled first: on Mac Safari a tap on Next while Print was still drawing its page was lost, and Cut it never
+    // came (Dec 9, now that Carry on goes straight to the piece with no opening before it).
+    await expect(main(page).getByRole('group', { name: 'Paper' })).toBeVisible({ timeout: 30_000 });
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
   }
   // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;

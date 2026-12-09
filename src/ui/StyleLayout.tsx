@@ -5,7 +5,7 @@ import { TESTING_WHY } from '../launch';
 import type { Garment } from '../measurements';
 import { canGoBack, goBack, usePageHistory } from '../nav';
 import type { Flat } from '../engine/flat';
-import { DemoButton } from './DemoButton';
+import { InfoButton } from './InfoPage';
 import { ShownView } from './PreviewSwitch';
 import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { placeHandedBack, placeTaken } from './stylePlace';
@@ -21,6 +21,7 @@ import { OpenDetail } from './FabricHeadsUp';
 import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
+import { RoomLight } from './RoomLight';
 
 /** Whether the style window has lit up yet in this visit. */
 let litOnce = false;
@@ -906,11 +907,10 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The drawing's corner for its tools, made inside the drawing's area.
   const [corner, setCorner] = useState<HTMLElement | null>(null);
   const [lowCorner, setLowCorner] = useState<HTMLElement | null>(null);
-  // The Demo plays the clip for the view the drawing shows (Cat, Nov 21: "specific to the tools on the style window
-  // the user is on"): Front, the styling clip; All round, its own; Pattern, drawing a line on the pattern. Flat is
-  // only a drawing to look at, so it has none.
+  // The window's i opens the page for the view it shows (Cat, Nov 21: "specific to the tools on the style window the
+  // user is on"; Nov 30: one i per window in place of Demo): Front and Flat, styling; All round and Pattern, their own.
   const [shown, setShown] = useState<string>();
-  const demo = shown === 'pattern' ? 'patterns' : shown === 'round' ? 'allround' : shown === 'flat' ? undefined : 'style';
+  const info = shown === 'pattern' ? 'pattern' : shown === 'round' ? 'allround' : 'style';
   // Each step's picks, for the list of steps on a phone (Cat's P3, 2026-11-06, in place of "Your picks"): its first
   // two questions' picks, such as "Regular · At the waist".
   const [stepPicks, setStepPicks] = useState<Record<string, string>>({});
@@ -1211,7 +1211,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className={!wide && split(active) ? 'style-panel one-q' : 'style-panel'}
+          className={!wide && split(active) ? 'style-panel one-q lit-host' : 'style-panel lit-host'}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1235,6 +1235,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {active === steps[0] && (wide || qAt <= 0) && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
           {!asking && lengthOn && (hintHere || pointLength) && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
+          {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
+          {active === steps[0] && (wide || qAt <= 0) && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}
@@ -1395,7 +1397,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {/* On a phone the list of questions holds every pick, so Review comes after the last question, and Watch
               demo stands with the drawing's tools, under Enlarge and Draw (Cat's B combo and K, 2026-11-08). */}
           {/* On a computer too since the declutter (Cat's E, Nov 21): one Demo, in the window's corner, on every screen. */}
-          {corner && demo && createPortal(<DemoButton demo={demo} />, corner)}
+          {corner && createPortal(<InfoButton page={info} />, corner)}
         </div>
         {wide ? (
           // The side holds Print, then the rest folded under one line (declutter, Cat's E, Nov 21): the finished
@@ -1408,7 +1410,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               </button>
             )}
             {!lastPrint && saveSlot}
-            <p className="eyebrow">{name}</p>
+            <p className="eyebrow">{Name}</p>
             <SaveSlot.Provider value={saveAt}>
               <details className="review-fold">
                 <summary>Finished measurements, pieces and fabric</summary>
