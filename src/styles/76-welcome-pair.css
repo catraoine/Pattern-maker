@@ -41,8 +41,12 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
    under it (Cat: "a not fully opaque black box behind text area so it fades darker from form"). Drawn by the title and
    held inside the page, which clips it at the window's edges. On a computer the words sit beside the form: there it is a
    panel round the words, soft on every edge. */
-html[data-welcome='wall'] .welcome:not(.leaving) {
-  overflow: clip;
+/* Not clipped at the page's own edges on a phone, so the panel can reach almost to the window's (Cat, Dec 9: "wider,
+   almost to edge"). The card clipped sideways for a label that used to come in wide; it only fades in now. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) {
+    overflow-x: visible;
+  }
 }
 html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1 {
   position: relative;
@@ -52,8 +56,9 @@ html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.me
   content: '';
   position: absolute;
   z-index: -1;
-  left: -18px;
-  right: -18px;
+  /* To 6px from the window's edges: the card sits 16px in, plus its 18px padding. */
+  left: -28px;
+  right: -28px;
   top: -64px;
   height: calc(100% + 240px);
   background: rgba(0, 0, 0, 0.52);
