@@ -72,7 +72,12 @@
   overflow: visible;
 }
 .maison-open-room {
-  fill: rgba(255, 232, 185, 0.62);
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
 }
 .maison-open-leaf {
   fill: #0b0b0b;
@@ -83,6 +88,24 @@
 }
 .maison-open-knob {
   fill: #8a8a8a;
+}
+/* The floor's hanging lamp switched on: a warm bulb over the drawn one, bright on your floor, faint behind you. */
+.maison-lamp {
+  position: absolute;
+  width: 3.4%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: #fff4d6;
+  box-shadow:
+    0 0 6px 2px rgba(255, 236, 190, 0.85),
+    0 0 22px 8px rgba(255, 226, 170, 0.35);
+  pointer-events: none;
+}
+.maison-lamp.been {
+  background: #f1e2bd;
+  box-shadow: 0 0 10px 3px rgba(255, 226, 170, 0.3);
+  opacity: 0.75;
 }
 /* The lamp's warm pool round the door, as in the house films: full on your door, softer on the ones behind you. */
 .maison-light {

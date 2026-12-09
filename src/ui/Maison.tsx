@@ -17,6 +17,14 @@ const DOOR: Record<Step, [number, number, number, number]> = {
   sew: [0.435, 0.151, 0.132, 0.124],
 };
 
+/** Each floor's hanging lamp in the drawing, as fractions: lit on your floor, faintly on the floors behind you. */
+const LAMP: Record<Step, [number, number]> = {
+  measure: [0.63, 0.66],
+  style: [0.403, 0.488],
+  export: [0.63, 0.315],
+  sew: [0.394, 0.191],
+};
+
 /** Where each door sits from yours: been through, yours, or not reached yet. */
 const where = (door: Step, here: Step) => {
   const order = STEPS.map((s) => s.id);
@@ -76,6 +84,12 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount }:
         <div className={into ? 'maison-house into' : 'maison-house'} style={into ? { transformOrigin: origin(into) } : undefined}>
           <img src="/rooms/house-lines.webp" alt="" />
           {STEPS.map((s) => {
+            const at = where(s.id, here);
+            if (at === 'ahead') return null;
+            const [lx, ly] = LAMP[s.id];
+            return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
+          })}
+          {STEPS.map((s) => {
             const [x, y, w, h] = DOOR[s.id];
             const at = where(s.id, here);
             return (
@@ -90,12 +104,15 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount }:
               >
                 {at !== 'ahead' && <span className="maison-light" aria-hidden="true" />}
                 {at === 'here' && (
-                  // The door swung open on its hinge (the handle is on the right), the lit room showing through.
-                  <svg className="maison-open" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                    <rect x="0" y="0" width="100" height="100" className="maison-open-room" />
-                    <polygon points="0,0 -34,-7 -34,107 0,100" className="maison-open-leaf" />
-                    <circle cx="-28" cy="52" r="2.2" className="maison-open-knob" />
-                  </svg>
+                  // The door swung open on its hinge (the handle is on the right), its room showing through: only
+                  // your door is open, so only your room shows (Cat, Dec 9).
+                  <>
+                    <img className="maison-open-room" src={`/rooms/door-${s.id === 'export' ? 'print' : s.id}.webp`} alt="" />
+                    <svg className="maison-open" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                      <polygon points="0,0 -34,-7 -34,107 0,100" className="maison-open-leaf" />
+                      <circle cx="-28" cy="52" r="2.2" className="maison-open-knob" />
+                    </svg>
+                  </>
                 )}
               </button>
             );
