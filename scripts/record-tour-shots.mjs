@@ -19,7 +19,7 @@ const ctx = await b.newContext(WIDE ? { viewport: { width: 1440, height: 810 }, 
 // The waitlist front page only lets testers in; the recording browser is one.
 await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-access', 'tester'); } catch {} });
 // The tape Begin pulls across the first measuring page is the film's alone (Cat, Nov 14; src/ui/filmTape.ts).
-await ctx.addInitScript(() => { window.__filmTape = true; });
+await ctx.addInitScript(() => { window.__filmTape = true; window.__filmTapeFront = true; });
 // The film never shows the Easier reading eye (Cat, Dec 8: "take out eye"), and the number typed on the waist page is
 // set brighter on the wall so it reads at film size (Cat, Dec 8: "62 is way too dim").
 await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.eye-dim { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
@@ -475,7 +475,7 @@ if (process.env.TOUR_GRID) {
   const ct0 = Date.now();
   const cmark = (what) => { chooseMarks[what] = Number(((Date.now() - ct0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'choose-marks.json'), JSON.stringify(chooseMarks)); };
   await wait(900);
-  // The page glides up to show the blocks under the doors, and back, before the tap (Cat, Dec 8: "The screen with the
+  // The page glides up to show the blocks under the doors before the tap (Cat, Dec 8: "The screen with the
   // choose selections should scroll up to see garment blocks a bit"). By a transform, so the glide is smooth.
   if (process.env.TOUR_CHOOSE_GLIDE !== '0') {
     const glideMain = (by, ms) => p.evaluate(([by, ms]) => new Promise((done) => {
@@ -494,14 +494,13 @@ if (process.env.TOUR_GRID) {
       requestAnimationFrame(step);
     }), [by, ms]);
     cmark('glide');
-    await glideMain(await p.evaluate(() => Math.round(innerHeight * (innerWidth > 900 ? 0.2 : 0.3))), 1500);
-    await wait(900);
-    await glideMain(0, 1300);
-    await main.evaluate((el) => { el.style.transform = ''; el.style.willChange = ''; delete el.dataset.glideY; });
-    await wait(500);
+    // One gentle glide down to the blocks, and it stays there: no glide back up (Cat, Dec 9).
+    await glideMain(await p.evaluate(() => Math.round(innerHeight * (innerWidth > 900 ? 0.2 : 0.3))), 2400);
+    await wait(700);
   }
   cmark('tap');
   await press(main.getByRole('button', { name: /^Describe your vision/ }), 0);
+  await main.evaluate((el) => { el.style.transform = ''; el.style.willChange = ''; delete el.dataset.glideY; });
   // The describe and answer pages keep their own titles: only the grid's question is left out.
   await chooseOnly.evaluate((el) => el.remove());
   const describeOnly = await p.addStyleTag({ content: captionRoom });

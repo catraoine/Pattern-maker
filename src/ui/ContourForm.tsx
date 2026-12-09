@@ -4,6 +4,7 @@ import { eyeClosedNow, useEyeClosed } from './EasierReading';
 import { CALICO_FORM, DARK, FORM_SEAM, INK, WALL_INK, type Tone } from './palette';
 import { LEG, LEG_FLOOR, LEG_KNEE, LEG_X } from '../engine/form';
 import { lightOf } from './allRoundCloth';
+import { filmTapeFront } from './filmTape';
 
 // The dress form, drawn in contour lines on black: one figure for every screen (Cat, 2026-10-18: the body must
 // stay the same everywhere). It has a faceless head like an artist's wooden mannequin, about 8 cm of neck, and
@@ -1379,7 +1380,8 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   g.strokeStyle = FORM_SEAM;
   g.lineWidth = 0.75;
   // Turning, the lines move from the app's places to even spacing in the first part of the turn and back in the last.
-  const off = Math.abs(spin - Math.round(spin / (2 * Math.PI)) * 2 * Math.PI);
+  // The ten lines repeat every half turn (the back's are the front's turned round), so they settle at a half turn too.
+  const off = Math.abs(spin - Math.round(spin / Math.PI) * Math.PI);
   const rest = 1 - smooth(off / 0.7);
   const seams = turning
     ? TURN_SEAMS.map((sm) => ({ a: sm.even + (sm.rest - sm.even) * rest, kind: sm.kind as string | undefined }))
@@ -1650,7 +1652,7 @@ function wrap(g: CanvasRenderingContext2D, cx: number, y: number, r: number, dep
     const B: Pt = [cx + r * Math.cos(a), y + Math.sin(a) * r * depth];
     pts.push([A[0] + (B[0] - A[0]) * m, A[1] + (B[1] - A[1]) * m]);
   }
-  if (m > 0.9) {
+  if (m > 0.9 && !filmTapeFront()) {
     const back = Array.from({ length: N + 1 }, (_, i): Pt => {
       const a = Math.PI * (1 + i / N);
       return [cx + r * Math.cos(a), y + Math.sin(a) * r * depth];

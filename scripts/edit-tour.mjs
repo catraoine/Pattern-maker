@@ -275,7 +275,7 @@ const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as 
 // It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
 const STYLE_END = Number(process.env.STYLE_END ?? MARKS.cloth - (WIDE ? 0.4 : 0.6));
-const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / 1.9) * 10) / 10 }; // quicker through the steps (Cat, Nov 18)
+const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? 2.7)) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
 // pattern comes up. A phone shows the whole screen throughout. Both end framed as the pattern shot opens, so the
@@ -362,6 +362,8 @@ function styleGaps() {
   // show two dresses.
   return [[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black]);
 }
+// The dress turning all round, Seams meet. Hem sits level. (Cat, Dec 9: "scene too long"; it was 8.8 s).
+const TURN_DUR = Number(process.env.TURN_DUR ?? 5.6);
 const styleJourney = async () => {
   // One at a time: the words are all drawn on the one page.
   const notes = [];
@@ -818,7 +820,7 @@ async function shopMoment() {
   // the list stepped unevenly (Cat, Nov 29: scrolls redone as edit moves).
   const pic = join(work, 'shop-still.png');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', '0.6', '-i', join(SHOTS, 'shop.mp4'), '-frames:v', '1', pic]);
-  return piece({ still: pic, dur: 4, ...(WIDE ? { zoom: [1.12, 1.15], at: [0.62, 0.42], drop: 0.1 } : { zoom: [1, 1.04], at: [0.5, 0.4] }), fadeIn: 0.5, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, 4.45]] }); // the line goes with the picture, not before it (Fable, Nov 15); 4 s, not 7 (the critic's review, Nov 16)
+  return piece({ still: pic, dur: 4, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.62, 0.42], drop: 0.1 } : { zoom: [1, 1], at: [0.5, 0.4] }), fadeIn: 0.5, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, 4.45]] }); // the line goes with the picture, not before it (Fable, Nov 15); 4 s, not 7 (the critic's review, Nov 16)
 }
 // The opening on the wall (Dec 8, from Cat's Dec 7 note: start "smoothly from the new welcome screen"): the app's own
 // drawing of it (filmOpening.ts, the same frames the player draws from the tap until the film takes over), the welcome's
@@ -910,7 +912,8 @@ const numbersMoment = (dur) => canvasMoment(dur, `
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // On a phone the line goes on two lines, so the form glides down a little as it is written, clear of it. The form
   // drawn sits lower in its box than the box's top, so it goes 35 px less (Cat, Dec 8: it went too far down).
-  const down = ${WIDE ? 0 : `(${BAND.top} * H / a.k + ((1 - ${BAND.top}) * H / a.k - P.box.h) * ${BIAS} - P.box.y - 35 / a.k)`} * ease((t - 0.1) / 0.9);
+  // Cat, Dec 9: the form stays where the tape left it ("should not go lower after waist measure"); FORM_DOWN=1 brings back the glide.
+  const down = ${WIDE || process.env.FORM_DOWN !== '1' ? 0 : `(${BAND.top} * H / a.k + ((1 - ${BAND.top}) * H / a.k - P.box.h) * ${BIAS} - P.box.y - 35 / a.k)`} * ease((t - 0.1) / 0.9);
   g.setTransform(a.k, 0, 0, a.k, 0, a.k * down);
   a.op.paintWallOpening(g, P, P, a.op.WALL_OPENING_END);
   g.setTransform(1, 0, 0, 1, 0, 0);
@@ -1281,7 +1284,8 @@ const CUTS = {
           const grid = span(0.3, PICK_AT, C.glide !== undefined ? 1 : 0.7);
           // The page glides down to the blocks at its own pace, and the way back up is quicker (Cat, Dec 8: "Design scroll
           // back lingers too long").
-          const back = C.glide !== undefined ? C.glide + 2.0 : undefined;
+          // Since Dec 9 the page glides down once and stays (Cat: "not scroll back up"): a take without a way back has no back.
+          const back = C.glide !== undefined && C.glideBack !== undefined ? C.glide + 2.0 : undefined;
           const doors = async () => back === undefined || back >= PICK_AT
             ? piece({ onWall: true, shot: 'choose', ...grid, ...look, fadeIn: 0, notes: [[said, 0.2, grid.dur + 1]] })
             : dissolve(
@@ -1324,8 +1328,8 @@ const CUTS = {
       // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
       await (async () => {
         const drafts = existsSync(join(SHOTS, 'draft.mp4'));
-        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
-        const turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] });
+        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const turn = await piece({ shot: 'round', from: 3, dur: TURN_DUR, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, TURN_DUR - 0.3]] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
         // The dress turning dissolves into the Print room, print and project, then the Sew room, each into the next, so
