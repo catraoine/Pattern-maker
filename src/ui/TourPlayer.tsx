@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilmBar, useFilm } from './FilmControls';
-import { OPENING_END, openingAt, paintOpening, paintTitle } from './filmOpening';
+import { WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, WALL_POSES, wallGlide } from './filmOpening';
 import { welcomeFormOn } from './ContourForm';
 
 // The tour: the walkthrough video, full screen, opened from the play button on the welcome's dress form.
@@ -25,11 +25,11 @@ const WIDE_SCREEN = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
 /** says: what the part shows, in words, for anyone who can't see the film (the accessibility review, 2026-10-30). */
 const PARTS: FilmPart[] = [
   { name: 'Measure', from: 0, says: 'Enter your measurements just once, taken with a soft tape: every pattern is drafted from your numbers.' },
-  { name: 'Choose', from: 14.9, says: 'Then what to make: design your own garment by describing it, choose from a collection, or start with a photo of a piece you love.' },
-  { name: 'Style', from: 33.6, says: 'Select your style details: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
-  { name: 'Print', from: 60.1, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
+  { name: 'Choose', from: 20.0, says: 'Then what to make: design your own look by describing it, choose a house look, or start from a photo of a piece you love.' },
+  { name: 'Style', from: 39.0, says: 'Pick every detail: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
+  { name: 'Print', from: 62.1, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
 ];
-export const TOUR_LABEL = '1:25';
+export const TOUR_LABEL = '1:35';
 
 type FilmPart = { name: string; from: number; says: string };
 
@@ -131,7 +131,14 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const fit = filmFit(shape, box);
     const f = FILM_RECT[shape];
     // Where the film's form is on screen at its first frame, and how much smaller or larger than the page's.
-    const g0 = { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
+    // On the wall the film's form starts where its own welcome page drew it (WALL_POSES); on the waitlist, in its canvas.
+    const wp = WALL_POSES[shape].from;
+    const g0 = onWall ? { x: fit.x + wp.x * fit.k, y: fit.y + wp.y * fit.k, s: wp.S * fit.k } : { x: fit.x + (f.r.x + f.r.w / 2) * fit.k, y: fit.y + (f.r.y + f.r.h / 2) * fit.k, s: Math.min(f.r.w * 0.82, f.r.h * 0.46) * fit.k };
+    // The wall's opening ends on the waist page, not on black, so it hands over when it lands. The film itself now always
+    // opens on the wall, so the plain grounds (the waitlist, the closed eye) hold their black once it has faded in (3.9 s) and hand
+    // over at the same moment: the film then comes in on the waist page, never part way through its wall glide.
+    const END = WALL_OPENING_END;
+    if (onWall) void document.fonts?.load("60px 'Reenie Beanie'");
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
     // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
@@ -141,7 +148,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     const heroBox = hero?.getBoundingClientRect();
     const crop = hero && heroBox && getComputedStyle(hero).overflow === 'hidden' && page.bottom > heroBox.bottom + 1 ? { bottom: heroBox.bottom, fade: heroBox.height * 0.18 } : undefined;
     const lay = (el: HTMLElement, t: number) => {
-      const w = 1 - openingAt(t).p;
+      const w = 1 - (onWall ? wallGlide(t) : openingAt(t).p);
       const [tx, ty, sc] = [(px - g0.x) * w, (py - g0.y) * w, 1 + (k - 1) * w];
       el.style.transform = w > 0 ? `translate(${tx}px, ${ty}px) scale(${sc})` : '';
       if (crop) {
@@ -179,11 +186,11 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
       // again (Cat, Dec 1: "jumpy at the beginning like it starts and then restarts"). One that hasn't started at all is
       // still sent to the moment, so it never plays the opening a second time; so is one the 2 s wait ran out on part way
       // through its opening (the Dec 3 code review), which would otherwise show the rest of the opening again.
-      const late = v.currentTime > 0.2 && v.currentTime < OPENING_END - 0.1 && t < OPENING_END + 2;
-      if (!handed.current && t >= OPENING_END && !late) {
+      const late = v.currentTime > 0.2 && v.currentTime < END - 0.1 && t < END + 2;
+      if (!handed.current && t >= END && !late) {
         handed.current = true;
         gone = now() + 0.5;
-        if (v.currentTime < OPENING_END - 0.1 || v.currentTime > OPENING_END + 0.5) v.currentTime = OPENING_END;
+        if (v.currentTime < END - 0.1 || v.currentTime > END + 0.5) v.currentTime = END;
         if (v.paused || v.readyState < 3) setWaiting(true);
         setArriving(false);
       }
@@ -192,8 +199,13 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, c.width, c.height);
         g.setTransform(dpr * fit.k, 0, 0, dpr * fit.k, dpr * (fit.x - box.left), dpr * (fit.y - box.top));
-        paintOpening(g, f.r, f.vw, f.vh, shown);
-        paintTitle(g, f.vw, f.vh, shown, shape === 'wide' ? 62 : 52);
+        if (onWall) {
+          paintWallOpening(g, WALL_POSES[shape].from, WALL_POSES[shape].to, shown);
+          paintWallTitle(g, f.vw, shown, shape === 'wide' ? 76 : 60, shape === 'wide', WALL_POSES[shape].label);
+        } else {
+          paintOpening(g, f.r, f.vw, f.vh, shown);
+          paintTitle(g, f.vw, f.vh, shown, shape === 'wide' ? 62 : 52);
+        }
         lay(c, shown);
       }
       lay(v, t);

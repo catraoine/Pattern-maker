@@ -123,6 +123,15 @@
   opacity: 0;
   transition: opacity 0s linear 0.45s;
 }
+/* Opened from the welcome on the wall, the film plays on the wall too (Cat, Dec 7: start "smoothly from the new welcome
+   screen", the concrete carried through): the player's ground is the same wall, and the film's own frame shows it where
+   the film doesn't fill the screen, so nothing turns black as the film takes over. */
+html[data-ground='wall'] .tour:not(.tour-arriving) {
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+}
+html[data-ground='wall'] .tour-video {
+  background: transparent;
+}
 .welcome.pulling .welcome-card > :not(.welcome-hero),
 .welcome.pulling .tour-play,
 body:has(.welcome.pulling) .topbar {
