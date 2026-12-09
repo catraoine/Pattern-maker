@@ -427,7 +427,7 @@
   font-size: 6.4cqw;
   line-height: 0.95;
   color: #f2ece0;
-  text-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
+  text-shadow: 1px 0 0 rgba(0, 0, 0, 0.6), -1px 0 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.6), 0 0 3px rgba(0, 0, 0, 0.5);
 }
 .sew-finished-big {
   font-size: 11cqw;
@@ -462,6 +462,8 @@
   top: max(10px, env(safe-area-inset-top));
   right: 10px;
   color: #f2ece0;
+  /* An ink edge so the thin X reads on pale cement (FR walk: barely visible). */
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
 }
 @media (min-aspect-ratio: 1/1) {
   .sew-finished-room {
@@ -471,7 +473,8 @@
   /* The wide room is drawn from further back: brought closer about its lamp, so the piece on the wall reads. */
   .sew-finished-room {
     transform: scale(1.4);
-    transform-origin: 45.5% 0;
+    /* Chosen so the board over the machine lands in the middle of the screen (FR walk: it sat off centre). */
+    transform-origin: 32.5% 0;
   }
   .sew-finished-board {
     left: 28%;
@@ -480,10 +483,10 @@
     height: 21.5%;
   }
   .sew-finished-words {
-    font-size: 1.4cqw;
+    font-size: 2cqw;
   }
   .sew-finished-big {
-    font-size: 2.4cqw;
+    font-size: 3.4cqw;
   }
 }
 /* A phone narrower than the drawing: the whole room's width shows, standing on the foot of the screen, and its top
@@ -602,6 +605,9 @@
   z-index: 61;
   background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
   cursor: pointer;
+}
+/* The wall is up at once, so the screen under it never shows through (FR walk: Begin flashed Measure); only the film fades in. */
+.chapter-film-frame {
   animation: sew-finished-in 0.5s ease-out both;
 }
 .chapter-film:focus {
@@ -697,8 +703,14 @@
   cursor: pointer;
 }
 /* The film's last frame can be pale paper right behind the label, so the words get a firmer ink edge here than on the wall. */
-.chapter-film-end .how-label {
+.chapter-film-end .how-label-words {
+  font-size: 44px;
   text-shadow: 1px 0 0 rgba(0, 0, 0, 0.7), -1px 0 0 rgba(0, 0, 0, 0.7), 0 1px 0 rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(0, 0, 0, 0.7), 0 0 3px rgba(0, 0, 0, 0.6);
+}
+@media (min-width: 1000px) {
+  .chapter-film-end .how-label-words {
+    font-size: 54px;
+  }
 }
 .chapter-film.leaving {
   animation: chapter-film-out 0.4s ease-in both;
