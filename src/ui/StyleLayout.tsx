@@ -1407,7 +1407,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               </button>
             )}
             {!lastPrint && saveSlot}
-            <p className="eyebrow">{name}</p>
+            <p className="eyebrow">{Name}</p>
             <SaveSlot.Provider value={saveAt}>
               <details className="review-fold">
                 <summary>Finished measurements, pieces and fabric</summary>

@@ -646,6 +646,8 @@ export const TEST_SQUARE_X = MARGIN + SQUARE_AT;
 const TITLE_AT = 35.4; // cm from the margin: x 38.4 to 53.9, inside page 3 (A4 37 to 54, Letter 38.18 to 55.77)
 // The block keeps the 56 cm it always took, so every piece prints exactly where it did and on as many pages.
 const TITLE_BLOCK = { w: 56, h: 10 };
+/** Where the title block ends across the sheet, in cm: the big page names on the pages it crosses go below it. */
+export const TITLE_BLOCK_RIGHT = MARGIN + TITLE_BLOCK.w;
 
 /** The vertical span of an outline in each column across it, from its box's top left. */
 interface ColumnSpans {
