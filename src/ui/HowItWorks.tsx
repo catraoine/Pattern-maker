@@ -84,7 +84,10 @@ export function HowItWorks({ chapter, onClose }: { chapter: HowChapter; onClose:
   useEffect(() => {
     pushOverlay(OVERLAY);
     const pop = (e: PopStateEvent) => {
-      if (!isLadderStep(e) && !onOverlay(OVERLAY)) onClose();
+      if (isLadderStep(e) || onOverlay(OVERLAY)) return;
+      // Closed by back: the end-of-film close, if it is waiting, has nothing left to do.
+      closing.current = true;
+      onClose();
     };
     const key = (e: KeyboardEvent) => e.key === 'Escape' && close();
     window.addEventListener('popstate', pop);
