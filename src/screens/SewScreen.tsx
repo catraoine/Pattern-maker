@@ -14,6 +14,7 @@ import { cutReturning, dropCutReturn, dropFabricReturn, fabricReturning } from '
 import { usePageHistory } from '../nav';
 import { stepsMark } from '../sewKeep';
 import { RoomLight } from '../ui/RoomLight';
+import type { MyFabric } from '../engine/fabrics';
 
 // Sew, the fourth step after Print (Cat, Nov 21), in two pages since Nov 28: Cut it first (the fabric, the cutting
 // layout, what you'll need and the toile), then Sew it, with Sewing mode's start, where you left off, and every step as a
@@ -26,6 +27,8 @@ interface Props {
   title: string;
   /** What to call it in the line under the heading: the look's name, or the garment's. */
   name?: string;
+  /** The cloth picked on Style, so the finished piece in the Sew room is in it (Releases FQ walk, Dec 9). */
+  fabric?: MyFabric;
   /** Where this pattern's place is kept between visits. */
   keep: string;
   /** Cut it, the chapter's first page: the fabric, its layout, what you'll need and a toile. */
@@ -41,7 +44,7 @@ interface Props {
   fit?: { garment: FitTarget; hasBustDart: boolean; testerCode?: string };
 }
 
-export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle, onPrint, tester, fit }: Props) {
+export function SewScreen({ made, title, fabric, name = title, keep: owner, cut, onStyle, onPrint, tester, fit }: Props) {
   // Sewing mode, open on the kept step (undefined) or on one picked from the list.
   const [open, setOpen] = useState<{ from?: number }>();
   const steps = useMemo(() => made?.guide.steps ?? [], [made]);
@@ -195,7 +198,7 @@ export function SewScreen({ made, title, name = title, keep: owner, cut, onStyle
       <WrittenSteps guide={made.guide} />
       {open && (
         <Suspense fallback={null}>
-          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} onClose={() => setOpen(undefined)} />
+          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} fabric={fabric} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} onClose={() => setOpen(undefined)} />
         </Suspense>
       )}
     </>
