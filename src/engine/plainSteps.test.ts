@@ -57,6 +57,12 @@ describe('steps for a beginner reading them cold', () => {
     expect(saidPlainly([step('Sew the shoulders', 'x'), side])[1]).toBe(side);
   });
 
+  it('says a lined top or dress may leave its edges as cut, and an unlined one says nothing', () => {
+    const neaten = step('Neaten the edges', 'Zigzag or overlock the shoulder, side and centre back edges, so they will not fray inside.');
+    expect(saidPlainly([neaten, step('Make the lining', 'x')])[0].text).toMatch(/The lining will cover these seams, so on a cloth that does not fray you can leave them as cut\.$/);
+    expect(saidPlainly([neaten])[0]).toBe(neaten);
+  });
+
   // Words the FQ walk's cold read met with no explanation (Dec 9).
   it('explains a sleeve board, thread-tracing, the bust point and bagging a lining', () => {
     const out = wordsExplained([step('Bag the lining', 'Press over a sleeve board. Thread-trace the lines. Mark the bust point.')])[0].text;

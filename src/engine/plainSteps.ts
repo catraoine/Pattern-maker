@@ -31,7 +31,7 @@ const WORDS: [Word, string][] = [
   [(words) => [...words.matchAll(/(tailor's |bar[- ])?\btack(s|ed)?\b/gi)].some((m) => !m[1]), 'The word tack means a few small hand stitches on the spot, to hold one layer to another.'],
   [/\bsleeve board\b/i, 'The sleeve board is a small, narrow ironing board for pressing one seam open without creasing the cloth beside it; a tightly rolled towel does the same job.'],
   [/\bthread-trac(e[ds]?|ing)\b/i, 'The word thread-trace means to mark a line with a row of long hand stitches in a contrasting thread, pulled out once the sewing is done.'],
-  [/\bbust point\b/i, 'The bust point is the mark on the pattern at the fullest point of the bust, which the darts point toward.'],
+  [/\bbust point\b/i, 'The bust point is the mark on the pattern at the fullest point of the bust: darts point toward it, and a princess seam curves over it.'],
   [/\bbag(ged|ging)? the lining\b/i, 'The phrase "bag the lining" means to sew the lining to the garment round its edges, right sides together, and then turn the whole garment right side out through a gap.'],
   [/\broll line\b/i, 'The roll line is the line a collar or lapel folds back along when it is worn.'],
   [/\bbreak point\b/i, 'The break point is where the lapel starts to fold back, level with the top button.'],
@@ -55,17 +55,21 @@ export function wordsExplained(steps: SewStep[]): SewStep[] {
   });
 }
 
+const LINED_EDGES = ' The lining will cover these seams, so on a cloth that does not fray you can leave them as cut.';
 const TRY_SKIRT = ' Try the skirt on now: this is the easiest moment to take it in or let it out at the sides.';
 
 /** The steps with a dart's pressing direction in its own sentence, and a pleated skirt tried on once its pleats are in. */
 export function saidPlainly(steps: SewStep[]): SewStep[] {
   // Before its pleats are folded a pleated skirt is far wider than the body, so a try-on at the side seams tells nothing.
   const pleats = steps.findIndex((s) => s.title === 'Fold and press the pleats');
+  // A lined top or dress hides its seams, and the step still said to neaten them all (pretend tester FR walk, Dec 9).
+  const lined = steps.some((s) => s.title === 'Make the lining');
   return steps.map((st, i) => {
     let text = st.text.replace(/, stitch (from [^,.]* to the point), and press it (down|toward the centre front)\./, (_, a: string, way: string) => `, and stitch ${a}. Press each bust dart ${way === 'down' ? 'down, toward the hem' : way}.`);
     // A lined dress has its shoulders still open at the side seams: they are pinned for the try-on. (This runs before
     // the long lining step is split, so the shoulders are found by their sentence as well as by their step.)
     if (steps.some((s, k) => k > i && (s.title === 'Close the shoulders' || /\bSew the outer shoulders\b/.test(s.text)))) text = text.replace(' Try the dress on now:', ' Pin the shoulders together and try the dress on now:');
+    if (lined && st.title === 'Neaten the edges' && /\bshoulder\b/.test(text) && !text.includes(LINED_EDGES)) text += LINED_EDGES;
     if (pleats >= 0 && i < pleats) text = text.replace(TRY_SKIRT, '');
     if (i === pleats && steps.some((s, k) => k < pleats && s.text.includes(TRY_SKIRT))) {
       // After the folds are basted and before they are pressed: a crease set with steam does not move.
