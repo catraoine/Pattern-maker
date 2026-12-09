@@ -57,6 +57,9 @@ const SELF_BIND =
 
 /** The sewing guide for a top in sheer cloth: French seams, self-bound edges, and a stiffened big peplum. */
 export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zipCm'> & { backLoops?: boolean }, seam: string, neck: string): SewingGuide {
+  // How far a snip may go into a princess seam's edge and still be cut off when the first row is trimmed to 0.3 cm: a
+  // deeper snip stays inside the French seam and frays there on a sheer (pretend tester FQ walk, Dec 9).
+  const snip = Math.round((Math.max(0.4, parseFloat(seam) - 0.6) - 0.3) * 10) / 10;
   const steps: SewStep[] = [];
   for (const st of g.steps) {
     switch (st.title) {
@@ -67,7 +70,7 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
       case 'Sew the princess seams':
         steps.push({
           ...st,
-          text: `Sew each side front to its centre front, and each side back to its centre back, as French seams, matching the notches above and below the bust. ${FRENCH(seam, 'the side')}, over a tailor's ham or a tightly rolled towel at the bust so it keeps its shape. On the first pass the centre front curves in where the side front curves out: ease it on rather than stretch it. If the edge will not lie along the curve, snip into it, stopping short of your first row of stitching.`,
+          text: `Sew each side front to its centre front, and each side back to its centre back, as French seams, matching the notches above and below the bust. ${FRENCH(seam, 'the side')}, over a tailor's ham or a tightly rolled towel at the bust so it keeps its shape. On the first row of stitching the centre front curves in where the side front curves out: ease it on rather than stretch it.${snip >= 0.4 ? ` If the edge will not lie along the curve, snip into it, no deeper than ${snip} cm: trimming then cuts the snips away, so none are left to fray inside the seam.` : ''}`,
         });
         break;
       case 'Sew the shoulders':

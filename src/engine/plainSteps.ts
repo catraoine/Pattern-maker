@@ -29,6 +29,10 @@ const WORDS: [Word, string][] = [
   // (Not a tailor's tack or a bar-tack, which are their own things. Written without a lookbehind, which old iPhones
   // cannot read: the whole app would fail to open there.)
   [(words) => [...words.matchAll(/(tailor's |bar[- ])?\btack(s|ed)?\b/gi)].some((m) => !m[1]), 'The word tack means a few small hand stitches on the spot, to hold one layer to another.'],
+  [/\bsleeve board\b/i, 'The sleeve board is a small, narrow ironing board for pressing one seam open without creasing the cloth beside it; a tightly rolled towel does the same job.'],
+  [/\bthread-trac(e|ing)\b/i, 'The word thread-trace means to mark a line with a row of long hand stitches in a contrasting thread, pulled out once the sewing is done.'],
+  [/\bbust point\b/i, 'The bust point is the mark on the pattern at the fullest point of the bust, which the darts point toward.'],
+  [/\bbag the lining\b/i, 'The phrase "bag the lining" means to sew the lining to the garment round its edges, right sides together, and then turn the whole garment right side out through a gap.'],
   [/\broll line\b/i, 'The roll line is the line a collar or lapel folds back along when it is worn.'],
   [/\bbreak point\b/i, 'The break point is where the lapel starts to fold back, level with the top button.'],
   [/\bbar[- ]tack/i, 'The bar-tack is a short bar of close zigzag stitches, sewn back and forth on the spot, that strengthens a point of strain.'],

@@ -1209,7 +1209,10 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
   write(`How to sew your ${/^[A-Z][a-z-]*(?=[ ,][a-z]|$)/.test(title) ? title[0].toLowerCase() + title.slice(1) : title}`, 20, fonts.bodyMedium, 0, 18);
   if (guide.fabric?.length) {
     label('YOUR FABRIC');
-    guide.fabric.forEach((l) => write(l, 10, fonts.body, 0, 1));
+    // A note the steps below repeat word for word is left to the steps: "Before cutting" was also step 1 in every
+    // booklet, and a sheer's cutting paragraph was also its own step (pretend tester FQ walk, Dec 9).
+    const inSteps = (l: string) => guide.steps.some((s) => s.text.includes(l.slice(l.indexOf(': ') + 2)));
+    guide.fabric.filter((l) => !/^(Before cutting|Cut): /.test(l) || !inSteps(l)).forEach((l) => write(l, 10, fonts.body, 0, 1));
     st.y -= 14;
   }
   label('YOU WILL NEED');
