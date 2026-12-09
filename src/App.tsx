@@ -80,7 +80,7 @@ import { RoomSecrets } from './ui/RoomSecrets';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
-import { ChapterFilm, chapterFilmPlays } from './ui/ChapterFilm';
+import { ChapterFilm, FilmAgain, chapterFilmPlays } from './ui/ChapterFilm';
 import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
@@ -763,6 +763,12 @@ export default function App() {
   // Opening the app already inside a chapter (a reload) is not coming in: that chapter's film waits for the next way in,
   // so it never lands on top of the loading screen or Welcome back.
   const [film, setFilm] = useState<Step>();
+  // A film played again on purpose (from a cover or Your account) ends on Done and leaves you where you were.
+  const [filmAgain, setFilmAgain] = useState(false);
+  const playFilm = (c: Step) => {
+    setFilmAgain(true);
+    setFilm(c);
+  };
   // Through the house walk, the chapter opens under the walk: its film waits until the walk has finished.
   const filmAfterWalk = useRef<Step>();
   const tabAt = useRef(0);
@@ -1201,11 +1207,16 @@ export default function App() {
         {film && (
           <ChapterFilm
             chapter={film}
+            again={filmAgain}
             onHow={(c) => {
               setFilm(undefined);
+              setFilmAgain(false);
               setHow(c);
             }}
-            onDone={() => setFilm(undefined)}
+            onDone={() => {
+              setFilm(undefined);
+              setFilmAgain(false);
+            }}
           />
         )}
         {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => {
@@ -1236,7 +1247,12 @@ export default function App() {
                   p.go();
                 },
               }))}
-              how={<HowLabel chapter="style" onPlay={() => setHow('style')} />}
+              how={
+                <>
+                  <HowLabel chapter="style" onPlay={() => setHow('style')} />
+                  <FilmAgain onPlay={() => playFilm('style')} />
+                </>
+              }
             />
           )}
           <Suspense fallback={null}>
@@ -1509,6 +1525,7 @@ export default function App() {
               onMode={setMode}
               account={account}
               onLegal={openLegal}
+              onFilm={playFilm}
               unit={saved.unit}
               onName={(name) => setAccount({ ...account, name })}
               onUnit={(unit) => setSaved({ ...saved, unit })}

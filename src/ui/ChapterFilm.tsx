@@ -30,7 +30,17 @@ export function chapterFilmPlays(chapter: Step) {
   return !seen().includes(chapter);
 }
 
-export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: (c: HowChapter) => void; onDone: () => void }) {
+/** The handwritten way back to a chapter's film, on its cover (Cat, Dec 9: "how do they get back to them", picked Both). */
+export function FilmAgain({ onPlay }: { onPlay: () => void }) {
+  return (
+    <button type="button" className="film-again" onClick={onPlay}>
+      Watch the film again
+    </button>
+  );
+}
+
+/** `again`: played on purpose, from the cover or Your account, so it ends on Done and leaves you where you were. */
+export function ChapterFilm({ chapter, onHow, onDone, again }: { chapter: Step; onHow: (c: HowChapter) => void; onDone: () => void; again?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [ended, setEnded] = useState(false);
   // Phones only play sound when allowed: then it plays muted, with a way to turn the sound on.
@@ -104,7 +114,7 @@ export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: 
         <div className="chapter-film-end" onClick={(e) => e.stopPropagation()}>
           <HowLabel chapter={HOW_OF[chapter]} onPlay={() => onHow(HOW_OF[chapter])} />
           <button type="button" className="chapter-film-in" onClick={close}>
-            Go in <span aria-hidden="true">›</span>
+            {again ? 'Done' : 'Go in'} <span aria-hidden="true">›</span>
           </button>
         </div>
       )}

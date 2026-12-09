@@ -1,4 +1,4 @@
-import { expect, expectStyle, goPrint, startWithExample, stepButton, test } from './fixtures';
+import { expect, expectStyle, goPrint, openAccount, startWithExample, stepButton, test } from './fixtures';
 
 // Style's cover (Cat picked 21B, Dec 8): the Style tab, tapped from another chapter, opens a page with the chapter's
 // name, its room in a square on the wall, and rows to its places; a row walks in through the square.
@@ -42,4 +42,26 @@ test('a cover closes with another tab or the header back, onto the screen it ope
   await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(cover).toHaveCount(0);
   await expect(page.getByRole('main').getByRole('button', { name: /^Download pattern/ })).toBeVisible();
+});
+
+// The way back to the chapter films (Cat, Dec 9, picked Both): under How it works on a cover, and in Your account.
+test('a chapter film plays again from its cover and from Your account, and ends where it started', async ({ page }) => {
+  await startWithExample(page);
+  await goPrint(page);
+  await stepButton(page, 'Style').click();
+  const cover = page.getByRole('main').locator('.chapter-cover');
+  await cover.getByRole('button', { name: 'Watch the film again' }).click();
+  const film = page.getByRole('dialog', { name: 'Chapter film' });
+  await expect(film.locator('video')).toHaveAttribute('src', /\/chapters\/style(-wide)?\.mp4$/);
+  await film.getByRole('button', { name: /^Skip/ }).click();
+  await expect(film).toHaveCount(0);
+  await expect(cover).toBeVisible();
+
+  await openAccount(page);
+  await page.getByRole('heading', { name: 'The house films' }).click();
+  await page.getByRole('button', { name: 'Print', exact: true }).last().click();
+  await expect(film.locator('video')).toHaveAttribute('src', /\/chapters\/export(-wide)?\.mp4$/);
+  await film.getByRole('button', { name: /^Skip/ }).click();
+  await expect(film).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'The house films' })).toBeVisible();
 });
