@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { showInInches } from './units';
 import { canGoBack, goBack, pushFresh, useViewHistory } from './nav';
 import { noSeamAllowed } from './engine/dress';
@@ -76,6 +76,8 @@ import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from '.
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
+import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
+import { ChapterDoor } from './ui/ChapterDoor';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -707,6 +709,26 @@ export default function App() {
   const [cover, setCover] = useState<Step>();
   // Any move to another screen closes it.
   useEffect(() => setCover(undefined), [step]);
+  // A chapter's How it works walkthrough, opened from its handwritten label (Cat's 1C, Dec 9).
+  const [how, setHow] = useState<HowChapter>();
+  // The quick door into the next chapter (Cat's 4A, Dec 9): only when a Next button moves on to a later chapter. A
+  // header tab, or a place on a chapter's cover (which walks in through its own door), was tapped just before: no door.
+  const [door, setDoor] = useState<string>();
+  const endDoor = useCallback(() => setDoor(undefined), []);
+  const tabAt = useRef(0);
+  const chapterWas = useRef(STEP_OF[step]);
+  useEffect(() => {
+    const was = chapterWas.current;
+    const now = STEP_OF[step];
+    chapterWas.current = now;
+    if (!was || !now || Date.now() - tabAt.current < 1000) return;
+    const order = STEPS.map((s) => s.id);
+    if (order.indexOf(now) <= order.indexOf(was)) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // The tests' switch for chapter covers skips this door too, so a test's taps land on the screen, not on the door.
+    if (localStorage.getItem('maison-trace-no-covers') === '1') return;
+    setDoor(STEPS.find((s) => s.id === now)?.label);
+  }, [step]);
   // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
   const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
   // A reload while measuring opens on the page still to take (tester journey, Nov 11).
@@ -909,6 +931,7 @@ export default function App() {
 
   /** A step in the header. Style and Print wait for the measurements, and say so. */
   const openStep = (to: Step) => {
+    tabAt.current = Date.now();
     if (cover) {
       // A tab tapped on a cover: its own tab leaves it open, another closes it and goes there as usual.
       if (cover === to) return;
@@ -1118,6 +1141,9 @@ export default function App() {
           )}
         </header>
 
+        {/* Over the whole screen, outside main, which a cover hides all but itself in. */}
+        {how && <HowItWorks chapter={how} onClose={() => setHow(undefined)} />}
+        {door && <ChapterDoor name={door} onDone={endDoor} />}
         <main className={cover ? 'main has-cover' : 'main'}>
           {cover === 'style' && (
             <ChapterCover
@@ -1128,7 +1154,14 @@ export default function App() {
                 { label: 'What to make', go: chooseGarment },
                 { label: 'The collection', go: openCollectionFromTitle },
                 { label: 'Style your piece', go: () => setStep('style') },
-              ]}
+              ].map((p) => ({
+                ...p,
+                go: () => {
+                  tabAt.current = Date.now();
+                  p.go();
+                },
+              }))}
+              how={<HowLabel chapter="style" onPlay={() => setHow('style')} />}
             />
           )}
           <Suspense fallback={null}>

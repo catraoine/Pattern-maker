@@ -1,0 +1,41 @@
+import { expect, goPrint, startWithExample, stepButton, test } from './fixtures';
+
+// How it works for each chapter (Cat's 1C 2A 3D, Dec 9): the handwritten label on Style's cover plays the walkthrough
+// in a phone on the wall, with the words beside it; Skip and the phone's back close it onto the cover. And the quick
+// door (4A): Next into a new chapter opens a door, which a header tab never does.
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('maison-trace-no-covers'));
+});
+
+test('Style’s cover plays How styling works, and Skip or back closes it', async ({ page }) => {
+  await startWithExample(page);
+  await goPrint(page);
+  await stepButton(page, 'Style').click();
+  const cover = page.getByRole('main').locator('.chapter-cover');
+  await cover.getByRole('button', { name: 'How styling works' }).click();
+  const film = page.getByRole('dialog', { name: 'How styling works' });
+  await expect(film).toBeVisible();
+  await expect(film.locator('video')).toHaveAttribute('src', '/how/style.mp4');
+  await expect(film.locator('.how-says')).toHaveText('Each step covers one detail of your piece.');
+  await film.getByRole('button', { name: /Skip/ }).click();
+  await expect(film).toHaveCount(0);
+  await expect(cover).toBeVisible();
+  // The phone's back closes it too, and leaves the cover open.
+  await cover.getByRole('button', { name: 'How styling works' }).click();
+  await expect(film).toBeVisible();
+  await page.goBack();
+  await expect(film).toHaveCount(0);
+  await expect(cover).toBeVisible();
+});
+
+test('Next into a new chapter walks through a door; the header tab does not', async ({ page }) => {
+  await startWithExample(page);
+  await goPrint(page);
+  await page.getByRole('main').getByRole('button', { name: /^Next: Cut and sew/ }).click();
+  await expect(page.locator('.chapter-door')).toBeVisible();
+  await expect(page.locator('.chapter-door-name')).toHaveText('Sew');
+  await expect(page.locator('.chapter-door')).toHaveCount(0);
+  await stepButton(page, 'Print').click();
+  await stepButton(page, 'Sew').click();
+  await expect(page.locator('.chapter-door')).toHaveCount(0);
+});

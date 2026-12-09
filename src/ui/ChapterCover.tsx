@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 /**
  * A chapter's cover page (Cat picked 21B, Dec 8): the chapter's name on top, its room drawn in colour in a square on the
@@ -17,11 +17,13 @@ interface Props {
   room: string;
   places: CoverPlace[];
   onClose: () => void;
+  /** The chapter's handwritten How it works label, under the rows (Cat's 1C, Dec 9). */
+  how?: ReactNode;
 }
 
 const WALK = 1400; // ms: frame grows 0.15-0.45 s, walk in 0.45-1.3 s, black from 1.1 s; then the place opens.
 
-export function ChapterCover({ name, room, places, onClose }: Props) {
+export function ChapterCover({ name, room, places, onClose, how }: Props) {
   const [going, setGoing] = useState<number>();
   const door = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -64,6 +66,7 @@ export function ChapterCover({ name, room, places, onClose }: Props) {
             </button>
           ))}
         </nav>
+        {how && <div className="cover-how">{how}</div>}
       </div>
       <div className="cover-door" ref={door}>
         <div className="cover-room">
