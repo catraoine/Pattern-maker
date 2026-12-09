@@ -644,3 +644,18 @@ body:has(.welcome.pulling) .topbar {
 .photo-check p {
   margin: 0;
 }
+/* On a laptop the wide film rarely fills the space exactly, and the page's wall beside it is the same concrete at a
+   different scale, so the film's edge showed as a lighter band (FR walk, 1366 px). There the player is sized to the film
+   itself (16:9, centred), so its edges are the picture's edges, and those fade softly into the page's wall. Only the
+   sides and a sliver of the top: the film's words sit well inside both. TourPlayer measures the box it gets (filmFit),
+   so the hand-over from the welcome still lands where the film draws its form. */
+@media (min-aspect-ratio: 1/1) {
+  html[data-ground='wall'] .tour-video {
+    width: auto;
+    max-width: 100%;
+    aspect-ratio: 16 / 9;
+    align-self: center;
+    mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%), linear-gradient(180deg, transparent 0, #000 3%);
+    mask-composite: intersect;
+  }
+}
