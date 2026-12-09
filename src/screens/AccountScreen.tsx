@@ -363,7 +363,18 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           )}
         </Fold>
 
-        {/* The four chapter films, to watch again: each plays once on its own, the first time you come into its chapter. */}
+        {/* Help & feedback in the main list, under Your data (Cat's 1A, Dec 9): open to everyone, not only testers, and
+            no longer the last small link at the foot of the page, where few found it. A row that opens its own page,
+            so it ends in an arrow rather than the folds' plus. */}
+        <section className="fold fold-go" aria-labelledby="helprow">
+          <button type="button" onClick={() => onLegal('help')}>
+            <h2 id="helprow">Help &amp; feedback</h2>
+            <span className="fold-sum">Questions, ideas, something broken</span>
+          </button>
+        </section>
+
+        {/* The four chapter films, to watch again: each plays once on its own, the first time you come into its chapter. Under
+            Help & feedback, which stays right under Your data (Cat's 1A). */}
         {onFilm && (
           <Fold id="filmstitle" title="The house films" summary="Watch each chapter's film again">
             <div className="films-again">
@@ -375,16 +386,6 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
             </div>
           </Fold>
         )}
-
-        {/* Help & feedback in the main list, under Your data (Cat's 1A, Dec 9): open to everyone, not only testers, and
-            no longer the last small link at the foot of the page, where few found it. A row that opens its own page,
-            so it ends in an arrow rather than the folds' plus. */}
-        <section className="fold fold-go" aria-labelledby="helprow">
-          <button type="button" onClick={() => onLegal('help')}>
-            <h2 id="helprow">Help &amp; feedback</h2>
-            <span className="fold-sum">Questions, ideas, something broken</span>
-          </button>
-        </section>
 
         {/* "Tester" for the testers' own things, "In testing" only for options not yet sewn: the two read as one (cold read EE, Nov 24). */}
         <Fold id="testtitle" title="Tester" summary={account.testerCode ? 'Tester code on' : 'For testers'}>

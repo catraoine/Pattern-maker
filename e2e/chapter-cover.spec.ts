@@ -53,7 +53,8 @@ test('a chapter film plays again from its cover and from Your account, and ends 
   await cover.getByRole('button', { name: 'Watch the film again' }).click();
   const film = page.getByRole('dialog', { name: 'Chapter film' });
   await expect(film.locator('video')).toHaveAttribute('src', /\/chapters\/style(-wide)?\.mp4$/);
-  await film.getByRole('button', { name: /^Skip/ }).click();
+  // The film may already have ended (a test browser without the film's codec ends it at once): Skip or Done.
+  await film.getByRole('button', { name: /^(Skip|Done)/ }).click();
   await expect(film).toHaveCount(0);
   await expect(cover).toBeVisible();
 
@@ -61,7 +62,8 @@ test('a chapter film plays again from its cover and from Your account, and ends 
   await page.getByRole('heading', { name: 'The house films' }).click();
   await page.getByRole('button', { name: 'Print', exact: true }).last().click();
   await expect(film.locator('video')).toHaveAttribute('src', /\/chapters\/export(-wide)?\.mp4$/);
-  await film.getByRole('button', { name: /^Skip/ }).click();
+  // The film may already have ended (a test browser without the film's codec ends it at once): Skip or Done.
+  await film.getByRole('button', { name: /^(Skip|Done)/ }).click();
   await expect(film).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'The house films' })).toBeVisible();
 });
