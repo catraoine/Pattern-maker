@@ -1523,6 +1523,7 @@ export default function App() {
               name={account.name.trim() ? owner : undefined}
               onDoor={openStep}
               onHow={() => setHow(maisonHere === 'export' ? 'print' : maisonHere)}
+              onFilm={playFilm}
               onHelp={() => setStep('help')}
               onAccount={() => setStep('account')}
             />

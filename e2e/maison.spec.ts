@@ -41,3 +41,18 @@ test('a door in the Maison opens its chapter, and Your account and Help are rows
   await rows.getByRole('button', { name: 'Help and feedback' }).click();
   await expect(main.getByRole('heading', { level: 1 })).not.toHaveText('The Maison');
 });
+
+test('the Maison keeps the house films and what Maison Tracé means', async ({ page }) => {
+  await startWithExample(page);
+  const main = page.getByRole('main');
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  const rows = main.getByRole('navigation', { name: 'In the house' });
+  await rows.getByText('The house films').click();
+  for (const name of ['Measure', 'Style', 'Print', 'Sew']) await expect(rows.getByRole('button', { name, exact: true })).toBeVisible();
+  await rows.getByRole('button', { name: 'What Maison Tracé means' }).click();
+  const note = page.getByRole('dialog');
+  await expect(note).toBeVisible();
+  await note.getByRole('button', { name: 'Close' }).click();
+  await expect(note).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
+});

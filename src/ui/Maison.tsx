@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
+import { NoteCard } from './RoomNote';
 
 // The Maison (Cat's 1A 2A, Dec 9): the house icon in the header's corner opens the whole drawn house, the app's
 // directory. No words on the doors (Cat's 4C): yours stands open, lit; the ones you've been through are shut with their
@@ -32,11 +33,14 @@ interface Props {
   name?: string;
   onDoor: (to: Step) => void;
   onHow: () => void;
+  /** Plays a chapter's film again. */
+  onFilm: (s: Step) => void;
   onHelp: () => void;
   onAccount: () => void;
 }
 
-export function Maison({ here, name, onDoor, onHow, onHelp, onAccount }: Props) {
+export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount }: Props) {
+  const [note, setNote] = useState(false);
   // A tapped door: the house leans in to it for a moment before the chapter opens, as the house walk does.
   const [into, setInto] = useState<Step>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -105,6 +109,20 @@ export function Maison({ here, name, onDoor, onHow, onHelp, onAccount }: Props) 
           <button type="button" className="maison-row" onClick={onHow}>
             How it works <span aria-hidden="true">›</span>
           </button>
+          {/* Each door's film, to watch again: they play once on their own, the first time through each door. */}
+          <details className="maison-fold">
+            <summary className="maison-row">The house films</summary>
+            <div className="maison-films">
+              {STEPS.map((s) => (
+                <button key={s.id} type="button" className="secondary" onClick={() => onFilm(s.id)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </details>
+          <button type="button" className="maison-row" onClick={() => setNote(true)}>
+            What Maison Tracé means <span aria-hidden="true">›</span>
+          </button>
           <button type="button" className="maison-row" onClick={onHelp}>
             Help and feedback <span aria-hidden="true">›</span>
           </button>
@@ -116,6 +134,7 @@ export function Maison({ here, name, onDoor, onHow, onHelp, onAccount }: Props) 
           </button>
         </nav>
       </div>
+      {note && <NoteCard id="maison" onClose={() => setNote(false)} />}
     </section>
   );
 }
