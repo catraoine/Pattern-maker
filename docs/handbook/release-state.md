@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FR** (Dec 9, Cat's 7:17 am "Auto Ship when how it works it ready" and 8 am "Add to same Release the
-chapter films"): How it works film on the cement wall; chapter films; Finished room fixes; inch cloth widths 45, 54, 60 in;
-Carry on to the step you left; In testing tags dropped from Read this step and The collection; tester notes never an
-error screen; sewing word notes. On top of FQ. Rollback = release FQ. Releases CW to FR went out Nov 17 to Dec 9;
+Live: **release FS** (Dec 9, Cat's 9:57 am "Ship"): How it works film swapped for the approved cut (FR's cut lost the
+app screens in places); "Do these look right?" spreads across computer screens; lined pieces and French sleeve seam step
+wording; Fit map and Feel info clips re-recorded. On top of FR. Rollback = release FR. Releases CW to FS went out Nov 17
+to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
