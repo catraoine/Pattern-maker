@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
+import { EasierReading } from './EasierReading';
 import { NoteCard } from './RoomNote';
 
 // The Maison (Cat's 1A 2A, Dec 9): the house icon in the header's corner opens the whole drawn house, the app's
@@ -100,6 +101,8 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount }:
             );
           })}
         </div>
+        {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
+        <EasierReading inPicture />
       </div>
       <div className="maison-side">
         <button type="button" className="primary maison-go" onClick={() => go(here)}>

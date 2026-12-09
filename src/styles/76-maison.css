@@ -6,10 +6,10 @@
   flex-direction: column;
   align-items: stretch;
   gap: 20px;
-  /* Room under the rows for the reading eye fixed in the bottom corner. */
-  padding-bottom: 88px;
+  padding-bottom: 24px;
 }
 .maison-house-col {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -98,8 +98,14 @@
   pointer-events: none;
 }
 .maison-door.been .maison-light {
-  width: 330%;
-  opacity: 0.7;
+  width: 360%;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.42), rgba(255, 226, 170, 0.14) 55%, transparent);
+}
+/* Shut, with the light on: a warm line round the door's edge, so it reads as lit, not dark. */
+.maison-door.been {
+  box-shadow:
+    0 0 0 1px rgba(255, 232, 185, 0.55),
+    0 0 12px rgba(255, 232, 185, 0.35);
 }
 .maison-side {
   display: flex;
@@ -159,6 +165,12 @@
 .maison-row-note {
   font-weight: 400;
   color: #d6cdbb;
+}
+/* On a phone the corner eye would sit over Your account: the copy beside the house's foot takes its place. */
+@media (max-width: 760px) {
+  html:is([data-ground='wall'], [data-dim='on']) body:has(.maison) .eye-dim:not(.in-picture) {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .maison-house {
