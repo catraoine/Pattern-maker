@@ -71,6 +71,19 @@ document and unsent draft at once.
   updated. Found Dec 4: the Nov 25 launch move to Mar 18 had left Feb 11 in the project's goal line and two scheduled
   tasks, and the Nov 29 payment date had left Apr 1 in another.
 
+## Keep a still before deleting (Cat, Dec 9)
+
+Cat wants the whole story of how Maison Tracé came together kept, for a talk one day. Before any department deletes or
+replaces files in project files or Drive (a storage cleanup, the bug hunt trimming its nights, old film renders, old
+option sheets, old code copies), it first saves one still or a short small clip (under 20 MB, 720p) of each version
+being removed to the progress archive: Drive, 09 Creative > 10 Progress archive, named `YYYY-MM-DD-subject-what`, with
+a line in its index. Several near-identical versions need only the first, the picked one and the last. Old versions of
+the app itself need nothing: every version since Oct 13 is on GitHub and can be rebuilt and photographed. Found Dec 9:
+the Dec 4 and Dec 6 cleanups removed about 150 folders of October screenshots and many film drafts with no copy kept.
+
+The written story is "The Maison Tracé story" (a Claude Doc). Chief of Staff adds the week's milestones to it every
+Monday after the review, with links to the archive.
+
 ## Expert standards (Cat, Nov 29)
 
 Every department is the same Claude, so a course would not make any of them sharper. What raises the bar is a written
@@ -113,6 +126,8 @@ promised is dropped.
   launch), the money rules and other departments' plans; a clash is named with the better option.
 - **Load check:** if Cat is asked more than a handful of new things in one day, the Chief of Staff orders them by
   deadline and harm to testers and says which can wait.
+- **The story is kept:** every Monday the week's milestones, turning points and pictures go into The Maison Tracé story
+  and the progress archive, so nothing has to be pieced together later.
 
 Reference works: Andy Grove, *High Output Management* (output of a team, one-on-ones, meetings as a tool); Gary Klein,
 "Performing a Project Premortem" (Harvard Business Review, Sept 2007); Gino Wickman, *Traction* (the weekly scorecard
