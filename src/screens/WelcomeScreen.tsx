@@ -22,6 +22,8 @@ interface Props {
   onLegal: (page: 'terms' | 'privacy') => void;
   /** Someone coming back with their measurements taken: the garment they were on, and the ways back in. */
   resume?: { garment: string; onResume: () => void; onSaved: () => void; onNew: () => void };
+  /** Coming back to a piece: no loading screen played, so the form is simply there, with no hand-over to slide in from. */
+  straightIn?: boolean;
   /** Until launch, someone without a tester link gets the waitlist where Begin was (Cat's W1, 2026-10-21). */
   waitlist?: { onCode: (code: string) => void; /** From Mar 16, a way in for founding members (src/founding.ts). */ founding?: FoundingSignIn; checking?: boolean; linkMessage?: string; onRetry?: () => void };
   /** In the home-screen app with nothing here yet: bring work across from Safari with a pasted "Send to another
@@ -140,7 +142,7 @@ function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => P
   );
 }
 
-export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, waitlist, onBringLink, tester }: Props) {
+export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, straightIn = false, waitlist, onBringLink, tester }: Props) {
   const [touring, setTouring] = useState(false);
   // Back from the newsletter's confirm email (Kit sends people to /?joined): straight to "You're on the list".
   const [joinedNow, setJoined] = useState(() => new URLSearchParams(window.location.search).has('joined'));
@@ -192,7 +194,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   // place beside the title while its lines drop; the words come in as it arrives, the play button last (Cat, 2026-10-21).
   useLayoutEffect(() => {
     const el = hero.current;
-    if (formStart !== 'drawn' || !el || !matchMedia(SIDE_BY_SIDE).matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (formStart !== 'drawn' || straightIn || !el || !matchMedia(SIDE_BY_SIDE).matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const r = el.getBoundingClientRect();
     const dx = window.innerWidth / 2 - (r.left + r.width / 2);
     if (Math.abs(dx) < 8) return;
@@ -211,7 +213,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
     const play = el.querySelector('.tour-play');
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());
-  }, [formStart]);
+  }, [formStart, straightIn]);
 
   // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
   // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
@@ -349,7 +351,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
           )
         ) : resume ? (
           <div className="stack">
-            <button type="button" className="primary" onClick={resume.onResume}>
+            <button type="button" className="primary resume-go" onClick={resume.onResume}>
               Carry on with your {resume.garment}
             </button>
             <p className="resume-more">

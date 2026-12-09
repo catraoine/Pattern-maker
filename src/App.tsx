@@ -112,14 +112,27 @@ import { DiagramColour, drawingColour } from './ui/diagramColourContext';
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
  * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
 const CHAPTER_KEY = 'maison-trace-chapter';
-const lastChapter = (pattern: string): View => {
+const lastChapter = (pattern: string): View | undefined => {
   try {
     const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
-    return kept?.pattern === pattern && kept.step === 'sew' ? 'sew' : 'export';
+    return kept?.pattern === pattern && (kept.step === 'sew' || kept.step === 'export') ? kept.step : undefined;
   } catch {
-    return 'export';
+    return undefined;
   }
 };
+/** When this device last opened the app, so someone back within a week goes straight to Welcome back, and someone away
+ *  longer meets the opening again (Cat, Dec 9: "based on length between last session"). */
+const LAST_VISIT_KEY = 'maison-trace-last-visit';
+const BACK_WITHIN = 7 * 24 * 60 * 60 * 1000;
+const lastVisitRecent = (() => {
+  try {
+    const at = Number(localStorage.getItem(LAST_VISIT_KEY));
+    localStorage.setItem(LAST_VISIT_KEY, String(Date.now()));
+    return at > 0 && Date.now() - at < BACK_WITHIN;
+  } catch {
+    return false;
+  }
+})();
 /** The screens a reload may open again. */
 const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
 
@@ -397,7 +410,12 @@ export default function App() {
   // back to their work go straight to it.
   // Strangers on the waitlist skip the loading screen: the Join box is there from the first second, not after about nine
   // (the waitlist review, Cat's A + B1, 2026-11-10). Testers and Cat still get the full opening.
-  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore);
+  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
+  // Someone back within a week with a piece to carry on meets Welcome back at once: the opening played in full on every
+  // visit, about five seconds before anything could be tapped (Dec 9 clarity walk). First visits, and anyone away a
+  // week or more, keep it.
+  const comingBack = !gated && lastVisitRecent && account.onboarded && canLeaveMeasure;
+  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore && !comingBack);
   useEffect(() => {
     if (restore && !gated) setStep(restore);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: back to the screen this tab was on
@@ -422,12 +440,11 @@ export default function App() {
     firstScreen.current = false;
   }, [step]);
   // The welcome's dress form waits under the loading screen, which wraps its bodice into the form's outline.
-  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : 'fresh');
+  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : comingBack ? 'drawn' : 'fresh');
   const profile = profileName(account);
   const owner = personName(account, account.people.find((p) => p.id === ME)!);
 
   const checks = checksFor(measured, saved.unit, garment, form, skipFor(garment, saved), { weight: person.weight });
-  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
   // The piece whose own measurements were left partway on this device, while there's still something to measure.
   const partwayPiece = !canLeaveMeasure && step === 'welcome' && baseDone(measured) ? leftPartway(measured, form, (g) => skipFor(g, saved)) : undefined;
 
@@ -675,6 +692,12 @@ export default function App() {
    *  far goes into Saved patterns, and only then does it start over. Saved patterns full, it carries on as it was. */
   const [freshStart, setFreshStart] = useState(false);
   const startNew = () => {
+    // Carry on now opens the chapter a pattern was last on even when it isn't saved: a new start forgets it.
+    try {
+      localStorage.removeItem(CHAPTER_KEY);
+    } catch {
+      // Storage off: nothing was kept.
+    }
     setAccount(keepThenFresh(garment).account);
     setFreshStart(true);
     chooseGarment();
@@ -1251,6 +1274,7 @@ export default function App() {
           )}
           {step === 'welcome' && (
             <WelcomeScreen
+              straightIn={comingBack}
               formStart={formStart}
               form={form}
               onLegal={openLegal}
@@ -1277,13 +1301,15 @@ export default function App() {
               }}
               resume={
                 account.onboarded && canLeaveMeasure
-                  ? // Called by its look's name, and opened on the look, as when it was made: "Carry on with your skirt" led to
-                    // the first question, not the Black Pleated Skirt (pretend tester, Nov 18).
+                  ? // Opened on the look, as when it was made: "Carry on with your skirt" led to the first question, not the
+                    // Black Pleated Skirt (pretend tester, Nov 18). Called by its kind, not the look's name: a long name ran
+                    // to three lines on the tape, and the kind is enough to know it by (Cat, Dec 9: "carry on with your top").
                     {
-                      garment: lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment]),
+                      garment: vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment],
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
+<<<<<<< HEAD
                         if (isSaved) {
                           const to = lastChapter(`${person.id}:${garment}`);
                           return throughDoor(to === 'sew' ? 'sew' : 'export', () => setStep(to));
@@ -1292,6 +1318,16 @@ export default function App() {
                           if (lookName) openLookNext();
                           setStep('style');
                         });
+=======
+                        // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
+                        // (drafted to the example body, or never downloaded on this device): carrying on after sewing
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk).
+                        const chapter = lastChapter(`${person.id}:${garment}`);
+                        if (chapter) return setStep(chapter);
+                        if (isSaved) return setStep('export');
+                        if (lookName) openLookNext();
+                        setStep('style');
+>>>>>>> refs/tmp/p809
                       },
                       onSaved: () => setStep('account'),
                       onNew: startNew,
@@ -1300,10 +1336,16 @@ export default function App() {
                     ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
                       // only led to a list of the first five, without the piece's ones already given (EJ walk, Nov 27).
                       {
+<<<<<<< HEAD
                         // A look picked from the collection is called by its name here too, as once it's measured
                         // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
                         garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
                         onResume: () => throughDoor('measure', () => openSteps({ kind: 'resume' })),
+=======
+                        // Called by its kind, as once it's measured (Cat, Dec 9).
+                        garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
+                        onResume: () => openSteps({ kind: 'resume' }),
+>>>>>>> refs/tmp/p809
                         onSaved: () => setStep('account'),
                         onNew: startNew,
                       }

@@ -242,8 +242,8 @@ body .shopfab-text span,
   }
 }
 
-/* C5: on a computer, Print's lines ran up to 1,760px wide. Text and forms keep a reading width, the step list reads in
-   two columns, and the extras sit side by side as cards. */
+/* C5: on a computer, Print's lines ran up to 1,760px wide. Text and forms keep a reading width, the step list reads one
+   step to a row with its drawings beside it, and the extras sit side by side as cards. */
 @media (min-width: 1100px) {
   main:has(.print-top) .card p:not(.eyebrow),
   main:has(.print-top) .card label.check,
@@ -252,14 +252,28 @@ body .shopfab-text span,
   .extras-signup > .extras-ticks {
     max-width: 680px;
   }
+  /* One step to a row: its words on the left at a reading width, its own drawings beside them. Two newspaper columns put
+     a long step's drawings beside other steps' words and left a column empty at the end (Dec 9 clarity walk). */
   .card.sew .sewsteps {
-    display: block;
-    columns: 2;
-    column-gap: 48px;
+    gap: 28px;
   }
   .card.sew .sewsteps > li {
-    break-inside: avoid;
-    margin-bottom: 16px;
+    grid-template-columns: 30px minmax(0, 560px) minmax(0, 1fr);
+    /* The title row keeps its own height; the words take whatever room the drawings beside them add. */
+    grid-template-rows: auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+  .card.sew .sewsteps > li > :is(strong, p) {
+    grid-column: 2;
+  }
+  .card.sew .sewsteps > li > :not(strong, p) {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+    margin-top: 0;
+  }
+  .card.sew .sewsteps > li > .sewframes-row {
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   }
   .extras-cards {
     display: grid;
