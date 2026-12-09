@@ -109,12 +109,25 @@
 .welcome-card h1 .t-label {
   white-space: nowrap;
 }
-/* Lowercase and widely spaced in champagne under the big capitals (Cat's F8, Dec 5). */
+/* The line under the big capitals in plain words (Cat's 24A, Dec 8): sentence case in the app's reading face, no
+   spacing, soft cream, so it reads as one calm sentence. The spaced lowercase it replaces (her F8, Dec 5) broke up the
+   word shapes and read faint and techy on the wall (Fable read, Dec 8). Two balanced lines on a phone, one on a
+   computer. */
 .welcome-card h1 .t-label {
-  text-transform: lowercase;
-  letter-spacing: 0.18em;
-  font-size: 13px;
-  color: var(--gild);
+  display: block;
+  margin-top: 10px;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+  color: rgba(242, 236, 224, 0.92);
+}
+@media (min-width: 960px) {
+  .welcome-card h1 .t-label {
+    font-size: 20px;
+  }
 }
 
 /* As the form's lines peel in, the headline is taken in from wide to narrow, then its label appears. */
@@ -122,8 +135,9 @@
   .welcome.go .welcome-card h1 .t-big {
     animation: taken-in 1.2s cubic-bezier(0.65, 0, 0.35, 1) both;
   }
+  /* Fades in, no wide-to-narrow spacing, now the line is unspaced (24A). */
   .welcome.go .welcome-card h1 .t-label {
-    animation: label-in 0.7s 1.1s ease-out both;
+    animation: label-fade 0.7s 1.1s ease-out both;
   }
 }
 /* One width for every font, always (Cat, 2026-11-02): the headline no longer comes in wide and is taken in; it
@@ -136,16 +150,6 @@
   to {
     opacity: 1;
     transform: none;
-  }
-}
-@keyframes label-in {
-  from {
-    opacity: 0;
-    letter-spacing: 0.9em;
-  }
-  to {
-    opacity: 1;
-    letter-spacing: 0.3em;
   }
 }
 
@@ -289,11 +293,25 @@ html[data-ground='wall'] .welcome .fineprint.whisper {
 html[data-ground='wall'] .welcome .fineprint.whisper .inline-link {
   color: var(--muted);
 }
-/* On a phone the line sits level with the wall's eye in the bottom-left corner (Cat's G2): it keeps to the right,
-   one line on a 390 phone, so the eye never covers "By". */
+/* Centred under Begin on a phone, as the rest of the page lines up (Fable read, Dec 8: the right-aligned line looked
+   like a mistake). It kept to the right for the eye in the corner, but the eye leaves the phone welcome
+   (66-eye-dim.css), so nothing sits there now. */
 @media (max-width: 760px) {
   html[data-ground='wall'] .welcome .fineprint.whisper {
-    padding-left: calc(32px + env(safe-area-inset-left, 0px));
-    text-align: right;
+    text-align: center;
+    text-wrap: balance;
   }
+}
+
+/* "Started in your browser? Bring your work here" is a side door for the few who began in the browser: a small quiet
+   line, not a second headline competing with Begin (Fable read, Dec 8). Only on the app added to the home screen. */
+.welcome .welcome-card .stack > .bring-door .link.quiet {
+  font-size: 14px;
+  font-weight: 400;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+html[data-ground='wall'] .welcome .welcome-card .stack > .bring-door .link.quiet {
+  color: #f2ece0;
+  text-decoration-color: rgba(242, 236, 224, 0.45);
 }

@@ -1316,7 +1316,7 @@ export function volumeSteps(steps: SewStep[], draft: SkirtDraft, sw: VolumeSewin
     insert(garment === 'dress' ? ['Neaten the edges'] : ['Interface the waistband', 'Neaten the edges'], [
       {
         title: 'Mark the pleats',
-        text: `Before you lift the pattern, mark every pleat: snip the notches at the top and bottom of each solid fold line and each dashed placement line, then chalk or thread-trace those lines on the right side. Mark the short stitching lines above the hip line as well. There are ${pl.count} pleats round the ${thing}.`,
+        text: `Mark every pleat with the pattern still pinned to the cloth, or pinned back on with its edges matching: snip the notches at the top and bottom of each solid fold line and each dashed placement line, then chalk or thread-trace those lines on the right side. Mark the short stitching lines above the hip line as well. There are ${pl.count} pleats round the ${thing}.`,
       },
     ]);
     // The panel seams join the front and back to the side panels, so their edges are neatened with the rest: the step

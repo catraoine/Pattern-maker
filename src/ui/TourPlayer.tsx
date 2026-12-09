@@ -31,11 +31,11 @@ const PARTS: FilmPart[] = [
 ];
 export const TOUR_LABEL = '1:25';
 
-export type FilmPart = { name: string; from: number; says: string };
+type FilmPart = { name: string; from: number; says: string };
 
 /** The film in words, for anyone who can't see it: a screen reader is given what each part shows with the film. The
  *  Read it switch that showed them over the film is gone (Cat, 2026-11-06); the words stay, hidden from view. */
-export function FilmWords({ id, parts }: { id: string; parts: FilmPart[] }) {
+function FilmWords({ id, parts }: { id: string; parts: FilmPart[] }) {
   return (
     <div id={id} className="film-words visually-hidden">
       <ol>

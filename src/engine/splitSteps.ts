@@ -62,6 +62,6 @@ export function frenchSaidOnce(steps: SewStep[]): SewStep[] {
       said = true;
       return st;
     }
-    return { ...st, text: st.text.replace(FRENCH_HOW, 'Sew it in two rows as before: $1 from the cut edges with wrong sides together, trim to $2, then $3 from the fold with right sides together.') };
+    return { ...st, text: st.text.replace(FRENCH_HOW, 'Sew each one in two rows as before: $1 from the cut edges with wrong sides together, trim to $2, then $3 from the fold with right sides together.') };
   });
 }

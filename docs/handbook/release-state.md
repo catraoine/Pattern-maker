@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FN** (Dec 8, Cat's 8:27 am "Ship"): fit week fixes on the launch pieces (Blush Shift, Ice Peplum Top,
-Chocolate Barrel Trouser change shape; Black Vest only a reworded drafting note); tester sewing steps, two batches; the
-body scan flow, second version; shop catalogue names without stock codes. On top of FM. Rollback = release FM. Releases CW
-to FN went out Nov 17 to Dec 8;
+Live: **release FP** (Dec 8, Cat's 10:57 pm "ship"): six-panel trumpet skirt hem; Style chapter cover; tester sewing step
+wording; closet doors skip on scroll; tool info pages; walk fixes (page map, crotch check, STOP SHORT, Cropped hints); phone
+Move points room; Draft it for dresses; the last All round code split; handbook keep-a-still rule. On top of FO. Rollback =
+release FO. Releases CW to FP went out Nov 17 to Dec 8;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

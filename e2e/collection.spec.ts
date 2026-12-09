@@ -202,3 +202,34 @@ test('a collection top with sleeves asks for the arms first, so its pattern has 
   await expect(main.getByText(/^Sleeve\b.*: cut/).first()).toBeVisible();
   await expect(main.getByText(/Sleeveless/)).toHaveCount(0);
 });
+
+test('the house looks open like a closet once a visit, and a tap skips it', async ({ page }) => {
+  // Undo the fixture's "seen" for this test only, so the closet plays.
+  await page.addInitScript(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await startWithExample(page);
+  await page.evaluate(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await openCollection(page);
+  const closet = page.locator('.closet-open');
+  await expect(closet).toBeVisible();
+  await expect(closet.locator('img')).toHaveCount(6);
+  await closet.click();
+  await expect(closet).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'The collection' })).toBeVisible();
+  // Once a visit: it is marked seen, so the lookbook opens straight next time.
+  expect(await page.evaluate(() => sessionStorage.getItem('maison-trace-closet-seen'))).toBe('1');
+});
+
+test('scrolling while the closet opens skips it and leaves the lookbook at its first look', async ({ page }) => {
+  // A scroll during the doors used to scroll the lookbook behind them, so people came out at Look 04 (FO walk, Dec 8).
+  await page.addInitScript(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await startWithExample(page);
+  await page.evaluate(() => sessionStorage.removeItem('maison-trace-closet-seen'));
+  await openCollection(page);
+  const closet = page.locator('.closet-open');
+  await expect(closet).toBeVisible();
+  await page.mouse.move(200, 300);
+  await page.mouse.wheel(0, 2400);
+  await expect(closet).toHaveCount(0);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

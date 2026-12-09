@@ -136,6 +136,9 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   /** Drawing on the form: the choices from before, to keep or go back to. */
   const [onForm, setOnForm] = useState<DressChoices>();
   const [fit, setFit] = useState(false);
+  // Draft it: each press plays the pattern drafting itself, as on the other style screens (Cat, Dec 8: "Do we have watch
+  // it draft in there? Add for sure").
+  const [play, setPlay] = useState(0);
   const canFit = !!easeMap?.length && can('easeMap');
   // The bodice's pieces (with its collar and any button facings), the sleeves, then the skirt's.
   const pieces = useMemo(() => {
@@ -794,7 +797,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             </GarmentFabric>
           )}
           {round && view === 'round' && <AllRound round={round} drape={drapeJob} m={values} fabric={fabric} striped={matchKind(fabric)} fallback={sketch} label={`The ${title} on your form, turning, with its seams, darts and hem all the way round. Drag to turn it.`} />}
-          {sheet && view === 'pattern' && !(fit && canFit) && <PatternPane><PatternPreview paper sheet={sheet} label={`Pattern pieces for a ${title}`} /></PatternPane>}
+          {sheet && view === 'pattern' && !(fit && canFit) && <PatternPane onPlay={() => setPlay(play + 1)}><PatternPreview paper sheet={sheet} play={play} names={pieces.map((pc) => pc.name)} label={`Pattern pieces for a ${title}`} /></PatternPane>}
           {view === 'pattern' && fit && canFit && <EaseMapView views={easeMap!} label={`The fit of the ${title}, on its pattern pieces`} />}
           <UndoToast undo={undo} />
         </div>

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { taggedLength } from './geometry';
 import { checkPattern } from './qc';
+import { inInches } from '../units';
 import { randomBody, randomCrotch, rng } from './randomBodies';
-import { DEFAULT_TROUSERS, Leg, TROUSER_LENGTHS, TrouserClosure, TrousersMeasurements, draftTrousers, trousersWaistband } from './trousers';
+import { DEFAULT_TROUSERS, Leg, TROUSER_LENGTHS, TrouserClosure, TrousersMeasurements, draftTrousers, risen, trousersWaistband } from './trousers';
 import { trousersGuide } from './trousersGuide';
 import { trousersFlat } from './flat';
 import { trousersSpec } from './spec';
@@ -15,6 +16,43 @@ const EX: TrousersMeasurements = { waist: 76, full_hip: 102, waist_to_hip: 20.5,
 const LEGS: Leg[] = ['straight', 'wide', 'tapered', 'culotte', 'flare', 'bootcut'];
 const CLOSURES: TrouserClosure[] = ['fly', 'side_zip'];
 const FITS: Fit[] = ['fitted', 'regular', 'relaxed'];
+
+describe('trousers back shaping (finding E14)', () => {
+  it('shapes the back in its darts, not the centre back seam: two darts at least as big as the front one on an average body, and darts even on a 138 cm hip', () => {
+    const d = draftTrousers(EX);
+    const front = d.pieces[0].meta.dartsCm as number[];
+    const back = d.pieces[1].meta.dartsCm as number[];
+    expect(back).toHaveLength(2);
+    for (const b of back) expect(b).toBeGreaterThan(0.8 * front[0]);
+    const full = draftTrousers({ ...EX, waist: 122, full_hip: 138, waist_to_hip: 23, waist_to_knee: 60, crotch_depth: 31.4, crotch_length: 90.5 }, { leg: 'barrel' });
+    expect((full.pieces[1].meta.dartsCm as number[]).length).toBe(2);
+  });
+});
+
+describe('a low rise band cut to the body (round 1 fit reports, Dec 2026)', () => {
+  // Every low-rise tester found the band loose: the round 5 cm below the waist was guessed too big.
+  const body = { ...EX, waist: 83, full_hip: 105, waist_to_hip: 21 };
+  const down = (cm: number, m = body) => risen(m, -cm).waist;
+  // (A rise drops a quarter of the waist to hip at most, 5.25 cm here: halfway to the high hip.)
+  it('reads the round below the waist in a straight run to the high hip, guessed 65% of the way to the hip', () => {
+    expect(down(5.25)).toBeCloseTo(83 + 0.65 * 22 * 0.5, 5);
+  });
+  it('uses the high hip where it was measured', () => {
+    expect(down(5.25, { ...body, high_hip: 95 })).toBeCloseTo(89, 5);
+  });
+  it('grows steadily below the waist', () => {
+    const rounds = [body.waist, ...[1, 2, 3, 4, 5].map((cm) => down(cm))];
+    rounds.forEach((r, i) => i && expect(r - rounds[i - 1]).toBeCloseTo((0.65 * 22) / 10.5, 5));
+  });
+  it('cuts the band 5 cm down 2 to 3 cm closer than the old curve did (testers measured 2.5 cm loose and more)', () => {
+    const old = (m: typeof body) => m.waist + (m.full_hip - m.waist) * (1 - (1 - 5 / m.waist_to_hip) ** 2);
+    for (const m of [body, { ...body, waist: 66, full_hip: 86, waist_to_hip: 19.5 }, { ...body, waist: 115, full_hip: 138, waist_to_hip: 23 }]) {
+      const closer = old(m) - down(5, m);
+      expect(closer).toBeGreaterThan(2);
+      expect(closer).toBeLessThan(3);
+    }
+  });
+});
 
 describe('trousers block', () => {
   it('drafts every length, shortest to longest, shorts and knee with legs wide enough for the thigh', () => {
@@ -139,5 +177,18 @@ describe('trousers block', () => {
       expect(flat.width).toBeGreaterThan(80);
       expect(trousersSpec(EX, d).find((r) => r.label === 'Crotch length')?.finished).toBeCloseTo(73, 0);
     }
+  });
+});
+
+// FO walk (Dec 8): in inches the crotch check read "= 25-5/8 in, drafted to 25-1/2 in" under the list's "within 1/16 in",
+// a fault on the face of it. Its own allowance is half a centimetre, and it says so.
+describe('the crotch seam check', () => {
+  it('says how close it has to be', () => {
+    const r = rng(7);
+    const b = randomBody(r);
+    const d = draftTrousers({ ...b, ...randomCrotch(b, r) }, {});
+    const check = checkPattern(d.pieces, { finishedWaist: d.finishedWaist }).find((c) => c.label === 'Crotch seam to your crotch length')!;
+    expect(check.detail).toMatch(/with ease, within 0\.5 cm$/);
+    expect(inInches(check.detail)).toMatch(/within ¼ in$/);
   });
 });
