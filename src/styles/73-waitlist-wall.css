@@ -1,32 +1,8 @@
 /* The waitlist on the cement wall (Cat picked D Grand stamp, Dec 9): the app welcome's calico form, play button and
-   tape, with the house stamp large and centred over the page, the words centred under it, How it works written by
-   hand on the form, and the language as a row of colour flags. */
+   tape, the words centred, How it works written by hand on the form, and the language in colour flags. The stamp went
+   back to the welcome's small one in the corner (Cat, Dec 9, 76-welcome-pair.css). */
 
-/* The stamp, large and centred: the page's one headline mark. */
-.app:has(.waitlist-page) .topbar:not(.steady) {
-  justify-content: center;
-}
-.app:has(.waitlist-page) .topbar:not(.steady) .brand.stamp {
-  margin: 0 auto;
-  font-size: 26px;
-  letter-spacing: 0.3em;
-  /* The spacing leaves room after the last letter: this keeps each word centred. */
-  padding-left: 0.3em;
-}
-.app:has(.waitlist-page) .brand.stamp .stamp-word {
-  margin-left: auto;
-  margin-right: auto;
-  background-size:
-    100% 100%,
-    520px 520px;
-}
-@media (min-width: 960px) {
-  .app:has(.waitlist-page) .topbar:not(.steady) .brand.stamp {
-    font-size: 40px;
-  }
-}
-
-/* The words centred under the stamp on a phone. */
+/* The words centred on a phone. */
 @media not all and (min-width: 960px) {
   html[data-welcome='wall'] .waitlist-page .welcome-card h1,
   html[data-welcome='wall'] .waitlist-page .waitlist-line,
@@ -86,19 +62,6 @@ html[data-welcome='wall'] .waitlist-page .tour-play-label {
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 2px;
-}
-.lang-flags-label {
-  margin-right: 6px;
-  font-size: 15px;
-  color: rgba(242, 236, 224, 0.92);
-}
-html[data-ground='wall'] .lang-flags-label {
-  text-shadow:
-    0.5px 0 0 rgba(0, 0, 0, 0.45),
-    -0.5px 0 0 rgba(0, 0, 0, 0.45),
-    0 0.5px 0 rgba(0, 0, 0, 0.45),
-    0 -0.5px 0 rgba(0, 0, 0, 0.45),
-    0 0 1px rgba(0, 0, 0, 0.5);
 }
 .lang-flag {
   position: relative;

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { SEW_LANGS, SEW_LANG_NAME, type SewLang } from '../langs';
 
 /** The flags drawn small, in full colour with an ink outline, like the app's colour drawings (Cat, Dec 9: "Put the
@@ -49,24 +50,72 @@ const FLAG: Record<SewLang, React.ReactNode> = {
   ),
 };
 
-/** "I sew in", as a row of flags to tap (Cat's D, Dec 9), where it was a small EN tag on the email line. */
-export function LangFlags({ value, onChange }: { value: SewLang; onChange: (lang: SewLang) => void }) {
+/** One flag drawn small, in an ink outline. `at` keeps its clip's id apart from the same flag drawn elsewhere on the page. */
+function Flag({ id, at = 'row' }: { id: SewLang; at?: string }) {
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
+      <clipPath id={`flag-${at}-${id}`}>
+        <rect x={1} y={1} width={W - 2} height={H - 2} rx={1.5} />
+      </clipPath>
+      <g clipPath={`url(#flag-${at}-${id})`}>{FLAG[id]}</g>
+      <rect x={1} y={1} width={W - 2} height={H - 2} rx={1.5} fill="none" stroke="#1d1a17" strokeWidth={1.1} />
+    </svg>
+  );
+}
+
+/** "I sew in", as flags to tap (Cat's D, Dec 9), where it was a small EN tag on the email line. */
+function LangFlags({ value, onChange }: { value: SewLang; onChange: (lang: SewLang) => void }) {
   return (
     <div className="lang-flags" role="radiogroup" aria-label="I sew in">
-      <span className="lang-flags-label" aria-hidden="true">
-        I sew in
-      </span>
       {SEW_LANGS.map((id) => (
         <button key={id} type="button" role="radio" aria-checked={value === id} aria-label={SEW_LANG_NAME[id]} title={SEW_LANG_NAME[id]} className={value === id ? 'lang-flag on' : 'lang-flag'} onClick={() => onChange(id)}>
-          <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} aria-hidden="true">
-            <clipPath id={`flag-${id}`}>
-              <rect x={1} y={1} width={W - 2} height={H - 2} rx={1.5} />
-            </clipPath>
-            <g clipPath={`url(#flag-${id})`}>{FLAG[id]}</g>
-            <rect x={1} y={1} width={W - 2} height={H - 2} rx={1.5} fill="none" stroke="#1d1a17" strokeWidth={1.1} />
-          </svg>
+          <Flag id={id} />
         </button>
       ))}
+    </div>
+  );
+}
+
+/** The language as one flag at the end of the email line, the others opening from it (Cat, Dec 9: the row of seven
+ *  flags and its "I sew in" cluttered the waitlist; "only 1 with selector, on the line of email"). */
+export function LangPick({ value, onChange }: { value: SewLang; onChange: (lang: SewLang) => void }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  // Closes on a tap anywhere else, or Escape, like the app's other menus.
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+  return (
+    <div className="lang-pick" ref={box}>
+      <button type="button" className="lang-pick-now" aria-expanded={open} aria-label={`I sew in ${SEW_LANG_NAME[value]}`} title={`I sew in ${SEW_LANG_NAME[value]}`} onClick={() => setOpen(!open)}>
+        <Flag id={value} at="now" />
+        <svg className="lang-pick-caret" viewBox="0 0 10 6" width={10} height={6} aria-hidden="true">
+          <path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" strokeWidth={1.4} />
+        </svg>
+      </button>
+      {open && (
+        <div className="lang-pick-menu">
+          <LangFlags
+            value={value}
+            onChange={(lang) => {
+              onChange(lang);
+              setOpen(false);
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

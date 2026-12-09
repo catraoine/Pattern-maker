@@ -1,0 +1,225 @@
+/* The welcome and the waitlist as a pair (Cat, Dec 9: "something ugly ... all this flat cream on grey", "look at this
+   and waitlist like a pair"; picked 27A and 28A). Both pages: the line under DRAFTED TO YOU in pink handwriting, the
+   words centred on a phone, and the words on a see-through black panel that darkens from where the form fades, so they
+   read over the wall's pale flecks. The small links are silver chalk buttons. The waitlist keeps the welcome's small
+   stamp in the corner, its language as one flag on the email line (LangPick), and the coming-soon line on a black bar. */
+
+/* 27A: the line under the title in pink handwriting, the app's blush. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+  display: block;
+  margin-top: 10px;
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  white-space: normal;
+  color: #e2b5aa;
+  -webkit-text-fill-color: #e2b5aa;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+    font-size: 42px;
+  }
+}
+
+/* 28A: the welcome's words centred on a phone, as the waitlist's are. */
+@media not all and (min-width: 960px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .resume-more,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* The dark panel: from just above the title it darkens out of the form's fade to a see-through black behind every word
+   under it (Cat: "a not fully opaque black box behind text area so it fades darker from form"). Drawn by the title and
+   held inside the page, which clips it at the window's edges. On a computer the words sit beside the form: there it is a
+   panel round the words, soft on every edge. */
+html[data-welcome='wall'] .welcome:not(.leaving) {
+  overflow: clip;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1 {
+  position: relative;
+  isolation: isolate;
+}
+html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: -100vw;
+  right: -100vw;
+  top: -56px;
+  height: 200vh;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5) 72px, rgba(0, 0, 0, 0.56));
+  pointer-events: none;
+}
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+    left: -72px;
+    right: -72px;
+    top: -80px;
+    height: calc(100% + 260px);
+    background: rgba(0, 0, 0, 0.52);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 72px, #000 calc(100% - 72px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 72px), transparent);
+    mask-composite: intersect;
+  }
+  html[data-welcome='wall'] .waitlist-page:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+    height: calc(100% + 380px);
+  }
+}
+/* The words come in with the title, so the panel does too. */
+html[data-welcome='wall'] .welcome.curtain-down .welcome-card:not(.measure-step) > h1::before {
+  opacity: 0;
+}
+html[data-welcome='wall'] .welcome.curtain-up .welcome-card:not(.measure-step) > h1::before {
+  animation: curtain-in 0.9s 0.25s cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+
+/* The small links as silver chalk buttons, like How to do it (Cat's S2): Bring your work here, and the waitlist's Use
+   your code, Sign in and Privacy. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+  display: inline-block;
+  width: fit-content !important;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 7px 14px;
+  border: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#d3d6d8, #b9bdc0);
+  color: #1d1a17 !important;
+  -webkit-text-fill-color: #1d1a17;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+  margin-left: 6px;
+}
+/* Bring your work here on one line where it fits (a 390 phone has 322px for it), centred under Begin. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet {
+  padding: 7px 12px;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+@media (min-width: 380px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet {
+    white-space: nowrap;
+  }
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door {
+  margin-top: 4px;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+  font-size: 15px;
+  text-shadow: none;
+}
+
+/* The fine print, small and quiet at the foot, its links underlined in the same cream. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+  font-size: 12px;
+  color: rgba(242, 236, 224, 0.82);
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint .inline-link {
+  color: #f2ece0;
+  text-decoration: underline;
+  text-decoration-color: rgba(242, 236, 224, 0.5);
+  text-underline-offset: 2px;
+  text-shadow: none;
+}
+
+/* The waitlist's coming-soon line on a nearly solid black bar across the words' width. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+  margin: 0;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.86);
+  color: #f2ece0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: none;
+}
+
+/* The language as one flag at the end of the email line; the others open in a small black box under it. */
+.waitlist-email {
+  position: relative;
+}
+.waitlist-email input {
+  padding-right: 58px;
+}
+.lang-pick {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+}
+.lang-pick-now {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 2px 0 6px;
+  border: 0;
+  background: none;
+  color: rgba(242, 236, 224, 0.85);
+  cursor: pointer;
+}
+.lang-pick-now svg:first-child {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.lang-pick-now:focus-visible {
+  outline: 1px solid var(--gild);
+  outline-offset: -2px;
+}
+.lang-pick-menu {
+  position: absolute;
+  z-index: 5;
+  right: -6px;
+  top: calc(100% - 2px);
+  padding: 2px 6px;
+  background: rgba(0, 0, 0, 0.9);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.lang-pick-menu .lang-flags {
+  flex-wrap: nowrap;
+  gap: 0;
+}
+
+/* The waitlist's form drawn a little smaller on a phone, so more of it shows above the words, as on the welcome (Cat:
+   "zoom out slightly, higher form"). The same size from the first frame, so nothing jumps when the words rise. Not on a
+   short phone, where the form is already small and How it works would run past its sides. */
+@media (max-width: 959.98px) and (min-height: 740px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-hero canvas {
+    height: 76%;
+    bottom: auto;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero canvas {
+    height: calc(var(--curtain-h, 100%) * 0.76);
+  }
+}
+@media (max-width: 959.98px) {
+  /* The longer waitlist line a size smaller, so Join stays in view on a short phone (an iPhone 13 in Safari: 664px). */
+  html[data-welcome='wall'] .waitlist-page .welcome-card h1 .t-label {
+    font-size: 31px;
+  }
+}
