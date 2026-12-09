@@ -1,8 +1,8 @@
 import { expect, fillStepPages, measureMe, openFresh, test } from './fixtures';
 
 // What would you like to make? (Cat, Dec 5): Upload a photo, Describe your vision, the collection and an era piece as
-// long buttons, one under the other, then "Or, design from a block:" over the garments. Eras opens the collection on
-// its Eras shelf.
+// long buttons, one under the other (side by side on a laptop, Cat's 23B, Dec 8), then "Or, design from a block:" over
+// the garments. Eras opens the collection on its Eras shelf.
 test('What to make has photo, words, the collection and the eras as long buttons over the blocks', async ({ page }) => {
   const main = page.getByRole('main');
   await openFresh(page);
@@ -14,10 +14,18 @@ test('What to make has photo, words, the collection and the eras as long buttons
   const eras = main.getByRole('button', { name: /^Browse era pieces/ });
   const line = main.getByText('Or, design from a block:');
   const [a, b, c, grid] = await Promise.all([house.boundingBox(), eras.boundingBox(), line.boundingBox(), main.locator('.make-grid').boundingBox()]);
-  // Stacked, the same width as the garments below, and the line between them and the garments.
-  expect(b!.y, 'Eras under the collection').toBeGreaterThan(a!.y + a!.height - 1);
-  expect(Math.round(a!.width)).toBe(Math.round(b!.width));
-  expect(Math.abs(a!.width - grid!.width), 'as wide as the garments').toBeLessThan(2);
+  if (page.viewportSize()!.width < 1100) {
+    // Stacked, the same width as the garments below, and the line between them and the garments.
+    expect(b!.y, 'Eras under the collection').toBeGreaterThan(a!.y + a!.height - 1);
+    expect(Math.round(a!.width)).toBe(Math.round(b!.width));
+    expect(Math.abs(a!.width - grid!.width), 'as wide as the garments').toBeLessThan(2);
+  } else {
+    // On a laptop they spread across the screen (Cat picked 23B, Dec 8): side by side, together as wide as the garments.
+    expect(Math.abs(b!.y - a!.y), 'Eras beside the collection').toBeLessThan(2);
+    expect(b!.x, 'Eras to the right').toBeGreaterThan(a!.x + a!.width - 1);
+    expect(Math.round(a!.width)).toBe(Math.round(b!.width));
+    expect(Math.abs(b!.x + b!.width - (grid!.x + grid!.width)), 'together as wide as the garments').toBeLessThan(2);
+  }
   expect(c!.y).toBeGreaterThan(b!.y + b!.height);
   expect(grid!.y).toBeGreaterThan(c!.y + c!.height - 1);
   // Each name stays on one line.

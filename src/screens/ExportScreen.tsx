@@ -34,7 +34,7 @@ import { GarmentFabric } from '../ui/FabricFill';
 import { amazonLink, amazonTagged, kit } from '../engine/projectorKit';
 import { canShareFiles, download } from '../ui/download';
 import { TestingTag } from '../ui/TestingTag';
-import { DemoButton } from '../ui/DemoButton';
+import { InfoButton } from '../ui/InfoPage';
 import { reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
@@ -682,7 +682,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 {/* Its own clip (Cat, 2026-10-29): the line-up is the part that needs showing. */}
                 {/* In a row of its own: loose in the card it landed on the instructions button at the foot of a phone (ES walk, Nov 29). */}
                 <div className="demo-inline">
-                  <DemoButton demo="projector" />
+                  <InfoButton page="projector" />
                 </div>
                 <details className="small fold-link projector-kit">
                   <summary>What you'll need</summary>
@@ -737,7 +737,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               <div className="preview tiles" style={{ ['--cols' as string]: grid.cols }}>
                 <PatternPreview sheet={sheet} label={projector ? 'Pattern on one page for a projector' : `Pattern laid over ${pages} numbered print pages`} />
                 {!projector && <TileOverlay sheet={sheet} paper={paper} />}
-                <DemoButton demo="print" />
+                <InfoButton page="print" />
               </div>
             )}
             {/* Said only when a check found something: a line that everything passed was reassurance (copy review, Nov 14). */}

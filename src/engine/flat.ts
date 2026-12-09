@@ -625,10 +625,17 @@ function skirtViews(d: SkirtDraft, opts: { band: boolean; zipCm?: number; seamFr
       // Pleats are drawn on the skirt as it hangs; knife and box pleats take the darts' place.
       // A balloon hem is drawn over its underskirt, which gives the waist and the hip.
       const pleated = !!(d.volume?.pleats || d.volume?.inverted || d.volume?.balloon) && !!d.block;
-      const h = sewn((pleated ? d.block! : (d.low ?? d.closed ?? d.ruche?.plain ?? d.pieces))[i]);
+      // A trumpet cut in panels is drawn whole, its panel seam in place of the dart it replaced (skirtTrumpet.ts).
+      const panelSeam = d.block?.[i]?.meta.trumpetSeam as P[] | undefined;
+      const h = sewn((pleated || panelSeam ? d.block! : (d.low ?? d.closed ?? d.ruche?.plain ?? d.pieces))[i]);
       waist = along(h, ['waist', 'dart'])[0] ?? [h.run[0]];
+      const seamTip = panelSeam && h.move(panelSeam[1]);
       // A yoke takes the darts: its seam is drawn instead.
-      lines = d.volume?.pleats || d.yoke ? [] : h.darts.flatMap((dt) => both(dt).map((pts) => ({ pts, kind: 'dart' as const })));
+      lines =
+        d.volume?.pleats || d.yoke
+          ? []
+          : h.darts.filter((dt) => !seamTip || !dt.some((q) => len(sub(q, seamTip)) < 1)).flatMap((dt) => both(dt).map((pts) => ({ pts, kind: 'dart' as const })));
+      if (panelSeam) lines.push(...both(panelSeam.map(h.move)).map((pts) => ({ pts, kind: 'seam' as const })));
       if (d.yoke) lines.push(...both(d.yoke[back ? 'back' : 'front'].map(h.move)).map((pts) => ({ pts, kind: 'seam' as const })));
       // A button front: the lapped edge down the centre front, and the buttons on it.
       if (d.buttons && !back) {
@@ -1172,7 +1179,9 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
   // Shirt: the stand, and the collar falling from its top edge over it, to a point at the front.
   if (front && openTo !== undefined) return openShirtLeaf(neck, openTo);
   const stand = up(2.6);
-  const fall = offsetRun(neck, () => (front ? 3.2 : 4.5), p(0, -100));
+  // At the back the fall narrows to the side neck as it turns round to the front: full width to the end, its outer
+  // corner stood out over the shoulder as a sharp point (release walk FM, the Mini Shirt Dress's back flat).
+  const fall = offsetRun(neck, (i) => (front ? 3.2 : 4.5 * (1 - 0.7 * Math.max(0, (i / (neck.length - 1) - 0.55) / 0.45) ** 2)), p(0, -100));
   // At the front the fall runs down to its point beside the centre front. The run's own first few points lay inside
   // the line from the point out to the rest of the fall, so the point stood out as a long thin spike, reading as a tie
   // more than a collar (Cat, Dec 5, the Leopard Shirt Dress): those are left out, so the edge runs straight from the

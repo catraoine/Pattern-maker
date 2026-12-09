@@ -7,7 +7,10 @@ import { stepLines } from './stepLines';
 
 // Each sewing word, the first time a garment's steps use it. Every line starts with "The", so Sewing mode shows it as a
 // note beside the step and not as a job to tick.
-const WORDS: [RegExp, string][] = [
+type Word = RegExp | ((words: string) => boolean);
+const uses = (word: Word, words: string) => (typeof word === 'function' ? word(words) : word.test(words));
+
+const WORDS: [Word, string][] = [
   [/\bselvedges?\b/i, 'The selvedge is the firm woven edge down each side of the cloth.'],
   [/\bstaystitch/i, 'The word staystitch means a row of ordinary stitching through one layer, just inside the seam allowance, that stops a curved edge stretching.'],
   [/\bbast(e|ed|ing)\b/i, 'The word baste means to sew with long, loose stitches, by hand or on the machine\'s longest stitch, to hold the layers until the real seam is sewn.'],
@@ -17,6 +20,15 @@ const WORDS: [RegExp, string][] = [
   [/\bedge-stitch/i, 'The word edge-stitch means to sew very close to a fold or seam, about 2 mm from it.'],
   [/\btopstitch/i, 'The word topstitch means to sew from the right side, where the stitching will show.'],
   [/\bslip-stitch/i, 'The slip-stitch is a small hand stitch: the needle runs inside the fold, then picks up a thread or two of the layer beneath, so it barely shows.'],
+  [/\bcatch-stitch/i, 'The catch-stitch is a hand stitch worked from left to right in small crosses, each taking a thread or two of the garment, so a hem holds but can still give.'],
+  [/\b(tailor's )?ham\b/i, "The tailor's ham is a firm, rounded cushion for pressing curved seams and darts over, so they keep the body's shape."],
+  [/\brouleau\b/i, 'The word rouleau means a narrow tube of bias cloth, sewn and turned right side out.'],
+  [/\bthread chain\b/i, 'The thread chain is a short cord of looped thread, like a crochet chain, that links two layers loosely.'],
+  // (Not a tailor's tack or a bar-tack, which are their own things. Written without a lookbehind, which old iPhones
+  // cannot read: the whole app would fail to open there.)
+  [(words) => [...words.matchAll(/(tailor's |bar[- ])?\btack(s|ed)?\b/gi)].some((m) => !m[1]), 'The word tack means a few small hand stitches on the spot, to hold one layer to another.'],
+  [/\broll line\b/i, 'The roll line is the line a collar or lapel folds back along when it is worn.'],
+  [/\bbreak point\b/i, 'The break point is where the lapel starts to fold back, level with the top button.'],
   [/\bbar[- ]tack/i, 'The bar-tack is a short bar of close zigzag stitches, sewn back and forth on the spot, that strengthens a point of strain.'],
 ];
 
@@ -24,12 +36,12 @@ const WORDS: [RegExp, string][] = [
 export function wordsExplained(steps: SewStep[]): SewStep[] {
   const left = [...WORDS];
   const take = (words: string) => {
-    const found = left.filter(([word]) => word.test(words));
+    const found = left.filter(([word]) => uses(word, words));
     for (const f of found) left.splice(left.indexOf(f), 1);
     return found.map(([, note]) => note);
   };
   return steps.map((st) => {
-    if (!left.some(([word]) => word.test(st.title) || word.test(st.text))) return st;
+    if (!left.some(([word]) => uses(word, st.title) || uses(word, st.text))) return st;
     // A word in the step's title is explained after the step's first sentence.
     const titled = take(st.title);
     const lines = stepLines(st.text).flatMap((ln, i) => [ln, ...(i ? [] : titled), ...take(ln)]);
@@ -45,6 +57,9 @@ export function saidPlainly(steps: SewStep[]): SewStep[] {
   const pleats = steps.findIndex((s) => s.title === 'Fold and press the pleats');
   return steps.map((st, i) => {
     let text = st.text.replace(/, stitch (from [^,.]* to the point), and press it (down|toward the centre front)\./, (_, a: string, way: string) => `, and stitch ${a}. Press each bust dart ${way === 'down' ? 'down, toward the hem' : way}.`);
+    // A lined dress has its shoulders still open at the side seams: they are pinned for the try-on. (This runs before
+    // the long lining step is split, so the shoulders are found by their sentence as well as by their step.)
+    if (steps.some((s, k) => k > i && (s.title === 'Close the shoulders' || /\bSew the outer shoulders\b/.test(s.text)))) text = text.replace(' Try the dress on now:', ' Pin the shoulders together and try the dress on now:');
     if (pleats >= 0 && i < pleats) text = text.replace(TRY_SKIRT, '');
     if (i === pleats && steps.some((s, k) => k < pleats && s.text.includes(TRY_SKIRT))) {
       // After the folds are basted and before they are pressed: a crease set with steam does not move.

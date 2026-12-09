@@ -1,0 +1,158 @@
+/* Chapter covers (Cat picked 21B, Dec 8): name on top, the room in a square on the wall, rows to the chapter's places;
+   on a tap the square becomes a doorway and we walk in. On a phone: name, room, rows. On a laptop: the room on the left,
+   the name and rows beside it, so the page spreads across the screen (Cat, Dec 8). */
+.main.has-cover > :not(.chapter-cover) {
+  display: none !important;
+}
+.chapter-cover {
+  display: grid;
+  grid-template-areas: 'name' 'door' 'rows';
+  justify-items: center;
+  padding: 8px 0 40px;
+  color: #f2ece0;
+}
+.cover-words {
+  display: contents;
+}
+.chapter-cover h1 {
+  grid-area: name;
+  margin: 10px 0 20px;
+  font-family: var(--display);
+  font-stretch: var(--display-width);
+  font-weight: 800;
+  font-size: 48px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-align: center;
+  color: #f2ece0;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.cover-door {
+  grid-area: door;
+  position: relative;
+  width: min(80vw, 440px);
+  aspect-ratio: 1;
+  z-index: 2;
+}
+/* The doorway: a black frame that grows round the square on a tap (sides and top, as a door frame). */
+.cover-door::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 0 solid #0b0a09;
+  border-bottom-width: 0 !important;
+  opacity: 0;
+  transition:
+    inset 0.3s ease-out 0.15s,
+    border-width 0.3s ease-out 0.15s,
+    opacity 0.3s ease-out 0.15s;
+}
+.cover-room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1.5px solid #24201c;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  background: #555;
+}
+.cover-room img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cover-rows {
+  grid-area: rows;
+  width: min(80vw, 440px);
+  margin-top: 24px;
+  border-top: 1px solid rgba(242, 236, 224, 0.35);
+}
+.chapter-cover .cover-rows button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 2px;
+  border: 0;
+  border-bottom: 1px solid rgba(242, 236, 224, 0.35);
+  background: none;
+  color: #f2ece0;
+  font-family: var(--sans);
+  font-weight: var(--w-body);
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 19px;
+  text-align: left;
+  cursor: pointer;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
+}
+.cover-rows button span {
+  color: #cfb98e;
+}
+.cover-rows button:hover,
+.cover-rows button.on {
+  background: rgba(207, 185, 142, 0.16);
+}
+.cover-black {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Walking in: the frame grows, the words fade, the door comes to the middle and fills the screen, then black. */
+.chapter-cover.walking .cover-door::before {
+  inset: -14px;
+  border-width: 14px;
+  opacity: 1;
+}
+.chapter-cover.walking .cover-door {
+  transition: transform 0.85s cubic-bezier(0.65, 0, 0.35, 1) 0.45s;
+  transform: translate(var(--walk-x, 0), var(--walk-y, 0)) scale(4.2);
+}
+.chapter-cover.walking h1,
+.chapter-cover.walking .cover-rows {
+  transition: opacity 0.35s ease-in 0.4s;
+  opacity: 0;
+}
+.chapter-cover.walking .cover-black {
+  transition: opacity 0.3s ease-in 1.1s;
+  opacity: 1;
+}
+
+@media (min-width: 900px) {
+  .chapter-cover {
+    grid-template-areas: 'door words';
+    grid-template-columns: auto minmax(320px, 520px);
+    justify-content: center;
+    align-items: center;
+    column-gap: clamp(40px, 5vw, 96px);
+    min-height: calc(100vh - 120px);
+    padding: 0 56px;
+  }
+  .cover-words {
+    display: block;
+    grid-area: words;
+    justify-self: stretch;
+  }
+  .chapter-cover h1 {
+    margin: 0 0 28px;
+    font-size: clamp(64px, 6vw, 104px);
+    text-align: left;
+  }
+  .cover-door {
+    width: min(72vh, 46vw, 760px);
+  }
+  .cover-rows {
+    width: 100%;
+    margin-top: 0;
+  }
+  .chapter-cover .cover-rows button {
+    min-height: 64px;
+    font-size: 24px;
+    padding: 18px 2px;
+  }
+}
