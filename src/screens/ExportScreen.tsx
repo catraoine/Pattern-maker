@@ -43,6 +43,7 @@ import { signinShown } from '../cloud/flag';
 import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
+import { RoomLight } from '../ui/RoomLight';
 
 /** What to print: the drafted pieces of either garment, with its notes and sewing steps. */
 export interface Printable {
@@ -488,7 +489,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 look: on a 360 phone it sat under the fold, out of the thumb's reach (comfort review, Nov 25). */}
             {/* Once the pattern has left the app, Next: Cut and sew takes the fill and Download steps back to an outline, out
                 of the phone's bar, so the way on is the button that stands out (EM walk, Nov 28: Next was a faint outline). */}
-            <div className={got ? 'print-go done' : 'print-go'}>
+            <div className={got ? 'print-go done' : 'print-go lit-host'}>
+              {!got && <RoomLight />}
               <button type="button" className={got ? 'secondary' : 'primary'} onClick={checked(download_)} disabled={!ready}>
                 {ready
                   ? // On A0 the count is of the big sheets, not every page in the file (Cat, Nov 14), so it says so.

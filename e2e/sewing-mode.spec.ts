@@ -38,6 +38,13 @@ for (const g of ['Skirt', 'Trousers', 'Bodice', 'Dress', 'Tee', 'Jacket'] as Gar
       if (i < titles.length - 1) await mode.getByRole('button', { name: /^Next step/ }).click();
     }
     await mode.getByRole('button', { name: 'Done' }).click();
+    // Finished in the Sew room (Cat's 6A, Dec 9): the piece on the room's wall, until a tap closes it.
+    const finished = page.getByRole('dialog', { name: 'Finished' });
+    await expect(finished.locator('.sew-finished-words')).toContainText('Finished');
+    await expect(finished.locator('.sew-finished-piece svg').first()).toBeVisible();
+    await page.waitForTimeout(1300);
+    await page.screenshot({ path: info.outputPath(`${g.toLowerCase()}-finished.png`) });
+    await finished.getByRole('button', { name: 'Close' }).click();
     await expect(mode).toHaveCount(0);
     // Sewn to the end: a finished state, not "You stopped at the last step".
     await expect(main.getByText(/^All \d+ steps sewn\.$/)).toBeVisible();

@@ -6,7 +6,7 @@
 }
 .chapter-cover {
   display: grid;
-  grid-template-areas: 'name' 'door' 'rows';
+  grid-template-areas: 'name' 'door' 'rows' 'how';
   justify-items: center;
   padding: 8px 0 40px;
   color: #f2ece0;

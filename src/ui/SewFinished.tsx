@@ -1,0 +1,39 @@
+import { ReactNode, useEffect, useRef, type KeyboardEvent } from 'react';
+import { CloseX } from './CloseX';
+
+// Finished in the Sew room (Cat's 6A, Dec 9): Done on the last step shows the piece you made, in your own cloth, on
+// the wall of the Sew room from the chapter films, with "Finished" written above it in the same handwriting as How it
+// works. A tap anywhere, the cross or Escape closes it. The room is the films' own drawing (public/rooms/sew-*.webp,
+// from the Sew room holds), filling the screen; the piece is pinned on the bare wall above the machine.
+export function SewFinished({ flat, name, onClose }: { flat: ReactNode; name: string; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  // A tap closes it only once it has faded in: a quick double tap on Done opened it and closed it at once.
+  const opened = useRef(Date.now());
+  useEffect(() => {
+    box.current?.focus();
+  }, []);
+  // Tab stays inside (the cross is its one control), so the steps behind it can't be reached unseen.
+  const keep = (e: KeyboardEvent) => {
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    box.current?.querySelector<HTMLButtonElement>('button')?.focus();
+  };
+  return (
+    <div className="sew-finished" role="dialog" aria-modal="true" aria-label="Finished" ref={box} tabIndex={-1} onKeyDown={keep} onClick={() => Date.now() - opened.current > 700 && onClose()}>
+      <div className="sew-finished-room">
+        <picture>
+          <source media="(min-aspect-ratio: 1/1)" srcSet="/rooms/sew-wide.webp" />
+          <img src="/rooms/sew-tall.webp" alt="" />
+        </picture>
+        <div className="sew-finished-board">
+          <p className="sew-finished-words">
+            <span className="sew-finished-big">Finished</span>
+            <span>Your {name}</span>
+          </p>
+          {flat && <div className="sew-finished-piece">{flat}</div>}
+        </div>
+      </div>
+      <CloseX className="sew-finished-close" onClick={onClose} />
+    </div>
+  );
+}
