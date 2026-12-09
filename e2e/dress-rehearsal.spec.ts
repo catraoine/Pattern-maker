@@ -79,7 +79,7 @@ test.describe('the waitlist on a 360 px phone', () => {
   });
 });
 
-test('Draw your lines fits a 360 px phone, with Enlarge and Demo on the screen', async ({ page }, info) => {
+test('Draw your lines fits a 360 px phone, with Enlarge and the i on the screen', async ({ page }, info) => {
   test.skip(!info.project.use.isMobile, 'phones only');
   await page.setViewportSize({ width: 360, height: 640 });
   await openFresh(page);
@@ -92,7 +92,7 @@ test('Draw your lines fits a 360 px phone, with Enlarge and Demo on the screen',
   expect(await sideways(page), 'the page does not slide sideways').toBeLessThanOrEqual(0);
 });
 
-test('in the enlarged drawing on a tablet or laptop, Demo is readable and stands clear of Draw', async ({ page }, info) => {
+test('in the enlarged drawing on a tablet or laptop, the i (Demo until Nov 30) is readable and stands clear of Draw', async ({ page }, info) => {
   test.skip(!!info.project.use.isMobile, 'tablet and laptop screens only');
   let checked = 0;
   for (const [w, h] of [[820, 1180], [1280, 800]]) {
