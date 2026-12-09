@@ -54,9 +54,9 @@ function FitGuide() {
         label="Fit map on an A-line skirt in the All round window, turned to the back and closed again."
         steps={[
           [0, 'Tap Fit map.'],
-          [4.9, 'Yellow at the waistband: snug. Green over the hip: easy. Blue where it flares: loose.'],
-          [9.1, 'Drag to turn it, and check the back.'],
-          [21.7, 'Tap Fit map again to see the cloth.'],
+          [4.7, 'Yellow at the waistband: snug. Green over the hip: easy. Blue where it flares: loose.'],
+          [8.9, 'Drag to turn it, and check the back.'],
+          [21.2, 'Tap Fit map again to see the cloth.'],
         ]}
       />
       <p>
@@ -120,9 +120,9 @@ function FeelGuide() {
         label="Feel on a full circle skirt in the All round window: two taps stiffer, then two taps softer, then Reset."
         steps={[
           [0, 'Tap Feel.'],
-          [3.8, 'Stiffer: the cloth stands away from you, like denim.'],
-          [11.5, 'Softer: it falls into folds, like viscose.'],
-          [19.9, 'Reset takes you back to your fabric.'],
+          [3.4, 'Stiffer: the cloth stands away from you, like denim.'],
+          [11.2, 'Softer: it falls into folds, like viscose.'],
+          [19, 'Reset takes you back to your fabric.'],
         ]}
       />
       <p>
