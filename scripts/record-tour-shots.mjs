@@ -260,7 +260,7 @@ async function intoStyle() {
     if (await startStyling.count()) await startStyling.first().click();
     await wait(200);
   }
-  await styled.first().waitFor().catch(async (e) => { await p.screenshot({ path: '/tmp/film/fail.png' }); throw e; });
+  await styled.first().waitFor();
 }
 /** A slow, eased scroll, smoother than the browser's own. */
 const glide = (to, ms) => p.evaluate(([to, ms]) => new Promise((done) => {
