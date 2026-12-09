@@ -1223,7 +1223,7 @@ const CUTS = {
     // From the tape round the waist to the number in, ending just before Next is pressed: the recorder holds the
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
     // From the moment the form has landed on the waist page (the app's own carry is done under the take's dip).
-    const WAIST = span(T.waist + 0.32 + Number(process.env.SNAP_SHIFT ?? 0.04), T['next-0'] - 0.15, 1); // SNAP_SHIFT: the tape snaps shut on the music's 6 s beat (Cat, Dec 8: "not quite hitting it"); check each new take
+    const WAIST = span(T.waist + 0.32 + Number(process.env.SNAP_SHIFT ?? 0.19), T['next-0'] - 0.15, 1); // SNAP_SHIFT: the tape snaps shut just before the music's beat (Cat, Dec 8: "not quite hitting it"; Dec 9: "doesn't snap early enough"); check each new take
     const said = await note('Measure once.', 'beside');
     const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, notes: [[said, 0.15, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
