@@ -108,12 +108,12 @@ import { DiagramColour, drawingColour } from './ui/diagramColourContext';
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
  * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
 const CHAPTER_KEY = 'maison-trace-chapter';
-const lastChapter = (pattern: string): View => {
+const lastChapter = (pattern: string): View | undefined => {
   try {
     const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
-    return kept?.pattern === pattern && kept.step === 'sew' ? 'sew' : 'export';
+    return kept?.pattern === pattern && (kept.step === 'sew' || kept.step === 'export') ? kept.step : undefined;
   } catch {
-    return 'export';
+    return undefined;
   }
 };
 /** The screens a reload may open again. */
@@ -393,7 +393,11 @@ export default function App() {
   // back to their work go straight to it.
   // Strangers on the waitlist skip the loading screen: the Join box is there from the first second, not after about nine
   // (the waitlist review, Cat's A + B1, 2026-11-10). Testers and Cat still get the full opening.
-  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore);
+  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
+  // Someone coming back with a piece to carry on meets Welcome back at once: the opening played in full on every visit,
+  // about five seconds before anything could be tapped (Dec 9 clarity walk). First visits keep it.
+  const comingBack = !gated && account.onboarded && canLeaveMeasure;
+  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore && !comingBack);
   useEffect(() => {
     if (restore && !gated) setStep(restore);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: back to the screen this tab was on
@@ -418,12 +422,11 @@ export default function App() {
     firstScreen.current = false;
   }, [step]);
   // The welcome's dress form waits under the loading screen, which wraps its bodice into the form's outline.
-  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : 'fresh');
+  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : comingBack ? 'drawn' : 'fresh');
   const profile = profileName(account);
   const owner = personName(account, account.people.find((p) => p.id === ME)!);
 
   const checks = checksFor(measured, saved.unit, garment, form, skipFor(garment, saved), { weight: person.weight });
-  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
   // The piece whose own measurements were left partway on this device, while there's still something to measure.
   const partwayPiece = !canLeaveMeasure && step === 'welcome' && baseDone(measured) ? leftPartway(measured, form, (g) => skipFor(g, saved)) : undefined;
 
@@ -671,6 +674,12 @@ export default function App() {
    *  far goes into Saved patterns, and only then does it start over. Saved patterns full, it carries on as it was. */
   const [freshStart, setFreshStart] = useState(false);
   const startNew = () => {
+    // Carry on now opens the chapter a pattern was last on even when it isn't saved: a new start forgets it.
+    try {
+      localStorage.removeItem(CHAPTER_KEY);
+    } catch {
+      // Storage off: nothing was kept.
+    }
     setAccount(keepThenFresh(garment).account);
     setFreshStart(true);
     chooseGarment();
@@ -1208,6 +1217,7 @@ export default function App() {
           )}
           {step === 'welcome' && (
             <WelcomeScreen
+              straightIn={comingBack}
               formStart={formStart}
               form={form}
               onLegal={openLegal}
@@ -1241,7 +1251,12 @@ export default function App() {
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-                        if (isSaved) return setStep(lastChapter(`${person.id}:${garment}`));
+                        // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
+                        // (drafted to the example body, or never downloaded on this device): carrying on after sewing
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk).
+                        const chapter = lastChapter(`${person.id}:${garment}`);
+                        if (chapter) return setStep(chapter);
+                        if (isSaved) return setStep('export');
                         if (lookName) openLookNext();
                         setStep('style');
                       },

@@ -1292,6 +1292,12 @@ export function MeasurePage({
     onValues(v);
   };
 
+  // On a computer the cursor waits in the answer line, so the line reads as the place to type: cold readers of the Dec 9
+  // walk couldn't tell where the number went. Not on a phone, where focusing would throw the keyboard up over the page.
+  useEffect(() => {
+    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    (document.getElementById('step-value') as HTMLInputElement | null)?.focus({ preventScroll: true });
+  }, [id, feetInches]);
   return (
     <Shell
       eyebrow={eyebrow}
@@ -1308,7 +1314,7 @@ export function MeasurePage({
       aside={ids && <StepList title={listTitle ?? 'Your measurements'} ids={ids} at={dots[1]} values={values} unit={unit} form={form} />}
       labels={ids && ids.length <= 8 && ids.every((i) => labelLevel(i, form) !== undefined) && <FormLabels ids={ids} at={dots[1]} values={values} unit={unit} form={form} />}
     >
-      <p className="muted step-tip">
+      <p className="muted step-tip" id="step-tip">
         {tapeFirst ? withTape(tipOf(id, helper, form)) : tipOf(id, helper, form)}
         {/* On the tip's own line, so the page still fits a phone without scrolling. */}
         {stringOf(id, helper, form) && <span className="string-tip"> {stringOf(id, helper, form)}</span>}
@@ -1388,7 +1394,8 @@ export function MeasurePage({
                 enterKeyHint="next"
                 value={text ?? toDisplay(value, unit)}
                 aria-invalid={note ? true : undefined}
-                aria-describedby={note ? 'step-msg' : undefined}
+                // The cursor lands here on a computer, past the question: the how-to is read with the box.
+                aria-describedby={note ? 'step-msg step-tip' : 'step-tip'}
                 onBlur={() => setTyping(false)}
                 onChange={(e) => {
                   setTyping(true);
