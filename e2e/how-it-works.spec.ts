@@ -4,7 +4,7 @@ import { expect, goPrint, startWithExample, stepButton, test } from './fixtures'
 // in a phone on the wall, with the words beside it; Skip and the phone's back close it onto the cover. And the quick
 // door (4A): Next into a new chapter opens a door, which a header tab never does.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem('maison-trace-no-covers'));
+  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); localStorage.setItem('maison-trace-chapter-films-seen', '["measure","style","export","sew"]'); });
 });
 
 test('Style’s cover plays How styling works, and Skip or back closes it', async ({ page }) => {
@@ -77,4 +77,28 @@ test('the room light sits on the first thing to tap', async ({ page }) => {
   await expect(page.locator('.print-go > .room-light')).toHaveCount(1);
   // The light never makes the page wider than the screen.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+// The chapter films (the house films, Dec 9): a chapter's film plays on its first visit, a tap ends it, and it ends on
+// the room with How it works and Go in; never twice.
+test('a chapter’s film plays on its first visit, once', async ({ page }, info) => {
+  await startWithExample(page);
+  await page.evaluate(() => localStorage.setItem('maison-trace-chapter-films-seen', '["measure","style","sew"]'));
+  await goPrint(page);
+  const film = page.getByRole('dialog', { name: 'Chapter film' });
+  await expect(film).toBeVisible();
+  await expect(film.locator('video')).toHaveAttribute('src', info.project.name === 'desktop' ? '/chapters/export-wide.mp4' : '/chapters/export.mp4');
+  // Played to its end, it shows How printing works and Go in.
+  await film.locator('video').evaluate((v: HTMLVideoElement) => {
+    v.currentTime = v.duration || 99;
+    v.dispatchEvent(new Event('ended'));
+  });
+  await expect(film.getByRole('button', { name: 'How printing works' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: info.outputPath('film-end.png') });
+  await film.getByRole('button', { name: /^Go in/ }).click();
+  await expect(film).toHaveCount(0);
+  await stepButton(page, 'Style').click();
+  await stepButton(page, 'Print').click();
+  await expect(film).toHaveCount(0);
 });

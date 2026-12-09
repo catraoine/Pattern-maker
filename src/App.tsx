@@ -74,11 +74,12 @@ import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, l
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
-import { EasierReading, useEyeClosed } from './ui/EasierReading';
+import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
+import { ChapterFilm, chapterFilmPlays } from './ui/ChapterFilm';
 import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
@@ -751,12 +752,23 @@ export default function App() {
     if (houseWalkPlays()) setWalk({ to, go });
     else go();
   };
+  // The chapter's film on its first visit (the house films, Dec 9), whichever way you came in; then the door is not needed.
+  // Opening the app already inside a chapter (a reload) is not coming in: that chapter's film waits for the next way in,
+  // so it never lands on top of the loading screen or Welcome back.
+  const [film, setFilm] = useState<Step>();
+  // Through the house walk, the chapter opens under the walk: its film waits until the walk has finished.
+  const filmAfterWalk = useRef<Step>();
   const tabAt = useRef(0);
   const chapterWas = useRef(STEP_OF[step]);
   useEffect(() => {
     const was = chapterWas.current;
     const now = STEP_OF[step];
     chapterWas.current = now;
+    if (now && now !== was && !eyeClosedNow() && chapterFilmPlays(now)) {
+      if (walk) filmAfterWalk.current = now;
+      else setFilm(now);
+      return;
+    }
     if (!was || !now || Date.now() - tabAt.current < 1000) return;
     const order = STEPS.map((s) => s.id);
     if (order.indexOf(now) <= order.indexOf(was)) return;
@@ -764,6 +776,7 @@ export default function App() {
     // The tests' switch for chapter covers skips this door too, so a test's taps land on the screen, not on the door.
     if (localStorage.getItem('maison-trace-no-covers') === '1') return;
     setDoor(STEPS.find((s) => s.id === now)?.label);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of screen opens a film or a door; the walk is read as it stands then
   }, [step]);
   // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
   const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
@@ -1178,7 +1191,21 @@ export default function App() {
         {/* Over the whole screen, outside main, which a cover hides all but itself in. */}
         {how && <HowItWorks chapter={how} onClose={() => setHow(undefined)} />}
         {door && <ChapterDoor name={door} onDone={endDoor} />}
-        {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => setWalk(undefined)} />}
+        {film && (
+          <ChapterFilm
+            chapter={film}
+            onHow={(c) => {
+              setFilm(undefined);
+              setHow(c);
+            }}
+            onDone={() => setFilm(undefined)}
+          />
+        )}
+        {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => {
+              setWalk(undefined);
+              setFilm(filmAfterWalk.current);
+              filmAfterWalk.current = undefined;
+            }} />}
         <main className={cover ? 'main has-cover' : 'main'}>
           {cover === 'style' && (
             <ChapterCover

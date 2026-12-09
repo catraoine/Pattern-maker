@@ -593,3 +593,119 @@
     animation: none;
   }
 }
+
+/* The chapter films: the house on the wall, filling the screen, tall on a phone and wide on a laptop. A screen of
+   another shape shows the whole film on the same cement, its edges fading into it. */
+.chapter-film {
+  position: fixed;
+  inset: 0;
+  z-index: 61;
+  background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
+  cursor: pointer;
+  animation: sew-finished-in 0.5s ease-out both;
+}
+.chapter-film:focus {
+  outline: none;
+}
+@media (min-aspect-ratio: 1/1) {
+  .chapter-film {
+    background-image: url('/wall/cement-wide.jpg');
+  }
+}
+.chapter-film-frame {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* The screen's height, so a phone loses a little of the film's sides rather than showing bands; but never more
+     than a quarter wider than the screen, so a squarer screen shows the whole film on the wall instead. */
+  height: min(100dvh, 125vw * 1920 / 1080);
+  aspect-ratio: 1080 / 1920;
+  translate: -50% -50%;
+}
+.chapter-film-frame.wide {
+  height: min(100dvh, 125vw * 1080 / 1920);
+  aspect-ratio: 1920 / 1080;
+}
+.chapter-film-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* Where the film doesn't reach the screen's edges, its own edges fade into the wall, so no line shows. */
+@media (min-aspect-ratio: 9/16) {
+  .chapter-film-frame:not(.wide) {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+}
+@media (max-aspect-ratio: 9/20) {
+  .chapter-film-frame:not(.wide) {
+    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  }
+}
+@media (min-aspect-ratio: 16/9) {
+  .chapter-film-frame.wide {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  }
+}
+@media (max-aspect-ratio: 32/23) {
+  .chapter-film-frame.wide {
+    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+  }
+}
+.chapter-film-sound {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: #f1ece3;
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+/* As the film ends on the room: the chapter's How it works label and Go in, at the foot of the screen. */
+.chapter-film-end {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(22px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  cursor: default;
+  animation: sew-finished-in 0.6s ease-out both;
+}
+.chapter-film-in {
+  min-height: 48px;
+  min-width: 200px;
+  padding: 0 24px;
+  border: 0;
+  background: var(--gild);
+  color: #14110d;
+  font: 500 15px/1 var(--mono);
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+/* The film's last frame can be pale paper right behind the label, so the words get a firmer ink edge here than on the wall. */
+.chapter-film-end .how-label {
+  text-shadow: 1px 0 0 rgba(0, 0, 0, 0.7), -1px 0 0 rgba(0, 0, 0, 0.7), 0 1px 0 rgba(0, 0, 0, 0.7), 0 -1px 0 rgba(0, 0, 0, 0.7), 0 0 3px rgba(0, 0, 0, 0.6);
+}
+.chapter-film.leaving {
+  animation: chapter-film-out 0.4s ease-in both;
+  pointer-events: none;
+}
+@keyframes chapter-film-out {
+  to {
+    opacity: 0;
+  }
+}
