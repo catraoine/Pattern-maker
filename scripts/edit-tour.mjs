@@ -459,6 +459,147 @@ const DRAFT = join(SHOTS, 'draft.svg');
 const NUMBERS = [['Waist', 62], ['Bust', 82], ['Hips', 90], ['Length', 112], ['Height', 176]];
 // wall: drawn in white on the film's wall, as the app's Draft it draws on Cat's cement, without the numbers, set in the
 // middle of the wall under the words (Cat, Dec 8: the pattern "should draft clear and beautiful").
+// The dress's pattern laid out to fill the screen: the app's Draft it pencil left out (Cat, Dec 8: "take off that big
+// draw tool"), and on a phone the pieces packed upright into a tall layout, so they fill the wall under the words
+// instead of a thin strip across it (Cat, Dec 8: "can the print and project creatives be verticals"). The pieces are
+// the pattern's own, each kept whole and the right way up; only where they sit on the page changes. Cached per run.
+let packed;
+async function packedDraft() {
+  if (packed) return packed;
+  const raw = readFileSync(DRAFT, 'utf8').replace(/<g class="pencil"[\s\S]*?<\/g>/, '');
+  const aim = WIDE ? 2.1 : 0.72;
+  packed = await page.evaluate(([raw, aim]) => {
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    document.body.innerHTML = `<div style="position:fixed;left:0;top:0;width:800px;height:800px">${raw}</div>`;
+    const svg = document.querySelector('svg');
+    svg.setAttribute('width', '800'); svg.setAttribute('height', '800');
+    // Each piece starts with its cut line (a solid polygon) and runs to the next one: wrap each in its own group.
+    const groups = [];
+    for (const el of [...svg.children]) {
+      if (el.tagName === 'polygon' && !el.classList.contains('faded') && (!groups.length || groups[groups.length - 1].querySelector('polygon'))) {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'piece'); svg.insertBefore(g, el); groups.push(g);
+      }
+      if (groups.length) groups[groups.length - 1].appendChild(el);
+    }
+    const boxes = groups.map((g) => { const b = g.getBBox(); return { g, x: b.x, y: b.y, w: b.width, h: b.height }; });
+    // Shelf packing, tallest first, trying row widths until the layout's shape is nearest the screen's.
+    const gap = 3, order = [...boxes].sort((p, q) => q.h - p.h);
+    const pack = (rowW) => {
+      let x = 0, y = 0, rowH = 0, maxW = 0; const at = [];
+      for (const b of order) {
+        if (x > 0 && x + b.w > rowW) { y += rowH + gap; x = 0; rowH = 0; }
+        at.push([b, x, y]); x += b.w + gap; rowH = Math.max(rowH, b.h); maxW = Math.max(maxW, x - gap);
+      }
+      return { at, w: maxW, h: y + rowH };
+    };
+    const widest = Math.max(...boxes.map((b) => b.w)), total = boxes.reduce((n, b) => n + b.w + gap, 0);
+    let best;
+    for (let rw = widest; rw <= total; rw += 0.5) {
+      const p = pack(rw), err = Math.abs(Math.log(p.w / p.h / aim));
+      if (!best || err < best.err - 1e-6) best = { ...p, err };
+    }
+    // Each row centred, so the layout is balanced on the wall.
+    const rows = new Map();
+    for (const [b, x, y] of best.at) { if (!rows.has(y)) rows.set(y, []); rows.get(y).push([b, x]); }
+    for (const [y, row] of rows) {
+      const rw = Math.max(...row.map(([b, x]) => x + b.w)), dx = (best.w - rw) / 2;
+      for (const [b, x] of row) b.g.setAttribute('transform', `translate(${x + dx - b.x} ${y - b.y})`);
+    }
+    svg.setAttribute('viewBox', `-1 -1 ${best.w + 2} ${best.h + 2}`);
+    svg.removeAttribute('width'); svg.removeAttribute('height');
+    return { svg: svg.outerHTML, aspect: (best.w + 2) / (best.h + 2) };
+  }, [raw, aim]);
+  return packed;
+}
+
+// Draft it, on the wall, for the film, as the app itself drafts it (Preview.tsx, 64-draft-on-wall.css): the pattern's
+// own steps in the app's order (each piece's outline, darts, grain, seam allowance, labels), the step drafting now in
+// blush and chalk white once done, a stick of chalk drawing it, and each step's words handwritten under the pieces.
+// Only faster than the app (its 1.1 s a step would run half a minute) and laid out to fill the screen, drawn at full
+// size so every line is crisp (Cat, Dec 8: "more the way it does in the actual app... a bit too lit up").
+async function draftWow(dur) {
+  const { svg } = await packedDraft();
+  const frames = Math.round(dur * FPS);
+  const dir = mkdtempSync(join(work, 'wow-'));
+  await page.evaluate(([css, h]) => {
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
+    document.body.innerHTML = h;
+  }, [`html{background:#5f5f5f url(${WALL_URL}) center/cover no-repeat!important;height:100%}body{margin:0;background:transparent!important}
+    .dr{position:fixed;left:0;right:0;top:${Math.round((BAND.top + BAND.pad) * VH)}px;bottom:${Math.round((BAND.pad + (WIDE ? 0.09 : 0.075)) * VH)}px;display:flex;align-items:center;justify-content:center;padding:0 ${WIDE ? 60 : 14}px}
+    .dr svg{width:100%;height:100%;overflow:visible;--paper:transparent;--ink:#f1ece3;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))}
+    .dr svg *{animation:none!important}
+    .dr svg polygon,.dr svg polyline{fill:none!important;stroke:#f1ece3!important;opacity:1!important}
+    .dr svg polygon{stroke-width:0.2px}.dr svg polyline{stroke-width:0.12px}
+    .dr svg .now{stroke:#e7b3a8!important;stroke-width:0.24px}
+    .dr svg text{fill:#f1ece3!important;stroke:none!important;opacity:0}
+    .dr svg text.now{fill:#e7b3a8!important}
+    .dr svg .pencil *{fill:#f1ece3}
+    .cap{position:fixed;left:0;right:0;bottom:${Math.round(BAND.pad * VH)}px;text-align:center;font:400 ${WIDE ? 34 : 26}px/1 'Reenie Beanie',cursive;color:#f1ece3;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
+  `<div class="dr">${svg}</div><p class="cap"></p>`]);
+  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.querySelector('.dr svg');
+    // The app's own order: every line carries the moment its step starts (animation-delay, a step each 1.1 s).
+    const delay = (el) => Number((el.getAttribute('style') ?? '').match(/animation-delay:\s*(\d+)ms/)?.[1] ?? 0);
+    const steps = new Map();
+    for (const g of svg.querySelectorAll('g.piece')) for (const el of g.querySelectorAll('polygon, polyline, text')) {
+      const d = delay(el); if (!steps.has(d)) steps.set(d, { d, els: [], g }); steps.get(d).els.push(el);
+    }
+    const list = [...steps.values()].sort((p, q) => p.d - q.d);
+    const firsts = new Set();
+    for (const st of list) {
+      const first = !firsts.has(st.g); firsts.add(st.g);
+      const has = (sel) => st.els.some((el) => el.matches(sel));
+      const words = st.els.filter((el) => el.tagName === 'text').map((el) => el.textContent.trim());
+      const name = [...st.g.querySelectorAll('text')].map((el) => el.textContent.trim()).find((t) => /^[A-Z ]+$/.test(t) && /FRONT|BACK|SLEEVE|YOKE|COLLAR|CUFF|FACING|BAND|POCKET|BODICE|SKIRT|PLACKET|TIE/.test(t) && !/CENTRE|LINE/.test(t)) ?? 'piece';
+      st.kind = first ? 'outline' : has('polygon') ? 'allowance' : words.some((w) => /GRAIN|FOLD/.test(w)) ? 'grain' : words.length ? 'labels' : 'darts';
+      st.words = { outline: `Drafting the ${name.toLowerCase().replace('skirt ', '')}`, darts: 'Taking in darts', grain: [...st.g.querySelectorAll('text')].some((el) => /FOLD/.test(el.textContent)) ? 'Grain and fold' : 'Marking the grain', allowance: 'Adding seam allowance', labels: 'Notches and labels' }[st.kind];
+      for (const el of st.els) if (el.tagName !== 'text') { el.removeAttribute('pathLength'); const len = el.getTotalLength(); el.dataset.len = String(len); el.style.strokeDasharray = `${len} ${len}`; el.style.strokeDashoffset = String(len); }
+    }
+    // The chalk, as the app's pencil, a little smaller.
+    const pen = document.createElementNS(NS, 'g'); pen.setAttribute('class', 'pencil');
+    pen.innerHTML = '<polygon points="0,0 -0.045,-0.16 0.045,-0.16"/><polygon points="-0.045,-0.16 0.045,-0.16 0.055,-0.22 -0.055,-0.22"/><rect x="-0.055" y="-1" width="0.11" height="0.78"/>';
+    pen.querySelectorAll('*').forEach((el) => el.setAttribute('style', 'fill:#f1ece3;stroke:none'));
+    svg.appendChild(pen);
+    window.__draft = { list, pen, size: svg.viewBox.baseVal.width * 0.07 };
+  });
+  for (let f = 0; f < frames; f++) {
+    const t = f / FPS;
+    await page.evaluate(([t, dur]) => {
+      const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+      const { list, pen, size } = window.__draft, n = list.length;
+      const a = 0.4, step = (dur - a - 1.4) / n;
+      let tip = null, words = '';
+      list.forEach((st, i) => {
+        const p = ease((t - a - i * step) / (step * 0.85)), now = t >= a + i * step && t < a + (i + 1) * step;
+        for (const el of st.els) {
+          el.classList.toggle('now', now);
+          if (el.tagName === 'text') el.style.opacity = String(p);
+          else el.style.strokeDashoffset = String(Number(el.dataset.len) * (1 - p));
+        }
+        if (now) {
+          words = `${String(i + 1).padStart(2, '0')} / ${n}  ${st.words}`;
+          const line = st.els.find((el) => el.tagName !== 'text');
+          if (line && p < 1) {
+            const pt = line.getPointAtLength(Number(line.dataset.len) * p), m = line.getCTM(), r = document.querySelector('.dr svg').getCTM();
+            const q = new DOMPoint(pt.x, pt.y).matrixTransform(r.inverse().multiply(m));
+            tip = q;
+          }
+        }
+      });
+      if (tip) { pen.style.display = ''; pen.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(-35) scale(${size})`); } else pen.style.display = 'none';
+      document.querySelector('.cap').textContent = words;
+    }, [t, dur]);
+    await page.screenshot({ path: join(dir, `f${String(f).padStart(4, '0')}.png`) });
+  }
+  const out = join(work, `wow-${k++}.mp4`);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', join(dir, 'f%04d.png'), '-vf', `scale=${W}:${H},format=yuv420p`, '-c:v', 'libx264', '-crf', '16', '-preset', 'medium', '-r', String(FPS), out]);
+  rmSync(dir, { recursive: true, force: true });
+  return out;
+}
+
 async function draftFilm(dur, { wall = false } = {}) {
   const svg = readFileSync(DRAFT, 'utf8');
   const frames = Math.round(dur * FPS);
@@ -754,8 +895,8 @@ async function canvasMoment(dur, draw, pics = {}) {
 }
 const dataUrl = (file, type) => `data:${type};base64,${readFileSync(file).toString('base64')}`;
 // The pieces of the dress's pattern as a picture, drawn in one ink, without their words and dots.
-const piecesPic = (ink, width) => {
-  const svg = readFileSync(join(SHOTS, 'draft.svg'), 'utf8');
+const piecesPic = async (ink, width) => {
+  const svg = (await packedDraft()).svg;
   const vb = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/).map(Number);
   const inner = svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>\s*$/, '');
   const out = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${vb[2] * 20}" height="${vb[3] * 20}"><style>*{fill:none!important;stroke:${ink}!important;stroke-width:${width}px!important}text,circle{display:none}</style>${inner}</svg>`;
@@ -824,12 +965,13 @@ const numbersMoment = (dur) => canvasMoment(dur, `
 `);
 // Print: clean sheets of paper laid on the wall one by one, then the pattern's pieces drawn across them, with clear
 // paper above the pieces (Cat, Dec 8: the dotted paper and black bar looked bad; "a bit more blank space at the top").
-const printMoment = (dur) => {
-  const pic = piecesPic('#1a1714', 0.35);
+const printMoment = async (dur) => {
+  const pic = await piecesPic('#1a1714', 0.35);
   return canvasMoment(dur, `
-    const aw = ${WIDE ? 1240 : 960};
+    // As wide as the wall allows, never so tall that the paper runs under the words (Cat, Dec 8).
+    const aw = Math.min(${WIDE ? 1240 : 900}, ${1 - BAND.top - 2 * BAND.pad} * H / 1.22 * ${pic.aspect});
     const ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) * ${BIAS};
-    const cols = 4, rows = 3, pw = aw / cols, ph = ah * 1.16 / rows, top = oy - ah * 0.1;
+    const cols = ${WIDE ? 4 : 3}, rows = ${WIDE ? 3 : 4}, pw = aw / cols, ph = ah * 1.16 / rows, top = oy - ah * 0.1;
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     // Only the sheets a piece falls on, as the app prints them (pdf.ts: pages with nothing on them aren't printed), so
     // no blank row of paper sits under the pieces (Dec 8 check: the half-empty bottom row looked unbalanced).
@@ -856,17 +998,19 @@ const printMoment = (dur) => {
       g.rotate(((r * 7 + c * 3) % 5 - 2) * 0.0045);
       g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 18; g.shadowOffsetY = 8;
       g.fillStyle = '#f7f3ea'; g.fillRect(-pw / 2 + 3, -ph / 2 + 3, pw - 6, ph - 6);
+      // Each page comes out of the printer with its part of the pattern on it (Cat, Dec 8: "not blank first").
+      g.shadowColor = 'transparent';
+      g.beginPath(); g.rect(-pw / 2 + 3, -ph / 2 + 3, pw - 6, ph - 6); g.clip();
+      g.drawImage(a.pieces, ox - (ox + c * pw + pw / 2), oy - (top + r * ph + ph / 2), aw, ah);
       g.restore();
     }
-    const q = ease((t - 1.5) / 1.1);
-    if (q > 0) { g.save(); g.beginPath(); g.rect(ox - 10, 0, (aw + 20) * q, H); g.clip(); g.drawImage(a.pieces, ox, oy, aw, ah); g.restore(); }
   `, { pieces: pic.url });
 };
 // Or project it: the same pieces cast in light onto the leopard cloth, as a projector draws them, true size.
-const projectMoment = (dur) => {
-  const pic = piecesPic('#fff3d6', 0.6);
+const projectMoment = async (dur) => {
+  const pic = await piecesPic('#fff3d6', 0.6);
   return canvasMoment(dur, `
-    const aw = ${WIDE ? 1240 : 960}, ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) * ${BIAS};
+    const aw = Math.min(${WIDE ? 1240 : 900}, (${1 - BAND.top - 2 * BAND.pad} * H - 80) * ${pic.aspect}), ah = aw / ${pic.aspect}, ox = (W - aw) / 2, oy = ${BAND.top} * H + ((1 - ${BAND.top}) * H - ah) * ${BIAS};
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
     const f = ease(t / 0.5);
     g.save(); g.globalAlpha = f; g.shadowColor = 'rgba(0,0,0,0.5)'; g.shadowBlur = 40; g.shadowOffsetY = 20;
@@ -993,7 +1137,7 @@ const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-fi
 // Since the journeys (Chapter art, Dec 8: each chapter its own way through one house, in chapter order) no two
 // rooms start alike, so each plays its whole 4 s cut.
 const ROOM_AGAIN = { from: 0, dur: 4 };
-const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 0.8, fadeOut: 0.4, ...more }); // the hallway fades in slowly (Cat, Dec 8)
+const roomMoment = (name, more = {}) => piece({ onWall: true, src: join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), dur: 4, fadeIn: 1.4, fadeOut: 0.4, ...more }); // the hallway fades in slowly and smoothly (Cat, Dec 8: twice)
 // The opening (Cat, 2026-10-22: the old one repeated the loading screen and welcome the viewer had just seen).
 const INTRO = process.env.TOUR_INTRO ?? 'wall'; // the wall opening (Dec 8); was W Welcome Push (Cat, 2026-10-30)
 const TITLE = `<h1 class="t" style="font-size:${HEAD}px;white-space:nowrap">How it works</h1>`;
@@ -1071,7 +1215,7 @@ const CUTS = {
     // From the tape round the waist to the number in, ending just before Next is pressed: the recorder holds the
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
     // From the moment the form has landed on the waist page (the app's own carry is done under the take's dip).
-    const WAIST = span(T.waist + 0.32, T['next-0'] - 0.15, 1);
+    const WAIST = span(T.waist + 0.32 + Number(process.env.SNAP_SHIFT ?? 0.04), T['next-0'] - 0.15, 1); // SNAP_SHIFT: the tape snaps shut on the music's 6 s beat (Cat, Dec 8: "not quite hitting it"); check each new take
     const said = await note('Measure once.', 'beside');
     const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, notes: [[said, 0.15, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
@@ -1172,7 +1316,7 @@ const CUTS = {
       // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
       await (async () => {
         const drafts = existsSync(join(SHOTS, 'draft.mp4'));
-        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await draftItMoment('The pattern follows.'), 0.5), await piecesMoment(true), 0.5) : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
         const turn = await piece({ shot: 'round', from: 3, dur: 8.8, speed: 1, fadeIn: 0, fadeOut: f, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, 8.8 - 0.3]] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
@@ -1188,17 +1332,19 @@ const CUTS = {
       // From 3 s of the take, so it slows and lands facing front rather than leaving mid-turn; the phone's camera held
       // still, so no frames are blended and the print stays sharp (Cat, Dec 1: "spins too fast and gets blurry"; Fable).
       // Print and the ending as in the Nov 15 film Cat liked (Cat, Nov 17: start from it, change only what she asked).
-      ...(REVIEW ? [await piece({ shot: 'review', ...REVIEW, fadeIn: f })] : []),
-      // Print, from its room, on clean paper, then cast in light on the cloth (Cat, Dec 8).
-      // Each eased into the next, never a beat of bare wall between them (Dec 8 check).
-      await dissolve(await dissolve(
-        await roomMoment('print', { ...ROOM_AGAIN, fadeOut: 0 }),
-        await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
-        await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, fadeOut: f, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6),
-      // Sew, the step after Print (Cat, Nov 22: "Yes, add a Sew ending"): Start sewing tapped, Sewing mode opening on the
-      // first step as its picture draws itself in, a line ticked, then on to the next step. Sped up a little so the line
-      // still holds 5 s; set lower so the words' band at the top never covers the picture.
-      await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : process.env.TOUR_SEW_SCREEN === '1' ? await piece({ shot: 'sew', soft: 7, ...SEW, fadeIn: f, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.2, SEW.dur - 0.2]] }) : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), 0.6),
+      // The dress turning, its Print room, print and project, then the Sew room, each dissolving into the next, so a
+      // hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes need
+      // to fade in a bit smoother").
+      await (async () => {
+        const printing = await dissolve(await dissolve(
+          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }),
+          await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
+          await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
+        // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
+        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), 0.6);
+        const both = await dissolve(printing, sewing, 1.2);
+        return REVIEW ? dissolve(await piece({ shot: 'review', ...REVIEW, fadeIn: f }), both, 1.2) : both;
+      })(),
       // REAL_END=1 closes on her real dress instead (the dress turning dissolving into it), once the shoot's clip is in.
       ...(process.env.REAL_END === '1'
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]
@@ -1263,8 +1409,9 @@ const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your
 // Draft it: the app's own button pressed, the pattern drafting itself on the wall, step by step with the pencil and its
 // captions (Cat, Dec 8: "Do we have watch it draft in there? Add for sure"). A little quicker than life (28 steps).
 const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
-const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftFilm(5.4, { wall: true }), dur: 5.0, notes: [[await note(line), 0.3, 5.0]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
-const pieces = process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const DRAFT_WOW = Number(process.env.DRAFT_WOW ?? 10); // a bit longer on the wall, in place of the app's pattern screen (Cat, Dec 8)
+const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftWow(DRAFT_WOW + 0.3), dur: DRAFT_WOW, fadeOut: 0.4, notes: [[await note(line), 0.3, DRAFT_WOW - 0.3]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
+const pieces = process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 // On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
 // 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
