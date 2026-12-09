@@ -814,7 +814,7 @@ function addSummaryPage(
     const eighth = 2.54 / 8;
     const toEighth = (cm: number) => Math.round(cm / eighth);
     const ease = inchMode && typeof row.finished === 'number' && row.body !== undefined && row.ease !== undefined ? (toEighth(row.finished) - toEighth(row.body)) * eighth : row.ease;
-    const cells = [row.label, row.body !== undefined ? `${fmt(row.body)} cm` : '', ease !== undefined ? `${ease < 0 ? '' : '+'}${fmt(ease)} cm` : '', typeof row.finished === 'number' ? `${fmt(row.finished)} cm` : row.finished];
+    const cells = [row.label, row.body !== undefined ? `${fmt(row.body)} cm` : '', ease !== undefined ? `${ease < 0 || Math.abs(ease) < 1e-9 ? '' : '+'}${fmt(ease)} cm` : '', typeof row.finished === 'number' ? `${fmt(row.finished)} cm` : row.finished];
     cells.forEach((t, i) => drawText(st.page, t, { x: colX[i], y: st.y, size: 10, font: i === 3 ? fonts.bodyMedium : fonts.body }));
     st.y -= 16;
   }

@@ -14,4 +14,7 @@ test('the Ice Peplum Top says which fit it is when its ease is its own', async (
   const why = main.locator('.shaped-why:visible');
   await expect(why).toBeVisible({ timeout: 30_000 });
   await expect(why).toContainText(/^Fitted, with .* of ease at the bust/);
+  // Above the fits, with the star's line, so it isn't left behind the Next bar under them (FR walk, Dec 9).
+  const firstFit = main.locator('fieldset.group:visible .chips button').first();
+  expect((await why.boundingBox())!.y).toBeLessThan((await firstFit.boundingBox())!.y);
 });

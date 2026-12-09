@@ -70,8 +70,10 @@ export function outerGuide(
   const width = finish.width ?? 140;
 
   const notions = [
-    `${fabricM} m of ${width} cm wide fabric`,
-    ...(finish.liningM ? [`${finish.liningM} m of lining`] : []),
+    // Named like every other garment's, the cloth and its width: the vest's read "1.8 m of 115 cm wide fabric" with no
+    // fibre, and its lining gave no width (FR walk, Dec 9).
+    `${fabricM} m of woven fabric, ${width} cm wide`,
+    ...(finish.liningM ? [`${finish.liningM} m of lining, ${width} cm wide`] : []),
     `${finish.interfacingM ?? (kind === 'coat' || bare ? 1.5 : 1)} m of fusible weft interfacing`,
     ...(bare ? ['3 m of 1 cm fusible stay tape, for the armholes and the roll line'] : []),
     ...(d.tapedRoll && !bare ? ['1.5 m of 1 cm fusible stay tape, for the roll lines'] : []),
