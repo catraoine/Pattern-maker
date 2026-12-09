@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { openHelp } from './helpLink';
 
 // A clip of the real screen at the top of a tool's info page (Cat, Nov 30: "no more tool on black background, should
 // show real view for clarity"). The clips are recorded from the app by scripts/record-info-clips.mjs, which prints the
@@ -43,6 +44,21 @@ export function InfoClip({ name, steps, label }: { name: string; steps: ClipStep
           </li>
         ))}
       </ol>
+      {/* A quiet way on to Help & feedback under every clip (Cat, Dec 9). The info page is a window over the app, so it
+          closes as the Help screen opens; Back there comes back to where they were. */}
+      <p className="tg-help">
+        Stuck, or have an idea?{' '}
+        <button
+          type="button"
+          className="inline-link"
+          onClick={(e) => {
+            e.currentTarget.closest('dialog')?.close();
+            openHelp();
+          }}
+        >
+          Help &amp; feedback
+        </button>
+      </p>
     </figure>
   );
 }

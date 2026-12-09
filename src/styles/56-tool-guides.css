@@ -311,3 +311,9 @@ dialog.tool-guide::backdrop {
   border-left-color: var(--ink);
   color: var(--ink);
 }
+/* The quiet way on to Help & feedback under each clip (Cat, Dec 9). */
+.tool-guide .tg-help {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+}

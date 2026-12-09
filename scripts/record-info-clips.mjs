@@ -150,6 +150,8 @@ async function record(name, clip) {
   })();
   const started = clock();
   const marks = [];
+  // Where the Help & feedback beat starts in the frames: from there the picture is cut lower, to take in the box.
+  let endAt = Infinity;
   const step = (says) => marks.push({ says, from: Math.round((clock() - started) * 10) / 10 });
   const skipWhile = async (until) => {
     await wait(700);
@@ -162,6 +164,33 @@ async function record(name, clip) {
   await wait(600);
   await clip.run({ ...t, step, skipWhile });
   await wait(900);
+  // The last beat of every clip: Help & feedback opens over the window for a moment (Cat, Dec 9: "quickly shown at the
+  // end of all the tool demo videos"). It is opened the way a held finger opens it, with the hold itself left out of
+  // the clip, since holding is for testers only; the line under the clip is everyone's way in.
+  {
+    const r = await clip.frame(t);
+    // Held in the window's top part, so the box opens below it (a phone's box takes the half away from the spot). A
+    // hold on a control or a drawing is that control's own, so a few spots are tried.
+    const box = p.locator('.pin-box');
+    const from = Date.now();
+    paused = true;
+    for (const [fx, fy] of [[0.5, 0.3], [0.2, 0.3], [0.8, 0.3], [0.5, 0.15], [0.2, 0.05], [0.5, 0.03], [0.05, 0.5]]) {
+      const [x, y] = [r.x + r.width * fx, r.y + r.height * fy];
+      const send = (type) => p.evaluate(([type, x, y]) => document.elementFromPoint(x, y)?.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true })), [type, x, y]);
+      await send('pointerdown');
+      await wait(700);
+      await send('pointerup');
+      if (await box.waitFor({ timeout: 1500 }).then(() => true).catch(() => false)) break;
+    }
+    await box.waitFor({ timeout: 1000 });
+    await p.evaluate(() => document.activeElement?.blur?.());
+    await wait(400);
+    skipped += (Date.now() - from) / 1000;
+    endAt = frames.length;
+    paused = false;
+    step('Stuck? Help & feedback is just below.');
+    await wait(1600);
+  }
   await measure();
   recording = false;
   await grabbing;
@@ -170,21 +199,27 @@ async function record(name, clip) {
   await b.close();
 
   // Each frame held until the next one came, at 30 frames a second.
-  const list = [];
+  const lists = [[], []];
   frames.forEach((f, i) => {
+    const list = lists[i >= endAt ? 1 : 0];
     const file = `f${String(i).padStart(5, '0')}.jpg`;
     writeFileSync(`${work}/${file}`, Buffer.from(f.data, 'base64'));
     const next = frames[i + 1]?.t ?? f.t + 0.5;
     list.push(`file '${file}'`, `duration ${Math.max(0.01, next - f.t).toFixed(3)}`);
   });
-  list.push(`file 'f${String(frames.length - 1).padStart(5, '0')}.jpg'`);
-  writeFileSync(`${work}/list.txt`, list.join('\n'));
+  lists[0].push(`file 'f${String(Math.min(endAt, frames.length) - 1).padStart(5, '0')}.jpg'`);
+  lists[1].push(`file 'f${String(frames.length - 1).padStart(5, '0')}.jpg'`);
+  lists.forEach((l, k) => writeFileSync(`${work}/list${k}.txt`, l.join('\n')));
   const top = Math.max(0, Math.min(...seen.map((r) => r.y)));
   const left = Math.max(0, Math.min(...seen.map((r) => r.x)));
   const right = Math.min(W, Math.max(...seen.map((r) => r.x + r.width)));
   const bottom = Math.min(H, Math.max(...seen.map((r) => r.y + r.height)));
   const crop = [right - left, bottom - top, left, top].map((v) => Math.round((v * SCALE) / 2) * 2);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', `${work}/list.txt`, '-vf', `crop=${crop.join(':')},fps=30,format=yuv420p`, '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-movflags', '+faststart', '-an', `${OUT}/${name}.mp4`]);
+  // The same size of picture for the Help & feedback beat, taken from the foot of the screen, where the box opens.
+  const low = [crop[0], crop[1], crop[2], Math.round(H * SCALE - crop[1])];
+  const inputs = ['-f', 'concat', '-safe', '0', '-i', `${work}/list0.txt`, '-f', 'concat', '-safe', '0', '-i', `${work}/list1.txt`];
+  const join = `[0:v]crop=${crop.join(':')},fps=30,format=yuv420p,setsar=1[a];[1:v]crop=${low.join(':')},fps=30,format=yuv420p,setsar=1[b];[a][b]concat=n=2:v=1[v]`;
+  execFileSync('ffmpeg', ['-v', 'error', '-y', ...inputs, '-filter_complex', join, '-map', '[v]', '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-movflags', '+faststart', '-an', `${OUT}/${name}.mp4`]);
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${OUT}/${name}.mp4`, '-vf', 'select=eq(n\\,0)', '-frames:v', '1', '-q:v', '4', `${OUT}/${name}.jpg`]);
   rmSync(work, { recursive: true, force: true });
   console.log(name, JSON.stringify(marks));
