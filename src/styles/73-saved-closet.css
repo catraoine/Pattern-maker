@@ -93,6 +93,12 @@
   height: auto;
   overflow: visible;
   pointer-events: none;
+  z-index: 0;
+}
+/* The hanger is always under the clothes (Cat, Dec 9): only its hook and the bow above the shoulders show. */
+.saved-closet-hang .techflat {
+  position: relative;
+  z-index: 1;
 }
 .saved-closet-door {
   position: absolute;

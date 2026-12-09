@@ -74,15 +74,19 @@ export function ClosetOpening() {
           <div className="closet-inside" />
           <div className="closet-floor" />
           <div className="closet-rail" />
-          {PIECES.map(([f, w, l, r, down], i) => (
-            <div key={f} className="closet-piece" style={{ left: 40 + i * 52 - w / 2, zIndex: i % 2 ? 2 : 1, animationDelay: `${1.5 + i * 0.06}s` }}>
-              <HangerHook className="closet-hook" />
-              <span className="closet-hang">
-                <img src={`/closet/${f}.webp`} alt="" style={{ width: w }} />
-                <HangerOnPicture w={w} left={l} right={r} down={down} className="closet-hanger" />
-              </span>
-            </div>
-          ))}
+          {/* Twice over, swaying together: first the hangers alone, then the clothes, so every hanger lies under every
+              garment, a neighbour's too (Cat, Dec 9: "Hangers should always be under clothing"). */}
+          {(['hangers', 'clothes'] as const).map((layer) =>
+            PIECES.map(([f, w, l, r, down], i) => (
+              <div key={`${layer}-${f}`} className={`closet-piece ${layer}`} style={{ left: 40 + i * 52 - w / 2, zIndex: layer === 'hangers' ? 1 : i % 2 ? 3 : 2, animationDelay: `${1.5 + i * 0.06}s` }}>
+                <HangerHook className="closet-hook" />
+                <span className="closet-hang">
+                  <img src={`/closet/${f}.webp`} alt="" style={{ width: w }} />
+                  {layer === 'hangers' && <HangerOnPicture w={w} left={l} right={r} down={down} className="closet-hanger" />}
+                </span>
+              </div>
+            )),
+          )}
           <div className="closet-door left">
             <i />
           </div>
