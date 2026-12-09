@@ -197,9 +197,12 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
   position: absolute;
   right: 0;
   top: calc(100% - 4px);
-  padding: 2px 6px;
-  background: rgba(0, 0, 0, 0.9);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  padding: 4px 8px;
+  /* The panel's soft see-through black, not a solid box (Cat, Dec 9). */
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 18px 10px rgba(0, 0, 0, 0.32);
 }
 .lang-pick-menu .lang-flags {
   flex-direction: column;
@@ -251,5 +254,52 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
   }
   html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
     font-size: 13px;
+  }
+}
+
+/* The waitlist's words float slowly up over the form as the page opens, so the form is seen first and read as a dress
+   form, not a shape behind a block of words (Cat, Dec 9: "the text all has to float up slowly so that you can see that
+   what behind it is a form"). On a phone the title waits with the rest while the form is drawn, then everything rises
+   from low on the screen together as the form is cropped; on a computer the words rise beside the form. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-card > h1 {
+    opacity: 0;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > h1,
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > .stack.waitlist,
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > .fineprint {
+    animation: words-float-up 2.2s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  /* The panel comes up with the title that draws it. */
+  html[data-welcome='wall'] .welcome.curtain-up .welcome-card:not(.measure-step) > h1::before {
+    animation: none;
+  }
+}
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.joined) > :is(h1, .stack.waitlist, .fineprint) {
+    animation: words-float-up-beside 2.2s 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+}
+@keyframes words-float-up {
+  from {
+    opacity: 0;
+    transform: translateY(min(42vh, 340px));
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes words-float-up-beside {
+  from {
+    opacity: 0;
+    transform: translateY(120px);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card > :is(h1, .stack.waitlist, .fineprint) {
+    animation: none;
   }
 }
