@@ -20,6 +20,7 @@ const PIECES: [string, number, number, number, number][] = [
 ];
 
 const SEEN = 'maison-trace-closet-seen';
+const SCROLL_KEYS = new Set([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End']);
 const LENGTH = 4600; // ms: arrive 0.7 s, doors slide 0.9-2.6 s, step in 3.0-4.2 s, fade to the lookbook by 4.6 s.
 
 function shouldPlay(): boolean {
@@ -42,12 +43,26 @@ export function ClosetOpening() {
     } catch {
       /* Storage refused: it simply plays again next time. */
     }
-    const done = () => setOn(false);
-    const t = setTimeout(done, LENGTH);
-    window.addEventListener('keydown', done);
+    // The page stays still under the doors: a scroll, swipe or key skips the opening instead of scrolling the lookbook
+    // behind it, which left people at Look 04 having missed the first looks (release FO walk, Dec 8).
+    const root = document.documentElement;
+    const was = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const skip = (e: Event) => {
+      // Only a key that would scroll is held back; others (a reload, a shortcut) still do their own thing.
+      if (!(e instanceof KeyboardEvent) || SCROLL_KEYS.has(e.key)) e.preventDefault();
+      setOn(false);
+    };
+    const t = setTimeout(() => setOn(false), LENGTH);
+    window.addEventListener('keydown', skip);
+    window.addEventListener('wheel', skip, { passive: false });
+    window.addEventListener('touchmove', skip, { passive: false });
     return () => {
       clearTimeout(t);
-      window.removeEventListener('keydown', done);
+      window.removeEventListener('keydown', skip);
+      window.removeEventListener('wheel', skip);
+      window.removeEventListener('touchmove', skip);
+      root.style.overflow = was;
     };
   }, [on]);
 

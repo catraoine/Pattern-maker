@@ -12,7 +12,7 @@ import { Mode, shows, type ProTool } from '../mode';
 import { TintFilter, clothTint, flatId } from '../ui/FabricFill';
 import { buyAmount, buyLink, shopFabric, shopPrice, type ShopFabric } from '../engine/shopFabrics';
 import { LabelCard } from '../ui/LabelCard';
-import { DemoButton } from '../ui/DemoButton';
+import { InfoButton } from '../ui/InfoPage';
 import { isKnit, isLowerBody } from '../measurements';
 import { inCm } from '../units';
 import type { Garment } from '../measurements';
@@ -126,7 +126,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
                   tint={lay.fabric === 'self' ? clothTint(finish.fabric, 'tile') : undefined}
                   print={lay.fabric === 'self' && print ? { kind: print, repeat: printRepeat(finish.fabric), stripes: finish.fabric?.checks?.stripes, gingham: finish.fabric?.checks?.gingham } : undefined}
                 />
-                {lay.fabric === 'self' && <DemoButton demo="fabric" />}
+                {lay.fabric === 'self' && <InfoButton page="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
               <p className="muted small">{layWords(lay)}</p>

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { taggedLength } from './geometry';
 import { checkPattern } from './qc';
+import { inInches } from '../units';
 import { randomBody, randomCrotch, rng } from './randomBodies';
 import { DEFAULT_TROUSERS, Leg, TROUSER_LENGTHS, TrouserClosure, TrousersMeasurements, draftTrousers, risen, trousersWaistband } from './trousers';
 import { trousersGuide } from './trousersGuide';
@@ -176,5 +177,18 @@ describe('trousers block', () => {
       expect(flat.width).toBeGreaterThan(80);
       expect(trousersSpec(EX, d).find((r) => r.label === 'Crotch length')?.finished).toBeCloseTo(73, 0);
     }
+  });
+});
+
+// FO walk (Dec 8): in inches the crotch check read "= 25-5/8 in, drafted to 25-1/2 in" under the list's "within 1/16 in",
+// a fault on the face of it. Its own allowance is half a centimetre, and it says so.
+describe('the crotch seam check', () => {
+  it('says how close it has to be', () => {
+    const r = rng(7);
+    const b = randomBody(r);
+    const d = draftTrousers({ ...b, ...randomCrotch(b, r) }, {});
+    const check = checkPattern(d.pieces, { finishedWaist: d.finishedWaist }).find((c) => c.label === 'Crotch seam to your crotch length')!;
+    expect(check.detail).toMatch(/with ease, within 0\.5 cm$/);
+    expect(inInches(check.detail)).toMatch(/within ¼ in$/);
   });
 });

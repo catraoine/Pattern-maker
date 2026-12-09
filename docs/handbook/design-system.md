@@ -19,7 +19,7 @@ inventing a new one. The shared rules live in `src/styles/47-clarity.css`.
 | Close | Square, in the window's top corner. The enlarged view's shrink mark is square too, an icon with no word. | `.enlarge` |
 | Done (a tool open) | One thin outlined word, top right, standing in the shrink icon's spot. Never a fill, never a different place per tool. | `button.done`, `.pe-open-tool.on` |
 | Download pair | Download pattern (filled) and Download instructions (outlined) are the same height, 56 px. | `.print-go`, `.print-controls .stack` |
-| Play mark | Words then ▶ ("Demo ▶"), 15 px Instrument Sans, sentence case, one size everywhere. The window's other words (Enlarge, Draw, Move points) match it. | `.demo-play` |
+| Info | A lowercase i, not italic, in a thin square, 36 px, the same in every window and tool (Cat's I1, Nov 30). It opens the page for what is in front of you. | `.info-i` |
 | Picked choice | 2 px champagne outline, never a fill. Views (Front, Flat, All round, Pattern) too. Only the pick is framed: unpicked choices, view tabs and garment tiles have no outline (Nov 29). Choices are 16 px and views 15 px Instrument Sans, sentence case. | `.on` |
 | In testing | On a style choice, a small * after its name, with the question's own "* In testing: ..." line as its key. Anywhere else, the quiet word "In testing" in 11 px muted text, no box (Cat, Nov 29). Fit words are plain muted text. | `.testing-tag`, `.testing-why`, `.fitword` |
 | Small label | 14 px Instrument Sans 500, sentence case, muted (spaced capitals until the quiet house, Nov 29). | `.eyebrow` |
@@ -38,10 +38,12 @@ keeps each control in the same corner:
 
 | Corner | What sits there |
 | --- | --- |
-| Top right | Enlarge, or the shrink icon when the window is big. Move points sits just left of it. With a tool open, its Done takes the shrink icon's spot. |
-| Top left | Demo ▶, plain words then ▶, never a circled play. |
+| Top right | Enlarge, its mark alone in a thin square that matches the i, no word (Cat, Nov 30), or the shrink icon when the window is big. Move points sits just left of it. With a tool open, its Done takes the shrink icon's spot. |
+| Top left | The i, which opens the info page: the open tool's (Fit map, Feel, Move points, Draw) if one is open, otherwise the view's. |
 | Bottom left | Draft it ▶ on Pattern. With a tool open, the tool's how-to. |
 | Bottom right | Draw, the one word, which opens the draw list upward into the window (Cat, Nov 29). Undo and Redo sit under the window, with Start again while Move points is open. All round has Fit map and Feel here, each led by a small picture (Cat picked B, Nov 29); it enlarges from the top right like every view, and a double tap looks closer (Cat, Nov 29). |
+
+How a tool is taught (Cat, Nov 30): one button per tool opens its info page, with short clips at the top and the sewing explanation under them, so there is one way to learn each tool, not a Demo and a guide. Every clip shows the real in-app view, the chalk window with its paper and controls exactly as the app has them, never a tool cut out on black. A clip that no longer matches the app is re-recorded before the release that changes it (`scripts/record-info-clips.mjs`). The steps sit under the clip as words, the one playing marked, never burned into the picture.
 
 Above the window, two lines at most: the garment's name with "Example body, Measure me" level with it at the right,
 then Your tester look for a tester. The collection is a line in the name's drop-down, not a link of its own (Cat, Nov 29).

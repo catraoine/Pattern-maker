@@ -3,6 +3,7 @@
 import { P, Path, p as pt } from '../geometry';
 import { Piece } from '../piece';
 import { knob } from './knob';
+import { goresJoined } from '../skirtTrumpet';
 import { boxCreases } from './boxPleats';
 import type { PleatFold } from './drapeTypes';
 import { SIM_GATHER, shadowW, SHADOW_CORE, FOLD_SHINE } from './drapeConsts';
@@ -155,7 +156,8 @@ function joinPanels(pieces: Piece[]): Piece[] {
 }
 
 /** The skirt pieces to hang: pleated ones closed as worn. */
-export function hungSkirt(pieces: Piece[], vol?: { kind?: string; folds?: PleatFold[][]; godets?: { hemWidth: number; inSeams: boolean }; inverted?: { depth: number; backFrom?: number } }, size?: { hip?: number; hem?: number }): Piece[] {
+export function hungSkirt(given: Piece[], vol?: { kind?: string; folds?: PleatFold[][]; godets?: { hemWidth: number; inSeams: boolean }; inverted?: { depth: number; backFrom?: number } }, size?: { hip?: number; hem?: number }): Piece[] {
+  const pieces = goresJoined(given, godetsOpened);
   if (vol?.kind === 'godets' && vol.godets && !knob('__looseGodets')) return pieces.filter((pc) => !pc.meta.godet).map((pc) => godetsOpened(pc, vol.godets!));
   if (vol?.kind === 'inverted' && vol.inverted && !knob('__openPleats')) return pieces.map((pc) => (pc.meta.pleats === 'inverted' && pc.outline.taggedPoints(4).pts.some((q) => q.x < -1e-6) ? invertedClosed(pc, vol.inverted!) : pc));
   if (!vol?.folds?.length || (vol.kind !== 'knife' && vol.kind !== 'box') || knob('__openPleats')) return pieces;

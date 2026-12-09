@@ -94,7 +94,8 @@ export function trousersGuide(d: TrousersDraft, fabricM: number, finish: { seams
       ? [
           {
             title: `Sew the ${darts} darts`,
-            text: 'Fold each dart with right sides together so the dart lines meet. Stitch from the waist to the point, running off the fold, and knot the threads. Press front darts toward the centre front and back darts toward the centre back.',
+            // Only the darts this pair has: a pleated front has none, and the step told its sewist to press them (FO walk, Dec 8).
+            text: `Fold each dart with right sides together so the dart lines meet. Stitch from the waist to the point, running off the fold, and knot the threads. ${d.dartsPerSide.front && d.dartsPerSide.back ? 'Press front darts toward the centre front and back darts toward the centre back' : d.dartsPerSide.back ? 'Press them toward the centre back: on this pair the darts are all on the backs' : 'Press them toward the centre front: on this pair the darts are all on the fronts'}.`,
           },
         ]
       : []),

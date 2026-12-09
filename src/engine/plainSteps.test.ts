@@ -44,4 +44,16 @@ describe('steps for a beginner reading them cold', () => {
     expect(out[0].text).not.toMatch(/The word ease means/);
     expect(out[1].text).toMatch(/The word ease means/);
   });
+
+  it("explains tack, but not inside a tailor's tack or a bar-tack", () => {
+    const out = wordsExplained([step('A', "Make a tailor's tack at each dart point. Bar-tack the pocket ends. Tack the facing to the seam.")]);
+    const lines = stepLines(out[0].text);
+    expect(lines.indexOf('The word tack means a few small hand stitches on the spot, to hold one layer to another.')).toBe(lines.length - 1);
+  });
+
+  it('pins the shoulders for the try-on where they are closed in a later step', () => {
+    const side = step('Sew the side seams', 'Sew the sides. Try the dress on now: this is the easiest moment to take it in or let it out at the sides.');
+    expect(saidPlainly([side, step('Close the shoulders', 'Sew the outer shoulders.')])[0].text).toMatch(/Pin the shoulders together and try the dress on now:/);
+    expect(saidPlainly([step('Sew the shoulders', 'x'), side])[1]).toBe(side);
+  });
 });

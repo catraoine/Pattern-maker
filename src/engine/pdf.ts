@@ -940,7 +940,9 @@ function addMapPage(doc: PDFDocument, fonts: Fonts, sheet: Sheet, paper: 'a4' | 
     const tries = [[name], ...halves.slice(0, 1)];
     const lead = pieceSize * 1.15;
     const box = (q: { x: number; y: number }, ls: string[]) => ({ x: q.x - 1.5, y: q.y - 1.5 - lead * (ls.length - 1), w: Math.max(...ls.map(width)) + 3, h: pieceSize + 3 + lead * (ls.length - 1) });
-    const spotsFor = (ls: string[]) => [0, -1, 1, -2, 2, -3, 3].map((d) => ({ x: mid.x - Math.max(...ls.map(width)) / 2, y: mid.y - pieceSize / 2 + ((ls.length - 1) * lead) / 2 + d * pieceSize * 1.5 }));
+    // Kept inside the map: WAISTBAND, CURVED, centred on a piece at its left edge, ran off it (FO walk, Dec 8).
+    const inMap = (w: number) => Math.min(Math.max(mid.x - w / 2, x0 + 1.5), x0 + sheet.width * k - w - 1.5);
+    const spotsFor = (ls: string[]) => [0, -1, 1, -2, 2, -3, 3].map((d) => ({ x: inMap(Math.max(...ls.map(width))), y: mid.y - pieceSize / 2 + ((ls.length - 1) * lead) / 2 + d * pieceSize * 1.5 }));
     const free = (q: { x: number; y: number }, ls: string[]) => ![...nameBoxes, ...onMap].some((b) => meets(box(q, ls), b));
     let ls = tries[0];
     let q = spotsFor(ls).find((sp) => free(sp, ls));
