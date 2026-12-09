@@ -445,13 +445,13 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
         {
           // Four long buttons, then the blocks under their own line (Cat, Dec 5): a photo and words were hidden behind
           // "Something else" and a button on its page, and the ready looks are easy to find without outweighing
-          // designing your own from a block.
+          // designing your own from a block. Each button is its name alone (Cat, Dec 9: take the subheadings out); what
+          // each holds is said on the page it opens (the collection's season, the eras from Edwardian to the nineties).
           <div className="make-starts">
             {onPhoto && (
               <button type="button" className="make-start" onClick={onPhoto}>
                 <MakeStartPic door="photo" />
                 <span className="make-start-name">Upload a photo</span>
-                <span className="make-start-what">Start from a picture</span>
                 <span className="make-start-go" aria-hidden="true">
                   ›
                 </span>
@@ -460,7 +460,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button type="button" className="make-start" onClick={() => setPage({ kind: 'describe' })}>
               <MakeStartPic door="describe" />
               <span className="make-start-name">Describe your vision</span>
-              <span className="make-start-what">Tell us in a few words</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
@@ -470,7 +469,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button type="button" className="make-start" onClick={() => onLooks('house')}>
               <MakeStartPic door="house" />
               <span className="make-start-name">Browse the collection</span>
-              <span className="make-start-what">Seasonal house looks</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
@@ -478,7 +476,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
             <button type="button" className="make-start" onClick={() => onLooks('eras')}>
               <MakeStartPic door="eras" />
               <span className="make-start-name">Browse era pieces</span>
-              <span className="make-start-what">Edwardian to the nineties</span>
               <span className="make-start-go" aria-hidden="true">
                 ›
               </span>
