@@ -4,11 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FQ** (Dec 9, Cat's 2:19 am "Ship when all is ready"): drawing journey (How styling works walkthrough,
-chapter doors, Carry on to the lit door, finished piece in the Sew room); saved patterns in a closet; waitlist page on the
-cement wall; What to make names only; clarity walk fixes; Style info clip; Ice Peplum and vest Style words; tester step
-fixes (try-ons for trousers and vests, hem at a set length). On top of FP. Rollback = release FP. Releases CW to FQ went out
-Nov 17 to Dec 9;
+Live: **release FR** (Dec 9, Cat's 7:17 am "Auto Ship when how it works it ready" and 8 am "Add to same Release the
+chapter films"): How it works film on the cement wall; chapter films; Finished room fixes; inch cloth widths 45, 54, 60 in;
+Carry on to the step you left; In testing tags dropped from Read this step and The collection; tester notes never an
+error screen; sewing word notes. On top of FQ. Rollback = release FQ. Releases CW to FR went out Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
