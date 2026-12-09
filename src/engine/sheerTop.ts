@@ -18,8 +18,11 @@ const loopCount = (cm: number): number => Math.max(3, Math.floor((cm - 1) / LOOP
 /** What of a top's draft says how long its back opening is. */
 type LoopedBack = Pick<BodiceDraft, 'zipCm' | 'back' | 'pieces'>;
 
-/** The one strip the loops are cut from: 3 cm a loop, and 10 cm to turn it through. */
-const loopCm = (d: LoopedBack): number => Math.ceil(loopsFor(d) * 3 + 10);
+/** A loop as cut. Folded in half it has to cross the folded back edge and still go round the button: at 3 cm it sat
+ *  level with the allowance and reached nothing (three peplum testers, Dec 4 to 6). */
+const LOOP_CM = 4.5;
+/** The one strip the loops are cut from: a loop's length each, and 10 cm to turn it through. */
+const loopCm = (d: LoopedBack): number => Math.ceil(loopsFor(d) * LOOP_CM + 10);
 
 /** How many buttons and loops close this back. The last loop sits at least 1 cm above the foot of the opening: counted
  *  from the zip's length alone, a back that opens right down to a peplum seam was given a loop to sew 1.5 cm past its
@@ -64,7 +67,7 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
       case 'Sew the princess seams':
         steps.push({
           ...st,
-          text: `Sew each side front to its centre front, and each side back to its centre back, as French seams, matching the notches above and below the bust. ${FRENCH(seam, 'the side')}, over a tailor's ham at the bust so it keeps its shape. On the first pass the centre front curves in where the side front curves out: ease it on rather than stretch it. If the edge will not lie along the curve, snip into it, stopping short of your first row of stitching.`,
+          text: `Sew each side front to its centre front, and each side back to its centre back, as French seams, matching the notches above and below the bust. ${FRENCH(seam, 'the side')}, over a tailor's ham or a tightly rolled towel at the bust so it keeps its shape. On the first pass the centre front curves in where the side front curves out: ease it on rather than stretch it. If the edge will not lie along the curve, snip into it, stopping short of your first row of stitching.`,
         });
         break;
       case 'Sew the shoulders':
@@ -83,8 +86,8 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
           ...st,
           text: `Cut 2.5 cm bias strips from the same sheer. Pin a strip to the neckline right sides together, ${
             st.text.includes('all the way round')
-              ? `starting at a shoulder seam, all the way round, and sew it on the neck's stitching line, ${neck} from the edge. Trim the seam to 0.5 cm. Where the ends meet, fold the top end under and lap it 1 cm over the other, then wrap`
-              : `1 cm extra at each end, and sew it on the neck's stitching line, ${neck} from the edge. Trim the seam to 0.5 cm, fold the spare ends in level with the back edges, wrap`
+              ? `starting at a shoulder seam, all the way round, and sew it ${neck} from the edge. Trim the seam to 0.5 cm. Where the ends meet, fold the top end under and lap it 1 cm over the other, then wrap`
+              : `1 cm extra at each end, and sew it ${neck} from the edge. Trim the seam to 0.5 cm, fold the spare ends in level with the back edges, wrap`
           } the strip round the raw edges and slip-stitch its fold down by hand over the stitching. Bought binding is heavier and darker than the sheer and would show as a band.`,
         });
         break;
@@ -125,11 +128,14 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
       return [
         {
           title: 'Make the rouleau loops',
-          text: `Cut a 2.5 cm bias strip of the same cloth, ${loopCm(d)} cm long. Fold it in half lengthwise, right sides together, and sew 0.3 cm from the fold, widening the stitching into a small funnel at one end so the tube is easier to turn. Trim close, then turn it through with a loop turner. Cut it into ${n} loops, each 3 cm long.`,
+          text: `Cut a 2.5 cm bias strip of the same cloth, ${loopCm(d)} cm long. Fold it in half lengthwise, right sides together, and sew 0.3 cm from the fold, widening the stitching into a small funnel at one end so the tube is easier to turn. Trim close, then turn it through with a loop turner. Cut it into ${n} loops, each ${LOOP_CM} cm long.`,
         },
         {
           title: 'Close the back with buttons and loops',
-          text: `On the right back (as you wear it), mark ${n} points down the centre back line ${LOOP_GAP} cm apart, the first 1 cm below the neck edge. Fold each loop in half and baste its ends to the right side at a mark, raw edges in the ${seam} allowance and the loop pointing toward the side seam. Turn the ${seam} allowance on both backs under twice, half of it each time, enclosing the loop ends, so each fold falls on the centre back line, and slip-stitch it down so the loops stand out from the fold. On the left back, sew a 1 cm covered button opposite each loop, 0.3 cm in from the fold, so the two edges meet with no gap.`,
+          // The loops are sewn to the allowance after its first turn, pointing in, so the second turn flips them out past
+          // the fold with their ends shut inside. Basted to the right side and turned under twice, as this step once
+          // said, they ended up buried inside the edge (three peplum testers, Dec 4 to 6).
+          text: `Work on the wrong side of the right back (as you wear it). Press the first half of the ${seam} allowance to the wrong side, all down the centre back edge. On that pressed edge, mark ${n} points ${LOOP_GAP} cm apart, the first 1 cm below the neck edge. Fold each loop in half and lay it at a mark, its two ends side by side and ${parseFloat(seam) / 2 <= 0.8 ? 'level with the pressed fold' : '0.75 cm from the raw edge, which now lies on the centre back line'}, and the loop pointing toward the side seam. Stitch down the middle of the pressed edge, through the loop ends and the allowance only. Turn the pressed edge under again, so the fold falls on the centre back line: the loops flip out past the fold with their ends shut inside. Slip-stitch the inner fold down. Check that one loop goes over a button before you go on. Turn the left back's allowance under twice the same way, half of it each time, and slip-stitch it. On the right side of the left back, sew a 1 cm covered button opposite each loop, 0.3 cm in from the fold, so the two edges meet with no gap.`,
         },
       ];
     if (st.title === 'Finish') return [{ ...st, text: st.text.replace(/Sew a hook and eye at the top of the zip, inside the [a-z ]+\. ?/, '') }];

@@ -1,0 +1,13 @@
+/* The numbers on "Do these look right?" on the cement wall: the black screens' 13px muted grey sank into the wall,
+   worst on a computer where the list sits in a wide empty space (release FN walk, Dec 8). Here they are the wall's light
+   word colour, a size up, with the soft shadow the wall's other small words have. Black screens keep their look. */
+html[data-ground='wall'] .check-list button span:last-child:not(.wrong-value) {
+  font-size: 15px;
+  color: #f2ece0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+@media (min-width: 960px) {
+  html[data-ground='wall'] .check-list button span:last-child:not(.wrong-value) {
+    font-size: 16px;
+  }
+}

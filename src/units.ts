@@ -88,7 +88,8 @@ function mmToInches(mm: number): string {
 // means inward (at the end of a clause, or before "from", "as soon", "and along" or "if you"), never "1 cm in length".
 const IN_IN = /([\d⅛¼⅜½⅝¾⅞][\d/⅛¼⅜½⅝¾⅞-]* in) in(?=[.,;:)]|$| from\b| as soon\b| and along\b| if you\b)( from)?/g;
 // The test square is the one length a sewist checks with a ruler, so it keeps the exact figure.
-const SQUARE = /10 cm test square|exactly 10 cm/g;
+// The link under Print's square ("Square not 10 cm?") said 3⅞ in while the step above it said 3.94 (FN walk, Dec 8).
+const SQUARE = /10 cm test square|(?:exactly|not) 10 cm(?! \()/g;
 const SQUARE_LABEL = /^10 CM$/;
 
 const num = (s: string) => parseFloat(s.replace(',', '.'));
@@ -135,7 +136,7 @@ function inInchesOnly(text: string): string {
 function lengthsInInches(text: string): string {
   return text
     .replace(IRON_C, (_, about, c) => `${about} ${Math.round((Number(c) * 9) / 5 / 10 + 3.2) * 10}°F`)
-    .replace(SQUARE, (m) => (m.startsWith('exactly') ? 'exactly 10 cm (3.94 in)' : '10 cm (3.94 in) test square'))
+    .replace(SQUARE, (m) => (m.startsWith('10') ? '10 cm (3.94 in) test square' : `${m} (3.94 in)`))
     .replace(PAIR_CM, (_, a, sep, b) => `${toInches(num(a)).replace(/ in$/, '')} ${sep} ${toInches(num(b))}`)
     .replace(ONE_CM, (_, a) => toInches(num(a)))
     .replace(ONE_CM_CAPS, (_, a) => toInches(num(a)).replace(/ in$/, ' IN'))

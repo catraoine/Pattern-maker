@@ -55,7 +55,7 @@ export const SPECIALS: Record<Special, SpecialInfo> = {
     thick: true,
     prewash: 'Wash it hot and dry it hot, twice, the way you will wash the finished piece. Rigid denim can shrink up to 10 percent, and the dye runs at first, so wash it on its own.',
     press: 'Cotton setting (about 200 C) with plenty of steam. Press every seam before you topstitch it.',
-    added: 'Felled seams with two rows of topstitching, on the 1.5 cm allowance.',
+    added: 'On trousers, the inside leg seam felled with two rows of topstitching.',
     cut: 'Mark on the wrong side with chalk. Rigid denim only: stretch denim needs a pattern drafted for stretch.',
     need: 'A jeans needle 100/16, topstitch thread, a jeans button and rivets.',
     sew: 'Topstitch with a long stitch, 3 to 3.5 on the stitch length dial. Tap thick seam crossings flat with a hammer before you sew over them.',

@@ -1172,12 +1172,23 @@ function collarHalf(neck: P[], kind: BodiceDraft['collar'], front: boolean, open
   // Shirt: the stand, and the collar falling from its top edge over it, to a point at the front.
   if (front && openTo !== undefined) return openShirtLeaf(neck, openTo);
   const stand = up(2.6);
-  const fall = offsetRun(neck, () => (front ? 3.2 : 4.5), p(0, -100));
+  // At the back the fall narrows to the side neck as it turns round to the front: full width to the end, its outer
+  // corner stood out over the shoulder as a sharp point (release walk FM, the Mini Shirt Dress's back flat).
+  const fall = offsetRun(neck, (i) => (front ? 3.2 : 4.5 * (1 - 0.7 * Math.max(0, (i / (neck.length - 1) - 0.55) / 0.45) ** 2)), p(0, -100));
   // At the front the fall runs down to its point beside the centre front. The run's own first few points lay inside
   // the line from the point out to the rest of the fall, so the point stood out as a long thin spike, reading as a tie
   // more than a collar (Cat, Dec 5, the Leopard Shirt Dress): those are left out, so the edge runs straight from the
   // point out to the fall.
-  if (!front) return [{ a: neck, b: stand }, { a: stand, b: fall }];
+  // At the back the collar's top edge rolls round over the shoulder at each side neck: stood straight up to the end it
+  // made a sharp little point there (release walk FL, the Mini Shirt Dress's back flat).
+  if (!front) {
+    const n = neck.length - 1;
+    const rolled = neck.map((q, i) => {
+      const t = Math.max(0, (i / n - 0.6) / 0.4);
+      return p(q.x + 0.8 * t * t, q.y - 2.6 * (1 - 0.55 * t * t));
+    });
+    return [{ a: neck, b: rolled }, { a: rolled, b: fall }];
+  }
   const tip = add(neck[0], p(2.4, 6));
   return [{ a: neck, b: stand }, { a: stand, b: [tip, ...fall.slice(1).filter((q) => q.x > tip.x + 1.2)] }];
 }
