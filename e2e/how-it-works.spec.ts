@@ -39,3 +39,17 @@ test('Next into a new chapter walks through a door; the header tab does not', as
   await stepButton(page, 'Sew').click();
   await expect(page.locator('.chapter-door')).toHaveCount(0);
 });
+
+// Carry on through your door (Cat's 5A, Dec 9): Welcome back's Carry on walks through the house to the lit door of the
+// chapter you go back to, then opens it; once a visit.
+test('Carry on walks through the house to your chapter, once a visit', async ({ page }) => {
+  await startWithExample(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Carry on with your/ }).click();
+  await expect(page.locator('.house-walk')).toBeVisible();
+  await expect(page.locator('.house-walk')).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('heading', { name: /^Style your/ }).or(page.getByRole('main').getByRole('textbox')).first()).toBeVisible();
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Carry on with your/ }).click();
+  await expect(page.locator('.house-walk')).toHaveCount(0);
+});

@@ -78,6 +78,7 @@ import { EasierReading, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
+import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -715,6 +716,9 @@ export default function App() {
   // header tab, or a place on a chapter's cover (which walks in through its own door), was tapped just before: no door.
   const [door, setDoor] = useState<string>();
   const endDoor = useCallback(() => setDoor(undefined), []);
+  // Carry on through your door (Cat's 5A, Dec 9): Welcome back's Carry on shows the house with your chapter's door lit.
+  const [walk, setWalk] = useState<{ to: Step; go: () => void }>();
+  const throughDoor = (to: Step, go: () => void) => (houseWalkPlays() ? setWalk({ to, go }) : go());
   const tabAt = useRef(0);
   const chapterWas = useRef(STEP_OF[step]);
   useEffect(() => {
@@ -1144,6 +1148,7 @@ export default function App() {
         {/* Over the whole screen, outside main, which a cover hides all but itself in. */}
         {how && <HowItWorks chapter={how} onClose={() => setHow(undefined)} />}
         {door && <ChapterDoor name={door} onDone={endDoor} />}
+        {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => setWalk(undefined)} />}
         <main className={cover ? 'main has-cover' : 'main'}>
           {cover === 'style' && (
             <ChapterCover
@@ -1274,9 +1279,14 @@ export default function App() {
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-                        if (isSaved) return setStep(lastChapter(`${person.id}:${garment}`));
-                        if (lookName) openLookNext();
-                        setStep('style');
+                        if (isSaved) {
+                          const to = lastChapter(`${person.id}:${garment}`);
+                          return throughDoor(to === 'sew' ? 'sew' : 'export', () => setStep(to));
+                        }
+                        throughDoor('style', () => {
+                          if (lookName) openLookNext();
+                          setStep('style');
+                        });
                       },
                       onSaved: () => setStep('account'),
                       onNew: startNew,
@@ -1288,7 +1298,7 @@ export default function App() {
                         // A look picked from the collection is called by its name here too, as once it's measured
                         // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
                         garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
-                        onResume: () => openSteps({ kind: 'resume' }),
+                        onResume: () => throughDoor('measure', () => openSteps({ kind: 'resume' })),
                         onSaved: () => setStep('account'),
                         onNew: startNew,
                       }
