@@ -54,6 +54,24 @@ test('Carry on walks through the house to your chapter, once a visit', async ({ 
   await expect(page.locator('.house-walk')).toHaveCount(0);
 });
 
+// The brass plaque inside the front door (Cat's 1A, Dec 9): a tap holds the walk on what Maison Tracé means; closing it
+// carries on into the chapter.
+test('the plaque by the front door holds the walk and opens the Maison note', async ({ page }, info) => {
+  await startWithExample(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Carry on with your/ }).click();
+  await page.locator('.house-plaque').click();
+  const note = page.getByRole('dialog', { name: 'Maison Tracé' });
+  await expect(note).toBeVisible();
+  await page.waitForTimeout(2200);
+  await expect(page.locator('.house-walk')).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('maison-note.png') });
+  await note.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('.house-walk')).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('heading', { name: /^Style your/ }).or(page.getByRole('main').getByRole('textbox')).first()).toBeVisible();
+});
+
 // E + C on the art (Cat's 8A, Dec 9): a tap on the art in Style's room sticks the note on, a second takes it off.
 test('tapping the art sticks the E + C note on its glass', async ({ page }, info) => {
   await startWithExample(page);

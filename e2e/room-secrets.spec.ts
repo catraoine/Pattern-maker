@@ -52,4 +52,29 @@ test('the Sew room behind Finished has weather at the window and a pin that pops
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath('sew-weather-pin.png') });
   await expect(finished).toBeVisible();
+  // The tag on the table opens Sew along; closing it leaves the room open.
+  await finished.getByRole('button', { name: 'The tag on the sewing table' }).click();
+  const note = page.getByRole('dialog', { name: 'Sew along' });
+  await expect(note).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('sew-note.png') });
+  await note.getByRole('button', { name: 'Close' }).click();
+  await expect(note).toHaveCount(0);
+  await expect(finished).toBeVisible();
+});
+
+// Notes to find in the house (Cat, Dec 9): the tag on Style's rail opens a note on where to start; the cover stays.
+test('the tag on Style’s rail opens its note, and closing it keeps the cover', async ({ page }, info) => {
+  await startWithExample(page);
+  await goPrint(page);
+  await stepButton(page, 'Style').click();
+  const cover = page.getByRole('main').locator('.chapter-cover');
+  await cover.getByRole('button', { name: 'The tag on the rail' }).click();
+  const note = page.getByRole('dialog', { name: 'Start anywhere' });
+  await expect(note).toBeVisible();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: info.outputPath('style-note.png') });
+  await page.keyboard.press('Escape');
+  await expect(note).toHaveCount(0);
+  await expect(cover).toBeVisible();
 });
