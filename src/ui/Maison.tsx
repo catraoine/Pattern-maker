@@ -46,7 +46,7 @@ const WING_AT: Partial<Record<Wing, [number, number, number, number]>> = {
 const WING_WORD: Partial<Record<Wing, [number, number]>> = {
   home: [0.439, 0.777],
   // Lingerie's arch sits tight between the Style door and the stair, so its name starts over the arch and reads on.
-  lingerie: [0.612, 0.509],
+  lingerie: [0.607, 0.535],
   swim: [0.611, 0.799],
   kids: [0.1, 0.177],
   menswear: [0.917, 0.208],

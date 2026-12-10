@@ -43,7 +43,9 @@
   pointer-events: none;
 }
 .maison-wing-word.lingerie {
-  transform: translate(0, -62%);
+  transform: translate(0, -92%);
+  font-size: clamp(14px, 3.5vw, 18px);
+  letter-spacing: -0.03em;
 }
 /* Each door is a button over the drawn door. */
 .maison-door {
@@ -83,7 +85,9 @@
   pointer-events: none;
 }
 .maison-wing-word.lingerie {
-  transform: translate(0, -62%);
+  transform: translate(0, -92%);
+  font-size: clamp(14px, 3.5vw, 18px);
+  letter-spacing: -0.03em;
 }
 .maison-open-leaf {
   /* a thin lit edge so the swung leaf reads as a drawn door, not a flat black shape */
@@ -110,7 +114,9 @@
   pointer-events: none;
 }
 .maison-wing-word.lingerie {
-  transform: translate(0, -62%);
+  transform: translate(0, -92%);
+  font-size: clamp(14px, 3.5vw, 18px);
+  letter-spacing: -0.03em;
 }
 .maison-lamp.been {
   background: #f1e2bd;
@@ -131,7 +137,9 @@
   pointer-events: none;
 }
 .maison-wing-word.lingerie {
-  transform: translate(0, -62%);
+  transform: translate(0, -92%);
+  font-size: clamp(14px, 3.5vw, 18px);
+  letter-spacing: -0.03em;
 }
 .maison-door.been .maison-light {
   width: 360%;
@@ -262,5 +270,7 @@
   pointer-events: none;
 }
 .maison-wing-word.lingerie {
-  transform: translate(0, -62%);
+  transform: translate(0, -92%);
+  font-size: clamp(14px, 3.5vw, 18px);
+  letter-spacing: -0.03em;
 }
