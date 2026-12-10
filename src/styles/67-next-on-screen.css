@@ -24,3 +24,16 @@
     display: none;
   }
 }
+
+/* On a phone the form shows on the first measuring page only, drawn large on the waist; the pages after it are the
+   title, the words and the box, with How to do it showing where to measure (Cat, Dec 10: "show the close up waist
+   measure to start and then just title for the rest no form"). Forward and back look the same. */
+@media (max-width: 760px) {
+  .measure-step.has-hero:not(.first-step) .welcome-hero {
+    display: none;
+  }
+  .measure-step.has-hero.first-step:not(.tight) .welcome-hero {
+    height: 30svh;
+    max-height: 30svh;
+  }
+}

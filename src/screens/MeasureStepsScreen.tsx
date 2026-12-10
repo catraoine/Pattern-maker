@@ -968,7 +968,7 @@ export function Shell({
   // form in the middle, and the question on the right; with no list the form takes the first two.
   return (
     <div className="welcome">
-      <section ref={pageRef} className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', aside && 'has-aside', labels && 'has-labels', tight && 'tight'].filter(Boolean).join(' ')} aria-labelledby="stitle">
+      <section ref={pageRef} className={['card welcome-card measure-step', className, arrive && 'arrive', short && 'short', centred && 'centred', hero && 'has-hero', dots?.[1] === 0 && 'first-step', aside && 'has-aside', labels && 'has-labels', tight && 'tight'].filter(Boolean).join(' ')} aria-labelledby="stitle">
         {aside && <aside className="step-list">{aside}</aside>}
         {hero && (
           <div className="welcome-hero" ref={heroRef}>
