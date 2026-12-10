@@ -190,6 +190,22 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
     return () => ro.disconnect();
   }, []);
 
+  // The dark panel behind the words starts just above the title (76-welcome-pair.css). The card draws it, so it stays
+  // inside the page; the title's place in the card moves as the form above it grows or the curtain rises.
+  const card = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = card.current;
+    const title = el?.querySelector<HTMLElement>(':scope > h1');
+    if (!el || !title) return;
+    const place = () => el.style.setProperty('--words-t', `${title.offsetTop}px`);
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    ro.observe(title);
+    if (hero.current) ro.observe(hero.current);
+    return () => ro.disconnect();
+  }, []);
+
   // On a computer the loading screen's piece becomes the form in the middle of the window, then slides across to its
   // place beside the title while its lines drop; the words come in as it arrives, the play button last (Cat, 2026-10-21).
   useLayoutEffect(() => {
@@ -295,7 +311,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
 
   return (
     <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, waitlistNow && 'waitlist-now', fullForm && 'full-form'].filter(Boolean).join(' ')}>
-      <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
+      <section ref={card} className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
         <div className="welcome-hero" ref={hero} style={fullForm ? ({ '--full-form-h': `${fullForm}px` } as CSSProperties) : undefined}>
           {/* The waitlist draws the app's calico form on the wall too (Cat's D, Dec 9), no longer its plain gold lines. */}
