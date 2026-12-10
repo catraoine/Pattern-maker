@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
 import { EasierReading } from './EasierReading';
 import { NoteCard } from './RoomNote';
+import { WINGS, type Wing } from './WingFilm';
 
 // The Maison (Cat's 1A 2A, Dec 9): the house icon in the header's corner opens the whole drawn house, the app's
 // directory. No words on the doors (Cat's 4C): yours stands open, lit; the ones you've been through are shut with their
@@ -46,9 +47,11 @@ interface Props {
   onFilm: (s: Step) => void;
   onHelp: () => void;
   onAccount: () => void;
+  /** The owner view's other wings (Home, Lingerie, Swim, Menswear, Kids); left out for everyone else. */
+  onWing?: (w: Wing) => void;
 }
 
-export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount }: Props) {
+export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
   // A tapped door: the house leans in to it for a moment before the chapter opens, as the house walk does.
   const [into, setInto] = useState<Step>();
@@ -125,6 +128,19 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount }:
         <button type="button" className="primary maison-go" onClick={() => go(here)}>
           {CARRY_ON[here]}
         </button>
+        {/* Owner view only, while those collections are hidden: rows for now, entrances drawn on the house next. */}
+        {onWing && (
+          <nav className="maison-wings" aria-label="The other wings">
+            <p className="maison-wings-label">The other wings</p>
+            <div className="maison-films">
+              {WINGS.map((w) => (
+                <button key={w.id} type="button" className="secondary" onClick={() => onWing(w.id)}>
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </nav>
+        )}
         <nav className="maison-rows" aria-label="In the house">
           <button type="button" className="maison-row" onClick={onHow}>
             How it works <span aria-hidden="true">›</span>

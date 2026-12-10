@@ -82,6 +82,7 @@ import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
 import { ChapterFilm, FilmAgain, chapterFilmPlays } from './ui/ChapterFilm';
+import { WingFilm, type Wing } from './ui/WingFilm';
 import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { Maison } from './ui/Maison';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -769,6 +770,8 @@ export default function App() {
   const [film, setFilm] = useState<Step>();
   // A film played again on purpose (from a cover or Your account) ends on Done and leaves you where you were.
   const [filmAgain, setFilmAgain] = useState(false);
+  // The owner view's other wings, played from the Maison (WingFilm).
+  const [wing, setWing] = useState<Wing>();
   const playFilm = (c: Step) => {
     setFilmAgain(true);
     setFilm(c);
@@ -1243,6 +1246,26 @@ export default function App() {
             }}
           />
         )}
+        {wing && (
+          <WingFilm
+            wing={wing}
+            onDone={() => setWing(undefined)}
+            open={
+              wing === 'home'
+                ? () => setStep('home')
+                : wing === 'menswear'
+                  ? () => {
+                      // As picking Menswear on What are you sewing? does: the menswear form, from its first page.
+                      setAccount(updatePerson(account, person.id, { form: 'menswear' }));
+                      carryForm(formAnchor(), true);
+                      openSteps();
+                    }
+                  : wing === 'kids'
+                    ? undefined
+                    : chooseGarment
+            }
+          />
+        )}
         {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => {
               setWalk(undefined);
               setFilm(filmAfterWalk.current);
@@ -1522,6 +1545,7 @@ export default function App() {
               here={maisonHere}
               name={account.name.trim() ? owner : undefined}
               onDoor={openStep}
+              onWing={ownerViewOn ? setWing : undefined}
               onHow={() => setHow(maisonHere === 'export' ? 'print' : maisonHere)}
               onFilm={playFilm}
               onHelp={() => setStep('help')}
