@@ -1184,7 +1184,7 @@ function viewFor(t: Tape): [number, number] {
     case 'height':
       return [HEAD_TOP - 0.15, FLOOR + 0.14];
     case 'girth':
-      return [REST_TOP, 1.6];
+      return [Math.max(HEAD_TOP - 0.15, t.y - 1.5), t.y + 1.4];
     case 'side':
       return [t.from - 0.5, t.to > 1.6 ? t.to + 0.14 : t.to + 0.6];
     case 'back':
@@ -1216,9 +1216,10 @@ export const tapeView = (id: MeasurementId) => {
 type Cam = { y: number; view?: [number, number] };
 /** The welcome's scale on this canvas, never wider than the welcome lets the body be. */
 const pageOne = (w: number, h: number) => Math.min(pageOneScale ?? Math.min(w * 0.82, h * 0.46), w * 0.82);
-/** The camera for a measure. The girths frame the whole form with the tape round it (Cat, Dec 10: never a cut-off band
- *  of torso); the lengths draw back to frame the whole of them. */
+/** The camera for a measure. The girths stay as close as the welcome, the camera moving up or down the body to each;
+ *  the lengths draw back to frame the whole of them. */
 function camFor(t: Tape | undefined): Cam {
+  if (t?.kind === 'girth') return { y: t.y };
   const view: [number, number] = t ? viewFor(t) : [REST_TOP, 1.6];
   return { y: (view[0] + view[1]) / 2, view };
 }
