@@ -4,8 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FX** (Dec 9, Cat's 6:08 pm "Ship"): "The house films" leaves Your account (the Maison holds all four
-films). On top of FW. Rollback = release FW. Releases CW to FX went out Nov 17 to Dec 9;
+Live: **release FY** (Dec 9, Cat's 6:15 pm "Ship"): in the owner view only, the Maison gets "The other wings" (Home,
+Lingerie, Swim, Menswear, Kids), each with its wing film. On top of FX. Rollback = release FX. Releases CW to FY went out
+Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
