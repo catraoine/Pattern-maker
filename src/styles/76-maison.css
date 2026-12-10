@@ -232,3 +232,8 @@
 .maison-wings .maison-films {
   grid-template-columns: repeat(3, 1fr);
 }
+/* A wing's entrance on the owner's house: drawn already, so the button only marks it when tapped or focused. */
+.maison-wing:hover,
+.maison-wing:focus-visible {
+  box-shadow: 0 0 22px 4px rgba(255, 236, 190, 0.28);
+}

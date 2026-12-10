@@ -26,6 +26,21 @@ const LAMP: Record<Step, [number, number]> = {
   sew: [0.394, 0.191],
 };
 
+/** The owner's house (Cat, Dec 9): the same house drawn a little smaller (0.847) so the other wings fit round it
+ *  (public/rooms/house-wings-lines.webp, from the house wings thread's creative/house-wings/for-maison/). */
+const WIDE = { k: 0.8469, x: 0.1328, y: 0.0804 };
+const fit = (wide: boolean, [x, y, w, h]: number[]) => (wide ? [x * WIDE.k + WIDE.x, y * WIDE.k + WIDE.y, w * WIDE.k, h * WIDE.k] : [x, y, w, h]);
+
+/** Each wing's entrance in the owner's house, as fractions: the Home window, the Lingerie arch, the Swim door, the Kids
+ *  turret and Menswear's turning arrow at the far eave (the men's rooms are round the far side of the house). */
+const WING_AT: Partial<Record<Wing, [number, number, number, number]>> = {
+  home: [0.3793, 0.7596, 0.1156, 0.1216],
+  lingerie: [0.6215, 0.5124, 0.0648, 0.0917],
+  swim: [0.5696, 0.7871, 0.0841, 0.1088],
+  kids: [0.0226, 0.1687, 0.2063, 0.3521],
+  menswear: [0.8657, 0.2, 0.0913, 0.0875],
+};
+
 /** Where each door sits from yours: been through, yours, or not reached yet. */
 const where = (door: Step, here: Step) => {
   const order = STEPS.map((s) => s.id);
@@ -74,8 +89,9 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
       setInto(undefined);
     }, 520);
   };
+  const wide = !!onWing;
   const origin = (s: Step) => {
-    const [x, y, w, h] = DOOR[s];
+    const [x, y, w, h] = fit(wide, DOOR[s]);
     return `${(x + w / 2) * 100}% ${(y + h / 2) * 100}%`;
   };
   return (
@@ -85,15 +101,15 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
           The Maison
         </h1>
         <div className={into ? 'maison-house into' : 'maison-house'} style={into ? { transformOrigin: origin(into) } : undefined}>
-          <img src="/rooms/house-lines.webp" alt="" />
+          <img src={wide ? '/rooms/house-wings-lines.webp' : '/rooms/house-lines.webp'} alt="" />
           {STEPS.map((s) => {
             const at = where(s.id, here);
             if (at === 'ahead') return null;
-            const [lx, ly] = LAMP[s.id];
+            const [lx, ly] = fit(wide, [...LAMP[s.id], 0, 0]);
             return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
           })}
           {STEPS.map((s) => {
-            const [x, y, w, h] = DOOR[s.id];
+            const [x, y, w, h] = fit(wide, DOOR[s.id]);
             const at = where(s.id, here);
             return (
               <button
@@ -120,6 +136,22 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
               </button>
             );
           })}
+          {onWing &&
+            WINGS.map((wg) => {
+              const box = WING_AT[wg.id];
+              if (!box) return null;
+              const [x, y, w, h] = box;
+              return (
+                <button
+                  key={wg.id}
+                  type="button"
+                  className="maison-door maison-wing"
+                  style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
+                  aria-label={`${wg.label} wing`}
+                  onClick={() => onWing(wg.id)}
+                />
+              );
+            })}
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />
@@ -128,7 +160,7 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
         <button type="button" className="primary maison-go" onClick={() => go(here)}>
           {CARRY_ON[here]}
         </button>
-        {/* Owner view only, while those collections are hidden: rows for now, entrances drawn on the house next. */}
+        {/* Owner view only, while those collections are hidden: each wing's entrance is drawn on the house, and said here in words. */}
         {onWing && (
           <nav className="maison-wings" aria-label="The other wings">
             <p className="maison-wings-label">The other wings</p>
