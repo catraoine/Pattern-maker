@@ -1,4 +1,4 @@
-import { expect, startWithExample, test } from './fixtures';
+import { expect, openFresh, skipLoading, startWithExample, test } from './fixtures';
 
 // The Maison (Cat's 1A 2A 4C, Dec 9): the house in the header's corner opens the whole house, the app's directory. Your
 // door stands open, the ones behind you are lit and the rest dark, with no words on them; the doors take you to their chapters, Carry on goes back to where you were,
@@ -15,6 +15,8 @@ test('the house in the corner opens the Maison, with your door lit and the way b
   await expect(style.locator('.maison-open')).toHaveCount(1);
   await expect(main.getByRole('button', { name: 'Measure, been through' })).toHaveClass(/been/);
   await expect(main.getByRole('button', { name: 'Print', exact: true })).toHaveClass(/ahead/);
+  // The other wings are the owner's only.
+  await expect(main.getByRole('navigation', { name: 'The other wings' })).toHaveCount(0);
   // No words on the doors (Cat's 4C).
   await expect(main.locator('.maison-house')).not.toContainText(/./);
   // Carry on goes back to Style.
@@ -55,4 +57,37 @@ test('the Maison keeps the house films and what Maison Tracé means', async ({ p
   await note.getByRole('button', { name: 'Close' }).click();
   await expect(note).toHaveCount(0);
   await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
+});
+
+// The other wings (Cat, Dec 9), in the owner view only: each plays its film from the Maison, then Go in (or Skip)
+// opens that part of the app; Kids has nothing built, so it comes back to the Maison. Signed in through the
+// development stand-in, as e2e/owner-view.spec.ts does.
+test('the owner walks to the other wings from the Maison', async ({ page }) => {
+  const OWNER = 'owner@example.com';
+  await openFresh(page);
+  await page.evaluate((email) => {
+    localStorage.setItem('pattern-maker:cloud-fake', JSON.stringify({ users: { [email]: { id: `id-${email}`, backup: null } }, session: email }));
+    localStorage.setItem('pattern-maker:owner-fake', email);
+  }, OWNER);
+  let loads = 0;
+  page.on('load', () => loads++);
+  await page.goto('/?signin=preview');
+  await expect.poll(() => loads).toBe(2);
+  await skipLoading(page);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Begin' }).click();
+  await main.getByRole('button', { name: /^Womenswear/ }).click();
+  const house = page.getByRole('banner').getByRole('button', { name: 'The house' });
+  await house.click();
+  const wings = main.getByRole('navigation', { name: 'The other wings' });
+  await expect(wings.getByRole('button')).toHaveText(['Home', 'Lingerie', 'Swim', 'Menswear', 'Kids']);
+  await wings.getByRole('button', { name: 'Kids' }).click();
+  const film = page.getByRole('dialog', { name: 'Wing film' });
+  await expect(film.locator('video')).toHaveAttribute('src', /\/wings\/kids(-wide)?\.mp4$/);
+  await film.getByRole('button', { name: /Skip/ }).click();
+  await expect(film).toHaveCount(0);
+  await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
+  await wings.getByRole('button', { name: 'Home' }).click();
+  await film.getByRole('button', { name: /Skip/ }).click();
+  await expect(page.getByRole('heading', { name: 'What shape is the window?' })).toBeVisible();
 });

@@ -217,3 +217,18 @@
     width: min(420px, 36vw);
   }
 }
+
+/* The owner view's other wings, under Carry on until the house drawing shows their entrances. */
+.maison-wings {
+  margin: 18px 0 4px;
+}
+.maison-wings-label {
+  margin: 0 0 8px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(236, 228, 212, 0.8);
+}
+.maison-wings .maison-films {
+  grid-template-columns: repeat(3, 1fr);
+}
