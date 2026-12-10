@@ -152,7 +152,8 @@ body:has(.welcome.pulling) .topbar {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 6px 16px 14px;
+  /* Clear of the phone's home bar, where a swipe on the line would be taken as going home. */
+  padding: 6px 16px max(14px, env(safe-area-inset-bottom));
 }
 .film-toggle {
   flex: none;
@@ -204,8 +205,10 @@ body:has(.welcome.pulling) .topbar {
 .film-line {
   position: relative;
   flex: 1;
-  height: 24px;
+  /* A finger-sized strip round the thin line, so a drag along it is not taken as a page scroll. */
+  height: 44px;
   cursor: pointer;
+  touch-action: none;
 }
 .film-line::before,
 .film-line-done {
@@ -223,6 +226,17 @@ body:has(.welcome.pulling) .topbar {
 .film-line-done {
   height: 2px;
   margin-top: -0.5px;
+}
+/* The dot at the end of the played part: shows the line can be dragged. */
+.film-line-done::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gild);
 }
 
 .tour-parts {
