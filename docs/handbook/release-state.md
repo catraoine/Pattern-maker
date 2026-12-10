@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GA** (Dec 9, Cat's 9:42 pm "ship"): Blush Shift (any shift) hip shared evenly, front 1 cm wider than the
-back, so the side seam hangs straight (Cat's fit week pick; the only pattern change); a sleeved dress no longer hangs
-hoisted by its shoulder seam in All round; jacket and coat Wide sleeve draws wider than Standard; chapter films without the
-wall rectangle in the doorway. On top of FZ. Rollback = release FZ. Releases CW to GA went out Nov 17 to Dec 9;
+Live: **release GB** (Dec 9, Cat's 10:05 pm "Auto ship when house journey fix is ready"): before measuring, a shut
+Style/Print/Sew door opens the room then the chapter on the example body with Measure me; garment picture on Measure opens
+the Style room; loft ladder leans the right way in the films, Carry on house and Maison; plain silk soft lustre in All round.
+On top of GA. Rollback = release GA. Releases CW to GB went out Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
