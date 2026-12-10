@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 9** Printed pieces: 47 words may cross a page join in the tester pieces check, up from 46, with the Blush Shift hip fix. The new one is a shoulder seam name on a sleeveless shoulder barely longer than the words; taped, it reads whole.
 - **Dec 9** Blush Shift after round 1 of fit testing: the hip is shared evenly front and back (the front 1 cm wider), where the front was cut up to 6 cm narrower than the back on a full bust and the side seam sewed up as a wave. Picked from CLO before and after on four bodies. Not applied: pinning the armhole for a full cup, which showed no gain in CLO and waits for a sewn toile.
 - **Dec 9** Film music never starts too soon (Cat: "For all across the app make sure the music doesn't start too soon just when you approach door"): in the films through the house the room's music is first heard, muffled, about one second before the door starts to open, not during the walk up the stairs. The four chapter films' sound was re-timed to this (it began about 2.2 seconds before the door); pictures unchanged. Films in `public/chapters/`; the mix that sets it is `mix.py` (`LEAD`) in the films thread's project files.
 - **Dec 9** "The Maison" is the drawn house's proper name, kept for a few special spots (the welcome film, "Welcome back to the Maison"); plain "house" and "room" stay in instructions and buttons; Maison is never fully translated (Cat: "Ok agreed"). Lives in `brand-and-voice.md` under Naming.
