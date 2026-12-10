@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 10** Plain silk in All round has a soft lustre, not a wet shine (Cat's pick B, after How it works film 2 found it shone like vinyl): roughness 0.5, sheen 0.45, sheen roughness 0.35. `FINISH.silk` in `src/ui/allRoundMesh.ts`.
 - **Dec 9** The loft ladder in the drawn house (Print floor up to Sew) stands with its foot by the left wall and leans onto the attic floor edge, in every picture of the house (Cat's pick: the old one leaned away from the floor it reached). Chapter films in `public/chapters/`; the master drawing is the films thread's `house.js`.
 - **Dec 9** Printed pieces: 47 words may cross a page join in the tester pieces check, up from 46, with the Blush Shift hip fix. The new one is a shoulder seam name on a sleeveless shoulder barely longer than the words; taped, it reads whole.
 - **Dec 9** Blush Shift after round 1 of fit testing: the hip is shared evenly front and back (the front 1 cm wider), where the front was cut up to 6 cm narrower than the back on a full bust and the side seam sewed up as a wave. Picked from CLO before and after on four bodies. Not applied: pinning the armhole for a full cup, which showed no gain in CLO and waits for a sewn toile.
