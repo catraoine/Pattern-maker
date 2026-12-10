@@ -42,6 +42,9 @@
   height: 100%;
   pointer-events: none;
 }
+.maison-wing-word.lingerie {
+  transform: translate(0, -62%);
+}
 /* Each door is a button over the drawn door. */
 .maison-door {
   position: absolute;
@@ -79,6 +82,9 @@
   object-fit: cover;
   pointer-events: none;
 }
+.maison-wing-word.lingerie {
+  transform: translate(0, -62%);
+}
 .maison-open-leaf {
   /* a thin lit edge so the swung leaf reads as a drawn door, not a flat black shape */
   fill: #121212;
@@ -103,6 +109,9 @@
     0 0 22px 8px rgba(255, 226, 170, 0.35);
   pointer-events: none;
 }
+.maison-wing-word.lingerie {
+  transform: translate(0, -62%);
+}
 .maison-lamp.been {
   background: #f1e2bd;
   box-shadow: 0 0 10px 3px rgba(255, 226, 170, 0.3);
@@ -120,6 +129,9 @@
   background: radial-gradient(closest-side, rgba(255, 236, 190, 0.5), rgba(255, 226, 170, 0.16) 55%, transparent);
   mix-blend-mode: screen;
   pointer-events: none;
+}
+.maison-wing-word.lingerie {
+  transform: translate(0, -62%);
 }
 .maison-door.been .maison-light {
   width: 360%;
@@ -236,4 +248,19 @@
 .maison-wing:hover,
 .maison-wing:focus-visible {
   box-shadow: 0 0 22px 4px rgba(255, 236, 190, 0.28);
+}
+/* The wings' names, handwritten like the chapter words but big enough to read on a phone. */
+.maison-wing-word {
+  position: absolute;
+  transform: translate(-50%, -62%);
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: clamp(15px, 4vw, 20px);
+  line-height: 1;
+  white-space: nowrap;
+  color: #171513;
+  text-shadow: 0 0 4px rgba(190, 190, 186, 0.7);
+  pointer-events: none;
+}
+.maison-wing-word.lingerie {
+  transform: translate(0, -62%);
 }

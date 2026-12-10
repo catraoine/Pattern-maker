@@ -41,6 +41,17 @@ const WING_AT: Partial<Record<Wing, [number, number, number, number]>> = {
   menswear: [0.8657, 0.2, 0.0913, 0.0875],
 };
 
+/** Where each wing's name is written beside its entrance. Written by the page rather than drawn into the picture, so
+ *  it stays readable on a phone, where the drawn names came out about 8 px. */
+const WING_WORD: Partial<Record<Wing, [number, number]>> = {
+  home: [0.439, 0.777],
+  // Lingerie's arch sits tight between the Style door and the stair, so its name starts over the arch and reads on.
+  lingerie: [0.612, 0.509],
+  swim: [0.611, 0.799],
+  kids: [0.1, 0.177],
+  menswear: [0.917, 0.208],
+};
+
 /** Where each door sits from yours: been through, yours, or not reached yet. */
 const where = (door: Step, here: Step) => {
   const order = STEPS.map((s) => s.id);
@@ -136,6 +147,17 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
               </button>
             );
           })}
+          {onWing &&
+            WINGS.map((wg) => {
+              const at = WING_WORD[wg.id];
+              return (
+                at && (
+                  <span key={`word-${wg.id}`} className={`maison-wing-word ${wg.id}`} style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }} aria-hidden="true">
+                    {wg.label}
+                  </span>
+                )
+              );
+            })}
           {onWing &&
             WINGS.map((wg) => {
               const box = WING_AT[wg.id];
