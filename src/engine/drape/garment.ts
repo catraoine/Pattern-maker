@@ -38,7 +38,7 @@ import { wholeSkirt } from './wholeSkirt';
 import { fullHemLevel } from './hemWidth';
 import { madeUpSkirt } from '../skirtPockets';
 import type { V3, Panel, Draped, Chain, TorsoPiece, DrapeOptions, PleatFold, DrapeExtra, SlitEdge, StiffPanel } from './drapeTypes';
-import { TAU, FACED, STIFF_BEND_MAX, HOOD_BEND, stiffBendNow, STIFF_THICK, fullCircle, SHADOW_CORE } from './drapeConsts';
+import { TAU, FACED, STIFF_BEND_MAX, HOOD_BEND, stiffBendNow, STIFF_THICK, fullCircle, SHADOW_CORE, SLEEVED_DRESS_HOLD_Z } from './drapeConsts';
 import { ringAt, reflect } from './bodyRing';
 import { Builder, sew, dartLegs, isShell } from './builder';
 import { narrowed, spanOf, creasesOf, foldAt, hungSkirt } from './skirtPrep';
@@ -911,7 +911,12 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
           // (A waistcoat, a jacket cut without sleeves, is held just behind the side, a little as a sleeveless top is:
           // held half a centimetre forward, a long boxy shoulder's tips poked up as points and a soft collar's neck seam
           // was stretched twice its length, Look 02 vest 2026-11-08. Held further back, its front stretched.)
-          { shoulderZ: knob('__holdZ') ?? (deepTop ? knob('__deepZ') ?? -1.5 : !sleeved && o.pinFront?.length ? -0.5 : sleeved && o.sleevedHoldZ !== undefined && !o.pinFront?.length && !extra.trousers ? o.sleevedHoldZ : 0.5), ...(sleeved && shortTop ? { shoulderZIn: 4 } : {}), ...(deepTop ? { shoulderZFree: true } : {}) }
+          // (A sleeved dress is held 2 cm behind the side: held half a centimetre forward, the sleeves' and skirt's
+          // weight drew the back over the shoulder and its neck rode 3 cm up the neck, standing off it like a small
+          // collar, and a V-neck's edges flipped up at the shoulders, How it works film 2, Dec 10. Held 2 cm back the
+          // neck sits where a sleeveless dress's does. A sleeved top keeps half a centimetre forward: held back, a silk
+          // oversized top's sleeves went jagged and a flutter sleeve hung flatter.)
+          { shoulderZ: knob('__holdZ') ?? (deepTop ? knob('__deepZ') ?? -1.5 : !sleeved && o.pinFront?.length ? -0.5 : sleeved && !o.pinFront?.length && !extra.trousers ? o.sleevedHoldZ ?? (extra.skirt?.length ? SLEEVED_DRESS_HOLD_Z : 0.5) : 0.5), ...(sleeved && shortTop ? { shoulderZIn: 4 } : {}), ...(deepTop ? { shoulderZFree: true } : {}) }
       : {}),
   };
   bendRoundFold({ B, input });

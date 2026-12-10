@@ -53,3 +53,6 @@ export const SHADOW_CORE = 0.45;
 
 /** How wide the light caught along a pressed fold edge is, on the face just past it. */
 export const FOLD_SHINE = 0.45;
+
+/** Where a sleeved dress holds its shoulder seam on the form, cm in front of the side (behind when negative). */
+export const SLEEVED_DRESS_HOLD_Z = -2;
