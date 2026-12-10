@@ -905,9 +905,10 @@ const WIDE_SLEEVE_TURN = 1;
  * A sleeve hanging from one half's armhole, drawn as it lies flat: the outer fold from the shoulder
  * point, the underseam from the underarm, half the finished bicep apart. The sleeve is turned out
  * until it is that wide, up to about 40 degrees; past that the crown rounds out a little over the
- * shoulder, and the rest is drawn narrower to scale, as flats are. Gathered sleeves billow into their band.
+ * shoulder, and the rest is drawn narrower to scale, as flats are (a jacket's or coat's keeps its own width below
+ * the crown, trueWidth). Gathered sleeves billow into their band.
  */
-function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; band?: P[]; lines: FlatView['lines']; seam?: P[] } {
+function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke, trueWidth = false): { shape: P[]; band?: P[]; lines: FlatView['lines']; seam?: P[] } {
   const arm = along(h, 'armhole')[0];
   if (!arm) return { shape: [], lines: [] };
   const hole0 = arm[0].y <= arm[arm.length - 1].y ? arm : [...arm].reverse();
@@ -940,7 +941,12 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke): { shape: P[]; 
   const reach = Math.sin(t) * v.y - Math.cos(t) * v.x;
   const gap = Math.max(0, half - reach);
   const out = Math.min(gap, 1.5);
-  const k = (Math.min(reach, half) + out) / half;
+  // A jacket's or coat's sleeve below its crown is drawn its own width (trueWidth): its hem as wide as it is cut, the
+  // underseam running out from the underarm to it. Scaled down to the crown's reach, a sleeve wider than that reach drew
+  // the same whatever its width, a jacket's Standard and Wide alike (Releases walk, Dec 8). (Not the crown: rounded out
+  // past 1.5 cm it stood up over the shoulder as a puff. And not a top's or dress's sleeve: drawn its true width from so
+  // narrow a top, the Mini Shirt Dress's elbow sleeve read as a bell.)
+  const k = trueWidth ? Math.max(1, (Math.min(reach, half) + out) / half) : (Math.min(reach, half) + out) / half;
   const Oh = add(S, mul(sub(Os, S), out / Math.max(gap, 1e-6)));
   const head = out > 0.3 ? quad(S, add(Oh, mul(a, -out * 0.3)), add(Oh, mul(a, out * 2.5)), 8) : [S];
   const top = head[head.length - 1];
@@ -2018,7 +2024,7 @@ export function outerFlat(d: OuterDraft): Flat {
         over.push([...mirror(half).reverse(), ...half]);
       }
     }
-    const sl = sleeveSide(h, d.sleeve, d.sleeve.cut === 'raglan' ? (isFront ? d.base.raglan?.front : d.base.raglan?.back) : undefined);
+    const sl = sleeveSide(h, d.sleeve, d.sleeve.cut === 'raglan' ? (isFront ? d.base.raglan?.front : d.base.raglan?.back) : undefined, true);
     const sleeves: number[] = [];
     // (Sleeveless, a waistcoat: the armhole is its edge, with no sleeve drawn on it.)
     for (const flip of d.sleeveless ? [] : [false, true]) {
