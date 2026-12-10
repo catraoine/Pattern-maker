@@ -4,9 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FZ** (Dec 9, Cat's 7:22 pm "Ship"): in the owner view only, the Maison shows the whole house with every
-wing's entrance drawn and tappable, plus a Men's dressing room way in. On top of FY. Rollback = release FY. Releases CW to
-FZ went out Nov 17 to Dec 9;
+Live: **release GA** (Dec 9, Cat's 9:42 pm "ship"): Blush Shift (any shift) hip shared evenly, front 1 cm wider than the
+back, so the side seam hangs straight (Cat's fit week pick; the only pattern change); a sleeved dress no longer hangs
+hoisted by its shoulder seam in All round; jacket and coat Wide sleeve draws wider than Standard; chapter films without the
+wall rectangle in the doorway. On top of FZ. Rollback = release FZ. Releases CW to GA went out Nov 17 to Dec 9;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
