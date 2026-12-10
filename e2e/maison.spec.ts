@@ -96,3 +96,22 @@ test('the owner walks to the other wings from the Maison', async ({ page }) => {
   await leave.click();
   await expect(page.getByRole('heading', { name: 'What shape is the window?' })).toBeVisible();
 });
+
+// Before any measurements (Cat, Dec 9, picked "Room, then Style on example body"): a shut door in the Maison, and the
+// garment's picture on Measure, open Style on the example body, with Measure me on it, rather than bouncing to Measure.
+test('a shut door, or the garment picture, opens Style on the example body', async ({ page }) => {
+  await openFresh(page);
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: 'Begin' }).click();
+  const house = page.getByRole('banner').getByRole('button', { name: 'The house' });
+  await house.click();
+  await main.locator('.maison-house').getByRole('button', { name: 'Style', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Style' })).toHaveAttribute('aria-current', 'step');
+  await expect(main.getByRole('button', { name: /Measure me/ }).first()).toBeVisible();
+  // Measure me drops the example: then the garment picture on Measure is the way back into Style.
+  await main.getByRole('button', { name: /Measure me/ }).first().click();
+  await house.click();
+  await main.getByRole('button', { name: /^Carry on measuring/ }).click();
+  await main.getByRole('button', { name: 'Style this piece' }).click();
+  await expect(page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: 'Style' })).toHaveAttribute('aria-current', 'step');
+});

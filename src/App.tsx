@@ -478,9 +478,13 @@ export default function App() {
    *  and credit stayed with it (Cat, Dec 2). */
   const newCloth = (): Partial<Saved> => ({ ...(saved.finish?.fabric ? { finish: { ...saved.finish, fabric: undefined } } : {}), house: undefined, archive: undefined });
   /** Measure later: try the app with the example measurements, under any already taken, and open Style. */
-  const tryWithExample = (g?: Garment, to: 'style' | 'export' = 'style') => {
+  /** Fills what is still to measure from the example body, marked as the example's so Measure me can drop it. */
+  const fillWithExample = () => {
     const example = (Object.keys(EXAMPLE_BODY) as MeasurementId[]).filter((id) => measured[id] === undefined);
     setAccount(updatePerson({ ...account, onboarded: true, mode }, person.id, { values: { ...EXAMPLE_BODY, ...values }, example }));
+  };
+  const tryWithExample = (g?: Garment, to: 'style' | 'export' = 'style') => {
+    fillWithExample();
     if (g && g !== garment) setSaved({ ...saved, ...plainCloth(g), garment: g });
     setStep(to);
   };
@@ -1056,11 +1060,16 @@ export default function App() {
     }
     if (STEP_OF[step] === to && step !== 'photo' && step !== 'fitting' && step !== 'scale' && step !== 'category') return;
     if (to !== 'measure' && !canLeaveMeasure) {
-      // A line, not a box over the headline, and no garment named (none may be chosen yet) (look and feel review, 2026-10-24).
-      const why = 'Style and Print open once your measurements are in.';
-      if (step !== 'steps') sendToMeasure(why);
-      else setStepsNote(why);
-      return;
+      // On the guided measuring pages, partway through: the line says Style and Print wait, and the page stays.
+      if (step === 'steps') {
+        setStepsNote('Style and Print open once your measurements are in.');
+        return;
+      }
+      // Anywhere else (the Maison's doors, the header, the garment's picture), a chapter still shut opens through its
+      // room on the example body, with Measure me on it, as "Try it with an example body" does (Cat, Dec 9: "it should
+      // bring me through to the room and then to style"; she picked this over going back to Measure). The person's
+      // own numbers stay; the example fills the rest.
+      fillWithExample();
     }
     // Style opens on its cover, tapped from another chapter; tests set maison-trace-no-covers to go straight in.
     if (to === 'style' && STEP_OF[step] !== 'style' && !(step === 'steps' && stepsPage === 'choose') && localStorage.getItem('maison-trace-no-covers') !== '1') {
@@ -1649,6 +1658,7 @@ export default function App() {
               garment={garment}
               onChooseGarment={chooseGarment}
               onPhoto={() => setStep('photo')}
+              onStyle={() => openStep('style')}
               unit={saved.unit}
               values={measured}
               checks={checks}
