@@ -84,10 +84,12 @@ test('the owner walks to the other wings from the Maison', async ({ page }) => {
   await wings.getByRole('button', { name: 'Kids' }).click();
   const film = page.getByRole('dialog', { name: 'Wing film' });
   await expect(film.locator('video')).toHaveAttribute('src', /\/wings\/kids(-wide)?\.mp4$/);
-  await film.getByRole('button', { name: /Skip/ }).click();
+  // Skip while it plays; Done (Kids) or Go in once it has ended, as it does at once where the browser can't play it.
+  const leave = film.getByRole('button', { name: /^(Skip|Done|Go in)/ });
+  await leave.click();
   await expect(film).toHaveCount(0);
   await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
   await wings.getByRole('button', { name: 'Home' }).click();
-  await film.getByRole('button', { name: /Skip/ }).click();
+  await leave.click();
   await expect(page.getByRole('heading', { name: 'What shape is the window?' })).toBeVisible();
 });
