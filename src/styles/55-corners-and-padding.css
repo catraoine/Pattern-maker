@@ -395,3 +395,13 @@ main .card.extras .card {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* When All round can't show a design, its Front drawing stands in with a champagne note over the window's foot, and the
+   note was printed over the corner's words ("6 cm below waist") so neither could be read (bug hunt walk, Dec 10: the
+   Ice Peplum on a larger body, the Ivory Bias Slip on a pear body). The note sits above them, one line or two. */
+.style-layout .style-pin > section > .preview:has(> .corner-readout) > .all-round.all-round-stand-in > .all-round-quiet {
+  bottom: 34px;
+}
+.style-layout .style-pin > section > .preview:has(> .corner-readout > :nth-child(2)) > .all-round.all-round-stand-in > .all-round-quiet {
+  bottom: 56px;
+}
