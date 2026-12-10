@@ -47,7 +47,7 @@ import { collarsOf } from './collarsOf';
 import { trouserPanels, bandGeom, laySleeveRuffle, layLegRuffle } from './extraPanels';
 import { pleatsOwnLength, levelWaistAndHem, dropYokeTier, flareHem, evenTwoPieceFlare, levelGathers, biasSlip, layFlounce, seatBands, smoothFold, balloonHem } from './skirtPasses';
 import { easeSleeveCap, standPuffCrown, gatherBishopHem, layCuffs, closeArmholes } from './sleevePasses';
-import { easeCentreBack, hangFromStraps, fallAsCurtain, tapePlungeEdge, sewWholeBodiceWaist, closeBodiceSeams, relaxBodice, layBodiceWaist } from './topPasses';
+import { easeCentreBack, openNeckCorners, hangFromStraps, fallAsCurtain, tapePlungeEdge, sewWholeBodiceWaist, closeBodiceSeams, relaxBodice, layBodiceWaist } from './topPasses';
 import { holdPoppedCollars, creaseRollLines, closeTailoredNeckline, drawJacketNeckIn, layJacketNeckline, smoothCanvassedFront, smoothPlacket, layExtension, pressLapels, followLapelCollarEnds, turnTailoredCollarFall, turnShirtCollarFalls, lieStandOnShirt, smoothOpenCollars, closePoloBack, layPoloEdge, layButtonStand } from './collarPasses';
 import { hangFromYoke, snapGatheredSideSeams, smoothGatheredCentres } from './gatherPasses';
 import { drawNewSeams, placeButtons } from './drawPasses';
@@ -1397,6 +1397,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   smoothFold({ centre, seams, B, res });
   smoothSideSeams({ B, extra, o, seams, res });
   if (o.shapedHem && !knob('__noHemCorners')) closeHemCorners(B.panels, seams, res);
+  openNeckCorners({ o, B, res, sp });
   // A side slit parts a little as she stands: its edges a little apart, more toward the hem, each turned round the
   // body away from the other (the front edge forward, the back edge back), the cloth within a few cm turning with it.
   // They hang straight: turned, not flared out.
