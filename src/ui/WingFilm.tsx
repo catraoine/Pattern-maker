@@ -4,15 +4,17 @@ import { useEffect, useRef, useState } from 'react';
 // expedite"), in her owner view only while those collections are hidden: each wing's film from the house wings thread
 // (creative/house-wings/films/, the locked finals with sound) plays from the Maison, then Go in opens that part of the
 // app. Kids has nothing to open yet, so its film ends on Done. Films public/wings/<wing>.mp4 (tall) and
-// <wing>-wide.mp4. Until the house drawing shows the wings, they are rows under the house.
+// <wing>-wide.mp4. The owner's house draws each wing's entrance; the rows under it say the same in words.
 
-export type Wing = 'home' | 'lingerie' | 'swim' | 'menswear' | 'kids';
+export type Wing = 'home' | 'lingerie' | 'swim' | 'menswear' | 'menswear-style' | 'kids';
 
 export const WINGS: { id: Wing; label: string }[] = [
   { id: 'home', label: 'Home' },
   { id: 'lingerie', label: 'Lingerie' },
   { id: 'swim', label: 'Swim' },
   { id: 'menswear', label: 'Menswear' },
+  // The men's Style dressing room, round the far side too: its own film, and the room the secret bike panel is in.
+  { id: 'menswear-style', label: 'Men\'s dressing room' },
   { id: 'kids', label: 'Kids' },
 ];
 

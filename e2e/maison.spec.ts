@@ -17,6 +17,7 @@ test('the house in the corner opens the Maison, with your door lit and the way b
   await expect(main.getByRole('button', { name: 'Print', exact: true })).toHaveClass(/ahead/);
   // The other wings are the owner's only.
   await expect(main.getByRole('navigation', { name: 'The other wings' })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /wing$/ })).toHaveCount(0);
   // No words on the doors (Cat's 4C).
   await expect(main.locator('.maison-house')).not.toContainText(/./);
   // Carry on goes back to Style.
@@ -80,8 +81,10 @@ test('the owner walks to the other wings from the Maison', async ({ page }) => {
   const house = page.getByRole('banner').getByRole('button', { name: 'The house' });
   await house.click();
   const wings = main.getByRole('navigation', { name: 'The other wings' });
-  await expect(wings.getByRole('button')).toHaveText(['Home', 'Lingerie', 'Swim', 'Menswear', 'Kids']);
-  await wings.getByRole('button', { name: 'Kids' }).click();
+  await expect(wings.getByRole('button')).toHaveText(['Home', 'Lingerie', 'Swim', 'Menswear', "Men's dressing room", 'Kids']);
+  // The owner's house draws the wings' entrances: the Kids turret opens its film as its row does.
+  await expect(main.locator('.maison-house img').first()).toHaveAttribute('src', '/rooms/house-wings-lines.webp');
+  await main.getByRole('button', { name: 'Kids wing' }).click();
   const film = page.getByRole('dialog', { name: 'Wing film' });
   await expect(film.locator('video')).toHaveAttribute('src', /\/wings\/kids(-wide)?\.mp4$/);
   // Skip while it plays; Done (Kids) or Go in once it has ended, as it does at once where the browser can't play it.

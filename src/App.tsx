@@ -1260,6 +1260,13 @@ export default function App() {
                       carryForm(formAnchor(), true);
                       openSteps();
                     }
+                  : wing === 'menswear-style'
+                    ? () => {
+                        // The men's dressing room: Style, on the menswear form.
+                        setAccount(updatePerson(account, person.id, { form: 'menswear' }));
+                        carryForm(formAnchor(), true);
+                        openStep('style');
+                      }
                   : wing === 'kids'
                     ? undefined
                     : chooseGarment
