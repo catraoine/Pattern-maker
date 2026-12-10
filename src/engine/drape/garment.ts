@@ -894,12 +894,15 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
     // square shelf. Held a little behind the side it sits on the shoulder as the dress's does; held nearer the side,
     // the crew neck dropped at the front.)
     ...(!knob('__noHoldZ') && (sleeved || extra.skirt?.length || o.pinFront?.length || extra.trousers || fullShoulders || (deepFront && !knob('__noDeepHold')) || knob('__holdZ') !== undefined)
-      ? !sleeved && fullShoulders && !o.pinFront?.length && !extra.trousers && !knob('__oldHoldZ')
+      ? ((!sleeved && fullShoulders) || (sleeved && o.heavySkirt && o.sleevedHoldZ === undefined && !knob('__oldSleevedHold'))) && !o.pinFront?.length && !extra.trousers && !knob('__oldHoldZ')
         ? // (A sleeveless top with a peplum is held 1.5 cm behind the side, not the 3 cm back that suits a dress: held
           // back under a peplum's light weight, its shoulders sank inside the form's and the form showed through both
           // shoulder tops; held half a centimetre forward as a plain sleeveless top is, a big peplum's weight drew the
           // back 2.3 cm inside the form and stretched a big flared one's back 3 times, All round 2026-11-06. A dress's
           // skirt is heavy and keeps the -3.)
+          // (A sleeved dress the same, since Dec 10: pinned half a centimetre forward on the shoulder's top, its seam drew
+          // the whole back up over the shoulder about 4 cm, the back neck rode up the neck as a stand, a V-neck's edges
+          // stood up at the shoulders as ears, and the waist seam sat above the waist, the How it works film, Dec 10.)
           { shoulderZ: knob('__holdZ') ?? (extra.skirt?.length && !o.heavySkirt ? -1.5 : -3), shoulderZFree: true }
         : // (A short top's sleeved shoulder seam is held only from the neck to 4 cm short of the shoulder's tip: held out
           // to the tip, the sleeve pulled the side of a waist-length top up into the armhole and tore the underarm.)
