@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GB** (Dec 9, Cat's 10:05 pm "Auto ship when house journey fix is ready"): before measuring, a shut
-Style/Print/Sew door opens the room then the chapter on the example body with Measure me; garment picture on Measure opens
-the Style room; loft ladder leans the right way in the films, Carry on house and Maison; plain silk soft lustre in All round.
-On top of GA. Rollback = release GA. Releases CW to GB went out Nov 17 to Dec 9;
+Live: **release GC** (Dec 10, Cat's 3:38 pm "Ship"): All round necklines meet the shoulder in a smooth curve; phone
+All round can't-show note clear of the corner words; phone measuring opens on a waist close-up then words only, plain-type
+numbers. On top of GB. Rollback = release GB. Releases CW to GC went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
