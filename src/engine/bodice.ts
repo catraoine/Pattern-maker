@@ -1197,7 +1197,10 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   // A shift's side seam comes back to the body's side by the hip: forward under the arm, where the armholes are
   // balanced, but sharing the hip evenly front and back (see evenHip.ts). Where the seam is one straight line to the
   // hip (aLineSide.ts) the waist moves to stay on it.
-  const hipForward = shiftDress ? SHIFT_HIP_FORWARD : forward;
+  // Not a bias-cut slip: drafted as a shift, but its sides fall straight from the arm (dress.ts), and the even hip
+  // left the back too narrow for the drape on a pear-shaped body (All round fell back, bug hunt Dec 10). The slip keeps
+  // its approved cut until its own fit check.
+  const hipForward = shiftDress && !s.dressHem?.straightSide ? SHIFT_HIP_FORWARD : forward;
   const lineBack = (aLine * (forward - hipForward) * underarmToWaist) / (underarmToWaist + drop);
   const swB = p(swBAt.x - lineBack, swBAt.y);
   // The front's side waist, moved forward with the seam.
