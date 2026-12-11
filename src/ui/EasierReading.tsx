@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { playEyeKlock } from './eyeKlock';
 
 // The eye in the corner of the cement wall (Cat, Dec 6, her G2): tap it and the eye closes and the wall gives way to
 // the app's true black with its champagne lines, for full visibility (Cat, Dec 6; it was a half-dark wall before). Kept on this device only, like a reading light, so it needs no account and no setting of its own.
@@ -78,7 +79,10 @@ export function EasierReading({ inPicture = false, inCard = false }: { inPicture
       delete root.dataset.dim;
     };
   }, [on, copy]);
-  const flip = () => setDim(!on);
+  const flip = () => {
+    setDim(!on);
+    playEyeKlock();
+  };
   return (
     <button type="button" className={['eye-dim', on && 'on', tuck && 'tuck', inPicture && 'in-picture', inCard && 'in-card'].filter(Boolean).join(' ')} aria-label="Easier reading" aria-pressed={on} onClick={flip}>
       <svg viewBox="0 0 32 32" width="40" height="40" aria-hidden="true">
