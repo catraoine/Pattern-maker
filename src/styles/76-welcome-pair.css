@@ -410,3 +410,30 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input {
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input::placeholder {
   color: rgba(29, 25, 18, 0.6);
 }
+
+/* Testing for us? Use your code, quieter on the card (Cat, Dec 10): small muted words and a plain underlined link, no
+   silver chip, so it reads as a side door under Join. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+  font-size: 13px;
+  color: #6b5f48;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+  margin-left: 4px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: #4b4232 !important;
+  -webkit-text-fill-color: #4b4232;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-decoration: underline !important;
+  text-decoration-color: rgba(75, 66, 50, 0.45) !important;
+  text-underline-offset: 2px;
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+    font-size: 14px;
+  }
+}
