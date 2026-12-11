@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
 import { AtticFilm, PROJECTOR_AT, ProjectorDrawing } from './AtticFilm';
 import { EasierReading } from './EasierReading';
-import { playTapSound } from './eyeKlock';
 import { NoteCard } from './RoomNote';
 import { WINGS, type Wing } from './WingFilm';
 
@@ -201,11 +200,7 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
           {/* What Maison Tracé means is a brass plaque on the wall by the front door, opened with a tap (Cat, Dec 10), as
               in the house walk, not a row in the list. */}
           {onWing && (
-            <button type="button" ref={projector} className="maison-projector" style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={() => {
-                playTapSound('/sounds/projector.mp3', 0.6);
-                setReel(true);
-              }}
-            >
+            <button type="button" ref={projector} className="maison-projector" style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={() => setReel(true)}>
               <ProjectorDrawing />
             </button>
           )}

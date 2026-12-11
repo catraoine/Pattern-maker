@@ -9,7 +9,7 @@ const VOLUME = 0.5;
 type WithSession = Navigator & { audioSession?: { type: string } };
 
 let ctx: AudioContext | null = null;
-const clips = new Map<string, Promise<AudioBuffer | null>>();
+let clip: Promise<AudioBuffer | null> | null = null;
 
 function context() {
   if (ctx) return ctx;
@@ -19,16 +19,12 @@ function context() {
   return ctx;
 }
 
-function load(ac: AudioContext, src: string) {
-  // Fetched on the first tap, not on page load, so nobody who never taps downloads it.
-  let clip = clips.get(src);
-  if (!clip) {
-    clip = fetch(src)
-      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-      .then((b) => ac.decodeAudioData(b))
-      .catch(() => null);
-    clips.set(src, clip);
-  }
+function load(ac: AudioContext) {
+  // Fetched on the first tap, not on page load, so nobody who never taps the eye downloads it.
+  clip ??= fetch(SRC)
+    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+    .then((b) => ac.decodeAudioData(b))
+    .catch(() => null);
   return clip;
 }
 
@@ -54,23 +50,17 @@ function quietSession() {
 
 /** Plays the klock once. Never throws: a phone that can't play it just stays quiet. */
 export function playEyeKlock() {
-  playTapSound(SRC, VOLUME);
-}
-
-/** Plays one of the app's real recordings once, on a tap, the same quiet way as the klock (the attic projector's
- *  start-up uses it too). Never throws. */
-export function playTapSound(src: string, volume: number) {
   try {
     const ac = context();
     if (!ac) return;
     // A tap is what lets a phone start sound, so resume here, inside the tap.
     if (ac.state === 'suspended') void ac.resume().catch(() => undefined);
-    void load(ac, src).then((buf) => {
+    void load(ac).then((buf) => {
       if (!buf) return;
       const src = ac.createBufferSource();
       src.buffer = buf;
       const gain = ac.createGain();
-      gain.gain.value = volume;
+      gain.gain.value = VOLUME;
       src.connect(gain).connect(ac.destination);
       const session = quietSession();
       src.onended = () => session?.restore();
