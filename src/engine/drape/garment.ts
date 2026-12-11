@@ -45,7 +45,7 @@ import { narrowed, spanOf, creasesOf, foldAt, hungSkirt, gatheredHeld } from './
 import { ownHalf, halfPiece, mirrorPiece, cowlFront } from './halves';
 import { collarsOf } from './collarsOf';
 import { trouserPanels, bandGeom, laySleeveRuffle, layLegRuffle } from './extraPanels';
-import { pleatsOwnLength, levelWaistAndHem, dropYokeTier, flareHem, evenTwoPieceFlare, levelGathers, biasSlip, layFlounce, seatBands, smoothFold, balloonHem, evenGatheredTop } from './skirtPasses';
+import { pleatsOwnLength, levelWaistAndHem, dropYokeTier, flareHem, evenTwoPieceFlare, levelGathers, biasSlip, layFlounce, seatBands, smoothFold, balloonHem, evenGatheredTop, roundFoldCentre } from './skirtPasses';
 import { easeSleeveCap, standPuffCrown, gatherBishopHem, layCuffs, closeArmholes } from './sleevePasses';
 import { easeCentreBack, openNeckCorners, hugDroppedWaist, hangFromStraps, fallAsCurtain, tapePlungeEdge, sewWholeBodiceWaist, closeBodiceSeams, relaxBodice, layBodiceWaist } from './topPasses';
 import { holdPoppedCollars, creaseRollLines, closeTailoredNeckline, drawJacketNeckIn, layJacketNeckline, smoothCanvassedFront, smoothPlacket, layExtension, pressLapels, followLapelCollarEnds, turnTailoredCollarFall, turnShirtCollarFalls, lieStandOnShirt, smoothOpenCollars, closePoloBack, layPoloEdge, layButtonStand } from './collarPasses';
@@ -1530,6 +1530,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   layBodiceWaist({ extra, gatheredSkirt, B, res });
   hugDroppedWaist({ extra, B, res, sp, buttons }, posMirror);
   evenGatheredTop({ extra, B, res, sp }, gatheredHeld, posMirror);
+  roundFoldCentre({ B, res }, gatheredHeld, posMirror);
   // A neck ruffle is carried to meet its seam again: the passes above move the neckline it is gathered onto (a V or
   // scoop drawn down to its cut depth) and not the ruffle, which was left standing round the neck 2 to 10 cm above a
   // low front neck (All round quality, 2026-11-07). (The neckline itself is left as it is.)
