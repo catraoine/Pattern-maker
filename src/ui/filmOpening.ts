@@ -189,15 +189,19 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
   g.globalAlpha = 1 - out;
   if (label) {
     const k = smoother((t - O.labelAt) / O.labelS);
-    const size = label.size + (px - label.size) * k;
+    // It no longer flies up to the top (Cat, Dec 10: "the pink, it shouldn't travel up", "deeper blush, no travel", the
+    // same on a computer): it stays where it was written on the calico, growing a little and turning a deep blush.
+    const to = { x: label.x, y: label.y, px: label.size * 1.2 };
+    const size = label.size + (to.px - label.size) * k;
     g.font = `${size}px 'Reenie Beanie', cursive`;
     // Dark pencil to blush as it lifts off the calico onto the wall; the hairline of shade comes with the wall.
     const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
-    g.fillStyle = `rgb(${mix(59, 242)},${mix(52, 194)},${mix(44, 184)})`;
-    g.shadowColor = `rgba(0,0,0,${0.55 * k})`;
+    // A deeper blush than the film's words, to read on the cloth.
+    g.fillStyle = `rgb(${mix(59, 196)},${mix(52, 120)},${mix(44, 106)})`;
+    g.shadowColor = 'rgba(0,0,0,0)';
     g.shadowBlur = 2;
     g.shadowOffsetY = 1;
-    g.fillText(text, label.x + (end.x - label.x) * k, label.y + (end.y - label.y) * k);
+    g.fillText(text, label.x + (to.x - label.x) * k, label.y + (to.y - label.y) * k);
     g.restore();
     return;
   }
@@ -227,20 +231,18 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
  *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
  *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
  *  if the welcome's or the measuring pages' layout changes. */
-/** On a phone the form lands this much lower than the waist page draws it, in the middle of the wall under the film's
- *  words, so nothing glides down after the tape (Cat, Dec 8: "bring lower during this spin so it doesn't have to lower
- *  after"); the film's editor sets its measuring takes this much lower to match. */
-const TALL_SINK = 60; // lands with the form's top just under the words (Cat, Dec 9: her red line)
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   tall: {
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
-    to: { S: 239.2, x: 216, y: 289.91 + TALL_SINK, box: { x: 16, y: 114 + TALL_SINK, w: 400, h: 351.81 }, fade: 0 },
+    // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
+    // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
+    to: { S: 190, x: 216, y: 450, box: { x: -300, y: -600, w: 1032, h: 1240 }, fade: 0.11 },
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },
   wide: {
     from: { S: 286.54, x: 468.41, y: 508.25, box: { x: 257.72, y: 112.83, w: 421.19, h: 643.17 }, fade: 0.22 },
-    to: { S: 287.01, x: 515.59, y: 443.97, box: { x: 43.19, y: 110, w: 944.91, h: 668 }, fade: 0 },
+    to: { S: 300, x: 515.59, y: 560, box: { x: -500, y: -600, w: 2500, h: 1410 }, fade: 0.1 },
     label: { x: 468.31, y: 248.77, size: 44 },
   },
 };

@@ -63,19 +63,34 @@ await ctx.route('**/.netlify/functions/analyze-photo', async (route) => {
 });
 // Something else: the words typed in the film and the answer the live app gave for them (Nov 21), pinned so the
 // take never waits on the AI or gets a different reply.
-const IDEA_TEXT = 'A midi dress with long sleeves and a round neck';
+// TOUR_SLEEVE=none: the film's dress sleeveless (Cat, Dec 9: the long sleeves looked lumpy in 3D).
+const SLEEVELESS = process.env.TOUR_SLEEVE === 'none';
+// TOUR_DRESS=flutter: Cat's pick of Dec 9 (sheet 1E, "Flutter swing"): flutter sleeves, a round neck with a scoop back
+// (the cloth rode up the back neck), a half-circle midi joined at a dropped waist (TOUR_WAIST=low for the hip), in a
+// plain butter viscose (TOUR_COLOUR), as her leopard print and the long sleeves drew badly in 3D.
+const FLUTTER = process.env.TOUR_DRESS === 'flutter';
+// TOUR_DRESS=ivory: Cat's Dec 10 dress, the November drop waist redone in ivory so the form fades into it: crew neck, long
+// fitted sleeves, a gathered maxi joined at a low waist (TOUR_WAIST), in plain ivory silk.
+const IVORY = process.env.TOUR_DRESS === 'ivory';
+// Either plain-cloth dress: its waist dropped on camera, no neck question, its colour from the dots, no photo of a print.
+const PLAIN_DRESS = FLUTTER || IVORY;
+const WAIST_AT = process.env.TOUR_WAIST ?? (IVORY ? 'low' : 'dropped');
+const WAIST_WORD = WAIST_AT === 'low' ? 'low' : 'dropped';
+const IDEA_TEXT = IVORY ? `An ivory maxi dress with long sleeves and a ${WAIST_WORD} waist` : FLUTTER ? `A midi dress with flutter sleeves and a ${WAIST_WORD} waist` : SLEEVELESS ? 'A sleeveless midi dress with a round neck' : 'A midi dress with long sleeves and a round neck';
+const IDEA_NAME = IVORY ? 'long-sleeved maxi dress' : FLUTTER ? 'flutter-sleeved midi dress' : SLEEVELESS ? 'sleeveless midi dress' : 'long-sleeved midi dress';
+const IDEA_NOTE = IVORY ? `maxi dress with long sleeves and a round neck, using a bodice joined to a gathered skirt at a ${WAIST_WORD} waist and a back zip` : FLUTTER ? `midi dress with flutter sleeves and a round neck, using a bodice joined to a half-circle skirt at a ${WAIST_WORD} waist and a back zip` : `${SLEEVELESS ? 'sleeveless midi dress with a round neck' : 'midi dress with long sleeves and a round neck'}, using a bodice joined to an A-line skirt at the waist and a back zip`;
 const IDEA_READING = {
   ...PHOTO_READING,
-  details: 'A midi dress with long sleeves and a round neck.',
-  silhouette: { value: 'a_line', confidence: 'high' },
-  length: { value: 'midi', confidence: 'high' },
+  details: `${IDEA_TEXT}.`,
+  silhouette: { value: IVORY ? 'gathered' : FLUTTER ? 'half_circle' : 'a_line', confidence: 'high' },
+  length: { value: IVORY ? 'maxi' : 'midi', confidence: 'high' },
   shape: { hemAt: 0.8, hemFullness: 1.3, flareAt: null, confidence: 'medium' },
-  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' },
+  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: PLAIN_DRESS ? WAIST_AT : 'natural', dressCut: 'seam', ...(FLUTTER ? { sleeve: 'short', sleeveShape: 'flutter' } : IVORY ? { sleeve: 'long', sleeveShape: 'fitted' } : {}) },
   fabric: { ...PHOTO_READING.fabric, print: 'none' },
 };
 await ctx.route('**/.netlify/functions/describe-idea', async (route) => {
   await new Promise((r) => setTimeout(r, 1800));
-  await route.fulfill({ json: { ok: true, idea: { verdict: 'make', name: 'long-sleeved midi dress', note: "I've set up a midi dress with long sleeves and a round neck, using a bodice joined to an A-line skirt at the waist and a back zip. You can change the skirt shape or the fit if you like.", start: 'dress', bias: false, reading: IDEA_READING } } });
+  await route.fulfill({ json: { ok: true, idea: { verdict: 'make', name: IDEA_NAME, note: "I've set up a " + IDEA_NOTE + ". You can change the skirt shape or the fit if you like.", start: 'dress', bias: false, reading: IDEA_READING } } });
 });
 // photo and shop: the two moments the film used to draw itself (a framed photo, a strip of swatch cards), filmed from
 // the app's own screens instead (Cat, Nov 14: "all literal matches"). Taken last, from Style, so nothing after them
@@ -755,23 +770,30 @@ if (process.env.TOUR_OPENER) {
 // long sleeves, as the shift looked bad on the form; Nov 17 a python dress of her own is the film's dress): it opens
 // in calico as a shift with long sleeves, the cut (a waist seam), darts and neckline (crew) are answered one question
 // at a time on camera, then her own cloth drops in from her photo, and the hem is drawn down from the knee to mid-calf.
-await p.evaluate(([H, LEN, HLEN]) => {
+await p.evaluate(([H, LEN, HLEN, SLEEVELESS, FLUTTER, IVORY]) => {
   const k = 'pattern-maker:skirt';
   const saved = JSON.parse(localStorage.getItem(k) ?? '{}');
   saved.dress = {
     // Her dress's long sleeves and round neck on the A-line of Nov 15: drawn on the form, a shift of any fit read as
     // a coat (probes, Nov 17), as Cat found on Nov 15. TOUR_LOOK=shift keeps the fitted shift.
-    garment: 'dress', fit: H ? 'regular' : 'fitted',
-    bodice: { garment: 'bodice', fit: H ? 'regular' : 'fitted', neckline: 'crew', length: 'waist', darts: H ? 'bust' : 'bust_waist', bustDart: 'french', sleeve: 'long', sleeveShape: 'straight', closure: 'back_zip' },
+    garment: 'dress', fit: H && !IVORY ? 'regular' : 'fitted',
+    bodice: { garment: 'bodice', fit: H && !IVORY ? 'regular' : 'fitted', neckline: 'crew', length: 'waist', darts: H ? 'bust' : 'bust_waist', bustDart: 'french', sleeve: SLEEVELESS ? 'none' : FLUTTER ? 'short' : 'long', sleeveShape: FLUTTER ? 'flutter' : IVORY ? 'fitted' : 'straight', closure: 'back_zip', ...(FLUTTER ? { back: 'scoop' } : {}) },
     // Crew from the first frame on either dress: the scoop it began with drew as an odd notched neck on the long-sleeved
     // A-line (Cat, Dec 1: "This neckline looks weird").
     // The calico starts as the shift her photo reads as (on the fitted shift with her crew neck already, so no frame shows another neck), and the questions on camera answer Waist seam,
     // Bust and waist, Crew (her dress's round neck). TOUR_LEN sets the fitted shift's length.
-    skirt: H ? { fit: 'regular', silhouette: 'a_line', length: HLEN, flareCm: 6, noSeam: 'shift' } : { fit: 'fitted', silhouette: 'straight', length: LEN },
+    skirt: H ? (IVORY ? { fit: 'regular', silhouette: 'gathered', length: 'maxi', lengthCm: 94, gathers: 'full', noSeam: 'shift' } : { fit: 'regular', silhouette: FLUTTER ? 'half_circle' : 'a_line', length: FLUTTER ? 'midi' : HLEN, flareCm: 6, noSeam: 'shift' }) : { fit: 'fitted', silhouette: 'straight', length: LEN },
   };
+  if (FLUTTER || IVORY) {
+    // The film's pretend body with its bust a little higher (Cat, Dec 9: the bust sat low and made the dress look
+    // frumpy): her shoulder-to-bust length, 25 cm as estimated, set to 20.5. Only this film's body; no one else's form.
+    const a = JSON.parse(localStorage.getItem('pattern-maker:account') ?? 'null');
+    const me = a?.people?.find((x) => x.id === a.active) ?? a?.people?.[0];
+    if (me?.values) { me.values.bust_depth = 20.5; localStorage.setItem('pattern-maker:account', JSON.stringify(a)); }
+  }
   if (saved.finish) { delete saved.finish.fabric; delete saved.finish.cloth; }
   localStorage.setItem(k, JSON.stringify(saved));
-}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini', process.env.TOUR_HLEN ?? 'knee']);
+}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini', process.env.TOUR_HLEN ?? 'knee', SLEEVELESS, FLUTTER, IVORY]);
 await p.reload();
 await wait(1500);
 {
@@ -794,7 +816,8 @@ const next = () => main.locator('button.primary', { hasText: /^Next/ }).first();
 const PHONE_QS = !WIDE && (await next().count()) > 0;
 const H = process.env.TOUR_LOOK !== 'shift';
 const JADE = process.env.TOUR_CLOTH === 'jade'; // the jade python print of Nov 15, in place of her own cloth
-const [CUT, DARTS, NECK] = H ? ['Waist seam', 'Bust and waist', 'Crew'] : ['Shift', 'Bust only', 'Crew'];
+// The neckline goes to a V so the change is seen on the dress (Fable's review, Dec 9: "Pick every detail" showed no visible change).
+const [CUT, DARTS, NECK] = H ? ['Waist seam', 'Bust and waist', process.env.TOUR_NECK ?? 'V-neck'] : ['Shift', 'Bust only', process.env.TOUR_NECK ?? 'V-neck'];
 // The window's own buttons (Enlarge, Draw, Demo, the Garment and Pattern boxes, the Front / Flat / All round switch) are
 // left out of the film, so the choices under the window come up into view; the step bar under them goes clear but
 // stays there to be pressed (Cat, Nov 21: hide the buttons, show more of what's below the window).
@@ -811,10 +834,10 @@ if (PHONE_QS) {
   await press(chip(CUT), 1300);
   // Waist height is held a full 2 s, long enough to read (Fable's review, Nov 15).
   const asked = () => main.locator('main h2, h2').filter({ visible: true }).allTextContents().then((t) => t.join('|'));
-  for (let i = 0; i < 3 && !/Darts/.test(await asked()); i++) { await press(next(), 600); if (/Waist height/.test(await asked())) await wait(1400); }
+  // The flutter dress drops its waist on camera, the change seen on the dress (Cat, Dec 9), and keeps its round neck.
+  for (let i = 0; i < 3 && !/Darts/.test(await asked()); i++) { await press(next(), 600); if (/Waist height/.test(await asked())) { if (PLAIN_DRESS) await press(chip(WAIST_AT === 'low' ? 'Low' : 'Dropped'), 1600); else await wait(1400); } }
   await press(chip(DARTS), 1200);
-  await press(next(), 700);
-  await press(chip(NECK), 1500);
+  if (!PLAIN_DRESS) { await press(next(), 700); await press(chip(NECK), 1500); }
   mark('questions done');
   // On to the fabric through a short dip to black: the questions between (collar, back, sleeves, skirt) stay as
   // they are, and stepping through them would only be app text.
@@ -834,11 +857,14 @@ if (PHONE_QS) {
   // The Cut row is called Silhouette since the Dec 8 build.
   await press(row('(Cut|Silhouette)'), 700);
   await press(chip(CUT), 1300);
+  if (PLAIN_DRESS) { await press(row('Waist height'), 700); await press(chip(WAIST_AT === 'low' ? 'Low' : 'Dropped'), 1600); }
   await press(row('Darts'), 700);
   await press(chip(DARTS), 1200);
-  await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
-  await press(row('Neckline'), 700);
-  await press(chip(NECK), 1500);
+  if (!PLAIN_DRESS) {
+    await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
+    await press(row('Neckline'), 700);
+    await press(chip(NECK), 1500);
+  }
   mark('questions done');
   await press(main.getByRole('tab', { name: /Fabric/ }).first(), 900);
 }
@@ -849,14 +875,17 @@ mark('cloth');
 await wait(900);
 const swatch = (label, name) => p.evaluateHandle(([label, name]) => [...document.querySelectorAll(`[role=radiogroup][aria-label="${label}"] [role=radio], [role=radiogroup][aria-label="${label}"] button[aria-pressed]`)].find((el) => (el.getAttribute('aria-label') || el.textContent.trim()).startsWith(name)), [label, name]).then((h) => h.asElement());
 // Her leopard and snake cloth is a cotton, so it is picked as Cotton (Dec 1).
-const FIBRE = process.env.TOUR_FIBRE ?? (process.env.TOUR_FABRIC === 'leopard' ? 'Cotton' : 'Silk');
-for (const [label, name, ms] of [['Fabric for the sketch', FIBRE, 900], ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
+const FIBRE = process.env.TOUR_FIBRE ?? (FLUTTER ? 'Viscose' : IVORY ? 'Silk' : process.env.TOUR_FABRIC === 'leopard' ? 'Cotton' : 'Silk');
+// The flutter dress is a plain cloth: its fibre, then its colour from the dots (no photo of a print).
+const PLAIN = PLAIN_DRESS ? [['Colour', process.env.TOUR_COLOUR ?? (IVORY ? 'Ivory' : 'Butter'), 2400]] : [];
+// (The flutter dress's colour follows its fibre quickly: viscose first draws in its own default olive.)
+for (const [label, name, ms] of [['Fabric for the sketch', FIBRE, PLAIN_DRESS ? 350 : 900], ...PLAIN, ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
   const el = await swatch(label, name);
   if (el) await press(el, ms);
   else console.log(`  no ${name} in ${label}`);
 }
 // Her own cloth, through Your photo: the pen presses the tile, and the photo goes in as if picked from the phone.
-if (!JADE) {
+if (!JADE && !PLAIN_DRESS) {
   const yours = main.getByRole('button', { name: /^Your photo/ }).filter({ visible: true }).first();
   // No tile (the Fabric step changed): say so and carry on in silk, as the swatches above do, not stop the take.
   if (!(await yours.count())) console.log('  no Your photo tile');
@@ -1357,7 +1386,12 @@ await wait(600);
     if (!(await next.count())) break;
     sm.push(Number((Date.now() / 1000 - skipped - frames[0].t).toFixed(2)));
     await press(next, 0);
-    await wait(2800);
+    // Each step's first line ticked once its picture has stitched in, so the film shows the steps being done (Fable's
+    // review, Dec 9: Sew read as text going by).
+    await wait(1500);
+    const tick = p.locator('.sewmode .sew-lines li:not(.note) label').first();
+    if (await tick.count()) await press(tick, 0);
+    await wait(1500);
   }
   writeFileSync(join(OUT, 'sew-marks.json'), JSON.stringify(sm));
   await stop('sew');

@@ -25,11 +25,11 @@ const WIDE_SCREEN = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
 /** says: what the part shows, in words, for anyone who can't see the film (the accessibility review, 2026-10-30). */
 const PARTS: FilmPart[] = [
   { name: 'Measure', from: 0, says: 'Enter your measurements just once, taken with a soft tape: every pattern is drafted from your numbers.' },
-  { name: 'Choose', from: 20.0, says: 'Then what to make: design your own look by describing it, choose a house look, or start from a photo of a piece you love.' },
-  { name: 'Style', from: 39.0, says: 'Pick every detail: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
-  { name: 'Print', from: 62.1, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
+  { name: 'Choose', from: 12.9, says: 'Then what to make: design your own look by describing it, choose a house look, or start from a photo of a piece you love.' },
+  { name: 'Style', from: 33.2, says: 'Pick every detail: its cut, where the waist sits, darts and cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece.' },
+  { name: 'Print', from: 48.9, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body, the dress turning behind the words.' },
 ];
-export const TOUR_LABEL = '1:35';
+export const TOUR_LABEL = '1:21';
 
 type FilmPart = { name: string; from: number; says: string };
 

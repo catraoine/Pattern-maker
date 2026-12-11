@@ -8,6 +8,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium } from '@playwright/test';
 
+// FILM_DRESS=flutter: the takes recorded with TOUR_DRESS=flutter (Cat's pick of Dec 9): its words and its plain butter cloth.
+const FLUTTER = process.env.FILM_DRESS === 'flutter';
+// FILM_DRESS=ivory: the takes recorded with TOUR_DRESS=ivory (Cat, Dec 10: the drop waist in ivory, so the form fades into it).
+const IVORY = process.env.FILM_DRESS === 'ivory';
 const WIDE = process.argv.includes('--wide');
 const [shotsArg, outArg] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const SHOTS = resolve(shotsArg ?? (WIDE ? 'tour-shots-wide' : 'tour-shots'));
@@ -62,9 +66,37 @@ async function words(html, { solid = false } = {}) {
 // The film ends on the house's wordmark (the app icon's stacked MAISON TRACÉ) and the site, for wherever it plays
 // without the player's corner, such as the YouTube trailer (Cat, 2026-10-24).
 const LOGO = readFileSync(new URL('../public/icon.svg', import.meta.url), 'utf8').replace(/<rect[^>]*\/>/, '').replace('viewBox="0 0 512 512"', 'viewBox="70 170 372 180"');
+// The dress turning all round, faded into the wall behind the last line (Cat, Dec 10: "just show the three d faded
+// spinning behind drafted to you at the end"; "start facing forward and slightly to my right, her left"): from the
+// point in the turn where she faces front, angled to her left, coming round to face front; black drops out (screen).
+async function fadedTurn(dur) {
+  const out = join(work, `faded-turn-${k++}.mp4`);
+  const wall = await wallPic();
+  const [z, y] = WIDE ? [0.9, 0.02] : [0.82, 0.08];
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '8.0', '-i', join(SHOTS, 'round.mp4'),
+    '-filter_complex', `[1:v]setpts=PTS/0.75,scale=${W}*${z}:-2,pad=${W}:${H}:(ow-iw)/2:${Math.round(H * y)}:black,format=gbrp[d];[0:v]scale=${W}:${H},format=gbrp[w];[w][d]blend=all_mode=screen:all_opacity=0.38,format=yuv420p,trim=duration=${dur}[v]`,
+    '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '16', out]);
+  return out;
+}
+const HOUSE = `data:image/webp;base64,${readFileSync(resolve('public/rooms/house-lines.webp')).toString('base64')}`;
+const LOGO_BLACK = LOGO.replaceAll('#CFB98E', '#141414');
+// The close (Cat, Dec 10): the Maison's black house drawn on the grey wall, its little light by the front door on, and
+// the name in black under it. TOUR_END=gold keeps the old card.
 const endCard = () => {
-  const [w, u] = WIDE ? [360, 15] : [230, 11];
-  return words(`<div class="f mid"><div style="width:${w}px">${LOGO}</div><div class="r" style="margin:26px auto 18px;opacity:.7"></div><div class="k" style="font-size:${u}px;text-transform:lowercase">maisontrace.co</div></div>`, { solid: true });
+  if (process.env.TOUR_END === 'gold') return endCardGold();
+  const [hw, lw, u, gap] = WIDE ? [330, 400, 22, 90] : [270, 230, 16, 26];
+  const hh = (hw * 16) / 9;
+  // The front door sits at the foot of the house's left wall (house-lines.webp, 1080x1920, door top at 84%): its lamp on
+  // the outside of that wall, at the door's top. On a computer the name sits beside the house.
+  const house = `<div style="position:relative;flex:none;width:${hw}px;height:${hh}px;background:url(${HOUSE}) center/contain no-repeat">
+    <span style="position:absolute;left:${hw * 0.07}px;top:${hh * 0.832}px;width:${hw * 0.022}px;height:${hw * 0.034}px;background:#141414;border-radius:2px 2px 1px 1px"></span>
+    <span style="position:absolute;left:${hw * 0.081 - hw * 0.11}px;top:${hh * 0.832 + hw * 0.022 - hw * 0.11}px;width:${hw * 0.22}px;height:${hw * 0.22}px;border-radius:50%;background:radial-gradient(circle,rgba(255,228,172,.95) 0,rgba(255,214,150,.55) 10%,rgba(255,206,140,.18) 36%,rgba(255,206,140,0) 70%)"></span></div>`;
+  const name = `<div style="text-align:center"><div style="width:${lw}px">${LOGO_BLACK}</div><div class="k" style="margin-top:10px;font-size:${u}px;text-transform:lowercase;color:#141414;letter-spacing:.22em;text-shadow:none">maisontrace.co</div></div>`;
+  return words(`<div class="f mid" style="display:flex;flex-direction:${WIDE ? 'row' : 'column'};align-items:center;justify-content:center;gap:${gap}px">${house}${name}</div>`, { solid: true });
+};
+const endCardGold = () => {
+  const [w, u] = WIDE ? [360, 22] : [230, 17]; // the site readable at a glance (Fable's review, Dec 9: too small)
+  return words(`<div class="f mid"><div style="width:${w}px">${LOGO}</div><div class="r" style="margin:26px auto 18px;opacity:.7"></div><div class="k" style="font-size:${u}px;text-transform:lowercase;color:#efe4cc;letter-spacing:.22em">maisontrace.co</div></div>`, { solid: true });
 };
 // The house name isn't on the cards: the player's corner already says it (Cat, 2026-10-22). No kicker, no rule.
 // One size for every title card, How it works included, small enough that HOW IT WORKS sits on one line on a phone
@@ -521,6 +553,8 @@ async function packedDraft() {
 // blush and chalk white once done, a stick of chalk drawing it, and each step's words handwritten under the pieces.
 // Only faster than the app (its 1.1 s a step would run half a minute) and laid out to fill the screen, drawn at full
 // size so every line is crisp (Cat, Dec 8: "more the way it does in the actual app... a bit too lit up").
+// The numbers the form showed (numbersMoment), so the drawing reads as drafted from them.
+const DRAFT_FROM = process.env.DRAFT_FROM ?? 'from bust 82, waist 62, hip 90';
 async function draftWow(dur) {
   const { svg } = await packedDraft();
   const frames = Math.round(dur * FPS);
@@ -534,12 +568,12 @@ async function draftWow(dur) {
     .dr svg{width:100%;height:100%;overflow:visible;--paper:transparent;--ink:#f1ece3;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))}
     .dr svg *{animation:none!important}
     .dr svg polygon,.dr svg polyline{fill:none!important;stroke:#f1ece3!important;opacity:1!important}
-    .dr svg polygon{stroke-width:0.2px}.dr svg polyline{stroke-width:0.12px}
-    .dr svg .now{stroke:#e7b3a8!important;stroke-width:0.24px}
+    .dr svg polygon{stroke-width:0.42px}.dr svg polyline{stroke-width:0.24px}
+    .dr svg .now{stroke:#e7b3a8!important;stroke-width:0.46px}
     .dr svg text{fill:#f1ece3!important;stroke:none!important;opacity:0}
     .dr svg text.now{fill:#e7b3a8!important}
     .dr svg .pencil *{fill:#f1ece3}
-    .cap{position:fixed;left:0;right:0;bottom:${Math.round(BAND.pad * VH)}px;text-align:center;font:400 ${WIDE ? 34 : 26}px/1 'Reenie Beanie',cursive;color:#f1ece3;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
+    .cap{position:fixed;left:0;right:0;bottom:${Math.round(BAND.pad * VH)}px;text-align:center;font:400 ${WIDE ? 44 : 34}px/1 'Reenie Beanie',cursive;color:#f2c2b8;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
   `<div class="dr">${svg}</div><p class="cap"></p>`]);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
@@ -571,7 +605,7 @@ async function draftWow(dur) {
   });
   for (let f = 0; f < frames; f++) {
     const t = f / FPS;
-    await page.evaluate(([t, dur]) => {
+    await page.evaluate(([t, dur, DRAFT_FROM]) => {
       const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
       const { list, pen, size } = window.__draft, n = list.length;
       const a = 0.4, step = (dur - a - 1.4) / n;
@@ -594,8 +628,10 @@ async function draftWow(dur) {
         }
       });
       if (tip) { pen.style.display = ''; pen.setAttribute('transform', `translate(${tip.x} ${tip.y}) rotate(-35) scale(${size})`); } else pen.style.display = 'none';
-      document.querySelector('.cap').textContent = words;
-    }, [t, dur]);
+      // Her own numbers under the drawing in place of the app's step names (Fable's review, Dec 9: the step label was
+      // unreadable, and the film said the pattern is hers without showing what makes it so).
+      document.querySelector('.cap').textContent = DRAFT_FROM;
+    }, [t, dur, DRAFT_FROM]);
     await page.screenshot({ path: join(dir, `f${String(f).padStart(4, '0')}.png`) });
   }
   const out = join(work, `wow-${k++}.mp4`);
@@ -689,6 +725,25 @@ async function threeChecks() {
 // eye more"), NOTE_SCALE to try others. A line too long for the screen at that size goes on two, each written in turn.
 const NOTE_SCALE = Number(process.env.NOTE_SCALE ?? 1.5);
 const HAND = WIDE ? { size: 60 * NOTE_SCALE, css: 'left:96px;top:52px', max: VW - 192 } : { size: 46 * NOTE_SCALE, css: 'left:0;right:0;top:30px;text-align:center', max: VW - 36 };
+// A pencil line drawn along the hem as the dress settles, ticks at its ends, so "Hem sits level." is shown, not only said
+// (Fable's review, Dec 9). Where the hem sits on the card is measured from the cut (film pixels): HEM_LINE=x0,x1,y.
+const HEM_LINE = (process.env.HEM_LINE ?? (WIDE ? '930,1190,1036' : '355,735,1688')).split(',').map(Number);
+async function pencilHem(secs = 0.7) {
+  const [x0, x1, y] = HEM_LINE.map((v) => v * (VW / W));
+  const dir = mkdtempSync(join(work, 'pencil-'));
+  await page.evaluate(([css, h]) => {
+    document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
+    const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
+    document.body.innerHTML = h;
+  }, [CSS + `svg{position:fixed;left:0;top:0;width:${VW}px;height:${VH}px;overflow:visible}`, `<svg viewBox="0 0 ${VW} ${VH}"><path id="pl" d="M${x0} ${y - 6} v12 M${x0} ${y} C${x0 + (x1 - x0) * 0.3} ${y + 0.8} ${x0 + (x1 - x0) * 0.7} ${y - 0.8} ${x1} ${y} M${x1} ${y - 6} v12" fill="none" stroke="#f2c2b8" stroke-width="${WIDE ? 2.2 : 1.8}" stroke-linecap="round" style="filter:drop-shadow(0 1px 1px rgba(0,0,0,.55))"/></svg>`]);
+  const frames = Math.ceil(secs * FPS);
+  const len = await page.evaluate(() => document.getElementById('pl').getTotalLength());
+  for (let f = 0; f <= frames; f++) {
+    await page.evaluate(([u, len]) => { const el = document.getElementById('pl'); el.style.strokeDasharray = `${len} ${len}`; el.style.strokeDashoffset = String(len * (1 - u)); }, [f / frames, len]);
+    await page.screenshot({ path: join(dir, `${String(f).padStart(4, '0')}.png`), omitBackground: true });
+  }
+  return { frames: join(dir, '%04d.png'), last: join(dir, `${String(frames).padStart(4, '0')}.png`) };
+}
 const hands = {};
 // where 'beside': on a computer, written on the bare wall right of the form, not over its top (Fable's cold read,
 // Dec 8: the words ran across the form's shoulders).
@@ -743,7 +798,7 @@ async function note(line0, where) {
 }
 // The scroll down the collection's looks, the way down to Print my pattern, and projector mode, as recorded
 // (record-tour-shots.mjs: the phone's scrolls are longer).
-const COLLECTION = WIDE ? { from: 4.7, dur: 3.2, speed: 0.65, zoom: [1.02, 1.02], at: [0.5, 0.5] } : { from: 4.6, dur: 4.4, speed: 0.85, drop: 0.05, frame: [0.21, 1.1] }; // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
+const COLLECTION = WIDE ? { from: 4.7, dur: 3.4, speed: 0.45, zoom: [1.22, 1.22], at: [0.5, 0.4] } : { from: 4.6, dur: 4.2, speed: 0.5, drop: 0.05, frame: [0.21, 1.1] }; // slow enough to read a look (Fable's review, Dec 9: the looks went past too fast) // shorter at the same slow speed (Cat, Nov 18) // slower again (Cat, Nov 18: the scroll through the collection went too fast) // from the first look, past the page's own title and words (Cat, Nov 17: the line and the app's headings competed) // drawn in on a computer (the critics' reviews, Nov 16: 8 s was long, half the frame empty); slower, so two or three looks can be seen (critic, Nov 17) // on a phone the band above the look is kept black, so Make this look never shows behind the words as the page scrolls (Fable, Nov 15)
 // The garment grid drawn in a little and sitting right under its line, the page's question left out in the take
 // (Cat, Nov 18: bigger, less empty black); then the Style page's drawing window alone, for the dress the pick opens.
 const CHOOSE_IN = WIDE ? { zoom: [1.12, 1.12], at: [0.5, 0.462], drop: 0.045, frame: [0.24, 1.1, -1, 2, 0.02, 0.03] } : { zoom: [1.08, 1.08], at: [0.5, 0.463], drop: 0.1, frame: [0.27, 1.1, -1, 2, 0.02, 0.03] }; // on a phone set lower, under the two lines of words (Dec 8 check: "Design your own look," sat over the page's heading)
@@ -910,16 +965,34 @@ const piecesPic = async (ink, width) => {
 // list of measurements on black was dull and "the black bar is not needed"; the plan she said yes to).
 const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', 0.1, 0.43], ['hip', '90', 0.55, 0.61]];
 const numbersMoment = (dur) => canvasMoment(dur, `
-  const P = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to;
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+  // The welcome's form at the size the opening leaves it, coming slowly closer, with no straight edge cut across it and
+  // never down to the legs (Cat, Dec 10: "I just want the size of the form to stay the same from the welcome screen and
+  // it just comes closer, we never see legs"): drawn without the opening's box, then faded softly in above the shoulders
+  // and out below the hip.
+  const T0 = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to, push = 1 + 0.07 * ease(t / ${dur});
+  const P = { S: T0.S * push, x: T0.x, y: T0.y, fade: 0, box: { x: 0, y: 0, w: W / a.k, h: H / a.k } };
   // On a phone the line goes on two lines, so the form glides down a little as it is written, clear of it. The form
   // drawn sits lower in its box than the box's top, so it goes 35 px less (Cat, Dec 8: it went too far down).
   // Cat, Dec 9: the form stays where the tape left it ("should not go lower after waist measure"); FORM_DOWN=1 brings back the glide.
   const down = ${WIDE || process.env.FORM_DOWN !== '1' ? 0 : `(${BAND.top} * H / a.k + ((1 - ${BAND.top}) * H / a.k - P.box.h) * ${BIAS} - P.box.y - 35 / a.k)`} * ease((t - 0.1) / 0.9);
-  g.setTransform(a.k, 0, 0, a.k, 0, a.k * down);
-  a.op.paintWallOpening(g, P, P, a.op.WALL_OPENING_END);
-  g.setTransform(1, 0, 0, 1, 0, 0);
+  a.off ??= Object.assign(document.createElement('canvas'), { width: W, height: H });
+  const o = a.off.getContext('2d');
+  o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H);
+  o.setTransform(a.k, 0, 0, a.k, 0, a.k * down);
+  a.op.paintWallOpening(o, P, P, a.op.WALL_OPENING_END);
+  o.setTransform(1, 0, 0, 1, 0, 0);
   const S = P.S * a.k, cx = P.x * a.k, wy = (P.y + down) * a.k;
+  {
+    // Soft in from where the opening's box began (above the shoulders), soft out from the hip to a little below it.
+    const top = (T0.box.y + down) * a.k, hipY = wy + 0.62 * S, m = o.createLinearGradient(0, 0, 0, H);
+    const at = (y) => Math.max(0, Math.min(1, y / H));
+    m.addColorStop(at(top - 0.12 * S), 'rgba(0,0,0,0)'); m.addColorStop(at(top + 0.1 * S), 'rgba(0,0,0,1)');
+    m.addColorStop(at(hipY), 'rgba(0,0,0,1)'); m.addColorStop(at(hipY + 0.3 * S), 'rgba(0,0,0,0)');
+    o.globalCompositeOperation = 'destination-in'; o.fillStyle = m; o.fillRect(0, 0, W, H);
+    o.globalCompositeOperation = 'source-over';
+    g.drawImage(a.off, 0, 0);
+  }
   // On a phone the form stands on a dressmaker's stand in black ink, like the stair, drawn in downwards, so the wall
   // under it isn't empty (Cat, Dec 8: "looks like there's an element missing").
   if (${!WIDE && process.env.FORM_STAND === '1'}) { // off: Cat picked none (Dec 8)
@@ -1031,7 +1104,7 @@ const projectMoment = async (dur) => {
       g.drawImage(a.pieces, ox, oy, aw, ah);
       g.restore();
     }
-  `, { pieces: pic.url, cloth: dataUrl(resolve('scripts/tour/fabric-leopard.jpg'), 'image/jpeg') });
+  `, { pieces: pic.url, cloth: dataUrl(resolve(IVORY ? 'scripts/tour/fabric-ivory-silk.jpg' : FLUTTER ? 'scripts/tour/fabric-butter-viscose.jpg' : 'scripts/tour/fabric-leopard.jpg'), 'image/jpeg') });
 };
 // Sew: the step's own picture large on the wall, its edges stitched in blush as if sewn while you watch (Cat, Dec 8:
 // "make the sewing instructions part more wow"). From Sewing mode's step 4, Neaten the edges: the thick lines are where
@@ -1072,16 +1145,17 @@ const sewMoment = (dur) => {
 // Sew: the app's own sewing demos playing, one step after another, each picture stitching itself in as Sewing mode
 // shows it (Cat, Dec 8: "show off sewing section more, have sewing demos playing"). The take walks through the steps
 // (record-tour-shots.mjs keeps when each starts in sew-marks.json); each is cut to its picture and title.
-const SEW_DEMO = WIDE ? { crop: [0.01, 0.06, 0.98, 0.78], dur: 2.6 } : { crop: [0, 0.1, 1, 0.52], dur: 2.6 };
+// Three steps, each held long enough to see its first line ticked, the tick in the card (Fable's review, Dec 9).
+const SEW_DEMO = WIDE ? { crop: [0.01, 0.04, 0.98, 0.84] /* the row of step pictures under it left out, the step larger */, dur: 3.0, steps: 3, from: 1.4 } : { crop: [0, 0.1, 1, 0.64], dur: 3.0, steps: 3, from: 1.4 }; // the tick lands about 3.4 s into a step
 async function sewDemos(line) {
   const marks = JSON.parse(readFileSync(join(SHOTS, 'sew-marks.json'), 'utf8'));
   // The step before the first mark (the darts) starts one step's length earlier.
-  const starts = [marks[0] - (marks[1] - marks[0]), ...marks].slice(0, 4);
+  const starts = [marks[0] - (marks[1] - marks[0]), ...marks].slice(0, SEW_DEMO.steps);
   const said = await note(line);
   let out;
   for (const [i, at] of starts.entries()) {
     const last = i === starts.length - 1;
-    const pc = await piece({ shot: 'sew', from: at + 0.3, dur: SEW_DEMO.dur, crop: SEW_DEMO.crop, fadeOut: last ? 0.5 : 0, notes: [[said, i ? -1 : 0.3, SEW_DEMO.dur]] });
+    const pc = await piece({ shot: 'sew', from: at + (SEW_DEMO.from ?? 0.3), dur: SEW_DEMO.dur, crop: SEW_DEMO.crop, fadeOut: last ? 0.5 : 0, notes: [[said, i ? -1 : 0.3, SEW_DEMO.dur]] });
     out = out ? await dissolve(out, pc, 0.4) : pc;
   }
   return out;
@@ -1089,7 +1163,7 @@ async function sewDemos(line) {
 // Describe your vision, made for the film (Cat, Dec 8, 2A): only the page's heading, the idea written in large and the
 // dress it becomes drawn big beside it; the small labels, help lines and buttons left out ("too repetitive", "we
 // don't need button"). The heading and the idea are the app's own words on that page (MeasureStepsScreen describe).
-const IDEA = 'A midi dress with long sleeves and a round neck';
+const IDEA = IVORY ? 'An ivory maxi dress with long sleeves and a low waist' : FLUTTER ? 'A midi dress with flutter sleeves and a dropped waist' : 'A midi dress with long sleeves and a round neck';
 const describeMoment = (dur) => canvasMoment(dur, `
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   const k = a.k, wide = ${WIDE}, d = a.dress;
@@ -1134,7 +1208,7 @@ const describeMoment = (dur) => canvasMoment(dur, `
     g.shadowColor = 'rgba(0,0,0,0.4)'; g.shadowBlur = 30; g.shadowOffsetY = 16;
     g.drawImage(d, dx, dy, dw, dh); g.restore();
   }
-`, { dress: dataUrl(resolve('scripts/tour/describe-dress-cut.png'), 'image/png') });
+`, { dress: dataUrl(resolve(IVORY ? 'scripts/tour/describe-dress-cut-ivory.png' : FLUTTER ? 'scripts/tour/describe-dress-cut-flutter.png' : 'scripts/tour/describe-dress-cut.png'), 'image/png') });
 // A chapter's room (Creative: Chapter art films, Dec 8: the stair on the wall, the door opening, the room): its 4 s cut
 // for the film's shape, last second held. CHAPTER_ART points at the folder of cuts.
 const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-films/journey-house/cuts'; // the house journey Cat locked (Dec 8): lights on at each door, the door held through the push
@@ -1224,7 +1298,9 @@ const CUTS = {
     // Whole and still, so the opening's form lands on the take's own form (filmOpening's wall opening); the waist page's
     // words are left out in the take itself.
     // On a phone the take is set lower by the opening's TALL_SINK, where the opening lands the form (Cat, Dec 8).
-    const WAIST_IN = { onWall: true, sink: WIDE ? 0 : Math.round(Number(readFileSync(resolve('src/ui/filmOpening.ts'), 'utf8').match(/TALL_SINK = (\d+)/)[1]) * (W / VW)) }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
+    // On a computer the page's number box, top right, is walled over: it drew as a faint ghost with a glow and a line down
+    // the wall beside the words (Cat, Dec 10: "glitchy"); the number is written on the form just after.
+    const WAIST_IN = { onWall: true, frame: WIDE ? [-1, 2, -1, 0.6, 0.03, 0.03] : [-1, 0.6, -1, 2, 0.03, 0.04] /* on a phone the typed 62 under the form too, in the app's type (Cat, Dec 10: "62 is wrong font"); the numbers are handwritten on the form next */, sink: WIDE ? 0 : Math.round(60 * (W / VW)) }; // the cm/in switch cut at the right edge masked; on a phone drawn in closer, nearer the size of the opening's form, as far as the typed number allows (Cat, Nov 18: no jarring jump)
     // From the tape round the waist to the number in, ending just before Next is pressed: the recorder holds the
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
     // From the moment the form has landed on the waist page (the app's own carry is done under the take's dip).
@@ -1251,7 +1327,12 @@ const CUTS = {
       // No chapter cards on black (Cat, Dec 7: the wall through to the end): the opening lands on the waist page.
       // The opening lands, then the Measure room (Cat, Dec 8: a room for every chapter), the tape, and the numbers in
       // pencil on the form in place of the list on black.
-      released ? shaping : await dissolve(await dissolve(await wallOpening(), shaping, 0.5), /* no Measure room: nothing may come between the form landing and the tape (Cat, Dec 8) */ await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: f, notes: [[drafted, 0.3, 4.5]] }), 0.5),
+      // The app's waist page (a close-up cut across the form) left out (Cat, Dec 10: "the form shouldn't get chopped like
+      // this, it should just come closer, smoothly"): the opening's whole form comes on closer and the numbers are written
+      // on it under both lines. TOUR_TAPE=1 puts the waist page back.
+      released ? shaping : process.env.TOUR_TAPE === '1'
+        ? await dissolve(await dissolve(await wallOpening(), shaping, 0.5), await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: 0.3, notes: [[drafted, 0.3, 4.5]] }), 0.5)
+        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6), dur: 6.6, fadeOut: 0.3, notes: [[said, 0.2, 3.0], [drafted, 3.3, 6.3]] }), 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
     const opening = [
@@ -1273,7 +1354,7 @@ const CUTS = {
       // The room dissolves into the doors, never back to the bare wall between (Cat, Dec 8: "Art chapters should fade
       // into the next screens").
       ...await (async () => { const [first, ...rest] = await (async () => {
-        const said = await note('Design your own look,', 'low');
+        const said = await note(process.env.WAYS_OLD === '1' ? 'Design your own look,' : 'or design your own look.', 'low');
         const look = CHOOSE_IN;
         const CM = join(SHOTS, 'choose-marks.json');
         if (existsSync(CM)) {
@@ -1319,8 +1400,13 @@ const CUTS = {
           await piece({ onWall: true, shot: 'choose', ...run, ...look, fadeIn: 0, notes: [[said, 0.2, run.dur + 1]] }),
           await dissolve(hold, drawing, 1.8),
         ];
-      })(); return [await dissolve(await roomMoment('style', { ...ROOM_AGAIN, fadeOut: 0 }), first, 0.6), ...rest]; })(),
-      await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6),
+      })();
+        // The three ways in, the one taken last: a house look, a photo, then describing your own, so the described dress
+        // flows straight into the styling (Fable's 10/10 plan, Cat picked it Dec 9). WAYS_OLD=1 keeps the old order.
+        if (process.env.WAYS_OLD === '1') return [await dissolve(await roomMoment('style', { ...ROOM_AGAIN, fadeOut: 0 }), first, 0.6), ...rest, await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6)];
+        const ways = await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: 0, fadeOut: 0, notes: [[await note('Choose a house look,'), 0.2, COLLECTION.dur - 0.3]] }), await photoMoment('start from a photo,'), 0.6);
+        return [await dissolve(await dissolve(await roomMoment('style', { ...ROOM_AGAIN, fadeOut: 0 }), ways, 0.6), first, 0.6), ...rest];
+      })(),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
       // 2026-10-24: no flash back to the dress between them), each dissolving into the next.
       // Shop the fabric sits with Style, straight after the dress is styled (Cat, 2026-11-02: not after the
@@ -1334,7 +1420,7 @@ const CUTS = {
       await (async () => {
         const drafts = existsSync(join(SHOTS, 'draft.mp4'));
         const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
-        const turn = await piece({ shot: 'round', from: 3, dur: TURN_DUR, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, TURN_DUR - 0.3]] });
+        const turn = await piece({ shot: 'round', from: 3, dur: TURN_DUR, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, TURN_DUR - 0.3], ...(process.env.HEM_PENCIL === '0' ? [] : [[await pencilHem(), TURN_DUR - 2.2, TURN_DUR - 0.3]])] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
         // The dress turning dissolves into the Print room, print and project, then the Sew room, each into the next, so
@@ -1350,6 +1436,9 @@ const CUTS = {
         const both = await dissolve(printing, sewing, 1.2);
         return both;
         };
+        // No All round card here (Cat, Dec 10: "Drop this screen of 3d, can skip seams meet line"): the pattern goes
+        // straight on to Print, and the dress turns faded behind the last line instead. TOUR_TURN=1 brings the card back.
+        if (process.env.TOUR_TURN !== '1') { beats.turnLen = 0; return beats.turn = await dissolve(before, await printAndSew(), 1.2); }
         return beats.turn = await dissolve(await dissolve(before, turn, 0.6), await printAndSew(), 1.2);
       })(),
       // The All round comes up from black after the pattern, so the turning dress never shows through the sheet.
@@ -1370,7 +1459,7 @@ const CUTS = {
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]
         // E3 (Cat, Nov 22): the title over the dress still turning, faded back, so the last thing seen is the garment;
         // its first word in blush, as on the three lines (B2). No line under it.
-        : process.env.TOUR_END_ROUND !== '1' ? [beats.end = await piece({ onWall: true, still: await wallPic(), dur: 4.2, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] // the line alone, larger, then the name (Cat, Dec 8, 3B)
+        : process.env.TOUR_END_ROUND !== '1' ? [beats.end = await piece({ onWall: true, src: await fadedTurn(4.6), dur: 4.6, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.6]] })] // the line alone, larger, then the name (Cat, Dec 8, 3B)
         : [beats.end = await piece({ shot: 'round', from: 8.6, dur: 4.5, speed: 0.6, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1, 1.04], at: [0.5, 0.5] }), fadeIn: 0.8, fadeOut: 1.2, notes: [[await note('Drafted to your body.'), 0.5, 4.5]] })]),
       await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 }), // a second longer, so the ending lands (Fable's review, Nov 15)
     ];
@@ -1431,7 +1520,7 @@ const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your
 const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
 const DRAFT_WOW = Number(process.env.DRAFT_WOW ?? 10); // a bit longer on the wall, in place of the app's pattern screen (Cat, Dec 8)
 const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftWow(DRAFT_WOW + 0.3), dur: DRAFT_WOW, fadeOut: 0.4, notes: [[await note(line), 0.3, DRAFT_WOW - 0.3]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
-const pieces = process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const pieces = process.env.ONLY === 'end' ? [await piece({ onWall: true, src: await fadedTurn(4.6), dur: 4.6, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.6]] }), await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 })] : process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 // On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
 // 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
