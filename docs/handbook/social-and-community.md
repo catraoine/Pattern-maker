@@ -38,6 +38,10 @@ announced Apr 1, 2027 (entries close Apr 30, winner May 7, Drop 01 Jun 24); new 
 from ~Aug 1; AW27 collection post Sep 9, 2027. Projector mode gets its own post only after a real
 projector test.
 
+**Calendar freeze (Cat, Dec 11, 2026: "Yes"):** the Metricool calendar is frozen until Jan 15, 2027. Only Cat's own
+words change it. Creative: Plan social to launch is the only thread that edits it; every other thread sends its ask
+there.
+
 ## Community (decided Oct 28)
 
 Instagram only until launch: broadcast channel "Maison Tracé: Atelier notes" (no private group chat, and no
