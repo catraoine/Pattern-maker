@@ -1,0 +1,83 @@
+/* The waitlist's language as one flag in the page's corner, and its coming-soon line on a black bar (Cat, Dec 10: "the
+   new language selector" and "the black bar for opening and offer", ahead of the rest of the welcome pair). */
+
+/* The waitlist's coming-soon line on a nearly solid black bar across the words' width. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+  margin: 0;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.86);
+  color: #f2ece0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: none;
+}
+
+/* The language as one small flag in the top right corner, opposite the stamp; the others open in a small black box
+   under it. On the page itself (LangPick draws it on the body), so it scrolls away with the stamp. */
+.lang-pick {
+  position: absolute;
+  z-index: 30;
+  top: 10px;
+  right: 12px;
+}
+.lang-pick-now {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  background: none;
+  color: rgba(242, 236, 224, 0.85);
+  cursor: pointer;
+}
+.lang-pick-now svg:first-child {
+  display: block;
+  width: 24px;
+  height: 16px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.lang-pick-now:focus-visible {
+  outline: 1px solid var(--gild);
+  outline-offset: -2px;
+}
+.lang-pick-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% - 4px);
+  padding: 4px 8px;
+  /* The panel's soft see-through black, not a solid box (Cat, Dec 9). */
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 18px 10px rgba(0, 0, 0, 0.32);
+}
+.lang-pick-menu .lang-flags {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+@media (min-width: 960px) {
+  .lang-pick {
+    top: 14px;
+    right: 24px;
+  }
+}
+
+
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+    font-size: 16px;
+  }
+}
+
+/* The flag steps out of the way while How it works plays, as the page's words do. */
+.lang-pick {
+  transition: opacity 0.4s;
+}
+body:has(.welcome.pulling) .lang-pick {
+  opacity: 0;
+  pointer-events: none;
+}
