@@ -77,7 +77,9 @@ type RoundMaterial = THREE.MeshStandardMaterial & { uniforms: RoundUniforms };
 const FINISH: Record<string, { rough: number; sheen?: number; sheenRough?: number; coat?: number }> = {
   // Silk and satin with a soft sheen where they turn from the light, as the cloth has (Cat's D4, Dec 2: the silk read flat).
   satin: { rough: 0.32, sheen: 0.3, sheenRough: 0.3 },
-  silk: { rough: 0.36, sheen: 0.3, sheenRough: 0.3 },
+  // (Silk a little rougher, its sheen a little stronger: at 0.36 a plain silk shone hard and wet, like vinyl, How it works
+  // film 2, Dec 10.)
+  silk: { rough: 0.5, sheen: 0.45, sheenRough: 0.35 },
   viscose: { rough: 0.6 },
   modal: { rough: 0.65 },
   polyester: { rough: 0.62 },

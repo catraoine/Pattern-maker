@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release FV** (Dec 9, Cat's 3:19 pm "Ship"): How it works film with Cat's Dec 9 notes (edges fade into the wall,
-title up longer, no In testing note); chapter film music starts only as you reach the door; watch the films again from the
-Style cover and Your account; brass plaque by the front door; paper tags in Style and Sew. On top of FU. Rollback = release
-FU. Releases CW to FV went out Nov 17 to Dec 9;
+Live: **release GD** (Dec 10, Cat's 5:04 pm "Ship"): Ivory Bias Slip, Nineties slip maxi and Bias cut dresses back to
+their approved cut (GA's Blush Shift hip change had reached them by mistake); the Blush Shift keeps its new hip. On top of
+GC. Rollback = release GC. Releases CW to GD went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

@@ -425,3 +425,141 @@ export function layBodiceWaist({ extra, gatheredSkirt, B, res }: Pick<DrapeState
     }
   }
 }
+
+// Where a neckline meets the shoulder seam the form's neck sweeps out into its shoulders in a hollow. The coarse sim
+// laid the neck's corner up that hollow, on the neck's side, left the cloth round it bridging the hollow (a cm off the
+// form, two or three at its points), and the back neck rode up the back of the neck above it: from the front the
+// shoulder rose to the neck and met the neckline in a tight point, on every neckline (Cat, Dec 10: "the fabric should
+// curve the other way not in this tight V ... smoother and a bit more boat"). Worn, the neck's corner lies on the
+// shoulder below the hollow, and the back neck falls away from it to the centre back, the neckline rounding over into
+// the shoulder line. So, on each side: the cloth round the corner is laid on the form; then slid down the form's
+// surface away from the neck, most at the corner and none from a hand's width off; then a back neck standing higher
+// than a drafted back neck would (falling about 1.5 cm from the corner to the centre back) is slid down to it, the
+// cloth below it with it, fading out over a few cm. Each the same distance off the form as it was. (By its place on
+// the form, not its piece, so the shoulder seam stays sewn. Not under a collar, ruffle or cape, sewn to the neckline
+// as cut.)
+export function openNeckCorners({ o, B, res, sp }: Pick<DrapeState, 'o' | 'B' | 'res' | 'sp'>) {
+  // (Nor a coat's or jacket's neckline, laid by its own tailored passes: moved here too, a collarless coat's centre
+  // front parted from its back by 2 cm, Dec 10.)
+  if (knob('__noNeckOpen') || o.buttons || B.panels.some((p) => p.role === 'collar' && !p.hidden)) return;
+  const tops = B.panels.filter((p) => !p.hidden && (p.role === 'front' || p.role === 'back') && p.mesh.runs.neck?.length && !p.pc.meta.cowl);
+  // Only the top's own cloth moves, front and back (a facing under it too): a sleeve's cap is laid by its own passes,
+  // and clampToBody leaves sleeves alone. (Each point with how far off the form its piece lies.)
+  const own: [number, number][] = [];
+  for (const p of B.panels) if (p.role === 'front' || p.role === 'back') p.mesh.pts.forEach((_, i) => own.push([(p.base + i) * 3, p.thick[i] ?? 0]));
+  // The neck's corner on a side: the shoulder seam's point nearest the neck, and how long that seam is.
+  const cornerOf = (side: number): [V3, number] | undefined => {
+    let best: V3 | undefined;
+    const seam: V3[] = [];
+    for (const p of tops)
+      for (const i of (p.mesh.runs.shoulder ?? []).flat()) {
+        const I = (p.base + i) * 3;
+        if (res[I] * side <= 0) continue;
+        const v: V3 = [res[I], res[I + 1], res[I + 2]];
+        seam.push(v);
+        if (!best || Math.hypot(v[0], v[2]) < Math.hypot(best[0], best[2])) best = v;
+      }
+    if (!best) return undefined;
+    const b = best;
+    return [b, Math.max(...seam.map((v) => Math.hypot(v[0] - b[0], v[1] - b[1], v[2] - b[2])))];
+  };
+  const smooth = (u: number) => u * u * (3 - 2 * u);
+  // Cloth standing well off the form, a puff or a gathered neck's fullness, is left as it stands: fully moved up to 2 cm
+  // off, not at all from 3. (Faded, not cut off, so neighbouring points don't part.)
+  const loose = (off: number) => smooth(Math.min(1, Math.max(0, 3 - off)));
+  // A point slid down the form's surface at its place round the body, a quarter centimetre at a time, as far off it
+  // as it was.
+  const slide = (I: number, move: number) => {
+    const a = Math.atan2(res[I], res[I + 2]);
+    let c = res[I + 1];
+    const off = Math.hypot(res[I], res[I + 2]) - sp.bodyR(a, c);
+    for (let left = move * loose(off); left > 1e-6; left -= 0.25) {
+      const step = Math.min(0.25, left);
+      const dr = sp.bodyR(a, c + 0.05) - sp.bodyR(a, c);
+      c += (0.05 * step) / Math.hypot(0.05, dr);
+    }
+    const r = sp.bodyR(a, c) + off;
+    res[I] = Math.sin(a) * r;
+    res[I + 1] = c;
+    res[I + 2] = Math.cos(a) * r;
+  };
+  // How steeply the form's surface falls from a point, down and out (rise over run): up the neck's side it is steep,
+  // on the shoulder gentle.
+  const steep = (a: number, c: number) => 0.5 / Math.max(0.05, sp.bodyR(a, c + 0.5) - sp.bodyR(a, c));
+  const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+  // (Each half on its own, a point on the centre with the first.)
+  const onSide = (I: number, side: number) => (side > 0 ? res[I] >= 0 : res[I] < 0);
+  for (const side of [1, -1]) {
+    const at = cornerOf(side);
+    if (!at) continue;
+    const [N, seamLen] = at;
+    // The reaches are a grown woman's, for a shoulder seam of 12 cm; a shorter shoulder (a child's) takes them shorter.
+    const k = Math.min(1, seamLen / 12);
+    const most = (knob('__neckOpen') ?? 3.5) * k;
+    const reach = (knob('__neckOpenR') ?? 9) * k;
+    const layReach = (knob('__neckLayR') ?? 4) * k;
+    const backReach = (knob('__neckBackR') ?? 5) * k;
+    const backDrop = (knob('__neckBackDrop') ?? 1.5) * k;
+    const backMost = (knob('__neckBackMost') ?? 2.5) * k;
+    // First the cloth round the corner laid on the form, its own thickness off it: the sim leaves it bridging the
+    // hollow, a centimetre or more off, two or three at the corner's points, and they stood out as points.
+    for (const [I, thick] of own) {
+      if (!onSide(I, side)) continue;
+      const d = Math.hypot(res[I] - N[0], res[I + 1] - N[1], res[I + 2] - N[2]);
+      if (d >= layReach) continue;
+      const a = Math.atan2(res[I], res[I + 2]);
+      const rho = Math.hypot(res[I], res[I + 2]);
+      const lie = Math.max(0.4, thick);
+      const off = rho - sp.bodyR(a, res[I + 1]);
+      if (off <= lie) continue;
+      const r = rho - (off - lie) * smooth(1 - d / layReach) * loose(off);
+      res[I] = Math.sin(a) * r;
+      res[I + 2] = Math.cos(a) * r;
+    }
+    // Then slid down off the hollow. (Only as far as the corner lies up it: none where the form under it is already as
+    // gentle as a shoulder, a boat neck's or a wide square neck's corner.)
+    const lift = Math.min(1, Math.max(0, (steep(Math.atan2(N[0], N[2]), N[1]) - 0.35) / 0.4));
+    if (lift > 0)
+      for (const [I] of own) {
+        if (!onSide(I, side)) continue;
+        const d = Math.hypot(res[I] - N[0], res[I + 1] - N[1], res[I + 2] - N[2]);
+        if (d < reach) slide(I, most * lift * smooth(1 - d / reach));
+      }
+    // Then the back neck falling from the corner toward the centre back, slowly at first, as a back neck is drafted
+    // (its centre about 2 cm below the neck point): level with the corner or above it, the view's slight look from
+    // above showed it rising behind the corner as a point. (Height on the form runs downward. At most 2.5 cm: slid
+    // further, uncapped, the back of a T-shirt on a very large body stretched and folded, Dec 10.)
+    if (knob('__noNeckBack')) continue;
+    const C = cornerOf(side)![0];
+    const aC = Math.atan2(C[0], C[2]);
+    const toCB = Math.abs(wrapA(Math.PI - aC)) || 1;
+    // How far round from the corner toward the centre back a point is, 0 on the corner's front side.
+    const backward = (I: number) => {
+      const turn = wrapA(Math.atan2(res[I], res[I + 2]) - aC) * Math.sign(C[0] || 1);
+      return Math.min(1, Math.max(0, turn / toCB));
+    };
+    const high: [V3, number][] = [];
+    for (const p of tops)
+      if (p.role === 'back')
+        for (const i of p.mesh.runs.neck!.flat()) {
+          const I = (p.base + i) * 3;
+          if (!onSide(I, side)) continue;
+          const want = C[1] + backDrop * smooth(backward(I));
+          if (res[I + 1] < want) high.push([[res[I], res[I + 1], res[I + 2]], Math.min(backMost, want - res[I + 1])]);
+        }
+    if (!high.length) continue;
+    const moves: [number, number][] = [];
+    for (const [I] of own) {
+      if (!onSide(I, side)) continue;
+      let m = 0;
+      for (const [E, e] of high) {
+        const d = Math.hypot(res[I] - E[0], res[I + 1] - E[1], res[I + 2] - E[2]);
+        if (d < backReach) m = Math.max(m, e * smooth(1 - d / backReach));
+      }
+      // (Only the back: the front's neckline beside the corner stays where it is, the seam's own points barely move.)
+      m *= Math.min(1, backward(I) / 0.1);
+      if (m > 0) moves.push([I, m]);
+    }
+    for (const [I, m] of moves) slide(I, m);
+  }
+}

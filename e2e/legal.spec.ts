@@ -41,6 +41,9 @@ test('legal pages open from Your account mid-pattern, and back returns there', a
   await expect(h1(page, 'Privacy Policy')).toBeVisible();
   await headerBack(page).click();
   await expect(main.getByRole('heading', { name: 'Saved patterns' })).toBeVisible();
+  // Your account opens from the house (Dec 9): back steps to the house, then to the pattern.
+  await headerBack(page).click();
+  await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
   await headerBack(page).click();
   await expect(h1(page, 'Style your skirt')).toBeVisible();
 });

@@ -14,7 +14,7 @@ test('a stranger gets the waitlist where Begin was, and joining counts against t
   await expect(main.getByRole('button', { name: 'Begin' })).toHaveCount(0);
   await expect(main.getByRole('button', { name: /how it works/i })).toBeVisible();
   // Nothing in the header leads into the app.
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
 
   await main.getByLabel('Your email').fill('ada@example.com');
   await main.getByRole('button', { name: 'Join the waitlist' }).click();
@@ -44,7 +44,7 @@ test('a stranger gets the waitlist where Begin was, and joining counts against t
   await expect(main.getByRole('button', { name: "How it's made" })).toHaveCount(0);
   await main.getByRole('button', { name: 'Privacy', exact: true }).click();
   await expect(main.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
   await page.getByRole('banner').getByRole('button', { name: 'Back' }).click();
   await expect(main.getByRole('heading', { level: 1, name: /You're on the list/ })).toBeVisible();
 });
@@ -122,11 +122,11 @@ test('maisontrace.co/privacy and /terms open those pages for a stranger, and lea
   await page.goto('/privacy');
   await skipLoading(page);
   await expect(main.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
   await page.goto('/terms/');
   await skipLoading(page);
   await expect(main.getByRole('heading', { level: 1, name: /Terms/ })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
 });
 
 test('a friend from a shared link is counted for whoever shared it', async ({ page }) => {

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, goCut, showAllTools, startWithExample, test } from './fixtures';
+import { expect, goCut, openAccount, showAllTools, startWithExample, test } from './fixtures';
 
 // Describe your toile in your own words (Cat, Nov 28): the reader's answer is stood in for here, so the walk checks
 // what the page does with it. Nothing is ticked until the person confirms, and they set the amounts.
@@ -58,7 +58,7 @@ test('a fit tester gets the name-only box by the tester form', async ({ page }) 
     localStorage.setItem('pattern-maker:account', JSON.stringify(a));
   });
   await page.reload();
-  await page.getByRole('button', { name: /^Your account/ }).click();
+  await openAccount(page);
   await page.getByText('Tester code on').click();
   const box = page.locator('.name-fit');
   await box.getByRole('button', { name: 'Top' }).click();

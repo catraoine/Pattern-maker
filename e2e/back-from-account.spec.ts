@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fillStepPages, measureMe, openFresh, test } from './fixtures';
+import { expect, fillStepPages, measureMe, openAccount, openFresh, test } from './fixtures';
 
 // Pretend tester DV walk, Nov 21: from a look's page, Your account, then Back, opened How styling works (or the look's
 // questions) in place of the look.
@@ -21,8 +21,11 @@ test('back from Your account returns to the look', async ({ page }) => {
     else await page.waitForTimeout(300);
   }
   await expect(made).toBeVisible();
-  await page.getByRole('button', { name: /account/i }).first().click();
+  await openAccount(page);
   await expect(main(page).getByText('Saved patterns', { exact: true })).toBeVisible();
+  // Your account opens from the house in the header's corner (Dec 9), so Back steps to the house, then the look.
+  await page.getByRole('button', { name: 'Back', exact: true }).first().click();
+  await expect(main(page).getByRole('heading', { name: 'The Maison' })).toBeVisible();
   await page.getByRole('button', { name: 'Back', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: /How styling works/ })).toHaveCount(0);
   await expect(made).toBeVisible();

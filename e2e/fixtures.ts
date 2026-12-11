@@ -496,7 +496,9 @@ export const headerBack = (page: Page) => page.getByRole('banner').getByRole('bu
 
 /** The header's "Your account" button, then wait for the account screen. */
 export async function openAccount(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: /^Your account/ }).click();
+  // Through the house in the header's corner: Your account is a row in the Maison (Cat's 2A, Dec 9).
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  await main(page).getByRole('navigation', { name: 'In the house' }).getByRole('button', { name: /^Your account/ }).click();
   await expect(main(page).getByRole('heading', { name: 'Saved patterns' })).toBeVisible();
 }
 

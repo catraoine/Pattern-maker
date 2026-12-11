@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, openFold, startWithExample, stepButton, test } from './fixtures';
+import { expect, openAccount, openFold, startWithExample, stepButton, test } from './fixtures';
 
 const SHOTS = process.env.SHOTS_DIR;
 
@@ -37,7 +37,7 @@ test('hold to leave a note: only on a tester device, never from a quick tap, one
   if (info.project.name === 'desktop') await page.locator('main svg.preview-svg').first().click({ button: 'right', position: { x: 40, y: 200 } });
   await expect(box).toHaveCount(0);
 
-  await page.getByRole('banner').getByRole('button', { name: /account/i }).click();
+  await openAccount(page);
   const fold = await openFold(page, 'Tester');
   await fold.getByLabel('Tester code').fill('example-code');
   await fold.getByRole('button', { name: 'Use code' }).click();
@@ -97,7 +97,7 @@ test('hold to leave a note: a choice says its own name once, and the box opens b
     return route.fulfill({ json: { ok: true } });
   });
   await startWithExample(page);
-  await page.getByRole('banner').getByRole('button', { name: /account/i }).click();
+  await openAccount(page);
   const fold = await openFold(page, 'Tester');
   await fold.getByLabel('Tester code').fill('example-code');
   await fold.getByRole('button', { name: 'Use code' }).click();
