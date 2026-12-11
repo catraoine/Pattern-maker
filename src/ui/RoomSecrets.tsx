@@ -29,8 +29,8 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   // The chair and the dress are their own pictures (from the films thread's layers, Dec 9) over the room with them taken
   // out: the chair's shell swivels round on its base, the dress swings on its hanger from the hook.
   'style-cover': [
-    { kind: 'chair', label: 'The chair', box: [84 / 1080, 837 / 1080, 406 / 1080, 476 / 1080], prop: { src: '/rooms/style-chair.webp', origin: [196 / 406, 1] } },
-    { kind: 'dress', label: 'The pink dress', box: [476 / 1080, 290 / 1080, 139 / 1080, 608 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [88 / 139, 3 / 608] } },
+    { kind: 'chair', label: 'The chair', box: [86 / 1080, 837 / 1080, 402 / 1080, 472 / 1080], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] } },
+    { kind: 'dress', label: 'The pink dress', box: [481 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] } },
     { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16] },
   ],
   // public/rooms/sew-tall.webp and sew-wide.webp
