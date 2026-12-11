@@ -1,22 +1,26 @@
 import { expect, expectStyle, openFresh, openLengthStep, skipToExample, test } from './fixtures';
 
-// How styling works (Cat's A, Nov 14): a screen of its own the first time Style's questions open, then never again.
+// How styling works (Cat's A, Nov 14): the first time Style's questions open, then never again; a cream card over the
+// styling window (Cat, Dec 10), not a page of its own.
 test('the first Style shows how styling works once, then the questions', async ({ page }) => {
   // This visitor hasn't seen it (the other tests have).
   await page.addInitScript(() => localStorage.removeItem('maison-trace-style-intro'));
   await openFresh(page);
   await skipToExample(page);
   const main = page.getByRole('main');
-  await expect(main.getByRole('heading', { level: 1, name: /How styling works/ })).toBeVisible();
-  await expect(main.getByRole('listitem')).toHaveCount(4);
-  await expect(main.getByText('Tap a choice', { exact: true })).toBeVisible();
+  const card = main.getByRole('dialog', { name: /How styling works/ });
+  await expect(card.getByRole('heading', { name: /How styling works/ })).toBeVisible();
+  await expect(card.getByRole('listitem')).toHaveCount(4);
+  await expect(card.getByText('Tap a choice', { exact: true })).toBeVisible();
   // Only details a skirt has, in words that are on the screens (clarity review A3, Nov 22).
-  await expect(main.getByText(/covers one detail of your skirt, such as the fit, the length and the waist/)).toBeVisible();
-  await expect(main.getByText(/neckline|option card|styling window/)).toHaveCount(0);
-  await expect(main.getByText('The next screens take you through styling your skirt, one choice at a time.')).toBeVisible();
-  const start = main.getByRole('button', { name: 'Start styling' });
+  await expect(card.getByText(/covers one detail of your skirt, such as the fit, the length and the waist/)).toBeVisible();
+  await expect(card.getByText(/neckline|option card|styling window/)).toHaveCount(0);
+  await expect(card.getByText('The next screens take you through styling your skirt, one choice at a time.')).toBeVisible();
+  const start = card.getByRole('button', { name: 'Start styling' });
   await expect(start).toBeInViewport();
   await start.click();
+  // It fades away into the styling window behind it.
+  await expect(card).toHaveCount(0);
   await expectStyle(page, 'Skirt');
   expect(await page.evaluate(() => localStorage.getItem('maison-trace-style-intro'))).toBe('1');
 });
