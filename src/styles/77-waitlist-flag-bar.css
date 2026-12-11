@@ -1,11 +1,11 @@
 /* The waitlist's language as one flag in the page's corner, and its coming-soon line on a black bar (Cat, Dec 10: "the
    new language selector" and "the black bar for opening and offer", ahead of the rest of the welcome pair). */
 
-/* The waitlist's coming-soon line on a nearly solid black bar across the words' width. */
+/* The waitlist's coming-soon line on a softer, see-through black bar across the words' width, square edged (Cat, Dec 10). */
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
   margin: 0;
   padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.86);
+  background: rgba(0, 0, 0, 0.6);
   color: #f2ece0;
   font-size: 15px;
   line-height: 1.4;
@@ -80,4 +80,30 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-s
 body:has(.welcome.pulling) .lang-pick {
   opacity: 0;
   pointer-events: none;
+}
+
+/* The line under the title joins the coming-soon line in one black box with square edges (Cat, Dec 10: "put all the
+   design your pieces… in black box too"): the line is the box's top, the bar its foot, with no gap between. */
+html[data-welcome='wall'] .waitlist-page .welcome-card > h1 .t-label {
+  max-width: none;
+  margin-top: 12px;
+  padding: 12px 14px 6px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #f2ece0;
+  text-align: center;
+  text-shadow: none;
+}
+/* Pulled up by the card's own gap between them (14px on a phone, 20px on a computer), so the two halves meet exactly:
+   any overlap shows as a darker stripe through see-through black. */
+html[data-welcome='wall'] .waitlist-page .welcome-card > h1 + .stack.waitlist {
+  margin-top: -14px;
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card > h1 + .stack.waitlist {
+    margin-top: -20px;
+  }
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+  padding-top: 6px;
+  padding-bottom: 12px;
 }
