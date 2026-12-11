@@ -142,7 +142,7 @@ export type PleatFold = { top: P; hip: P; hem: P };
 // garment.ts can say what they are handed.
 
 /** What a garment has besides its top: its skirt, sleeves, collars, trousers and the rest, each as the pattern cuts it. */
-export interface DrapeExtra { skirt?: Piece[]; drop?: number; cropped?: boolean; slitCm?: number; sleeve?: Piece[]; collars?: CollarPart[]; trousers?: TrousersDraft; tiers?: TierBand[]; under?: Piece[]; puff?: number; cuff?: number; cuffBand?: Piece; cuffRuffle?: Piece; cuffTurn?: Piece; bishop?: boolean }
+export interface DrapeExtra { skirt?: Piece[]; drop?: number; /** A dress bodice's finished waist, for hugDroppedWaist. */ waistFin?: number; cropped?: boolean; slitCm?: number; sleeve?: Piece[]; collars?: CollarPart[]; trousers?: TrousersDraft; tiers?: TierBand[]; under?: Piece[]; puff?: number; cuff?: number; cuffBand?: Piece; cuffRuffle?: Piece; cuffTurn?: Piece; bishop?: boolean }
 
 /** A side slit's open edges (each point's distance up the seam from the hem), for the parting drawn after the sim. */
 export interface SlitEdge { p: Panel; ids: number[]; toHem: Map<number, number>; sign: number }

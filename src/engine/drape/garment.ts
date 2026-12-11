@@ -41,13 +41,13 @@ import type { V3, Panel, Draped, Chain, TorsoPiece, DrapeOptions, PleatFold, Dra
 import { TAU, FACED, STIFF_BEND_MAX, HOOD_BEND, stiffBendNow, STIFF_THICK, fullCircle, SHADOW_CORE } from './drapeConsts';
 import { ringAt, reflect } from './bodyRing';
 import { Builder, sew, dartLegs, isShell } from './builder';
-import { narrowed, spanOf, creasesOf, foldAt, hungSkirt } from './skirtPrep';
+import { narrowed, spanOf, creasesOf, foldAt, hungSkirt, gatheredHeld } from './skirtPrep';
 import { ownHalf, halfPiece, mirrorPiece, cowlFront } from './halves';
 import { collarsOf } from './collarsOf';
 import { trouserPanels, bandGeom, laySleeveRuffle, layLegRuffle } from './extraPanels';
-import { pleatsOwnLength, levelWaistAndHem, dropYokeTier, flareHem, evenTwoPieceFlare, levelGathers, biasSlip, layFlounce, seatBands, smoothFold, balloonHem } from './skirtPasses';
+import { pleatsOwnLength, levelWaistAndHem, dropYokeTier, flareHem, evenTwoPieceFlare, levelGathers, biasSlip, layFlounce, seatBands, smoothFold, balloonHem, evenGatheredTop } from './skirtPasses';
 import { easeSleeveCap, standPuffCrown, gatherBishopHem, layCuffs, closeArmholes } from './sleevePasses';
-import { easeCentreBack, openNeckCorners, hangFromStraps, fallAsCurtain, tapePlungeEdge, sewWholeBodiceWaist, closeBodiceSeams, relaxBodice, layBodiceWaist } from './topPasses';
+import { easeCentreBack, openNeckCorners, hugDroppedWaist, hangFromStraps, fallAsCurtain, tapePlungeEdge, sewWholeBodiceWaist, closeBodiceSeams, relaxBodice, layBodiceWaist } from './topPasses';
 import { holdPoppedCollars, creaseRollLines, closeTailoredNeckline, drawJacketNeckIn, layJacketNeckline, smoothCanvassedFront, smoothPlacket, layExtension, pressLapels, followLapelCollarEnds, turnTailoredCollarFall, turnShirtCollarFalls, lieStandOnShirt, smoothOpenCollars, closePoloBack, layPoloEdge, layButtonStand } from './collarPasses';
 import { hangFromYoke, snapGatheredSideSeams, smoothGatheredCentres } from './gatherPasses';
 import { drawNewSeams, placeButtons } from './drawPasses';
@@ -450,7 +450,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   const edgeW = new Map<number, number>();
   const bends: number[] = [];
   const chain: [number, number, number, number][] = [];
-  const hold: [number, number, number][] = [];
+  const hold: [number, number, number, number][] = [];
   // (Except round the bust: there the cloth eases over the curve, a few per cent, as a dart's shaping lets it.)
   const apexOf = new Map<Panel, P[]>();
   const nearApex = (p: Panel, x: number, y: number) => {
@@ -554,7 +554,8 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
     // (A bias slip dress, cut in one from the shoulder: its cloth gives from under the bust down, see biasBelow.)
     const biasBelow = o.fallOn === 'skirt' && !p.role.startsWith('peplum') ? (p.pc.meta.biasBelow as number | undefined) : undefined;
     const biasOf = o.bias && (o.fallOn === 'all' || (o.fallOn === 'skirt' && (p.role.startsWith('peplum') || biasBelow !== undefined))) && !knob('__noBias') ? knob('__bias') ?? (p.pc.meta.bias ? Math.min(0.3, o.bias * 3) : p.pc.meta.waistRadius ? o.bias * (knob('__circleBias') ?? 0.5) : o.bias) : 0;
-    const holdHere = !!extra.trousers && !!o.fall && o.fall > 1 && o.fallOn === 'all' && !knob('__noHold');
+    const firm = gatheredHeld(p);
+    const holdHere = (!!extra.trousers && !!o.fall && o.fall > 1 && o.fallOn === 'all' && !knob('__noHold')) || firm;
     const gr = p.pc.grain ? [p.pc.grain[1].x - p.pc.grain[0].x, p.pc.grain[1].y - p.pc.grain[0].y] : [0, 1];
     const grL = Math.hypot(gr[0], gr[1]) || 1;
     for (const [k, opp] of edgeSet) {
@@ -571,7 +572,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
       // (Down a trouser leg that falls harder than the light pull: held to its cut length too, so its weight drops it
       // straight off the hip rather than stretching it 3 times its cut, Fabric behaviour round 4. Not a skirt: held so,
       // a silk circle skirt and a satin tier folded into fins.)
-      if (holdHere && Math.abs(pts[u].y - pts[v].y) > (knob('__holdDy') ?? 0.85) * rest[rest.length - 1]) hold.push(pos[(u + p.base) * 3 + 1] < pos[(v + p.base) * 3 + 1] ? [u + p.base, v + p.base, rest[rest.length - 1]] : [v + p.base, u + p.base, rest[rest.length - 1]]);
+      if (holdHere && Math.abs(pts[u].y - pts[v].y) > (knob('__holdDy') ?? 0.85) * rest[rest.length - 1]) hold.push(pos[(u + p.base) * 3 + 1] < pos[(v + p.base) * 3 + 1] ? [u + p.base, v + p.base, rest[rest.length - 1], +firm] : [v + p.base, u + p.base, rest[rest.length - 1], +firm]);
       // (Running down the cloth, on a bodice: held to near its cut length in the sim, top first.)
       if ((p.role === 'front' || p.role === 'back') && !p.turned[u] && !p.turned[v] && Math.abs(pts[u].y - pts[v].y) > 0.5 * rest[rest.length - 1] && !nearApex(p, (pts[u].x + pts[v].x) / 2, (pts[u].y + pts[v].y) / 2))
         chain.push(pts[u].y < pts[v].y ? [u + p.base, v + p.base, rest[rest.length - 1], pts[u].y] : [v + p.base, u + p.base, rest[rest.length - 1], pts[v].y]);
@@ -843,7 +844,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
     // (Settled from the top: each held by the one above it, sorted by where the upper point starts.)
     ...(hold.length ? { hold: (() => {
       const h = [...hold].sort((m, n) => pos[m[0] * 3 + 1] - pos[n[0] * 3 + 1]);
-      return { up: Int32Array.from(h.map((q) => q[0])), lo: Int32Array.from(h.map((q) => q[1])), rest: Float64Array.from(h.map((q) => q[2])) };
+      return { up: Int32Array.from(h.map((q) => q[0])), lo: Int32Array.from(h.map((q) => q[1])), rest: Float64Array.from(h.map((q) => q[2])), ...(h.some((q) => q[3]) ? { firm: Uint8Array.from(h.map((q) => q[3])) } : {}) };
     })() } : {}),
     lieOn: lieOnOf(),
     bendW: Float64Array.from(bendW),
@@ -1524,6 +1525,8 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   // the bodice laid onto it was pulled in and out and down with them, torn along its edge; the gathers cover the seam.)
   const gatheredSkirt = B.panels.some((p) => !p.hidden && /peplum/.test(p.role) && (((p.pc.meta.gathered as number | undefined) ?? 1) > 1.05 || ((p.pc.meta.gatherShown as number | undefined) ?? 1) > 1.05));
   layBodiceWaist({ extra, gatheredSkirt, B, res });
+  hugDroppedWaist({ extra, B, res, sp, buttons }, posMirror);
+  evenGatheredTop({ extra, B, res, sp }, gatheredHeld, posMirror);
   // A neck ruffle is carried to meet its seam again: the passes above move the neckline it is gathered onto (a V or
   // scoop drawn down to its cut depth) and not the ruffle, which was left standing round the neck 2 to 10 cm above a
   // low front neck (All round quality, 2026-11-07). (The neckline itself is left as it is.)
@@ -1555,7 +1558,7 @@ export function drapeBodice(sp: Space, d: BodiceDraft, sleeve?: SleeveDraft, o: 
   if ((d as { peplum?: { backCm?: number } }).peplum?.backCm && !o.shapedHem) o = { ...o, shapedHem: true };
   const buttons = d.closure === 'front_buttons' && d.buttons ? { y: d.buttons.at.filter((y) => (o.openBelowY === undefined || y < o.openBelowY) && (o.openAboveY === undefined || y > o.openAboveY)), r: d.buttons.sizeCm / 2, waistY: d.front.waistCentre.y } : undefined;
   // (A cropped top's peplum hangs from its edge under the bust, as a dress's skirt hangs from an empire seam.)
-  return drape(sp, torso, { skirt: skirt.length ? skirt : undefined, drop: extra.drop ?? (d.raiseCm ? -d.raiseCm : undefined), cropped: !!d.raiseCm, tiers: extra.tiers, under: under.length ? under : undefined, ...(extra.slitCm ? { slitCm: extra.slitCm } : {}), puff: sleeve?.gathers?.crown, cuff: sleeve?.gathers?.hem ? (((pc) => (pc?.meta.roundCm ?? pc?.meta.lengthCm) as number | undefined)(sleeve.pieces.find((pc) => /band|cuff/i.test(pc.name)))) : undefined, cuffBand: sleeve?.pieces.find((pc) => pc.name === 'Cuff' || (pc.name === 'Tie cuff' && !knob('__noTieCuff'))), cuffRuffle: knob('__noCuffRuffle') ? undefined : sleeve?.pieces.find((pc) => pc.name === 'Sleeve ruffle'), cuffTurn: sleeve?.pieces.find((pc) => pc.name === 'Turned-back cuff'), bishop: !!sleeve && isBishop(sleeve), sleeve: sleeve?.pieces.filter(isShell), collars: collarsOf(pieces) }, { buttons, closedFront: true, curtain: d.finishedWaist >= d.finishedBust - 2 && !extra.skirt?.length, ...o });
+  return drape(sp, torso, { skirt: skirt.length ? skirt : undefined, ...(skirt.length ? { waistFin: d.finishedWaist } : {}), drop: extra.drop ?? (d.raiseCm ? -d.raiseCm : undefined), cropped: !!d.raiseCm, tiers: extra.tiers, under: under.length ? under : undefined, ...(extra.slitCm ? { slitCm: extra.slitCm } : {}), puff: sleeve?.gathers?.crown, cuff: sleeve?.gathers?.hem ? (((pc) => (pc?.meta.roundCm ?? pc?.meta.lengthCm) as number | undefined)(sleeve.pieces.find((pc) => /band|cuff/i.test(pc.name)))) : undefined, cuffBand: sleeve?.pieces.find((pc) => pc.name === 'Cuff' || (pc.name === 'Tie cuff' && !knob('__noTieCuff'))), cuffRuffle: knob('__noCuffRuffle') ? undefined : sleeve?.pieces.find((pc) => pc.name === 'Sleeve ruffle'), cuffTurn: sleeve?.pieces.find((pc) => pc.name === 'Turned-back cuff'), bishop: !!sleeve && isBishop(sleeve), sleeve: sleeve?.pieces.filter(isShell), collars: collarsOf(pieces) }, { buttons, closedFront: true, curtain: d.finishedWaist >= d.finishedBust - 2 && !extra.skirt?.length, ...o });
 }
 
 export function drapeDress(sp: Space, d: DressDraft, sleeve?: SleeveDraft, o: DrapeOptions = {}): Draped {

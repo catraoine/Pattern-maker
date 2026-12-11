@@ -46,7 +46,8 @@ export interface SimInput {
   /** Edges down a bodice held to near their cut length, top first; `k` how hard (1 under a long skirt's weight). */
   chain?: { up: Int32Array; lo: Int32Array; rest: Float64Array; k?: number };
   /** Edges down a hung cloth that falls harder than the light pull, held to near their cut length as `chain` is. */
-  hold?: { up: Int32Array; lo: Int32Array; rest: Float64Array };
+  /** (firm: held to its cut length outright, a gathered skirt's grain; see gatheredHeld in skirtPrep.ts.) */
+  hold?: { up: Int32Array; lo: Int32Array; rest: Float64Array; firm?: Uint8Array };
   /** Trouser legs: below the crotch the cloth lies on two legs, not the body. */
   legs?: { x: number; c0: number; c1: number; r0: number; r1: number };
   /** Points beside a fold and their flat distance from their own mirror across it: the cloth's bend carries on round
@@ -407,6 +408,8 @@ export function simulate(s: Space, inp: SimInput, steps = knob("__steps") ?? 260
     if (inp.hold) {
       const HL = knob('__holdLim') ?? LIM;
       const HK = knob('__holdK') ?? 0.3;
+      const FL = knob('__firmLim') ?? 1.02;
+      const FK = knob('__firmK') ?? 0.5;
       for (let q = 0; q < inp.hold.up.length; q++) {
         const u = inp.hold.up[q] * 3;
         const v = inp.hold.lo[q] * 3;
@@ -414,9 +417,10 @@ export function simulate(s: Space, inp: SimInput, steps = knob("__steps") ?? 260
         const dy = x[v + 1] - x[u + 1];
         const dz = x[v + 2] - x[u + 2];
         const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        const L = inp.hold.rest[q] * HL;
+        const firm = inp.hold.firm?.[q];
+        const L = inp.hold.rest[q] * (firm ? FL : HL);
         if (d <= L) continue;
-        const f = 1 - (1 - L / d) * HK;
+        const f = 1 - (1 - L / d) * (firm ? FK : HK);
         x[v] = x[u] + dx * f;
         x[v + 1] = x[u + 1] + dy * f;
         x[v + 2] = x[u + 2] + dz * f;
