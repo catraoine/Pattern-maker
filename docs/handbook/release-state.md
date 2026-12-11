@@ -4,9 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GI** (Dec 10, Cat's 10:30 pm "ship"): the welcome and waitlist pages sit on a cream card like the house
-info cards, with the wine handwritten line, the small corner logo, words that float up, a quieter "Use your code" line and
-no eye button until measuring. On top of GH. Rollback = release GH. Releases CW to GI went out Nov 17 to Dec 10;
+Live: **release GJ** (Dec 10, Cat's 10:30 pm "ship"): after the first Begin a welcome journey taps through the house
+(Enter, Next, Skip) and ends on measuring, once per device; Measure's open-door picture shows the whole room; the twelve
+final wing films; tapping the corner eye plays a soft wooden klock. On top of GI. Rollback = release GI. Releases CW to GJ
+went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
