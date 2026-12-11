@@ -34,9 +34,11 @@ const NECK_TOP = -1.75;
 const NECK_SLIM = 0.72;
 const NECK_SLIM_TOP = -1.44;
 const NECK_SLIM_EASE = 0.12;
-/** A plain long sleeve is swung in toward the body by this much below its head (picked Dec 4): hanging straight
- *  down from the sleeve head it stood off the hips like wings. */
-const SLEEVE_IN = (10 * Math.PI) / 180;
+/** A plain long sleeve is swung in toward the body by this much below its head. 10 degrees from Dec 4 (hanging straight
+ *  down it had stood off the hips like wings), back to none on Dec 11: swung in, the sleeves sank into a full skirt and
+ *  the dress read as tucked in, not worn ("Not tucked in" picked over halfway). The knob __sleeveIn still tries an
+ *  angle. */
+const SLEEVE_IN = 0;
 /** The sleeve's head, as a share of its length from the top: it stays put, and the swing eases in over as much again. */
 const HEAD = 0.08;
 /** The form's legs start a little above where its torso's rings end, so the two overlap. */
