@@ -515,7 +515,9 @@ function useCanvas(paintAt: (g: CanvasRenderingContext2D, w: number, h: number, 
       // (Cat, Dec 5: "Did the tie at the waist screen get shorter?"). The fractional box when nothing is scaling it.
       const b = canvas.getBoundingClientRect();
       const r = Math.abs(b.width - canvas.offsetWidth) > 1 || Math.abs(b.height - canvas.offsetHeight) > 1 ? { width: canvas.offsetWidth, height: canvas.offsetHeight } : b;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Up to an iPhone's own 3 pixels a point: at 2 the tape's fine marks went soft on a phone (Cat, Dec 10: "make the tape
+      // measure look crisper").
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
       size = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
       canvas.height = Math.round(r.height * dpr);
@@ -910,7 +912,7 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
   g.strokeStyle = '#000';
   g.lineWidth = Math.max(0.35, tw * 0.02);
   for (let k = -6; k <= 6; k++) {
-    g.globalAlpha = alpha * (k % 2 ? 0.03 : 0.055);
+    g.globalAlpha = alpha * (k % 2 ? 0.015 : 0.03);
     along((k / 13) * tw);
   }
   const top = Math.min(...pts.map((q) => q[1])) - tw, bottom = Math.max(...pts.map((q) => q[1])) + tw;
@@ -922,6 +924,12 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
   g.fillStyle = light;
   g.fillRect(-1e4, top, 2e4, bottom - top);
   g.restore();
+  // A fine darker hem along both edges, so the tape reads as a crisp woven strip and not a soft blur (Cat, Dec 10).
+  g.strokeStyle = TAPE_INK;
+  g.lineWidth = Math.max(0.5, tw * 0.035);
+  g.globalAlpha = alpha * 0.45;
+  along(-tw / 2);
+  along(tw / 2);
   if (marks) {
     // As on Cat's own tape: a fine line right across at each centimetre, the millimetres as short ticks on the top
     // edge and the inches as short ticks on the bottom edge, counted from the metal end at pts[0]. No numbers
@@ -949,10 +957,10 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
     g.lineWidth = Math.max(0.35, u * 0.55);
     along1(cm / 5, (x, y, k, nx, ny) => {
       const at = k % 5 === 0;
-      g.globalAlpha = alpha * (at ? 0.75 : 0.5);
+      g.globalAlpha = alpha * (at ? 0.95 : 0.8);
       across(x, y, nx, ny, -tw / 2, at ? tw / 2 : -tw / 2 + 3 * u);
     });
-    g.globalAlpha = alpha * 0.55;
+    g.globalAlpha = alpha * 0.8;
     along1(cm * 2.54, (x, y, _k, nx, ny) => across(x, y, nx, ny, tw / 2 - 3.5 * u, tw / 2));
     // The metal end, fine and silver like the tip of Cat's tape (Cat, Dec 5: "refined and delicate"): a narrow cap
     // flush with the cloth, brushed light across its width, a hairline of shine along the top and the crimp where it
