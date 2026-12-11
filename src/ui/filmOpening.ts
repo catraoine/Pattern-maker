@@ -201,7 +201,11 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
     g.shadowColor = 'rgba(0,0,0,0)';
     g.shadowBlur = 2;
     g.shadowOffsetY = 1;
-    g.fillText(text, label.x + (to.x - label.x) * k, label.y + (to.y - label.y) * k);
+    // It rides on the cloth as the form rolls in closer and settles under the film's words (Cat, Dec 11: words stay on
+    // their own spot, never sliding off the form onto its edge).
+    const P = WALL_POSES[wide ? 'wide' : 'tall'], gk = wallGlide(t);
+    const fy = lerp(P.from.y, P.to.y, gk), sc = lerp(1, P.to.S / P.from.S, gk);
+    g.fillText(text, label.x + (to.x - label.x) * k, fy + (label.y - P.from.y) * sc);
     g.restore();
     return;
   }
@@ -236,7 +240,7 @@ export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose;
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
     // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
     // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
-    to: { S: 212.16, x: 216, y: 418.6, box: { x: -24, y: 125, w: 480, h: 475.07 }, fade: 0.3 },
+    to: { S: 212.16, x: 216, y: 498.6, box: { x: -24, y: 205, w: 480, h: 475.07 }, fade: 0.3 },
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },
