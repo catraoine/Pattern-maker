@@ -1131,6 +1131,40 @@ function buildDraped(
         nrm[i * 3 + 1] /= l;
         nrm[i * 3 + 2] /= l;
       }
+      // And the light eased on across the few cm beside the centre line: where the cloth turns sharply over it (a fold
+      // standing at the centre front of a gathered skirt), flat on the line and turned a cm beside it, the light changed
+      // within one row of the mesh and drew as a string of beads down the middle, the How it works film's ivory dresses,
+      // Dec 11. (The line itself stays flat: its neighbours across it are its mirror's, whose turn cancels.)
+      const CF = 3;
+      const cfW = (i: number) => {
+        const y = -p.uv[i * 2 + 1];
+        if (p.pleated || y > lapTop - 1) return 0;
+        const ax = Math.abs(d.pos[(p.base + i) * 3]);
+        return ax <= 0.4 || ax >= CF ? 0 : 1 - (ax - 0.4) / (CF - 0.4);
+      };
+      const nearCf = Array.from({ length: n }, (_, i) => cfW(i));
+      if (nearCf.some((w) => w > 0))
+        for (let pass = 0; pass < (knobs().__cfSoft ?? 6); pass++) {
+          const nx = Float32Array.from(nrm);
+          nb.forEach((list, i) => {
+            const w = nearCf[i];
+            if (!w || !list.length) return;
+            let x = 0, y = 0, z = 0;
+            for (const j of list) {
+              x += nrm[j * 3];
+              y += nrm[j * 3 + 1];
+              z += nrm[j * 3 + 2];
+            }
+            x = nrm[i * 3] + (x / list.length - nrm[i * 3]) * w;
+            y = nrm[i * 3 + 1] + (y / list.length - nrm[i * 3 + 1]) * w;
+            z = nrm[i * 3 + 2] + (z / list.length - nrm[i * 3 + 2]) * w;
+            const l = Math.hypot(x, y, z) || 1;
+            nx[i * 3] = x / l;
+            nx[i * 3 + 1] = y / l;
+            nx[i * 3 + 2] = z / l;
+          });
+          nrm.set(nx);
+        }
       // A contrast upper collar shows at the front; round the back its outside is the garment's own cloth.
       const front = p.collar && contrast !== undefined;
       const mat = fit && d.fit ? material('matte') : !cloth || !tex ? material('black') : clothFinish(mode, cloth, tex, 1 / cloth.bodySize);
