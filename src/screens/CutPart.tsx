@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId } from 'react';
 import { DropMenu } from '../ui/DropMenu';
 import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
@@ -44,11 +44,9 @@ export interface CutProps {
   label?: { name: string; code?: string };
   /** Next: Sew it; none for a pattern read from a file, which has no Sew chapter of its own. */
   onNext?: () => void;
-  /** Shown above the heading, such as the way back to the chapter before. */
-  head?: ReactNode;
 }
 
-export function CutPart({ made, title, garment, finish, onFinish, style, onEditFabric, onKeep, tester, imported, mode = 'all', fitting, fittingNotes = [], onFitting, onTrueScale, label, onNext, head }: CutProps) {
+export function CutPart({ made, title, garment, finish, onFinish, style, onEditFabric, onKeep, tester, imported, mode = 'all', fitting, fittingNotes = [], onFitting, onTrueScale, label, onNext }: CutProps) {
   const can = (t: ProTool) => shows(mode, t);
   const knit = isKnit(garment);
   const guide = made?.guide;
@@ -62,7 +60,6 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
   const fabricLines = (guide?.fabric ?? []).filter((l) => !(tester && !imported && l.startsWith('Sewing in muslin')));
   return (
     <>
-      {head}
       <div className="chapter-head">
         {/* A page of its own on Sew; under Print's own heading for a pattern read from a file, so one level down there. */}
         {imported ? <h2 id="cuttitle">Cut it</h2> : <h1 id="cuttitle">Cut it</h1>}
