@@ -143,6 +143,7 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
           style={into ? { transformOrigin: origin(into) } : lit ? { transformOrigin: centre(entrance(lit)) } : undefined}
         >
           <img src={wide ? '/rooms/wings/house-wide-plain.webp' : '/rooms/house-lines.webp'} alt="" />
+          {!wide && <img className="maison-moon" src="/rooms/moon.webp" alt="" />}
           {/* The wing picked in the list draws itself onto the house and lights up, then the house leans in to it (Cat's
               5B, Dec 10); the rest of the time the owner's house looks like everyone else's. */}
           {lit && <img className="maison-wing-layer" src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
