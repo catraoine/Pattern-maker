@@ -274,3 +274,9 @@
   font-size: clamp(14px, 3.5vw, 18px);
   letter-spacing: -0.03em;
 }
+
+/* The brass plaque by the front door (the house walk's .house-plaque), a touch slimmer in the Maison's smaller house. */
+.maison-plaque {
+  height: 1.6%;
+  z-index: 1;
+}

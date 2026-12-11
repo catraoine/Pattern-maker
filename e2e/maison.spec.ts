@@ -45,14 +45,16 @@ test('a door in the Maison opens its chapter, and Your account and Help are rows
   await expect(main.getByRole('heading', { level: 1 })).not.toHaveText('The Maison');
 });
 
-test('the Maison keeps the house films and what Maison Tracé means', async ({ page }) => {
+test('the Maison keeps the house films, and its plaque says what Maison Tracé means', async ({ page }) => {
   await startWithExample(page);
   const main = page.getByRole('main');
   await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
   const rows = main.getByRole('navigation', { name: 'In the house' });
   await rows.getByText('The house films').click();
   for (const name of ['Measure', 'Style', 'Print', 'Sew']) await expect(rows.getByRole('button', { name, exact: true })).toBeVisible();
-  await rows.getByRole('button', { name: 'What Maison Tracé means' }).click();
+  // A little brass plaque by the front door, not a row in the list; How it works isn't a row either (Cat, Dec 10).
+  await expect(rows.getByRole('button', { name: /What Maison Tracé means|How it works/ })).toHaveCount(0);
+  await main.locator('.maison-house').getByRole('button', { name: 'What Maison Tracé means' }).click();
   const note = page.getByRole('dialog');
   await expect(note).toBeVisible();
   await note.getByRole('button', { name: 'Close' }).click();

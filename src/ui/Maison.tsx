@@ -6,7 +6,8 @@ import { WINGS, type Wing } from './WingFilm';
 
 // The Maison (Cat's 1A 2A, Dec 9): the house icon in the header's corner opens the whole drawn house, the app's
 // directory. No words on the doors (Cat's 4C): yours stands open, lit; the ones you've been through are shut with their
-// light on; the ones still ahead are shut and dark. Tap a door to walk in. Carry on goes back to the chapter you were in, and Help and Your account live here too, since the house
+// light on; the ones still ahead are shut and dark. Tap a door to walk in. Carry on goes back to the chapter you were in, and Help and Your account live here too (How it works plays from the
+// welcome and each room's own label, not from here: Cat, Dec 10), since the house
 // icon took the account square's place.
 
 /** Each chapter's door in the house drawing (public/rooms/house-lines.webp, 1080 x 1920): left, top, width, height,
@@ -68,7 +69,6 @@ interface Props {
   /** The person's name, beside Your account, when given. */
   name?: string;
   onDoor: (to: Step) => void;
-  onHow: () => void;
   /** Plays a chapter's film again. */
   onFilm: (s: Step) => void;
   onHelp: () => void;
@@ -77,7 +77,7 @@ interface Props {
   onWing?: (w: Wing) => void;
 }
 
-export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, onWing }: Props) {
+export function Maison({ here, name, onDoor, onFilm, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
   // A tapped door: the house leans in to it for a moment before the chapter opens, as the house walk does.
   const [into, setInto] = useState<Step>();
@@ -101,6 +101,8 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
     }, 520);
   };
   const wide = !!onWing;
+  // The plaque's place in the house walk's drawing (the same house), moved with the house in the owner's wider frame.
+  const [px, py] = fit(wide, [0.222, 0.842, 0, 0]);
   const origin = (s: Step) => {
     const [x, y, w, h] = fit(wide, DOOR[s]);
     return `${(x + w / 2) * 100}% ${(y + h / 2) * 100}%`;
@@ -174,6 +176,9 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
                 />
               );
             })}
+          {/* What Maison Tracé means is a little brass plaque on the wall by the front door, opened with a tap, as in the
+              house walk: not a row in the list (Cat, Dec 10). */}
+          <button type="button" className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />
@@ -196,9 +201,6 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
           </nav>
         )}
         <nav className="maison-rows" aria-label="In the house">
-          <button type="button" className="maison-row" onClick={onHow}>
-            How it works <span aria-hidden="true">›</span>
-          </button>
           {/* Each door's film, to watch again: they play once on their own, the first time through each door. */}
           <details className="maison-fold">
             <summary className="maison-row">The house films</summary>
@@ -210,9 +212,6 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
               ))}
             </div>
           </details>
-          <button type="button" className="maison-row" onClick={() => setNote(true)}>
-            What Maison Tracé means <span aria-hidden="true">›</span>
-          </button>
           <button type="button" className="maison-row" onClick={onHelp}>
             Help and feedback <span aria-hidden="true">›</span>
           </button>
