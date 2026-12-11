@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 // loop: the making teaser, the early black and champagne How it works up to the tape round the waist, the white linen
 // and fabric films, then the house's name written out and the thanks. All silent, grainy and faded (baked into the
 // film, public/attic/reel.mp4). On a phone the view slides past the house to the wall; on a computer the house stays
-// and the picture takes the place of the rows. A tap anywhere, or Escape, stops it and slides back.
+// and the picture takes the place of the rows. The projector whirs up as it starts (public/sounds/projector.mp3). A tap anywhere, or Escape, stops it and slides back.
 
 /** Where the projector sits in the house drawing (fractions of the drawing): under the roof, right of the Sew door. */
 export const PROJECTOR_AT: [number, number, number, number] = [0.685, 0.19, 0.11, 0.07];
