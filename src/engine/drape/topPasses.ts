@@ -2,6 +2,7 @@
 // centre back, straps, an unshaped top's fall, a plunge's taped edge, and a dress's bodice sewn to its skirt. Moved out
 // of garment.ts unchanged when that file was split (Dec 2026).
 import { knob } from './knob';
+import { fairShoulderSeams } from './shoulderFair';
 import type { V3 } from './drapeTypes';
 import { TAU } from './drapeConsts';
 import { gatheredHeld } from './skirtPrep';
@@ -563,6 +564,7 @@ export function openNeckCorners({ o, B, res, sp }: Pick<DrapeState, 'o' | 'B' | 
     }
     for (const [I, m] of moves) slide(I, m);
   }
+  fairShoulderSeams({ B, res }, tops);
 }
 
 // A dress with its waist seam dropped to the hip has nothing holding its bodice in at the waist: the sim hung it from
