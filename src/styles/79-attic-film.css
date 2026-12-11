@@ -1,0 +1,128 @@
+/* The attic projector (Cat, Dec 11): a small inked projector under the roof, right of the Sew door (owner view), and the
+   tall see-through picture it throws on the wall beside the house. */
+.maison-projector {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  min-width: 0;
+  min-height: 0;
+  cursor: pointer;
+}
+.maison-projector::after {
+  /* Room to tap round a small drawing: at least 44 px. */
+  content: '';
+  position: absolute;
+  inset: min(-6px, calc((100% - 44px) / 2));
+}
+.maison-projector svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.maison-projector circle,
+.maison-projector rect {
+  fill: none;
+  stroke: #111;
+  stroke-width: 2;
+}
+.maison-projector rect:not(.lens) {
+  fill: #2a2825;
+}
+.maison-projector .lens {
+  fill: var(--gild);
+  stroke: none;
+}
+.projecting .maison-projector .lens {
+  fill: #fff4d6;
+  filter: drop-shadow(0 0 4px rgba(255, 236, 190, 0.9));
+}
+
+/* The house slides aside on a phone; on a computer the rows give way to the picture. */
+.maison-house-col,
+.maison-side {
+  transition: transform 700ms cubic-bezier(0.45, 0, 0.25, 1), opacity 500ms ease;
+}
+@media (max-width: 899px) {
+  .projecting .maison-house-col,
+  .projecting .maison-side {
+    transform: translateX(-62vw);
+  }
+  .projecting .maison-side {
+    opacity: 0;
+  }
+}
+@media (min-width: 900px) {
+  .projecting .maison-side {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+.attic-film {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  cursor: pointer;
+}
+.attic-beam {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: blur(14px);
+  opacity: 0;
+  animation: attic-on 900ms ease 650ms forwards;
+}
+.attic-beam polygon {
+  fill: rgba(243, 230, 200, 0.2);
+}
+.attic-screen {
+  position: absolute;
+  background: rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  animation: attic-on 900ms ease 650ms forwards;
+  /* Soft edges all round, as light thrown on a wall, keeping the picture's square shape. */
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask-composite: intersect;
+}
+.attic-screen video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.8;
+}
+@keyframes attic-on {
+  to {
+    opacity: 1;
+  }
+}
+.attic-stop {
+  position: absolute;
+  right: 16px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: none;
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 24px;
+  color: #efe4cc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .maison-house-col,
+  .maison-side {
+    transition: none;
+  }
+  .attic-beam,
+  .attic-screen {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+}

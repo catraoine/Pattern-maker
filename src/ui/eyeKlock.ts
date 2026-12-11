@@ -9,7 +9,7 @@ const VOLUME = 0.5;
 type WithSession = Navigator & { audioSession?: { type: string } };
 
 let ctx: AudioContext | null = null;
-let clip: Promise<AudioBuffer | null> | null = null;
+const clips = new Map<string, Promise<AudioBuffer | null>>();
 
 function context() {
   if (ctx) return ctx;
@@ -19,12 +19,16 @@ function context() {
   return ctx;
 }
 
-function load(ac: AudioContext) {
-  // Fetched on the first tap, not on page load, so nobody who never taps the eye downloads it.
-  clip ??= fetch(SRC)
-    .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
-    .then((b) => ac.decodeAudioData(b))
-    .catch(() => null);
+function load(ac: AudioContext, src: string) {
+  // Fetched on the first tap, not on page load, so nobody who never taps downloads it.
+  let clip = clips.get(src);
+  if (!clip) {
+    clip = fetch(src)
+      .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => ac.decodeAudioData(b))
+      .catch(() => null);
+    clips.set(src, clip);
+  }
   return clip;
 }
 
@@ -55,7 +59,7 @@ export function playEyeKlock() {
     if (!ac) return;
     // A tap is what lets a phone start sound, so resume here, inside the tap.
     if (ac.state === 'suspended') void ac.resume().catch(() => undefined);
-    void load(ac).then((buf) => {
+    void load(ac, SRC).then((buf) => {
       if (!buf) return;
       const src = ac.createBufferSource();
       src.buffer = buf;
@@ -69,4 +73,53 @@ export function playEyeKlock() {
   } catch {
     // No sound is better than a broken button.
   }
+}
+
+/** The attic film's sound (Cat, Dec 11: "play the whole film but let it soften after the beginning"): a real recording
+ *  of a film running, looped for as long as the film plays, a little louder as the projector starts and then soft
+ *  underneath. Start it inside the tap; call the function it returns to stop it. Never throws. */
+export function playSoundLoop(src: string, start: number, rest: number, softenAfter: number) {
+  let stopped = false;
+  let stop = () => {
+    stopped = true;
+  };
+  try {
+    const ac = context();
+    if (!ac) return () => (stopped = true);
+    if (ac.state === 'suspended') void ac.resume().catch(() => undefined);
+    void load(ac, src).then((buf) => {
+      if (!buf || stopped) return;
+      const node = ac.createBufferSource();
+      node.buffer = buf;
+      node.loop = true;
+      // An mp3 carries a sliver of silence at each end; looping just inside it keeps the hum unbroken.
+      node.loopStart = Math.min(0.06, buf.duration / 4);
+      node.loopEnd = Math.max(node.loopStart, buf.duration - 0.06);
+      const gain = ac.createGain();
+      const now = ac.currentTime;
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(start, now + 0.4);
+      gain.gain.setValueAtTime(start, now + softenAfter);
+      gain.gain.linearRampToValueAtTime(rest, now + softenAfter + 2.5);
+      node.connect(gain).connect(ac.destination);
+      const session = quietSession();
+      node.start(now, node.loopStart);
+      stop = () => {
+        try {
+          // A short fade, so stopping the film never clicks.
+          const t = ac.currentTime;
+          gain.gain.cancelScheduledValues(t);
+          gain.gain.setValueAtTime(gain.gain.value, t);
+          gain.gain.linearRampToValueAtTime(0, t + 0.3);
+          node.stop(t + 0.35);
+        } catch {
+          // Already stopped.
+        }
+        session?.restore();
+      };
+    });
+  } catch {
+    // No sound is better than a broken button.
+  }
+  return () => stop();
 }

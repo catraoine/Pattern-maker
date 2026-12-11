@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
+import { AtticFilm, PROJECTOR_AT, ProjectorDrawing } from './AtticFilm';
 import { EasierReading } from './EasierReading';
+import { playSoundLoop } from './eyeKlock';
 import { NoteCard } from './RoomNote';
 import { WINGS, type Wing } from './WingFilm';
 
@@ -131,8 +133,25 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
     }, 1500);
   };
   const [px, py] = fit(wide, [0.222, 0.842, 0, 0]);
+  // The attic projector, owner view only for now (Cat, Dec 11).
+  const [reel, setReel] = useState(false);
+  const reelSound = useRef<(() => void) | null>(null);
+  const playReel = () => {
+    reelSound.current?.();
+    // Started here, inside the tap, which is what lets a phone play it.
+    reelSound.current = playSoundLoop('/sounds/film-reel.mp3', 0.9, 0.35, 3);
+    setReel(true);
+  };
+  const stopReel = () => {
+    reelSound.current?.();
+    reelSound.current = null;
+    setReel(false);
+  };
+  useEffect(() => () => reelSound.current?.(), []);
+  const projector = useRef<HTMLButtonElement>(null);
+  const [jx, jy, jw, jh] = fit(wide, PROJECTOR_AT);
   return (
-    <section className="maison" aria-labelledby="maison-title">
+    <section className={reel ? 'maison projecting' : 'maison'} aria-labelledby="maison-title">
       <div className="maison-house-col">
         <h1 id="maison-title" className="maison-title">
           The Maison
@@ -194,6 +213,11 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
             })}
           {/* What Maison Tracé means is a brass plaque on the wall by the front door, opened with a tap (Cat, Dec 10), as
               in the house walk, not a row in the list. */}
+          {onWing && (
+            <button type="button" ref={projector} className="maison-projector" style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={playReel}>
+              <ProjectorDrawing />
+            </button>
+          )}
           <button type="button" className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
@@ -244,6 +268,7 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
         </nav>
       </div>
       {note && <NoteCard id="maison" onClose={() => setNote(false)} />}
+      {reel && house.current && projector.current && <AtticFilm house={house.current} projector={projector.current} onClose={stopReel} />}
     </section>
   );
 }
