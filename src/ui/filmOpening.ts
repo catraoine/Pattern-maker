@@ -189,23 +189,17 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
   g.globalAlpha = 1 - out;
   if (label) {
     const k = smoother((t - O.labelAt) / O.labelS);
-    // It no longer flies up to the top (Cat, Dec 10: "the pink, it shouldn't travel up", "deeper blush, no travel", the
-    // same on a computer): it stays where it was written on the calico, growing a little and turning a deep blush.
-    const to = { x: label.x, y: label.y, px: label.size * 1.2 };
-    const size = label.size + (to.px - label.size) * k;
+    // It floats up off the calico to the narration's line, at the narration's size, turning blush (Cat, Dec 11: "Revert
+    // to how it works floating up to the narration line and size above"; reverses Dec 10's "no travel").
+    const size = label.size + (px - label.size) * k;
     g.font = `${size}px 'Reenie Beanie', cursive`;
     // Dark pencil to blush as it lifts off the calico onto the wall; the hairline of shade comes with the wall.
     const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
-    // A deeper blush than the film's words, to read on the cloth.
-    g.fillStyle = `rgb(${mix(59, 196)},${mix(52, 120)},${mix(44, 106)})`;
-    g.shadowColor = 'rgba(0,0,0,0)';
+    g.fillStyle = `rgb(${mix(59, 242)},${mix(52, 194)},${mix(44, 184)})`;
+    g.shadowColor = `rgba(0,0,0,${0.55 * k})`;
     g.shadowBlur = 2;
     g.shadowOffsetY = 1;
-    // It rides on the cloth as the form rolls in closer and settles under the film's words (Cat, Dec 11: words stay on
-    // their own spot, never sliding off the form onto its edge).
-    const P = WALL_POSES[wide ? 'wide' : 'tall'], gk = wallGlide(t);
-    const fy = lerp(P.from.y, P.to.y, gk), sc = lerp(1, P.to.S / P.from.S, gk);
-    g.fillText(text, label.x + (to.x - label.x) * k, fy + (label.y - P.from.y) * sc);
+    g.fillText(text, label.x + (end.x - label.x) * k, label.y + (end.y - label.y) * k);
     g.restore();
     return;
   }

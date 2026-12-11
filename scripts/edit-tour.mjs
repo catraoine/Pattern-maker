@@ -71,6 +71,9 @@ const LOGO = readFileSync(new URL('../public/icon.svg', import.meta.url), 'utf8'
 // point in the turn where she faces front, angled to her left, coming round to face front; black drops out (screen).
 // The turn a beat longer, the words coming in later and fading in softly as they write (Cat, Dec 11).
 const END_TURN = Number(process.env.END_TURN ?? 6.6);
+// The dress starts fainter and comes up more solid as it turns (Cat, Dec 11: "Have 3d start more faded and end more
+// opaque"); was 0.4 all through. TURN_O0, TURN_O1 = its strength at the start and the end.
+const TURN_O0 = Number(process.env.TURN_O0 ?? 0.1), TURN_O1 = Number(process.env.TURN_O1 ?? 0.7);
 async function fadedTurn(dur) {
   const out = join(work, `faded-turn-${k++}.mp4`);
   const wall = await wallPic();
@@ -80,7 +83,7 @@ async function fadedTurn(dur) {
   const [cx, cy, cw, ch] = (process.env.TURN_CROP ?? (WIDE ? '560,140,800,920' : '140,350,800,1400')).split(',').map(Number);
   const [tw, top] = WIDE ? [Math.round(H * 0.9 * cw / ch), Math.round(H * 0.07)] : [Math.round(W * 0.9), Math.round(H * 0.1)];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '8.4', '-i', join(SHOTS, 'round.mp4'),
-    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.55'},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay,scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp[d];[0:v]scale=${W}:${H},format=gbrp[w];[w][d]blend=all_mode=screen:all_opacity=0.4,format=yuv420p,trim=duration=${dur}[v]`,
+    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.55'},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay,scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`,
     '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '16', out]);
   return out;
 }
@@ -1239,6 +1242,7 @@ const ROOMS = process.env.CHAPTER_ART ?? '/mnt/project-files/creative/chapter-fi
 // Since the journeys (Chapter art, Dec 8: each chapter its own way through one house, in chapter order) no two
 // rooms start alike, so each plays its whole 4 s cut.
 const ROOM_AGAIN = { from: 0, dur: 4 };
+const OPEN_XF = 1.4;
 // The hallway fades in slowly and smoothly (Cat, Dec 8: twice), held still on its first frame while it comes up, so the
 // light coming on and the door opening are seen after the fade, not under it (Cat, Dec 8: "lights should go on when
 // you arrive at doors").
@@ -1355,9 +1359,12 @@ const CUTS = {
       // on it under both lines. TOUR_TAPE=1 puts the waist page back.
       released ? shaping : process.env.TOUR_TAPE === '1'
         ? await dissolve(await dissolve(await wallOpening(), shaping, 0.5), await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: 0.3, notes: [[drafted, 0.3, 4.5]] }), 0.5)
-        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6), dur: 6.6, fadeOut: 0.3, notes: [[said, 0.2, 3.0], [drafted, 3.3, 6.3]] }), 0.5),
+        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6 + OPEN_XF), dur: 6.6 + OPEN_XF, fadeOut: 0, notes: [[said, 0.2, 3.0], [drafted, 3.3, 6.3]] }), 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
+    // The form fades out at the same pace as the Style room fades in, one crossfade, never the form fading alone on the
+    // bare wall first (Cat, Dec 11). The form's piece runs OPEN_XF longer so the film's length and chapter times stay.
+    const intoRoom = (room) => dissolve(opening.at(-1), room, OPEN_XF);
     const opening = [
       ...(released ? [await piece({ shot: 'round', src: released, from: 0, dur: 5.6 })] : INTRO === 'wall' ? [] : await INTROS[INTRO]()),
       ...measuring,
@@ -1365,7 +1372,7 @@ const CUTS = {
     // TOUR_PREVIEW=1 stops after the opening and the tape, to try an opening without cutting the whole film.
     if (process.env.TOUR_PREVIEW) return opening;
     return [
-      ...opening,
+      ...opening.slice(0, -1),
       // Three ways in, in the order Cat set (Nov 18): design your own, a collection, then a photo, the way the film's
       // own journey goes, so the photo leads straight into Style. One sentence across the three lines, each word
       // after the first in lower case. No close-up of the dress on the form after the photo (Cat, Nov 18: take it out).
@@ -1426,9 +1433,9 @@ const CUTS = {
       })();
         // The three ways in, the one taken last: a house look, a photo, then describing your own, so the described dress
         // flows straight into the styling (Fable's 10/10 plan, Cat picked it Dec 9). WAYS_OLD=1 keeps the old order.
-        if (process.env.WAYS_OLD === '1') return [await dissolve(await roomMoment('style', { ...ROOM_AGAIN, fadeOut: 0 }), first, 0.6), ...rest, await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6)];
+        if (process.env.WAYS_OLD === '1') return [await dissolve(await intoRoom(await roomMoment('style', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 })), first, 0.6), ...rest, await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6)];
         const ways = await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: 0, fadeOut: 0, notes: [[await note('Choose a house look,'), 0.2, COLLECTION.dur - 0.3]] }), await photoMoment('start from a photo,'), 0.6);
-        return [await dissolve(await dissolve(await roomMoment('style', { ...ROOM_AGAIN, fadeOut: 0 }), ways, 0.6), first, 0.6), ...rest];
+        return [await dissolve(await dissolve(await intoRoom(await roomMoment('style', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 })), ways, 0.6), first, 0.6), ...rest];
       })(),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
       // 2026-10-24: no flash back to the dress between them), each dissolving into the next.
@@ -1482,7 +1489,7 @@ const CUTS = {
         ? [beats.end = await dissolve(await piece({ shot: 'round', from: 9.6, dur: 3.4, speed: 0.6, fadeIn: 0.8, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1.12, 1.16], at: [0.5, 0.38] }) }), await realDress(), 1.4)]
         // E3 (Cat, Nov 22): the title over the dress still turning, faded back, so the last thing seen is the garment;
         // its first word in blush, as on the three lines (B2). No line under it.
-        : process.env.TOUR_END_ROUND !== '1' ? [beats.end = await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0.8, notes: [[{ ...(await note('Drafted to your body.', 'big')), slowIn: 2.2 }, 1.6, END_TURN]] })] // the line alone, larger, then the name (Cat, Dec 8, 3B)
+        : process.env.TOUR_END_ROUND !== '1' ? [beats.end = await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big') /* writes on at full strength, no fade (Cat, Dec 11) */, 1.6, END_TURN]] })] // the line alone, larger, then the name (Cat, Dec 8, 3B)
         : [beats.end = await piece({ shot: 'round', from: 8.6, dur: 4.5, speed: 0.6, ...(WIDE ? { zoom: [1.05, 1.08], at: [0.62, 0.5] } : { zoom: [1, 1.04], at: [0.5, 0.5] }), fadeIn: 0.8, fadeOut: 1.2, notes: [[await note('Drafted to your body.'), 0.5, 4.5]] })]),
       await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 }), // a second longer, so the ending lands (Fable's review, Nov 15)
     ];
@@ -1543,7 +1550,7 @@ const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your
 const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
 const DRAFT_WOW = Number(process.env.DRAFT_WOW ?? 10); // a bit longer on the wall, in place of the app's pattern screen (Cat, Dec 8)
 const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftWow(DRAFT_WOW + 0.3), dur: DRAFT_WOW, fadeOut: 0.4, notes: [[await note(line), 0.3, DRAFT_WOW - 0.3]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
-const pieces = process.env.ONLY === 'end' ? [await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0.8, notes: [[{ ...(await note('Drafted to your body.', 'big')), slowIn: 2.2 }, 1.6, END_TURN]] }), await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 })] : process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const pieces = process.env.ONLY === 'end' ? [await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0.8, notes: [[await note('Drafted to your body.', 'big') /* writes on at full strength, no fade (Cat, Dec 11) */, 1.6, END_TURN]] }), await piece({ onWall: true, still: await endCard(), dur: 4, fadeIn: 0.8, fadeOut: 0.8 })] : process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 // On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
 // 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
