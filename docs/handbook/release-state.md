@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GE** (Dec 10, Cat's 7:16 pm "Ship"): drag the line under the How it works and demo films to move through
-them; in All round, maxi hems hang to the ankle, drop-waist tops lie close and their gathered skirts stand out evenly, heavy
-silk drop waists no longer fall back to the drawing. On top of GD. Rollback = release GD. Releases CW to GE went out Nov 17
-to Dec 10;
+Live: **release GF** (Dec 10, Cat's 8:07 pm "Ship"): waitlist language picker is one small flag top right, and "Opening
+2027" with the founding offer sits on a black bar; in All round a heavy gathered skirt no longer pulls open its waist seam.
+On top of GE. Rollback = release GE. Releases CW to GF went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
