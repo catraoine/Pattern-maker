@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ShareLink } from '../ui/ShareLink';
+import { SocialLinks } from '../ui/SocialLinks';
 import { OWNER } from '../legal';
 import { ContourForm, type FormStart } from '../ui/ContourForm';
 import type { FormKind } from '../measurements';
@@ -405,6 +406,8 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
             stay in Your account (Cat's L5 First Visit Only, 2026-10-20). */}
         {waitlist ? (
           <p className="fineprint">
+            {/* The company's own accounts, for anyone checking it is real, such as a grant panel (Cat, Dec 11). */}
+            <SocialLinks />
             {/* One word, where emails are collected, so people can see how theirs is used (Cat's A, Nov 6: "How it's
                 made" left the waitlist; it stays in the app, from the photo screen and Your account) */}
             <button type="button" className="inline-link" onClick={() => onLegal('privacy')}>

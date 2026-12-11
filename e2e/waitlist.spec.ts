@@ -175,3 +175,21 @@ test('a move link with a code that isn\'t a tester code leaves the waitlist in p
   await skipLoading(page);
   await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
 });
+
+test('the waitlist links to every Maison Tracé account, each in a new tab (Cat, Dec 11: for grant panels)', async ({ page }) => {
+  await page.goto('/?fresh');
+  await skipLoading(page);
+  const main = page.getByRole('main');
+  for (const [name, href] of [
+    ['Instagram', /instagram\.com\/maisontrace\.co/],
+    ['TikTok', /tiktok\.com\/@maisontrace\.co/],
+    ['YouTube', /youtube\.com\/@maisontraceco/],
+    ['Pinterest', /pinterest\.com\/maisontraceco/],
+    ['Facebook', /facebook\.com\/maisontrace$/],
+    ['Threads', /threads\.net\/@maisontrace\.co/],
+  ] as const) {
+    const link = main.getByRole('link', { name: `Maison Tracé on ${name}` });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
+});
