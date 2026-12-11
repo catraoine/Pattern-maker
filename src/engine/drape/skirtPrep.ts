@@ -218,3 +218,17 @@ function godetsOpened(pc: Piece, g: { hemWidth: number; inSeams: boolean }): Pie
   });
   return { ...pc, outline: path, lines };
 }
+
+/** Whether a skirt panel is gathered, and so held to its cut length down its grain in the sim (the blush drop waist
+ *  dress, Dec 10: a longer hem that covers the ankle). A gathered skirt's top is drawn in to a fraction of its width,
+ *  and the sim's pull let its gathered cloth stretch a sixth to a third longer than it is cut: a maxi hung past the
+ *  floor and the view cut its hem off flat, while a straight or A-line skirt stretched only a few per cent. Held down
+ *  its grain as a trouser leg is, the skirt hangs its own length. (Only the edges running down the grain are held, so
+ *  a woven skirt still gives on the bias. Not a tier: a satin tier held so folded into fins.) Gathered as the waist
+ *  seam's passes take it: either its sewn or its shown gathers. Takes a panel, or a skirt piece before it is meshed. */
+export function gatheredHeld(p: { role?: string; pc?: Piece } | Piece): boolean {
+  const pc = 'pc' in p && p.pc ? p.pc : (p as Piece);
+  if ('role' in p && typeof p.role === 'string' && !p.role.startsWith('peplum')) return false;
+  const g = (k: string) => ((pc.meta[k] as number | undefined) ?? 1) > 1.05;
+  return (g('gathered') || g('gatherShown')) && !pc.meta.tier && !pc.meta.waistRadius && !knob('__noGatherHold');
+}

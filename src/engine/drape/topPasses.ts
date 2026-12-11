@@ -4,6 +4,7 @@
 import { knob } from './knob';
 import type { V3 } from './drapeTypes';
 import { TAU } from './drapeConsts';
+import { gatheredHeld } from './skirtPrep';
 import type { DrapeState } from './drapeState';
 
 // Down a back cut on the fold the coarse sim leaves a ripple along the centre (the cloth either side pressing on its
@@ -562,4 +563,93 @@ export function openNeckCorners({ o, B, res, sp }: Pick<DrapeState, 'o' | 'B' | 
     }
     for (const [I, m] of moves) slide(I, m);
   }
+}
+
+// A dress with its waist seam dropped to the hip has nothing holding its bodice in at the waist: the sim hung it from
+// the bust and the shoulder blades straight down to the seam, 1.5 to 2 cm off the back and over the seam, and the long
+// torso a drop waist is worn for read wide and puffed (the How it works film's blush dress, Dec 10: a drop waist is
+// meant to make the torso look long and slim, with nothing puffing out at the sides above the seam). Worn, its darts
+// and side seams take it in through the waist as cut. So between the bust and the seam the bodice is drawn in to the
+// body, no further off than its cut waist's ease allows, most at the waist, fading out above it toward the bust and
+// below it toward the seam, which stays where it was sewn. (Only cloth standing further off than that, and round the
+// body as it is, so the shape is the cut's.)
+export function hugDroppedWaist({ extra, B, res, sp, buttons }: Pick<DrapeState, 'extra' | 'B' | 'res' | 'sp' | 'buttons'>, mirror?: Float64Array) {
+  if (!extra.skirt?.length || !extra.waistFin || knob('__noDropHug')) return;
+  const tops = B.panels.filter((p) => !p.hidden && (p.role === 'front' || p.role === 'back') && p.mesh.runs.waist?.length);
+  // The seam's height on the form (height runs downward, the waist at 0), round the body: a seam dropped lower at the
+  // front than at the side fades out above its own height there. Only a seam well below the waist.
+  const BINS = 36;
+  const binOf = (x: number, z: number) => Math.min(BINS - 1, Math.floor(((Math.atan2(Math.abs(x), z) / Math.PI) * BINS)));
+  const seamAt = new Array<number>(BINS).fill(Infinity);
+  for (const p of tops)
+    for (const i of p.mesh.runs.waist!.flat()) {
+      const I = (p.base + i) * 3;
+      const k = binOf(res[I], res[I + 2]);
+      seamAt[k] = Math.min(seamAt[k], res[I + 1]);
+    }
+  const seen = seamAt.filter((c) => c < Infinity);
+  if (!seen.length || Math.min(...seen) < (knob('__dropHugFrom') ?? 6)) return;
+  // (A side no seam point fell in takes the nearest side's height.)
+  for (let k = 0; k < BINS; k++)
+    if (seamAt[k] === Infinity)
+      for (let d = 1; d < BINS; d++) {
+        const c = Math.min(seamAt[Math.max(0, k - d)], seamAt[Math.min(BINS - 1, k + d)]);
+        if (c < Infinity) {
+          seamAt[k] = c;
+          break;
+        }
+      }
+  // The ease the cut waist has over the body's, spread round it, and never under a cloth's thickness.
+  let body = 0;
+  for (let k = 0; k < 72; k++) body += (sp.bodyR((k / 72) * TAU, 0) * TAU) / 72;
+  const off = Math.max(knob('__dropHugMin') ?? 0.4, (extra.waistFin - body) / TAU);
+  // (Each layer kept over the one under it by its own thickness: a wrap's two fronts drawn in to one radius went
+  // through each other.)
+  const thin = Math.min(...tops.flatMap((p) => Array.from(p.thick)));
+  const smooth = (u: number) => u * u * (3 - 2 * u);
+  const up = knob('__dropHugUp') ?? 14;
+  // (Over a plain skirt, faded out from the waist and gone 6 cm above its seam, where the seam's own fairing takes the
+  // side on into the skirt: drawn in down to the seam, the bodice stepped in above an A-line's top and left a ledge
+  // round the hip. A gathered skirt stands out from its seam whatever the bodice does, so there the hug runs down to 4
+  // cm above it, where the puff over the hip showed most.)
+  const gathered = extra.skirt.some(gatheredHeld);
+  const free = knob('__dropHugFree') ?? (gathered ? 0 : 6);
+  const below = (seam: number, c: number) => smooth(Math.min(1, Math.max(0, (seam - free - c) / (knob('__dropHugLow') ?? (gathered ? 4 : Math.max(2, seam - free))))));
+  // (Eased in from the bust down to 8 cm above the waist, and out above the seam.)
+  const weight = (x: number, c: number, z: number) => Math.min(smooth(Math.min(1, Math.max(0, (c + up) / (up - 8)))), below(seamAt[binOf(x, z)], c));
+  // How far each point is drawn in, as a share of its distance from the body's centre line (1 = not moved).
+  const scale = (at: Float64Array, I: number, t: number) => {
+    const w = weight(at[I], at[I + 1], at[I + 2]);
+    if (w <= 0) return 1;
+    const rho = Math.hypot(at[I], at[I + 2]) || 1e-9;
+    const want = sp.bodyR(Math.atan2(at[I], at[I + 2]), at[I + 1]) + off + t - thin;
+    return rho <= want ? 1 : (rho - (rho - want) * w) / rho;
+  };
+  // The buttons down the front move in with the cloth they are sewn to (they were placed before this pass).
+  const kOf = buttons.map((b) => {
+    let best = 1;
+    let bd = Infinity;
+    for (const p of tops)
+      for (let i = 0; i < p.mesh.pts.length; i++) {
+        const I = (p.base + i) * 3;
+        const d = (res[I] - b.at[0]) ** 2 + (res[I + 1] - b.at[1]) ** 2 + (res[I + 2] - b.at[2]) ** 2;
+        if (d < bd) {
+          bd = d;
+          best = scale(res, I, p.thick[i]);
+        }
+      }
+    return best;
+  });
+  for (const at of mirror ? [res, mirror] : [res])
+    for (const p of tops)
+      for (let i = 0; i < p.mesh.pts.length; i++) {
+        const I = (p.base + i) * 3;
+        const k = scale(at, I, p.thick[i]);
+        at[I] *= k;
+        at[I + 2] *= k;
+      }
+  buttons.forEach((b, n) => {
+    b.at[0] *= kOf[n];
+    b.at[2] *= kOf[n];
+  });
 }
