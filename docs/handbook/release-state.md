@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GH** (Dec 10, Cat's 9:56 pm "Ship"): Measure, Print and Sew have chapter pages like Style's (the room,
-its rows, How X works and a note tag); a top step always opens its chapter's page; Next at the end of a chapter lands on
-the next chapter's page (the quick door is gone); one back arrow goes up a level. On top of GG. Rollback = release GG.
-Releases CW to GH went out Nov 17 to Dec 10;
+Live: **release GI** (Dec 10, Cat's 10:30 pm "ship"): the welcome and waitlist pages sit on a cream card like the house
+info cards, with the wine handwritten line, the small corner logo, words that float up, a quieter "Use your code" line and
+no eye button until measuring. On top of GH. Rollback = release GH. Releases CW to GI went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
