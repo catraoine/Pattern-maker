@@ -638,3 +638,63 @@ export function evenGatheredTop({ extra, B, res, sp }: Pick<DrapeState, 'extra' 
         at[I + 2] *= k;
       }
 }
+
+// A gathered skirt cut on the fold runs smooth over its centre. The sim leaves the cloth meeting its mirror at an angle
+// there, in a groove down from the seam and a ridge or groove on down to the hem, which drew as a puckered line straight
+// down the centre front (an ivory drop waist dress, Dec 11). The cloth within a few cm of the fold is laid on a curve
+// that leaves the fold square to it, meeting the cloth further out at its own height and slope, so the two halves join
+// with no crease and the folds either side keep their depth.
+export function roundFoldCentre({ B, res }: Pick<DrapeState, 'B' | 'res'>, gathered: (p: Panel) => boolean, mirror?: Float64Array) {
+  if (knob('__noFoldRound')) return;
+  const U = knob('__foldRoundU') ?? 2.5;
+  // (The curve laid in full to U, then eased out to the cloth as it lies over the next EASE cm, where it is read from.)
+  const EASE = 0.8;
+  const E = U + EASE;
+  const smooth = (u: number) => u * u * (3 - 2 * u);
+  for (const p of B.panels) {
+    if (p.hidden || !gathered(p) || !p.mesh.runs.fold?.length) continue;
+    const pts = p.mesh.pts;
+    const fx = p.mesh.runs.fold.flat().map((i) => pts[i].x);
+    // (Only a straight fold, as a gathered skirt's is: the cloth's distance from it read across the cut.)
+    if (Math.max(...fx) - Math.min(...fx) > 0.5) continue;
+    const x0 = fx.reduce((s, x) => s + x, 0) / fx.length;
+    const uOf = (i: number) => Math.abs(pts[i].x - x0);
+    const top = Math.min(...pts.map((q) => q.y));
+    const near = pts.map((_, i) => i).filter((i) => uOf(i) < E);
+    // (Read from the cloth just past the band only, not the crease inside it.)
+    const out = pts.map((_, i) => i).filter((i) => uOf(i) >= E && uOf(i) < E + 1.5);
+    for (const at of mirror ? [res, mirror] : [res]) {
+      const z = near.map((i) => {
+        // The cloth just beyond the band: its height and slope across the cut there, read from a plane through the
+        // points round it (weighted to those nearest in height).
+        let s0 = 0, s1 = 0, s2 = 0, s11 = 0, s12 = 0, s22 = 0, t0 = 0, t1 = 0, t2 = 0;
+        for (const j of out) {
+          const dy = pts[j].y - pts[i].y;
+          if (Math.abs(dy) > 1.5) continue;
+          const w = 1 - Math.abs(dy) / 1.5;
+          const a = uOf(j) - E,
+            zj = at[(p.base + j) * 3 + 2];
+          s0 += w; s1 += w * a; s2 += w * dy; s11 += w * a * a; s12 += w * a * dy; s22 += w * dy * dy;
+          t0 += w * zj; t1 += w * a * zj; t2 += w * dy * zj;
+        }
+        if (s0 < 1) return NaN;
+        // (Three unknowns: the height at the band's edge, its slope across and its slope down; Cramer's rule.)
+        const det = s0 * (s11 * s22 - s12 * s12) - s1 * (s1 * s22 - s12 * s2) + s2 * (s1 * s12 - s11 * s2);
+        if (Math.abs(det) < 1e-9) return NaN;
+        const zU = (t0 * (s11 * s22 - s12 * s12) - s1 * (t1 * s22 - s12 * t2) + s2 * (t1 * s12 - s11 * t2)) / det;
+        const slope = (s0 * (t1 * s22 - s12 * t2) - t0 * (s1 * s22 - s12 * s2) + s2 * (s1 * t2 - t1 * s2)) / det;
+        // Level at the fold, rising (or falling) to meet the cloth beyond at its own slope.
+        const u = uOf(i);
+        return zU + (slope * (u * u - E * E)) / (2 * E);
+      });
+      near.forEach((i, k) => {
+        if (!Number.isFinite(z[k])) return;
+        // (In from nothing at the seam over 3 cm, so the seam stays where it was sewn; and out to nothing at the band's
+        // edge, so it meets the cloth beyond with no step.)
+        const w = smooth(Math.min(1, Math.max(0, (pts[i].y - top) / 3))) * smooth(Math.min(1, (E - uOf(i)) / EASE));
+        const I = (p.base + i) * 3 + 2;
+        at[I] += (z[k] - at[I]) * w;
+      });
+    }
+  }
+}

@@ -614,7 +614,11 @@ export function hugDroppedWaist({ extra, B, res, sp, buttons }: Pick<DrapeState,
   // cm above it, where the puff over the hip showed most.)
   const gathered = extra.skirt.some(gatheredHeld);
   const free = knob('__dropHugFree') ?? (gathered ? 0 : 6);
-  const below = (seam: number, c: number) => smooth(Math.min(1, Math.max(0, (seam - free - c) / (knob('__dropHugLow') ?? (gathered ? 4 : Math.max(2, seam - free))))));
+  // (Over a gathered skirt, all the way down to the seam and its whole edge: faded out over the last 4 cm, the top
+  // stepped back out to the skirt's gathered top and left a ledge at each side of the seam, a blush drop waist dress, Dec 11.
+  // The skirt's top is brought in to meet it instead, below.)
+  const seamIn = gathered && !knob('__noSeamIn');
+  const below = (seam: number, c: number) => (seamIn ? 1 - smooth(Math.min(1, Math.max(0, (c - seam - 3) / 3))) : smooth(Math.min(1, Math.max(0, (seam - free - c) / (knob('__dropHugLow') ?? (gathered ? 4 : Math.max(2, seam - free)))))));
   // (Eased in from the bust down to 8 cm above the waist, and out above the seam.)
   const weight = (x: number, c: number, z: number) => Math.min(smooth(Math.min(1, Math.max(0, (c + up) / (up - 8)))), below(seamAt[binOf(x, z)], c));
   // How far each point is drawn in, as a share of its distance from the body's centre line (1 = not moved).
@@ -652,4 +656,55 @@ export function hugDroppedWaist({ extra, B, res, sp, buttons }: Pick<DrapeState,
     b.at[0] *= kOf[n];
     b.at[2] *= kOf[n];
   });
+  // A gathered skirt's top meets the top where it now lies: its gathers are sewn into the seam, close on the body there,
+  // and stand out below it. Round the body, the skirt's seam is drawn in by as much as it stands past the top's edge, and
+  // the cloth below it with it, all of it alike so its folds keep their shape (drawn to the body alone, ridges went
+  // through hollows), less and less over 10 cm down.
+  if (!seamIn) return;
+  const skirt = B.panels.filter((p) => !p.hidden && gatheredHeld(p) && p.mesh.runs.waist?.length);
+  for (const at of mirror ? [res, mirror] : [res]) {
+    const sum = new Float64Array(BINS);
+    const cnt = new Float64Array(BINS);
+    for (const p of skirt)
+      for (const i of p.mesh.runs.waist!.flat()) {
+        const I = (p.base + i) * 3;
+        const b = binOf(at[I], at[I + 2]);
+        const want = sp.bodyR(Math.atan2(at[I], at[I + 2]), at[I + 1]) + off + p.thick[i] - thin;
+        sum[b] += Math.max(0, Math.hypot(at[I], at[I + 2]) - want);
+        cnt[b]++;
+      }
+    // (Read between the two nearest bins round the body, an empty bin taking its nearest neighbour's, so the pull-in runs
+    // smoothly round rather than in steps that drew as creases down the gathers.)
+    const mean = Array.from(sum, (v, b) => (cnt[b] ? v / cnt[b] : NaN));
+    const excess = mean.map((v, b) => {
+      for (let k = 0; Number.isNaN(v) && k < BINS; k++) v = [mean[b - k], mean[b + k]].find((u) => u !== undefined && !Number.isNaN(u)) ?? NaN;
+      return Number.isNaN(v) ? 0 : v;
+    });
+    const excessAt = (x: number, z: number) => {
+      const v = Math.min(BINS - 1, Math.max(0, (Math.atan2(Math.abs(x), z) / Math.PI) * BINS - 0.5));
+      const b0 = Math.floor(v), b1 = Math.min(BINS - 1, b0 + 1);
+      return excess[b0] + (excess[b1] - excess[b0]) * (v - b0);
+    };
+    const fade = knob('__seamInFade') ?? 10;
+    for (const p of skirt) {
+      const waist = new Set(p.mesh.runs.waist!.flat());
+      for (let i = 0; i < p.mesh.pts.length; i++) {
+        const I = (p.base + i) * 3;
+        const b = binOf(at[I], at[I + 2]);
+        const d = at[I + 1] - seamAt[b];
+        const w = 1 - smooth(Math.min(1, Math.max(0, d / fade)));
+        if (w <= 0) continue;
+        const rho = Math.hypot(at[I], at[I + 2]) || 1e-9;
+        // (No further in than the top's own edge: a hollow between gathers drawn in past it showed the top through.)
+        const edge = sp.bodyR(Math.atan2(at[I], at[I + 2]), at[I + 1]) + off + p.thick[i] - thin;
+        // (The seam itself to the top's edge, point by point, so the two sides of the seam still meet.)
+        const pull = waist.has(i) ? rho - edge : excessAt(at[I], at[I + 2]) * w;
+        if (pull <= 0) continue;
+        const k = Math.max(edge, rho - pull) / rho;
+        if (k >= 1) continue;
+        at[I] *= k;
+        at[I + 2] *= k;
+      }
+    }
+  }
 }
