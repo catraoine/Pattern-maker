@@ -89,7 +89,7 @@ test('back from the confirm email, the waitlist says you are on the list', async
   expect(new URL(page.url()).search).toBe('');
 });
 
-test('on a phone the waitlist slides up over the form drawn at full size, and the language is a row of flags', async ({ page }, info) => {
+test('on a phone the waitlist slides up over the form drawn at full size, and the language is one flag in the corner', async ({ page }, info) => {
   await page.goto('/?fresh');
   await skipLoading(page);
   const main = page.getByRole('main');
@@ -104,12 +104,16 @@ test('on a phone the waitlist slides up over the form drawn at full size, and th
     const canvas = (await hero.locator('canvas').boundingBox())!.height;
     expect(canvas).toBeGreaterThan(shown + 60);
   }
-  // The language is a row of colour flags under the email line (Cat's D, Dec 9), English picked to start.
-  const flags = main.getByRole('radiogroup', { name: 'I sew in' });
+  // The language is one colour flag in the page's top right corner, the others opening from it (Cat, Dec 9), English to start.
+  const pick = page.getByRole('button', { name: 'I sew in English' });
+  await expect(pick).toHaveAttribute('aria-expanded', 'false');
+  await pick.click();
+  const flags = page.getByRole('radiogroup', { name: 'I sew in' });
   await expect(flags.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
   await flags.getByRole('radio', { name: 'Deutsch' }).click();
-  await expect(flags.getByRole('radio', { name: 'Deutsch' })).toHaveAttribute('aria-checked', 'true');
-  await expect(flags.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'false');
+  // Picking closes the flags, and the one in the corner is the new language.
+  await expect(flags).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'I sew in Deutsch' })).toHaveAttribute('aria-expanded', 'false');
   await expect(main).toContainText('We\'ll tell you when Maison Tracé speaks it.');
 });
 

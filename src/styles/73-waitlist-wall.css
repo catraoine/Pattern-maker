@@ -87,19 +87,6 @@ html[data-welcome='wall'] .waitlist-page .tour-play-label {
   align-items: center;
   gap: 4px 2px;
 }
-.lang-flags-label {
-  margin-right: 6px;
-  font-size: 15px;
-  color: rgba(242, 236, 224, 0.92);
-}
-html[data-ground='wall'] .lang-flags-label {
-  text-shadow:
-    0.5px 0 0 rgba(0, 0, 0, 0.45),
-    -0.5px 0 0 rgba(0, 0, 0, 0.45),
-    0 0.5px 0 rgba(0, 0, 0, 0.45),
-    0 -0.5px 0 rgba(0, 0, 0, 0.45),
-    0 0 1px rgba(0, 0, 0, 0.5);
-}
 .lang-flag {
   position: relative;
   display: grid;

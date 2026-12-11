@@ -4,7 +4,7 @@ import { countStep, flushReports, keepMyRef, signupRef, signupSource } from '../
 import { CODE_MESSAGE, checkCode } from '../access';
 import { cleanCode } from '../photo/limit';
 import type { SewLang } from '../langs';
-import { LangFlags } from './LangFlags';
+import { LangPick } from './LangFlags';
 import type { Cloud } from '../cloud/useCloud';
 import type { Founding } from '../cloud/useFounding';
 import type { OwnerAnswer } from '../cloud/useOwner';
@@ -142,8 +142,8 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
 
   return (
     <div className="stack waitlist">
-      {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10) */}
-      <p className="waitlist-line">Opening 2027. {FOUNDING_LINE}</p>
+      {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10), on a black bar (Cat, Dec 9). */}
+      <p className="waitlist-line waitlist-soon">Opening 2027. {FOUNDING_LINE}</p>
       <form className="stack" onSubmit={join}>
         <div className="field plain waitlist-email">
           <label htmlFor="wl-email" className="visually-hidden">
@@ -151,8 +151,8 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
           </label>
           <input id="wl-email" name="email" type="email" required maxLength={200} autoComplete="email" placeholder="Your email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
-        {/* The language as a row of colour flags under the email line (Cat's D, Dec 9); it was a small tag on the line. */}
-        <LangFlags value={lang} onChange={setLang} />
+        {/* The language as one flag in the page's corner, the others opening from it (Cat, Dec 9). */}
+        <LangPick value={lang} onChange={setLang} />
         {lang !== 'en' && <p className="waitlist-lang-note">We'll tell you when Maison Tracé speaks it.</p>}
         <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="mt-hp" value={website} onChange={(e) => setWebsite(e.target.value)} />
         <button type="submit" className="primary" disabled={state === 'sending'}>
