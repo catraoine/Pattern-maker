@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 
 // The films' own quiet controls, in place of the phone's player (Cat, 2026-11-06: iPhone's big play and skip-ten
 // buttons sat over the titles). Tapping the film pauses or plays it; a small play mark and a thin line along the
@@ -47,17 +47,28 @@ export function useFilm(video: RefObject<HTMLVideoElement | null>) {
     if (v.paused || v.ended) v.play().catch(() => {});
     else v.pause();
   };
-  const seek = (fraction: number) => {
+  // While a finger drags along the line, Safari's quicker keyframe seek keeps up with it; the exact frame comes on
+  // letting go.
+  const seek = (fraction: number, fast = false) => {
     const v = video.current;
-    if (v?.duration) v.currentTime = Math.max(0, Math.min(1, fraction)) * v.duration;
+    if (!v?.duration) return;
+    const at = Math.max(0, Math.min(1, fraction)) * v.duration;
+    if (fast && typeof v.fastSeek === 'function') v.fastSeek(at);
+    else v.currentTime = at;
+    setDone(at / v.duration);
   };
   return { playing, done, loading, toggle, seek };
 }
 
 type Film = ReturnType<typeof useFilm>;
 
-/** Under the film: a small play or pause mark and a thin line showing how far through it is. */
+/** Under the film: a small play or pause mark and a thin line showing how far through it is, with a dot to drag. */
 export function FilmBar({ film }: { film: Film }) {
+  const dragging = useRef(false);
+  const along = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return (e.clientX - r.left) / r.width;
+  };
   return (
     <div className="film-bar">
       <button type="button" className="film-toggle" aria-label={film.loading ? 'Loading, pause' : film.playing ? 'Pause' : 'Play'} onClick={film.toggle}>
@@ -72,10 +83,20 @@ export function FilmBar({ film }: { film: Film }) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(film.done * 100)}
-        onClick={(e) => {
-          const r = e.currentTarget.getBoundingClientRect();
-          film.seek((e.clientX - r.left) / r.width);
+        // Tap anywhere on the line, or drag along it, to go forward or back (Cat, Dec 10: the line should work for
+        // fast forward and rewind; a tap alone on a thin line near the phone's home bar was too easy to miss).
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          dragging.current = true;
+          film.seek(along(e), true);
         }}
+        onPointerMove={(e) => dragging.current && film.seek(along(e), true)}
+        onPointerUp={(e) => {
+          if (!dragging.current) return;
+          dragging.current = false;
+          film.seek(along(e));
+        }}
+        onPointerCancel={() => (dragging.current = false)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowRight') film.seek(film.done + 0.05);
           if (e.key === 'ArrowLeft') film.seek(film.done - 0.05);

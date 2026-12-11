@@ -556,3 +556,85 @@ export function balloonHem({ outerB, underB, seams, res, seatOn }: Pick<DrapeSta
     }
   }
 }
+
+// A gathered skirt sewn to a seam dropped to the hip stood out from the body just below the seam far more at the front
+// than round the sides and back: 4 to 8 cm off at the centre front against 1.5 to 2 behind, a shelf over the tummy and
+// the front hips (the blush drop waist dress, Dec 11). The gathers are spread evenly along the seam, so worn they stand
+// out about evenly all round. Below the seam, each height's cloth is drawn in round the body to no further off than its
+// own sides and back stand there (the middle of its spread round the body), and a little over for the gathers' own
+// play, fading out further down, where the skirt is free to swing. (The seam itself stays where it was sewn.)
+export function evenGatheredTop({ extra, B, res, sp }: Pick<DrapeState, 'extra' | 'B' | 'res' | 'sp'>, gathered: (p: Panel) => boolean, mirror?: Float64Array) {
+  // (Not over an underskirt or lining: drawn in, the skirt would pass inside it.)
+  if (!extra.drop || extra.drop < (knob('__evenTopFrom') ?? 6) || extra.under?.length || knob('__noEvenTop')) return;
+  const sk = B.panels.filter((p) => !p.hidden && gathered(p) && p.mesh.runs.waist?.length);
+  if (!sk.length) return;
+  const ROW = 2;
+  const ROWS = Math.ceil((knob('__evenTopTo') ?? 30) / ROW) + 1;
+  const BINS = 12;
+  const offOf = (at: Float64Array, I: number) => Math.hypot(at[I], at[I + 2]) - sp.bodyR(Math.atan2(at[I], at[I + 2]), at[I + 1]);
+  const binOf = (at: Float64Array, I: number) => Math.min(BINS - 1, Math.floor((Math.atan2(Math.abs(at[I]), at[I + 2]) / Math.PI) * BINS));
+  // How far below its own seam each point hangs, the seam's height read round the body (a seam lower at the front than
+  // at the sides is kept sewn there too).
+  const seamAt = new Array<number>(BINS).fill(Infinity);
+  for (const p of sk)
+    for (const i of p.mesh.runs.waist!.flat()) {
+      const I = (p.base + i) * 3;
+      const b = binOf(res, I);
+      seamAt[b] = Math.min(seamAt[b], res[I + 1]);
+    }
+  const known = seamAt.filter((c) => c < Infinity);
+  if (!known.length) return;
+  const highest = Math.min(...known);
+  for (let b = 0; b < BINS; b++) if (seamAt[b] === Infinity) seamAt[b] = highest;
+  const below = (at: Float64Array, I: number) => at[I + 1] - seamAt[binOf(at, I)];
+  // The furthest cloth off the body in each height's row and each side of the body, then the middle of those round it.
+  const ridge = Array.from({ length: ROWS }, () => new Array<number>(BINS).fill(-Infinity));
+  for (const p of sk)
+    for (let i = 0; i < p.mesh.pts.length; i++) {
+      const I = (p.base + i) * 3;
+      const r = Math.round(below(res, I) / ROW);
+      if (r < 0 || r >= ROWS) continue;
+      const b = binOf(res, I);
+      ridge[r][b] = Math.max(ridge[r][b], offOf(res, I));
+    }
+  const mid = ridge.map((row) => {
+    const seen = row.filter((v) => v > -Infinity).sort((a, b) => a - b);
+    return seen.length >= BINS / 2 ? seen[Math.floor(seen.length / 2)] : Infinity;
+  });
+  const play = knob('__evenTopPlay') ?? 0.5;
+  const full = knob('__evenTopFull') ?? 15;
+  const to = knob('__evenTopTo') ?? 30;
+  const smooth = (u: number) => u * u * (3 - 2 * u);
+  // (In from nothing at the seam over its first 3 cm, so the seam stays sewn; out from 15 cm below it to 30.)
+  const weight = (d: number) => Math.min(smooth(Math.min(1, Math.max(0, d / 3))), smooth(Math.min(1, Math.max(0, (to - d) / (to - full)))));
+  // Each row and side's share of its standing off kept, so its folds come in whole, their ridges and hollows alike
+  // (drawn in to a cap alone, the ridges were pressed in past the hollows and the cloth went through itself).
+  // (Never below nothing: a row whose middle lies on the body keeps its cloth on it, not pressed inside.)
+  const keep = ridge.map((row, r) => row.map((v) => (v > 0 && Number.isFinite(mid[r]) && v > mid[r] + play ? Math.max(0, mid[r] + play) / v : 1)));
+  const keepAt = (d: number, a: number) => {
+    const u = Math.min(ROWS - 1, Math.max(0, d / ROW));
+    const r0 = Math.floor(u);
+    const r1 = Math.min(ROWS - 1, r0 + 1);
+    const v = Math.min(BINS - 1, Math.max(0, (a / Math.PI) * BINS - 0.5));
+    const b0 = Math.floor(v);
+    const b1 = Math.min(BINS - 1, b0 + 1);
+    const at = (r: number) => keep[r][b0] + (keep[r][b1] - keep[r][b0]) * (v - b0);
+    return at(r0) + (at(r1) - at(r0)) * (u - r0);
+  };
+  for (const at of mirror ? [res, mirror] : [res])
+    for (const p of sk)
+      for (let i = 0; i < p.mesh.pts.length; i++) {
+        const I = (p.base + i) * 3;
+        const d = below(at, I);
+        const w = weight(d);
+        if (w <= 0) continue;
+        const off = offOf(at, I);
+        if (off <= 0) continue;
+        const f = 1 - (1 - keepAt(d, Math.atan2(Math.abs(at[I]), at[I + 2]))) * w;
+        if (f >= 1) continue;
+        const rho = Math.hypot(at[I], at[I + 2]) || 1e-9;
+        const k = (rho - off * (1 - f)) / rho;
+        at[I] *= k;
+        at[I + 2] *= k;
+      }
+}

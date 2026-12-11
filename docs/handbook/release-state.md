@@ -4,9 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GD** (Dec 10, Cat's 5:04 pm "Ship"): Ivory Bias Slip, Nineties slip maxi and Bias cut dresses back to
-their approved cut (GA's Blush Shift hip change had reached them by mistake); the Blush Shift keeps its new hip. On top of
-GC. Rollback = release GC. Releases CW to GD went out Nov 17 to Dec 10;
+Live: **release GG** (Dec 10, Cat's 9:03 pm "Ship"): How styling works is a cream card over the styling window; the
+house list drops its How it works and films rows (What Maison Tracé means is the brass plaque on the house); in the owner
+view the list is Menswear, Kids, Home, Womenswear and the picked wing draws itself on; a house door plays its chapter film
+every time, while steps, Next and Carry on go straight in (the Carry on house walk is gone). On top of GF. Rollback =
+release GF. Releases CW to GG went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

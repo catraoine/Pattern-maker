@@ -58,14 +58,14 @@ test('a reload partway through the Ice Peplum carries on with it, hips and all',
     // again from Style in the top bar (pretend tester EJ walk, Nov 27).
     const steps = page.getByRole('navigation', { name: 'Steps' });
     await expect(main.getByRole('button', { name: 'Change a detail' })).toBeVisible();
-    await expect(h1(/How styling works/)).toHaveCount(0);
+    await expect(main.getByRole('dialog', { name: /How styling works/ })).toHaveCount(0);
     await steps.getByRole('button', { name: 'Measure' }).click();
     await steps.getByRole('button', { name: 'Style' }).click();
     await expect(main.getByRole('button', { name: 'Change a detail' })).toBeVisible();
-    await expect(h1(/How styling works/)).toHaveCount(0);
+    await expect(main.getByRole('dialog', { name: /How styling works/ })).toHaveCount(0);
     // Changing a detail is styling, so the intro still shows there the first time.
     await main.getByRole('button', { name: 'Change a detail' }).click();
-    await expect(h1(/How styling works/)).toBeVisible();
+    await expect(main.getByRole('dialog', { name: /How styling works/ })).toBeVisible();
   } finally {
     Object.assign(MEASUREMENTS, saved);
   }

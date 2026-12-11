@@ -197,7 +197,12 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
     const el = card.current;
     const title = el?.querySelector<HTMLElement>(':scope > h1');
     if (!el || !title) return;
-    const place = () => el.style.setProperty('--words-t', `${title.offsetTop}px`);
+    const place = () => {
+      el.style.setProperty('--words-t', `${title.offsetTop}px`);
+      // From the title's top to the foot of the last words, for the square round them on a computer.
+      const last = el.lastElementChild as HTMLElement | null;
+      if (last) el.style.setProperty('--words-h', `${last.offsetTop + last.offsetHeight - title.offsetTop}px`);
+    };
     place();
     const ro = new ResizeObserver(place);
     ro.observe(el);

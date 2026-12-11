@@ -77,7 +77,7 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step):not([style*='--words-
 html[data-welcome='wall'] .welcome.curtain-down .welcome-card:not(.measure-step)::before {
   opacity: 0;
 }
-/* On a computer the words sit beside the form: there the title draws a panel round the words, soft on every edge. */
+/* On a computer the words sit beside the form: there the title draws a square round them. */
 @media (min-width: 960px) and (min-aspect-ratio: 1/1) {
   html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step)::before {
     content: none;
@@ -90,20 +90,14 @@ html[data-welcome='wall'] .welcome.curtain-down .welcome-card:not(.measure-step)
     content: '';
     position: absolute;
     z-index: -1;
-    /* Wide, from the form's edge to near the window's (Cat, Dec 10: "the black looks too narrow"). */
-    left: -90px;
-    right: -130px;
-    top: -110px;
-    height: calc(100% + 320px);
-    background: rgba(0, 0, 0, 0.52);
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 90px, #000 calc(100% - 120px), transparent), linear-gradient(to bottom, transparent, #000 90px, #000 calc(100% - 90px), transparent);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(to right, transparent, #000 90px, #000 calc(100% - 120px), transparent), linear-gradient(to bottom, transparent, #000 90px, #000 calc(100% - 90px), transparent);
-    mask-composite: intersect;
+    /* A see-through black square with crisp edges round the words, not a soft fade across half the screen (Cat,
+       Dec 10). The words' height (--words-h) is measured by WelcomeScreen. */
+    left: -44px;
+    right: -44px;
+    top: -40px;
+    height: calc(var(--words-h, 100%) + 80px);
+    background: rgba(0, 0, 0, 0.55);
     pointer-events: none;
-  }
-  html[data-welcome='wall'] .waitlist-page:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
-    height: calc(100% + 440px);
   }
 }
 

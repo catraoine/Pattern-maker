@@ -70,9 +70,19 @@ function introDetails(name: string): string {
   return 'the fit, the neckline and the sleeves';
 }
 
-/** How styling works, on a screen of its own the first time Style's questions open, then never again (Cat's A, Nov 14:
- *  "it should be very clear"). One line a step, in the order they happen, with no numbers (Cat). */
+/** How styling works, the first time Style's questions open, then never again (Cat's A, Nov 14: "it should be very
+ *  clear"). One line a step, in the order they happen, with no numbers (Cat). A cream card over the styling window, like
+ *  the house's other notes, not a black page of its own; Start styling fades it away into the window behind (Cat, Dec 10). */
 function StyleIntro({ name, onStart }: { name: string; onStart: () => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const start = () => {
+    if (leaving) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return onStart();
+    setLeaving(true);
+    timer.current = setTimeout(onStart, 450);
+  };
   // Each step opens with its words in bold, so the four read at a glance (Cat, Nov 14).
   // Only words that are on the screens themselves, and details this garment has (clarity review A3, Nov 22: it named a
   // "styling window" and "option cards", and offered necklines and sleeves on a skirt).
@@ -83,22 +93,22 @@ function StyleIntro({ name, onStart }: { name: string; onStart: () => void }) {
     ['To go back', ' a step, tap ‹.'],
   ];
   return (
-    <div className="style-intro">
-      <h1 className="review-title">
-        <span className="eyebrow">Style your {name}</span>
-        How styling works
-      </h1>
-      <p className="style-intro-lead">The next screens take you through styling your {name}, one choice at a time.</p>
-      <ul className="style-intro-steps">
-        {steps.map(([lead, rest]) => (
-          <li key={lead}>
-            <strong>{lead}</strong>
-            {rest}
-          </li>
-        ))}
-      </ul>
-      <div className="review-print-bar">
-        <button type="button" className="primary review-print" onClick={onStart}>
+    <div className={leaving ? 'style-intro room-note leaving' : 'style-intro room-note'}>
+      <div className="room-note-card style-intro-card" role="dialog" aria-modal="true" aria-labelledby="style-intro-title">
+        <h2 id="style-intro-title">
+          <span className="eyebrow">Style your {name}</span>
+          How styling works
+        </h2>
+        <p className="style-intro-lead">The next screens take you through styling your {name}, one choice at a time.</p>
+        <ul className="style-intro-steps">
+          {steps.map(([lead, rest]) => (
+            <li key={lead}>
+              <strong>{lead}</strong>
+              {rest}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="primary style-intro-go" autoFocus onClick={start}>
           Start styling <span aria-hidden="true">›</span>
         </button>
       </div>
@@ -1138,21 +1148,19 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         </div>
       </div>
     );
-  if (intro)
-    return (
-      <StyleIntro
-        name={label.replace(/^your /i, '')}
-        onStart={() => {
-          try {
-            localStorage.setItem(INTRO_KEY, '1');
-          } catch {
-            // Private browsing: it shows again next visit, which does no harm.
-          }
-          setIntro(false);
-          window.scrollTo(0, 0);
-        }}
-      />
-    );
+  const introCard = intro && (
+    <StyleIntro
+      name={label.replace(/^your /i, '')}
+      onStart={() => {
+        try {
+          localStorage.setItem(INTRO_KEY, '1');
+        } catch {
+          // Private browsing: it shows again next visit, which does no harm.
+        }
+        setIntro(false);
+      }}
+    />
+  );
   // The length hint shows once, where the length is asked: the Length & hem step, or the first step for a garment that
   // has none (trousers, T-shirt); on a phone only on that step's first question. Over every question it repeated the
   // dot's own label (Cat's E, declutter, Nov 21).
@@ -1505,6 +1513,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           </div>
         )}
       </div>
+      {introCard}
     </div>
   );
 }
