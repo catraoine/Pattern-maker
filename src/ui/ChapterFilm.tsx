@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { Step } from '../navigation';
 import { HowLabel, type HowChapter } from './HowItWorks';
 
-// The chapter films (Cat's journey through the house, Dec 8 and 9): the first time you come into a chapter, its film
-// plays: the house drawn on the wall, up through the house to the chapter's door, the door opening on its room. A tap,
+// The chapter films (Cat's journey through the house, Dec 8 and 9): the house drawn on the wall, up through the house to
+// the chapter's door, the door opening on its room. They play only in the house (Cat, Dec 10): a door tapped in the
+// Maison plays its film the first time, and the Maison plays them again. A tap,
 // Skip or Escape ends it; none with less motion, or with the eye closed. As the film ends on the room, the chapter's
 // handwritten How it works label shows in it (Cat's 1C: in the room the first time, on the cover after) with Go in.
 // Films public/chapters/<chapter>.mp4 (tall) and <chapter>-wide.mp4, from the films thread's finals (creative/chapter-films/journey-house/films/).
@@ -30,16 +31,7 @@ export function chapterFilmPlays(chapter: Step) {
   return !seen().includes(chapter);
 }
 
-/** The handwritten way back to a chapter's film, on its cover (Cat, Dec 9: "how do they get back to them", picked Both). */
-export function FilmAgain({ onPlay }: { onPlay: () => void }) {
-  return (
-    <button type="button" className="film-again" onClick={onPlay}>
-      Watch the film again
-    </button>
-  );
-}
-
-/** `again`: played on purpose, from the cover or Your account, so it ends on Done and leaves you where you were. */
+/** `again`: played again on purpose, from the Maison, so it ends on Done and leaves you where you were. */
 export function ChapterFilm({ chapter, onHow, onDone, again }: { chapter: Step; onHow: (c: HowChapter) => void; onDone: () => void; again?: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const [ended, setEnded] = useState(false);

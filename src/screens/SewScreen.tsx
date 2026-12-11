@@ -32,11 +32,11 @@ interface Props {
   /** Where this pattern's place is kept between visits. */
   keep: string;
   /** Cut it, the chapter's first page: the fabric, its layout, what you'll need and a toile. */
-  cut?: Omit<CutProps, 'made' | 'title' | 'onNext' | 'head'>;
+  cut?: Omit<CutProps, 'made' | 'title' | 'onNext'>;
   /** To Style, when the pattern can't be drafted. */
   onStyle: () => void;
-  /** Back to Print, the chapter before Cut it. */
-  onPrint?: () => void;
+  /** Opened from a row on Sew's chapter page (Cat's 1A, Dec 10): Cut it or Sew it. `n` counts the taps. */
+  open?: { part: 'cut' | 'sew'; n: number };
   /** A fit tester: sewn to the end, the finished state points to the tester form. */
   tester?: boolean;
   /** For a fit tester's name-only "What do you see on your toile?" box: which garment, whether its top has a bust
@@ -44,7 +44,7 @@ interface Props {
   fit?: { garment: FitTarget; hasBustDart: boolean; testerCode?: string };
 }
 
-export function SewScreen({ made, title, fabric, name = title, keep: owner, cut, onStyle, onPrint, tester, fit }: Props) {
+export function SewScreen({ made, title, fabric, name = title, keep: owner, cut, onStyle, open: opened, tester, fit }: Props) {
   // Sewing mode, open on the kept step (undefined) or on one picked from the list.
   const [open, setOpen] = useState<{ from?: number }>();
   const steps = useMemo(() => made?.guide.steps ?? [], [made]);
@@ -61,20 +61,17 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
   }, []);
   // Each page is its own entry, so the phone's Back from Sew it returns to Cut it (code review, Nov 28).
   const [part, goPart] = usePageHistory<'cut' | 'sew'>(
-    () => (!cut ? 'sew' : fabricBack || cutNext ? 'cut' : readAt(keep, steps.length) > 0 || readDone(keep) ? 'sew' : 'cut'),
+    () => (!cut ? 'sew' : opened ? opened.part : fabricBack || cutNext ? 'cut' : readAt(keep, steps.length) > 0 || readDone(keep) ? 'sew' : 'cut'),
     (sub) => sub === 'cut' || sub === 'sew',
     fabricBack || cutNext,
   );
-  // ‹ Cut it steps back to the Cut it already behind Sew it, rather than stacking a new one on top.
-  const wentOn = useRef(false);
-  const toSew = () => {
-    wentOn.current = true;
-    goPart('sew');
-  };
-  const toCut = () => {
-    if (wentOn.current && window.history.state?.sub === 'sew') window.history.back();
-    else goPart('cut');
-  };
+  const toSew = () => goPart('sew');
+  // A row tapped on Sew's page while Sew is already open under it: on to the page it names, as its own entry, so the
+  // phone's back still steps between them.
+  useEffect(() => {
+    if (opened && cut && opened.part !== part) goPart(opened.part);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each tap on a row, not each page change
+  }, [opened?.n]);
   useEffect(() => {
     // Back from choosing the fabric: open on the fabric, where they left (Cat, Nov 21), clear of the top bar.
     if (!fabricBack) {
@@ -113,13 +110,9 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
       </section>
     );
   }
-  // Cut it goes back to Print as Sew it goes back to Cut it, by name, so neither needs the tabs (EM walk, Nov 28).
-  const toPrint = onPrint && (
-    <button type="button" className="step-back-arrow named sew-back" aria-label="Back to Print" onClick={onPrint}>
-      <span aria-hidden="true">‹</span> Print
-    </button>
-  );
-  if (part === 'cut' && cut) return <CutPart {...cut} made={made} title={title} onNext={toSew} head={toPrint} />;
+  // No boxed backs to Print or Cut it (Cat's 3A, Dec 10): the header's one arrow goes up to Sew's page, which has both
+  // as rows, and the phone's back still steps between the pages.
+  if (part === 'cut' && cut) return <CutPart {...cut} made={made} title={title} onNext={toSew} />;
   const flat = made.flat ? <TechFlatView flat={made.flat} title={title} /> : null;
   // Printing and cutting are done on Cut it, the page before, so Sew it starts at the first sewing step, with that step's
   // picture, not the cutting layout again (EM walk, Nov 28). The list below still has every step.
@@ -127,12 +120,6 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
   const sewFrom = cut && !hasPlace(keep) ? Math.max(0, pictures.findIndex((pic) => pic.kind !== 'prep' && pic.kind !== 'print' && pic.kind !== 'cut')) : 0;
   return (
     <>
-      {/* Back to Cut it, the page before, as Style's steps go back (Cat, Nov 28). */}
-      {cut && (
-        <button type="button" className="step-back-arrow named sew-back" aria-label="Back to Cut it" onClick={toCut}>
-          <span aria-hidden="true">‹</span> Cut it
-        </button>
-      )}
       <section className="card sew-card sewscreen" aria-labelledby="sewhead">
         {/* A modest heading and one guiding line, like Print's (Cat, Nov 3: big capitals for a whole choice jar). */}
         <h1 id="sewhead">Sew it</h1>

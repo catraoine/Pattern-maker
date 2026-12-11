@@ -58,7 +58,13 @@ export interface Printable {
   flat?: Flat;
 }
 
+/** The three rows on Print's chapter page (Cat's 1A, Dec 10), each opening this screen at its part. */
+export type PrintAt = 'home' | 'shop' | 'ways';
+
 interface Props {
+  /** Opened from a row on Print's page: home paper at the top, the copy shop's A0, or the other ways. `n` counts the
+   *  taps, so the same row tapped again opens it again. */
+  open?: { at: PrintAt; n: number };
   /** Drafted to the example body because measuring was skipped: printing asks first (Cat, 2026-10-21). */
   example?: boolean;
   /** Next: Cut and sew, at the foot of Print: on to the Sew tab, which opens on cutting. */
@@ -154,7 +160,7 @@ const printedDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric
 
 const FRACTION_WORDS: Record<string, string> = { '⅛': '1-8', '¼': '1-4', '⅜': '3-8', '½': '1-2', '⅝': '5-8', '¾': '3-4', '⅞': '7-8' };
 
-export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
+export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
   // The booklet's sewing drawings take the garment's colour, as on screen (Cat's colour by side, Dec 5).
   const colour = useContext(DiagramColour);
   const can = (t: ProTool) => shows(mode, t);
@@ -169,6 +175,25 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     setPicked(p);
     if (!isProjector(p) && p !== 'a0') onPaper?.(p);
   };
+  useEffect(() => {
+    if (!open) return;
+    if (open.at === 'shop') setPaper('a0');
+    else if (open.at === 'home' && (picked === 'a0' || isProjector(picked))) setPaper(home);
+    if (open.at === 'home') {
+      window.scrollTo(0, 0);
+      return;
+    }
+    // Once the paper's change has drawn the copy shop's box, clear of the top bar.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const to = document.querySelector(open.at === 'shop' ? '.copy-shop' : '#other-ways');
+        if (!to) return;
+        const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+        window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - bar - 16);
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each tap on a row, not the paper it changes
+  }, [open?.n]);
   // The copy-shop sheet (Cat, 2026-10-22) and the projector file (Cat, 2026-10-28) show in every view: many
   // sewists, beginners too, project instead of taping pages.
   const paper: Output = picked;
