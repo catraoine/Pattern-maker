@@ -344,3 +344,69 @@ body:has(.welcome.pulling) .lang-pick {
     top: 44%;
   }
 }
+
+/* The words on a cream card like the house's info cards (RoomNote, 75-room-secrets.css), square edged, on a phone and on
+   a computer (Cat, Dec 10: "go back to this type ... the same style as the info cream cards in the house"). The card is
+   the panel's place: the card's ::before on a phone, the title's on a computer. Words inside turn to the card's dark
+   ink; the handwritten line takes the cards' wine signature colour. */
+html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step)::before {
+  left: -4px;
+  right: -4px;
+  top: calc(var(--words-t, 0px) - 22px);
+  bottom: 0;
+  background: #f3ead8;
+  border: 1px solid #2b2418;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+    left: -36px;
+    right: -36px;
+    top: -32px;
+    height: calc(var(--words-h, 100%) + 64px);
+    background: #f3ead8;
+    border: 1px solid #2b2418;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  }
+  /* The title is positioned (it draws the card), so it paints over plain blocks after it: lift the words under it
+     into the same layer, later in the page, so they sit on the card, not under it. */
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > :is(.stack, .fineprint) {
+    position: relative;
+  }
+  /* More room between the form and the card (Cat, Dec 10). */
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .welcome-hero {
+    margin-right: 72px;
+  }
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1 .t-big {
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  background: none;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+  color: #7a2f3a;
+  -webkit-text-fill-color: #7a2f3a;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-lang-note {
+  color: #4b4232;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint .inline-link {
+  color: #1d1912;
+  text-decoration-color: rgba(29, 25, 18, 0.45);
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input {
+  color: #1d1912;
+  border-bottom-color: #2b2418;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input::placeholder {
+  color: rgba(29, 25, 18, 0.6);
+}
