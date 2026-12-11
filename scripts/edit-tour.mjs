@@ -1017,10 +1017,35 @@ const numbersMoment = (dur) => canvasMoment(dur, `
     }
     g.restore();
   }
-  ${JSON.stringify(TAPE_NUMBERS)}.forEach(([name, v, y, r], i) => {
-    const yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = 0.3 + i * 0.75;
-    const p = ease((t - at) / 0.7);
+  // The waist measured first with the app's tape (Cat, Dec 11: the waist measurement is part of the film; it went when
+  // the app's close-up waist page was dropped for cutting the form): a champagne cloth tape with its marks and silver tip
+  // slides in from the right round the whole form's waist, then its number is written. Then bust and hip in pencil.
+  const ORDER = { waist: 0, bust: 1, hip: 2 };
+  ${JSON.stringify(TAPE_NUMBERS)}.forEach(([name, v, y, r]) => {
+    const i = ORDER[name], yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = name === 'waist' ? 0.3 : 1.6 + (i - 1) * 0.75;
+    const p = ease((t - at) / (name === 'waist' ? 1.1 : 0.7));
     if (p <= 0) return;
+    if (name === 'waist') {
+      const th = S * 0.075, bow = S * 0.07, x0 = cx - hw - S * 0.04, x1 = cx + hw + S * 0.04;
+      const mid = (x) => { const u = (x - x0) / (x1 - x0); return yy + 4 * u * (1 - u) * bow * 0.5 + 0 * u; };
+      g.save(); g.beginPath(); g.rect(x1 - (x1 - x0) * p, 0, (x1 - x0) * p + 2, H); g.clip();
+      g.beginPath(); g.moveTo(x0, mid(x0) - th / 2);
+      for (let x = x0; x <= x1; x += 4) g.lineTo(x, mid(x) - th / 2);
+      for (let x = x1; x >= x0; x -= 4) g.lineTo(x, mid(x) + th / 2);
+      g.closePath();
+      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273');
+      g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
+      g.strokeStyle = 'rgba(70,58,38,.55)'; g.lineWidth = 1.2; g.stroke();
+      // Its marks along the foot, a longer one every fifth, as the app's tape has them.
+      g.strokeStyle = 'rgba(55,45,30,.8)'; g.lineWidth = ${WIDE ? 1.4 : 1.8};
+      let n = 0;
+      for (let x = x0 + S * 0.02; x < x1 - S * 0.02; x += S * 0.022, n++) { const b = mid(x) + th / 2, l = n % 5 === 0 ? th * 0.45 : th * 0.22; g.beginPath(); g.moveTo(x, b); g.lineTo(x, b - l); g.stroke(); }
+      // The silver tip on the end that leads in.
+      const tx = x1 - (x1 - x0) * p;
+      const sg = g.createLinearGradient(0, mid(tx) - th / 2, 0, mid(tx) + th / 2); sg.addColorStop(0, '#f2f2f0'); sg.addColorStop(0.5, '#b8b8b6'); sg.addColorStop(1, '#8e8e8c');
+      g.fillStyle = sg; g.fillRect(tx - 1, mid(tx) - th / 2 - 1, S * 0.03, th + 2);
+      g.restore();
+    } else {
     g.save(); g.beginPath(); g.rect(cx - hw - 20, 0, (2 * hw + 40) * p, H); g.clip();
     g.lineCap = 'round'; g.setLineDash([${WIDE ? '2, 12' : '3, 16'}]);
     g.strokeStyle = 'rgba(242,194,184,0.45)'; g.lineWidth = ${WIDE ? 3 : 4};
@@ -1028,7 +1053,8 @@ const numbersMoment = (dur) => canvasMoment(dur, `
     g.strokeStyle = '#f2c2b8'; g.lineWidth = ${WIDE ? 4 : 6};
     g.beginPath(); g.moveTo(cx - hw, yy); g.quadraticCurveTo(cx, yy + S * 0.07, cx + hw, yy); g.stroke();
     g.restore();
-    const text = name + ' ' + v, q = Math.max(0, Math.min(1, (t - at - 0.35) / (text.length / 12)));
+    }
+    const text = name + ' ' + v, q = Math.max(0, Math.min(1, (t - at - (name === 'waist' ? 1.1 : 0.35)) / (text.length / 12)));
     if (q <= 0) return;
     g.save();
     g.font = '${WIDE ? 62 : 76}px "Reenie Beanie"'; g.textBaseline = 'middle'; g.textAlign = 'center';
