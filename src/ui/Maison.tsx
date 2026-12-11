@@ -27,7 +27,8 @@ const LAMP: Record<Step, [number, number]> = {
 };
 
 /** The owner's house (Cat, Dec 9): the same house drawn a little smaller (0.847) so the other wings fit round it
- *  (public/rooms/house-wings-lines.webp, from the house wings thread's creative/house-wings/for-maison/). */
+ *  (public/rooms/wings/house-wide-plain.webp; each wing's entrance is its own layer, wing-<wing>.webp, cut from the house
+ *  wings thread's creative/house-wings/for-maison/ entrances, drawn on only when that wing is picked). */
 const WIDE = { k: 0.8469, x: 0.1328, y: 0.0804 };
 const fit = (wide: boolean, [x, y, w, h]: number[]) => (wide ? [x * WIDE.k + WIDE.x, y * WIDE.k + WIDE.y, w * WIDE.k, h * WIDE.k] : [x, y, w, h]);
 
@@ -68,23 +69,25 @@ interface Props {
   /** The person's name, beside Your account, when given. */
   name?: string;
   onDoor: (to: Step) => void;
-  onHow: () => void;
-  /** Plays a chapter's film again. */
-  onFilm: (s: Step) => void;
   onHelp: () => void;
   onAccount: () => void;
   /** The owner view's other wings (Home, Lingerie, Swim, Menswear, Kids); left out for everyone else. */
   onWing?: (w: Wing) => void;
 }
 
-export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, onWing }: Props) {
+export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
+  // A wing tapped in the list (Cat, Dec 10: the house is the portal): its entrance lights up on the house, the house
+  // leans in to it, then its film takes you in.
+  const [lit, setLit] = useState<Wing>();
+  const house = useRef<HTMLDivElement>(null);
   // A tapped door: the house leans in to it for a moment before the chapter opens, as the house walk does.
   const [into, setInto] = useState<Step>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
   const go = (to: Step) => {
-    if (into) return;
+    // Not while a wing is lighting up: both would go somewhere.
+    if (into || lit) return;
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let tests = false;
     try {
@@ -101,18 +104,48 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
     }, 520);
   };
   const wide = !!onWing;
-  const origin = (s: Step) => {
-    const [x, y, w, h] = fit(wide, DOOR[s]);
-    return `${(x + w / 2) * 100}% ${(y + h / 2) * 100}%`;
+  const centre = ([x, y, w, h]: number[]) => `${(x + w / 2) * 100}% ${(y + h / 2) * 100}%`;
+  const origin = (s: Step) => centre(fit(wide, DOOR[s]));
+  const entrance = (w: Wing) => WING_AT[w === 'menswear-style' ? 'menswear' : w]!;
+  const [leaning, setLeaning] = useState(false);
+  const goWing = (w: Wing) => {
+    if (!onWing || lit || into) return;
+    const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let tests = false;
+    try {
+      tests = localStorage.getItem('maison-trace-no-covers') === '1';
+    } catch {
+      // Storage blocked: the wing still lights up first.
+    }
+    if (still || tests) return onWing(w);
+    // On a phone the rows sit under the house: bring the house back into view so the wing is seen lighting up.
+    if (house.current && house.current.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: 'smooth' });
+    setLit(w);
+    timer.current = setTimeout(() => {
+      setLeaning(true);
+      timer.current = setTimeout(() => {
+        onWing(w);
+        setLit(undefined);
+        setLeaning(false);
+      }, 520);
+    }, 1500);
   };
+  const [px, py] = fit(wide, [0.222, 0.842, 0, 0]);
   return (
     <section className="maison" aria-labelledby="maison-title">
       <div className="maison-house-col">
         <h1 id="maison-title" className="maison-title">
           The Maison
         </h1>
-        <div className={into ? 'maison-house into' : 'maison-house'} style={into ? { transformOrigin: origin(into) } : undefined}>
-          <img src={wide ? '/rooms/house-wings-lines.webp' : '/rooms/house-lines.webp'} alt="" />
+        <div
+          ref={house}
+          className={into || leaning ? 'maison-house into' : 'maison-house'}
+          style={into ? { transformOrigin: origin(into) } : lit ? { transformOrigin: centre(entrance(lit)) } : undefined}
+        >
+          <img src={wide ? '/rooms/wings/house-wide-plain.webp' : '/rooms/house-lines.webp'} alt="" />
+          {/* The wing picked in the list draws itself onto the house and lights up, then the house leans in to it (Cat's
+              5B, Dec 10); the rest of the time the owner's house looks like everyone else's. */}
+          {lit && <img className="maison-wing-layer" src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
           {STEPS.map((s) => {
             const at = where(s.id, here);
             if (at === 'ahead') return null;
@@ -150,30 +183,18 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
           {onWing &&
             WINGS.map((wg) => {
               const at = WING_WORD[wg.id];
+              if (!(lit && entrance(lit) === WING_AT[wg.id])) return null;
               return (
                 at && (
-                  <span key={`word-${wg.id}`} className={`maison-wing-word ${wg.id}`} style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }} aria-hidden="true">
+                  <span key={`word-${wg.id}`} className={`maison-wing-word ${wg.id}${lit && entrance(lit) === WING_AT[wg.id] ? ' lit' : ''}`} style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }} aria-hidden="true">
                     {wg.label}
                   </span>
                 )
               );
             })}
-          {onWing &&
-            WINGS.map((wg) => {
-              const box = WING_AT[wg.id];
-              if (!box) return null;
-              const [x, y, w, h] = box;
-              return (
-                <button
-                  key={wg.id}
-                  type="button"
-                  className="maison-door maison-wing"
-                  style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
-                  aria-label={`${wg.label} wing`}
-                  onClick={() => onWing(wg.id)}
-                />
-              );
-            })}
+          {/* What Maison Tracé means is a brass plaque on the wall by the front door, opened with a tap (Cat, Dec 10), as
+              in the house walk, not a row in the list. */}
+          <button type="button" className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />
@@ -182,45 +203,43 @@ export function Maison({ here, name, onDoor, onHow, onFilm, onHelp, onAccount, o
         <button type="button" className="primary maison-go" onClick={() => go(here)}>
           {CARRY_ON[here]}
         </button>
-        {/* Owner view only, while those collections are hidden: each wing's entrance is drawn on the house, and said here in words. */}
-        {onWing && (
-          <nav className="maison-wings" aria-label="The other wings">
-            <p className="maison-wings-label">The other wings</p>
-            <div className="maison-films">
-              {WINGS.map((w) => (
-                <button key={w.id} type="button" className="secondary" onClick={() => onWing(w.id)}>
-                  {w.label}
-                </button>
-              ))}
-            </div>
-          </nav>
-        )}
+        {/* The house is the portal to every collection (Cat, Dec 10): her order, Womenswear last with its own Swim and
+            Lingerie in a drop-down. Owner view only while those collections are hidden: everyone else's house is
+            Womenswear alone, which Carry on already opens. The chapter films play through the doors, not from a list. */}
         <nav className="maison-rows" aria-label="In the house">
-          <button type="button" className="maison-row" onClick={onHow}>
-            How it works <span aria-hidden="true">›</span>
-          </button>
-          {/* Each door's film, to watch again: they play once on their own, the first time through each door. */}
-          <details className="maison-fold">
-            <summary className="maison-row">The house films</summary>
-            <div className="maison-films">
-              {STEPS.map((s) => (
-                <button key={s.id} type="button" className="secondary" onClick={() => onFilm(s.id)}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </details>
-          <button type="button" className="maison-row" onClick={() => setNote(true)}>
-            What Maison Tracé means <span aria-hidden="true">›</span>
-          </button>
-          <button type="button" className="maison-row" onClick={onHelp}>
-            Help and feedback <span aria-hidden="true">›</span>
-          </button>
+          {onWing && (
+            <>
+              {/* One row: the men's rooms are Menswear's chapters, not branches of their own (Cat's 6B, Dec 10). */}
+              <button type="button" className="maison-row" onClick={() => goWing('menswear')}>
+                Menswear <span aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="maison-row" onClick={() => goWing('kids')}>
+                Kids <span aria-hidden="true">›</span>
+              </button>
+              <button type="button" className="maison-row" onClick={() => goWing('home')}>
+                Home <span aria-hidden="true">›</span>
+              </button>
+              <details className="maison-fold">
+                <summary className="maison-row">Womenswear</summary>
+                <div className="maison-films">
+                  <button type="button" className="secondary" onClick={() => goWing('swim')}>
+                    Swim
+                  </button>
+                  <button type="button" className="secondary" onClick={() => goWing('lingerie')}>
+                    Lingerie
+                  </button>
+                </div>
+              </details>
+            </>
+          )}
           <button type="button" className="maison-row" onClick={onAccount}>
             <span>
               Your account{name && <span className="maison-row-note"> {name}</span>}
             </span>{' '}
             <span aria-hidden="true">›</span>
+          </button>
+          <button type="button" className="maison-row" onClick={onHelp}>
+            Help and feedback <span aria-hidden="true">›</span>
           </button>
         </nav>
       </div>
