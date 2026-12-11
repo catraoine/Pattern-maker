@@ -1,32 +1,8 @@
 /* The waitlist on the cement wall (Cat picked D Grand stamp, Dec 9): the app welcome's calico form, play button and
-   tape, with the house stamp large and centred over the page, the words centred under it, How it works written by
-   hand on the form, and the language as a row of colour flags. */
+   tape, the words centred, How it works written by hand on the form, and the language in colour flags. The stamp went
+   back to the welcome's small one in the corner (Cat, Dec 9, 76-welcome-pair.css). */
 
-/* The stamp, large and centred: the page's one headline mark. */
-.app:has(.waitlist-page) .topbar:not(.steady) {
-  justify-content: center;
-}
-.app:has(.waitlist-page) .topbar:not(.steady) .brand.stamp {
-  margin: 0 auto;
-  font-size: 26px;
-  letter-spacing: 0.3em;
-  /* The spacing leaves room after the last letter: this keeps each word centred. */
-  padding-left: 0.3em;
-}
-.app:has(.waitlist-page) .brand.stamp .stamp-word {
-  margin-left: auto;
-  margin-right: auto;
-  background-size:
-    100% 100%,
-    520px 520px;
-}
-@media (min-width: 960px) {
-  .app:has(.waitlist-page) .topbar:not(.steady) .brand.stamp {
-    font-size: 40px;
-  }
-}
-
-/* The words centred under the stamp on a phone. */
+/* The words centred on a phone. */
 @media not all and (min-width: 960px) {
   html[data-welcome='wall'] .waitlist-page .welcome-card h1,
   html[data-welcome='wall'] .waitlist-page .waitlist-line,
@@ -58,27 +34,8 @@
   }
 }
 
-/* How it works in handwriting, inked on the calico like the film's first frame, in place of the gold label. */
-html[data-welcome='wall'] .waitlist-page .tour-play-label {
-  padding: 0 4px;
-  color: #1d1a17;
-  background: none;
-  font-family: 'Scribble', var(--sans);
-  font-size: 28px;
-  font-weight: 400;
-  white-space: nowrap;
-  letter-spacing: 0.02em;
-  text-transform: none;
-  text-shadow: none;
-}
-@supports ((-webkit-background-clip: text) or (background-clip: text)) {
-  html[data-welcome='wall'] .waitlist-page .tour-play-label {
-    color: #1d1a17;
-    background: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-  }
-}
+/* How it works is the welcome's own handwritten label (67-welcome-screen.css), the same on both pages, so the film's
+   opening lifts it off the form the same way (Cat, Dec 9). */
 
 /* The flags: drawn small in full colour, the chosen one underlined in champagne. */
 .lang-flags {

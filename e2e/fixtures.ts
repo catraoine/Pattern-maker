@@ -128,7 +128,7 @@ export async function skipLoading(page: Page) {
 export async function openFresh(page: Page) {
   await page.goto('/?fresh');
   await skipLoading(page);
-  await expect(heading(page, /sewing patterns for the piece/i)).toBeVisible();
+  await expect(heading(page, /made-to-measure sewing patterns/i)).toBeVisible();
 }
 
 /** Turns the person open on this device (after startWithExample, the example body) into a man on the menswear form, with
@@ -434,6 +434,16 @@ export async function goPrint(page: Page) {
   await print.click();
 }
 
+/** With the chapter pages on (a test that removed maison-trace-no-covers), a Next lands on the next chapter's page
+ *  (Cat's 2A, Dec 10): tap its row on. Tests with the pages off pass straight through. */
+export async function pastChapterPage(page: Page, row: RegExp) {
+  if (await page.evaluate(() => localStorage.getItem('maison-trace-no-covers') === '1')) return;
+  const cover = main(page).locator('.chapter-cover');
+  await expect(cover).toBeVisible();
+  await cover.getByRole('button', { name: row }).click();
+  await expect(cover).toHaveCount(0);
+}
+
 /** From a style screen to Cut it, the Sew tab's first page (Cat, Nov 28): Print, then Next: Cut and sew. Style opened
  *  from Cut it's Choose fabric goes straight back there (Cat, Nov 21). */
 export async function goCut(page: Page) {
@@ -441,10 +451,12 @@ export async function goCut(page: Page) {
   if (await back.isVisible()) await back.click();
   else {
     await goPrint(page);
+    await pastChapterPage(page, /^Print at home/);
     // Print settled first: on Mac Safari a tap on Next while Print was still drawing its page was lost, and Cut it never
     // came (Dec 9, now that Carry on goes straight to the piece with no opening before it).
     await expect(main(page).getByRole('group', { name: 'Paper' })).toBeVisible({ timeout: 30_000 });
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
+    await pastChapterPage(page, /^Cut it/);
   }
   // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;
   // the cloud can't open the run's trace, so a miss says where the page was instead.

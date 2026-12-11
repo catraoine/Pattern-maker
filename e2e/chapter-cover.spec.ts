@@ -1,64 +1,104 @@
-import { expect, expectStyle, goPrint, startWithExample, stepButton, test } from './fixtures';
+import { expect, expectStyle, goPrint, startWithExample, test } from './fixtures';
+import type { Page } from '@playwright/test';
 
-// Style's cover (Cat picked 21B, Dec 8): the Style tab, tapped from another chapter, opens a page with the chapter's
-// name, its room in a square on the wall, and rows to its places; a row walks in through the square.
+// The chapter pages (Cat picked 21B, Dec 8, for Style; all four, 1A 2A 3A 4A, Dec 10): a top step opens its chapter's
+// page at once, with no film, from anywhere; the page has the chapter's name, its room, three rows to its places and its
+// handwritten How it works. Next at a chapter's end lands on the next page. One back arrow goes up one level.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); });
+  await page.addInitScript(() => localStorage.removeItem('maison-trace-no-covers'));
 });
 
-test('the Style tab opens Style’s cover, and its rows go to the chapter’s places', async ({ page }) => {
-  await startWithExample(page);
+const tab = (page: Page, name: string) => page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name, exact: true });
+const cover = (page: Page) => page.getByRole('main').locator('.chapter-cover');
+const headerBack = (page: Page) => page.getByRole('banner').getByRole('button', { name: 'Back', exact: true });
+/** Style's Print my pattern lands on Print's page (Cat's 2A): on into printing at home. */
+const toPrint = async (page: Page) => {
   await goPrint(page);
-  await stepButton(page, 'Style').click();
-  const cover = page.getByRole('main').locator('.chapter-cover');
-  await expect(cover.getByRole('heading', { level: 1, name: 'Style' })).toBeVisible();
-  await expect(stepButton(page, 'Style')).toHaveAttribute('aria-current', 'step');
-  const rows = cover.getByRole('navigation', { name: 'Style' }).getByRole('button');
-  await expect(rows).toHaveText(['What to make›', 'The collection›', 'Style your piece›']);
-  // Style your piece: through the door and on to the garment's style screen.
-  await rows.filter({ hasText: 'Style your piece' }).click();
+  await expect(cover(page).getByRole('heading', { level: 1, name: 'Print' })).toBeVisible();
+  await cover(page).getByRole('button', { name: /^Print at home/ }).click();
+  await expect(cover(page)).toHaveCount(0);
+};
+
+test('each top step opens its chapter’s page, with its rows and How it works', async ({ page }) => {
+  await startWithExample(page);
+  const pages: [string, string[], string][] = [
+    ['Measure', ['Measure me', 'My measurements', 'Try an example body'], 'How measuring works'],
+    ['Style', ['What to make', 'The collection', 'Style your piece'], 'How styling works'],
+    ['Print', ['Print at home', 'Print at a copy shop', 'More ways to print'], 'How printing works'],
+    ['Sew', ['Cut it', 'Sew it', 'Fit your toile'], 'How sewing works'],
+  ];
+  for (const [name, rows, how] of pages) {
+    await tab(page, name).click();
+    await expect(cover(page).getByRole('heading', { level: 1, name })).toBeVisible();
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'step');
+    await expect(cover(page).getByRole('navigation', { name }).getByRole('button')).toHaveText(rows.map((r) => `${r}›`));
+    await expect(cover(page).getByRole('button', { name: how })).toBeVisible();
+    // No film, and no way to one, on a chapter's page: films play only in the house (Cat, Dec 10).
+    await expect(page.getByRole('dialog', { name: 'Chapter film' })).toHaveCount(0);
+    await expect(cover(page).getByText('Watch the film again')).toHaveCount(0);
+  }
+  // Its own step, tapped on its page, leaves it as it is.
+  await tab(page, 'Sew').click();
+  await expect(cover(page).getByRole('heading', { level: 1, name: 'Sew' })).toBeVisible();
+});
+
+test('the rows go to the places they name', async ({ page }) => {
+  await startWithExample(page);
+  await tab(page, 'Style').click();
+  await cover(page).getByRole('button', { name: /^Style your piece/ }).click();
   await expectStyle(page, 'Skirt');
-  await expect(cover).toHaveCount(0);
+  await expect(cover(page)).toHaveCount(0);
 
-  // From Print again, The collection.
-  await goPrint(page);
-  await stepButton(page, 'Style').click();
-  await cover.getByRole('button', { name: /^The collection/ }).click();
-  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'The collection' })).toBeVisible();
+  await tab(page, 'Print').click();
+  await cover(page).getByRole('button', { name: /^Print at a copy shop/ }).click();
+  await expect(page.getByRole('main').getByRole('group', { name: 'Print at a copy shop' })).toBeVisible();
+  await tab(page, 'Print').click();
+  await cover(page).getByRole('button', { name: /^Print at home/ }).click();
+  await expect(page.getByRole('main').getByRole('group', { name: 'Print at a copy shop' })).toHaveCount(0);
+
+  await tab(page, 'Sew').click();
+  await cover(page).getByRole('button', { name: /^Sew it/ }).click();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Sew it' })).toBeVisible();
+  // From Sew it, Sew's page again and Cut it.
+  await tab(page, 'Sew').click();
+  await cover(page).getByRole('button', { name: /^Cut it/ }).click();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
+
+  await tab(page, 'Measure').click();
+  await cover(page).getByRole('button', { name: /^My measurements/ }).click();
+  await expect(cover(page)).toHaveCount(0);
+  await expect(tab(page, 'Measure')).toHaveAttribute('aria-current', 'step');
 });
 
-test('a cover closes with another tab or the header back, onto the screen it opened over', async ({ page }) => {
+test('the one back arrow goes up a level: a place to its chapter’s page, a page to the house', async ({ page }) => {
   await startWithExample(page);
-  await goPrint(page);
-  await stepButton(page, 'Style').click();
-  const cover = page.getByRole('main').locator('.chapter-cover');
-  await expect(cover).toBeVisible();
-  await stepButton(page, 'Print').click();
-  await expect(cover).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('button', { name: /^Download pattern/ })).toBeVisible();
-  // The header's back arrow closes it too, back to the screen it opened over.
-  await stepButton(page, 'Style').click();
-  await expect(cover).toBeVisible();
-  await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
-  await expect(cover).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('button', { name: /^Download pattern/ })).toBeVisible();
+  await toPrint(page);
+  await headerBack(page).click();
+  await expect(cover(page).getByRole('heading', { level: 1, name: 'Print' })).toBeVisible();
+  await headerBack(page).click();
+  await expect(cover(page)).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('heading', { name: 'The Maison' })).toBeVisible();
+  // What to make, from Style's page, goes back up to Style's page, not the measurements (navigation walk, Dec 10).
+  await tab(page, 'Style').click();
+  await cover(page).getByRole('button', { name: /^What to make/ }).click();
+  await expect(cover(page)).toHaveCount(0);
+  await headerBack(page).click();
+  await expect(cover(page).getByRole('heading', { level: 1, name: 'Style' })).toBeVisible();
 });
 
-// The way back to the chapter films (Cat, Dec 9): under How it works on a cover. The Maison's list of them came out
-// (Cat, Dec 10: the films play through the house, not from a list).
-test('a chapter film plays again from its cover, and ends where it started', async ({ page }) => {
+test('Next at the end of Style and of Print lands on the next chapter’s page, with no door or film', async ({ page }) => {
   await startWithExample(page);
-  await goPrint(page);
-  await stepButton(page, 'Style').click();
-  const cover = page.getByRole('main').locator('.chapter-cover');
-  await cover.getByRole('button', { name: 'Watch the film again' }).click();
-  const film = page.getByRole('dialog', { name: 'Chapter film' });
-  await expect(film.locator('video')).toHaveAttribute('src', /\/chapters\/style(-wide)?\.mp4$/);
-  // The film may already have ended (a test browser without the film's codec ends it at once): Skip or Done.
-  await film.getByRole('button', { name: /^(Skip|Done)/ }).click();
-  await expect(film).toHaveCount(0);
-  await expect(cover).toBeVisible();
+  await toPrint(page);
+  await page.getByRole('main').getByRole('button', { name: /^Next: Cut and sew/ }).click();
+  await expect(cover(page).getByRole('heading', { level: 1, name: 'Sew' })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Chapter film' })).toHaveCount(0);
+  await cover(page).getByRole('button', { name: /^Cut it/ }).click();
+  await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
+});
 
+// The films play through the house's doors, not from a list (Cat, Dec 10).
+test('the Maison has no list of the house films', async ({ page }) => {
+  await startWithExample(page);
   await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
   await expect(page.getByRole('main').getByRole('navigation', { name: 'In the house' }).getByText('The house films')).toHaveCount(0);
 });

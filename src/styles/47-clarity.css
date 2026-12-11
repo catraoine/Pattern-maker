@@ -1103,9 +1103,6 @@ body .style-layout .style-pin > section > .preview > .preview-corner:has(> .pe-o
 .chapter-head #cuttitle {
   margin: 0;
 }
-.sew-back {
-  margin: 0 0 12px;
-}
 .need-card .notions {
   flex: none;
 }

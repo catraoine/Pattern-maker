@@ -86,9 +86,10 @@ test('the sew tab keeps your place', async ({ page }) => {
   await main.getByRole('list').filter({ has: page.locator('.sew-index-pic') }).getByRole('button').nth(4).click();
   await expect(mode.locator('.eyebrow').first()).toHaveText(/^Step 5 of /);
   await mode.getByRole('button', { name: /^Close/ }).click();
-  // The written steps are under the pictures, and ‹ Cut it goes back a page.
+  // The written steps are under the pictures, and back goes back a page (the header's arrow does as the phone's back
+  // here, where tests open no chapter pages).
   await expect(main.locator('details.sew .sewsteps')).toBeAttached();
-  await main.getByRole('button', { name: 'Back to Cut it' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(main.getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
   // The phone's own Back does the same, and then goes on to Print.
   await main.getByRole('button', { name: /^Next: Sew it/ }).click();
@@ -97,10 +98,10 @@ test('the sew tab keeps your place', async ({ page }) => {
   await expect(main.getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
   await page.goBack();
   await expect(main.getByRole('button', { name: /^Next: Cut and sew/ })).toBeVisible();
-  // Cut it goes back to Print by name too, as Sew it goes back to Cut it (EM walk, Nov 28).
+  // Cut it goes back to Print the same way.
   await main.getByRole('button', { name: /^Next: Cut and sew/ }).click();
   await expect(main.getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(50);
-  await main.getByRole('button', { name: 'Back to Print' }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
   await expect(main.getByRole('button', { name: /^Next: Cut and sew/ })).toBeVisible();
 });
