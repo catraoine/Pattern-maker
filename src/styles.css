@@ -91,3 +91,4 @@
 @import './styles/75-room-secrets.css'; /* Hidden things in the house rooms that move or appear when tapped (Cat's picks, Dec 9). */
 @import './styles/76-maison.css'; /* The Maison: the whole house, its doors tagged, the app's directory (Cat's 1A 2A, Dec 9). */
 @import './styles/77-waitlist-flag-bar.css'; /* The waitlist's one corner flag and black coming-soon bar (Cat, Dec 10). */
+@import './styles/78-welcome-journey.css'; /* The welcome journey after the first Begin (Cat's 5A 7A, Dec 10). */

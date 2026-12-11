@@ -1,0 +1,226 @@
+/* The welcome journey (Cat's 5A 7A, Dec 10): the house on the wall, a step at a time, the words under it on a phone
+   and beside it on a laptop. */
+.welcome-journey {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  overflow: hidden;
+  background: #5f5f5f url('/wall/cement-tall.jpg') center / cover no-repeat;
+  color: #efe4cc;
+  animation: wj-in 0.5s ease-out both;
+  outline: none;
+}
+.wj-top {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 18px;
+}
+.wj-mark {
+  margin-right: auto;
+  font: 400 12px/1.5 var(--display);
+  letter-spacing: 0.42em;
+  text-transform: uppercase;
+  color: #cfb98e;
+}
+.wj-skip {
+  min-height: 44px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #efe4cc;
+  font: 500 14px var(--sans);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.wj-house-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 34px;
+  border: 1px solid #cfb98e;
+  background: #000;
+  color: #cfb98e;
+}
+/* The last step points at the house button, which stands where the real one is. */
+.wj-house-icon.lit {
+  box-shadow:
+    0 0 0 3px #fff2cf,
+    0 0 20px 6px rgba(255, 236, 190, 0.6);
+  animation: wj-pulse 1.6s ease-in-out infinite;
+}
+.wj-stage {
+  position: absolute;
+  inset: 64px 0 290px;
+  overflow: hidden;
+}
+.wj-house {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 1080 / 1920;
+  translate: -50% 0;
+  transition: transform 1s cubic-bezier(0.45, 0, 0.2, 1);
+}
+.wj-house > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wj-door {
+  position: absolute;
+}
+.wj-door > img,
+.wj-door > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease 0.6s;
+}
+.wj-door > svg {
+  overflow: visible;
+}
+.wj-door polygon {
+  fill: #121212;
+  stroke: #8f846f;
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+.wj-door.open > img,
+.wj-door.open > svg {
+  opacity: 1;
+}
+.wj-glow {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 470%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.55), rgba(255, 226, 170, 0.16) 55%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease 0.5s;
+}
+.wj-door.open .wj-glow,
+.wj-glow.front {
+  opacity: 1;
+}
+/* The front door's light on the first step. */
+.wj-glow.front {
+  left: 11.5%;
+  top: 89%;
+  width: 40%;
+  transition: none;
+}
+.wj-words {
+  position: absolute;
+  inset: auto 0 0;
+  height: 290px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 22px calc(26px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.55) 22%, rgba(0, 0, 0, 0.78));
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.75),
+    0 0 1px #000;
+}
+.wj-dots {
+  display: flex;
+  gap: 7px;
+  margin-bottom: 16px;
+}
+.wj-dots i {
+  width: 7px;
+  height: 7px;
+  border: 1px solid #cfb98e;
+  border-radius: 50%;
+}
+.wj-dots i.on {
+  background: #cfb98e;
+}
+.wj-words h2 {
+  margin: 0 0 10px;
+  font: 600 40px/0.95 var(--display);
+  font-stretch: var(--display-width);
+  text-transform: uppercase;
+  color: #efe4cc;
+  animation: wj-in 0.5s ease-out both;
+}
+.wj-words p {
+  margin: 0;
+  max-width: 30em;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.wj-next {
+  margin-top: auto;
+  min-height: 56px;
+  width: 100%;
+}
+/* Champagne however it was last touched: a tapped Next kept the focused look, cream, on the next step. */
+.wj-next,
+.wj-next:is(:hover, :focus, :focus-visible, :active) {
+  background: var(--gild);
+  border-color: var(--gild);
+  color: #000;
+}
+/* A laptop: the house on the left, the words on the right in a see-through square with sharp edges (Cat's 7A note). */
+@media (min-aspect-ratio: 1/1) and (min-width: 900px) {
+  .welcome-journey {
+    background-image: url('/wall/cement-wide.jpg');
+  }
+  .wj-stage {
+    inset: 64px 46% 0 0;
+  }
+  .wj-words {
+    inset: 50% 7% auto auto;
+    width: min(460px, 38%);
+    height: auto;
+    translate: 0 -50%;
+    padding: 36px 36px 34px;
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .wj-words h2 {
+    font-size: 60px;
+  }
+  .wj-words p {
+    font-size: 20px;
+  }
+  .wj-next {
+    margin-top: 32px;
+  }
+}
+@keyframes wj-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes wj-pulse {
+  50% {
+    box-shadow:
+      0 0 0 3px #fff2cf,
+      0 0 30px 10px rgba(255, 236, 190, 0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wj-house,
+  .wj-door > img,
+  .wj-door > svg,
+  .wj-glow {
+    transition: none;
+  }
+  .wj-house-icon.lit {
+    animation: none;
+  }
+}

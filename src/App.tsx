@@ -82,6 +82,7 @@ import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
 import { ChapterFilm, FilmAgain, chapterFilmPlays } from './ui/ChapterFilm';
+import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
 import { WingFilm, type Wing } from './ui/WingFilm';
 import { Maison } from './ui/Maison';
 import { LoadingScreen } from './ui/LoadingScreen';
@@ -764,6 +765,16 @@ export default function App() {
   const [film, setFilm] = useState<Step>();
   // A film played again on purpose (from a cover or Your account) ends on Done and leaves you where you were.
   const [filmAgain, setFilmAgain] = useState(false);
+  // The welcome journey through the house after the first Begin (Cat's 5A 7A, Dec 10); measuring opens as it ends.
+  const [journey, setJourney] = useState(false);
+  const finishWelcome = () => {
+    setAccount({ ...account, onboarded: true, mode });
+    // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
+    // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
+    // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
+    carryForm(formAnchor());
+    setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
+  };
   // The owner view's other wings, played from the Maison (WingFilm).
   const [wing, setWing] = useState<Wing>();
   const playFilm = (c: Step) => {
@@ -1237,6 +1248,14 @@ export default function App() {
             }}
           />
         )}
+        {journey && (
+          <WelcomeJourney
+            onDone={() => {
+              setJourney(false);
+              finishWelcome();
+            }}
+          />
+        )}
         {wing && (
           <WingFilm
             wing={wing}
@@ -1378,14 +1397,7 @@ export default function App() {
               form={form}
               onLegal={openLegal}
               waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : cloud.usable && signinAsked ? { cloud, founding, retry: retryOwner, forOwner: true, owner: ownerAnswer } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
-              onFinish={() => {
-                setAccount({ ...account, onboarded: true, mode });
-                // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
-                // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
-                // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
-                carryForm(formAnchor());
-                setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
-              }}
+              onFinish={() => (welcomeJourneyPlays() ? setJourney(true) : finishWelcome())}
               tester={!!account.testerCode && !account.onboarded}
               onBringLink={async (link) => {
                 // The link may come with words around it (a message pasted whole): take the #move= part wherever it is.
