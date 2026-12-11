@@ -407,8 +407,11 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input {
   border-bottom-color: #2b2418;
   text-shadow: none;
 }
+/* The same colour and strength as the handwritten How it works on the form (Cat, Dec 11: "just match exactly the
+   opacity and colour"). */
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input::placeholder {
-  color: rgba(29, 25, 18, 0.6);
+  color: #3b342c;
+  opacity: 1;
 }
 
 /* Testing for us? Use your code, quieter on the card (Cat, Dec 10): small muted words and a plain underlined link, no
