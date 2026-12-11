@@ -151,7 +151,13 @@ export async function asMan(page: Page, values: Record<string, number>) {
 /** Begin, then the quiet Skip link under the first measuring page's buttons. */
 export async function skipToExample(page: Page) {
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await main(page).getByRole('button', { name: 'Or look around first with an example body' }).click();
+  // With menswear open on this device, Begin asks what you are sewing first (Cat's E Big type, Dec 5); the example body
+  // is a woman's, so Womenswear. Without this the nightly menswear screen check waited at the question until it timed out.
+  const example = main(page).getByRole('button', { name: 'Or look around first with an example body' });
+  const womens = main(page).getByRole('region', { name: 'What are you sewing?' }).getByRole('button', { name: /^Womenswear/ });
+  await expect(example.or(womens)).toBeVisible();
+  if (await womens.isVisible()) await womens.click();
+  await example.click();
 }
 
 /** "Me" on the first measuring page, with the form to draft on beside it (Cat's F1 Form Joins In): womenswear unless given. */
