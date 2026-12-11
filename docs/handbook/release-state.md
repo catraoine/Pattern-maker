@@ -4,10 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GJ** (Dec 10, Cat's 10:30 pm "ship"): after the first Begin a welcome journey taps through the house
-(Enter, Next, Skip) and ends on measuring, once per device; Measure's open-door picture shows the whole room; the twelve
-final wing films; tapping the corner eye plays a soft wooden klock. On top of GI. Rollback = release GI. Releases CW to GJ
-went out Nov 17 to Dec 10;
+Live: **release GK** (Dec 10, Cat's 10:30 pm "ship"): the redrawn rooms (finer clothes and furniture, real floor) on the
+chapter pages and in the four chapter films, the Measure film's ink waist string, a crisper tape measure on the measuring
+form and Measure's page; in All round a gathered drop waist has no ledges at the seam sides, a gathered skirt's centre front
+is smooth, and plain long sleeves hang straight. On top of GJ. Rollback = release GJ. Releases CW to GK went out Nov 17 to
+Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
