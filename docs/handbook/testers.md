@@ -19,6 +19,8 @@ Tester names, emails and codes live there and in Cat's Gmail, never in this repo
 | Dec 7 to 11 | Fix week (sign-in switches on) |
 | Jan 4 to 17 | Round 2 |
 | **Mon Jan 18, 2027** | **Fit gate**: 20 sewists have sewn a toile; scored per piece across the five tester pieces (Blush Shift, Ice Peplum Top, Black Pleated Skirt, Chocolate Barrel Trouser, Black Vest). A piece launches only if its own average fit score is 4 of 5 or better; the rest stay In testing (Cat, Nov 16), and testing carries on past the gate: there is no stop rule (Cat, Dec 11) |
+| Tue Mar 16, 2027 | Early access for founding members and testers |
+| Thu Mar 18, 2027 | Launch (moved from Feb 11 by Cat on Nov 25, 2026); testers' free year of Premium runs to Mar 18, 2028 |
 
 ## Recruiting (Nov 1)
 
