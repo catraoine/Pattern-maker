@@ -229,6 +229,9 @@ function godetsOpened(pc: Piece, g: { hemWidth: number; inSeams: boolean }): Pie
 export function gatheredHeld(p: { role?: string; pc?: Piece } | Piece): boolean {
   const pc = 'pc' in p && p.pc ? p.pc : (p as Piece);
   if ('role' in p && typeof p.role === 'string' && !p.role.startsWith('peplum')) return false;
+  // (Not a balloon's outer: sewn to its underskirt at the hem, that seam is what holds its length.)
+  if ('mesh' in p && (p as { mesh?: { runs: Record<string, unknown> } }).mesh?.runs.balloon) return false;
   const g = (k: string) => ((pc.meta[k] as number | undefined) ?? 1) > 1.05;
-  return (g('gathered') || g('gatherShown')) && !pc.meta.tier && !pc.meta.waistRadius && !knob('__noGatherHold');
+  // (Nor a ruffle, a flounce or an underskirt, which the skirt passes leave to hang as they fall.)
+  return (g('gathered') || g('gatherShown')) && !pc.meta.tier && !pc.meta.waistRadius && !/ruffle|flounce|underskirt/i.test(pc.name) && !knob('__noGatherHold') && !knob('__noHold');
 }

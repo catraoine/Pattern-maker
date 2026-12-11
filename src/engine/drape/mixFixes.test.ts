@@ -10,7 +10,7 @@ const dress = (bodice: object, skirt: object, rest: object = {}) => ({ garment: 
 // Random mixes of options that All round showed as their flat drawing (sweep of Nov 7, 2026), now drawn clean.
 describe('All round: random mixes that fell back to the flat drawing', () => {
   afterEach(() => {
-    for (const k of ['__selfFlare', '__noSelfGather', '__silkR', '__selfWideAt', '__noSoftDrop', '__halfDiagonal', '__noSecondTry']) setKnob(k, undefined);
+    for (const k of ['__selfFlare', '__noSelfGather', '__silkR', '__selfWideAt', '__noSoftDrop', '__halfDiagonal', '__noSecondTry', '__noGatherHold']) setKnob(k, undefined);
   });
 
   // A trumpet skirt's flare (its hem under half as long again as its waist) wasn't held apart, and folded through itself.
@@ -27,7 +27,9 @@ describe('All round: random mixes that fell back to the flat drawing', () => {
   it('a gathered midi dress is drawn without its skirt crossing itself', () => {
     const d = dress({ fit: 'regular', neckline: 'cami', length: 'waist', darts: 'bust_waist', sleeve: 'none', closure: 'back_zip', collar: 'none', peplum: 'none' }, { fit: 'regular', silhouette: 'gathered', length: 'midi', asymHem: 'none', rise: 'low' }, { fit: 'relaxed', waistSeam: 'raised' });
     expect(checks(d)).not.toContain('crossed');
+    // (Without the hold that keeps a gathered skirt to its cut length too: held, it hangs clear of itself as well.)
     setKnob('__noSelfGather', 1);
+    setKnob('__noGatherHold', 1);
     expect(checks(d)).toContain('crossed');
   }, 240_000);
 
