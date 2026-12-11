@@ -29,7 +29,7 @@ const PARTS: FilmPart[] = [
   { name: 'Style', from: 33.2, says: 'Pick every detail: its cut, where the waist sits, darts and cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece.' },
   { name: 'Print', from: 48.9, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body, the dress turning behind the words.' },
 ];
-export const TOUR_LABEL = '1:21';
+export const TOUR_LABEL = '1:22';
 
 type FilmPart = { name: string; from: number; says: string };
 

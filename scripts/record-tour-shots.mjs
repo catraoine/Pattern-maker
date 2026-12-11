@@ -70,11 +70,11 @@ const SLEEVELESS = process.env.TOUR_SLEEVE === 'none';
 // plain butter viscose (TOUR_COLOUR), as her leopard print and the long sleeves drew badly in 3D.
 const FLUTTER = process.env.TOUR_DRESS === 'flutter';
 // TOUR_DRESS=ivory: Cat's Dec 10 dress, the November drop waist redone in ivory so the form fades into it: crew neck, long
-// fitted sleeves, a gathered maxi joined at a low waist (TOUR_WAIST), in plain ivory silk.
+// fitted sleeves, a softly gathered maxi joined at a dropped waist (Cat, Dec 11: front-on and longer; TOUR_WAIST=low for the old one), in plain ivory silk.
 const IVORY = process.env.TOUR_DRESS === 'ivory';
 // Either plain-cloth dress: its waist dropped on camera, no neck question, its colour from the dots, no photo of a print.
 const PLAIN_DRESS = FLUTTER || IVORY;
-const WAIST_AT = process.env.TOUR_WAIST ?? (IVORY ? 'low' : 'dropped');
+const WAIST_AT = process.env.TOUR_WAIST ?? 'dropped';
 const WAIST_WORD = WAIST_AT === 'low' ? 'low' : 'dropped';
 const IDEA_TEXT = IVORY ? `An ivory maxi dress with long sleeves and a ${WAIST_WORD} waist` : FLUTTER ? `A midi dress with flutter sleeves and a ${WAIST_WORD} waist` : SLEEVELESS ? 'A sleeveless midi dress with a round neck' : 'A midi dress with long sleeves and a round neck';
 const IDEA_NAME = IVORY ? 'long-sleeved maxi dress' : FLUTTER ? 'flutter-sleeved midi dress' : SLEEVELESS ? 'sleeveless midi dress' : 'long-sleeved midi dress';
@@ -415,7 +415,7 @@ let noTop, onlyNumber;
     writeFileSync(join(OUT, 'tape-marks.json'), JSON.stringify(tapeMarks));
   };
   await wait(300);
-  await main.getByRole('button', { name: 'Begin' }).click();
+  await main.getByRole('button', { name: 'Begin' }).click({ timeout: 30000 }).catch(async (e) => { await p.screenshot({ path: '/tmp/film/begin-fail.png' }); writeFileSync('/tmp/film/begin-fail.txt', await main.innerText().catch(() => '')); throw e; });
   await main.getByRole('heading', { name: /Your waist/i, includeHidden: true }).waitFor({ state: 'attached' });
   await wait(250);
   await dip(0, 30);
@@ -782,7 +782,7 @@ await p.evaluate(([H, LEN, HLEN, SLEEVELESS, FLUTTER, IVORY]) => {
     // A-line (Cat, Dec 1: "This neckline looks weird").
     // The calico starts as the shift her photo reads as (on the fitted shift with her crew neck already, so no frame shows another neck), and the questions on camera answer Waist seam,
     // Bust and waist, Crew (her dress's round neck). TOUR_LEN sets the fitted shift's length.
-    skirt: H ? (IVORY ? { fit: 'regular', silhouette: 'gathered', length: 'maxi', lengthCm: 94, gathers: 'full', noSeam: 'shift' } : { fit: 'regular', silhouette: FLUTTER ? 'half_circle' : 'a_line', length: FLUTTER ? 'midi' : HLEN, flareCm: 6, noSeam: 'shift' }) : { fit: 'fitted', silhouette: 'straight', length: LEN },
+    skirt: H ? (IVORY ? { fit: 'regular', silhouette: 'gathered', length: 'maxi', lengthCm: 98, gathers: 'soft', noSeam: 'shift' } : { fit: 'regular', silhouette: FLUTTER ? 'half_circle' : 'a_line', length: FLUTTER ? 'midi' : HLEN, flareCm: 6, noSeam: 'shift' }) : { fit: 'fitted', silhouette: 'straight', length: LEN },
   };
   if (FLUTTER || IVORY) {
     // The film's pretend body with its bust a little higher (Cat, Dec 9: the bust sat low and made the dress look

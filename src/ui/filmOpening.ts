@@ -236,13 +236,13 @@ export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose;
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
     // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
     // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
-    to: { S: 190, x: 216, y: 450, box: { x: -300, y: -600, w: 1032, h: 1240 }, fade: 0.11 },
+    to: { S: 212.16, x: 216, y: 418.6, box: { x: -24, y: 125, w: 480, h: 475.07 }, fade: 0.3 },
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },
   wide: {
     from: { S: 286.54, x: 468.41, y: 508.25, box: { x: 257.72, y: 112.83, w: 421.19, h: 643.17 }, fade: 0.22 },
-    to: { S: 300, x: 515.59, y: 560, box: { x: -500, y: -600, w: 2500, h: 1410 }, fade: 0.1 },
+    to: { S: 329.52, x: 468.41, y: 534.7, box: { x: 226.12, y: 80, w: 484.37, h: 739.6 }, fade: 0.22 },
     label: { x: 468.31, y: 248.77, size: 44 },
   },
 };
