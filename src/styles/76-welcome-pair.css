@@ -437,3 +437,9 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inl
     font-size: 14px;
   }
 }
+
+/* No eye on the first pages, phone or computer (Cat, Dec 10: "hide it"): the welcome, the waitlist and the joined page
+   keep only the form and the card. It comes back from the first measuring page on. */
+body:has(.welcome-card:not(.measure-step) > h1#wtitle) .eye-dim:not(.in-picture) {
+  display: none;
+}
