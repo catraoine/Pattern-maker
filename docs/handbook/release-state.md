@@ -4,9 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GC** (Dec 10, Cat's 3:38 pm "Ship"): All round necklines meet the shoulder in a smooth curve; phone
-All round can't-show note clear of the corner words; phone measuring opens on a waist close-up then words only, plain-type
-numbers. On top of GB. Rollback = release GB. Releases CW to GC went out Nov 17 to Dec 10;
+Live: **release GD** (Dec 10, Cat's 5:04 pm "Ship"): Ivory Bias Slip, Nineties slip maxi and Bias cut dresses back to
+their approved cut (GA's Blush Shift hip change had reached them by mistake); the Blush Shift keeps its new hip. On top of
+GC. Rollback = release GC. Releases CW to GD went out Nov 17 to Dec 10;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
