@@ -83,7 +83,6 @@ import { ChapterDoor } from './ui/ChapterDoor';
 import { ArtNote } from './ui/ArtNote';
 import { ChapterFilm, FilmAgain, chapterFilmPlays } from './ui/ChapterFilm';
 import { WingFilm, type Wing } from './ui/WingFilm';
-import { HouseWalk, houseWalkPlays } from './ui/HouseWalk';
 import { Maison } from './ui/Maison';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
@@ -760,17 +759,8 @@ export default function App() {
   // header tab, or a place on a chapter's cover (which walks in through its own door), was tapped just before: no door.
   const [door, setDoor] = useState<string>();
   const endDoor = useCallback(() => setDoor(undefined), []);
-  // Carry on through your door (Cat's 5A, Dec 9): Welcome back's Carry on shows the house with your chapter's door lit.
-  const [walk, setWalk] = useState<{ to: Step; go: () => void }>();
-  // A second Carry on while the walk plays is ignored: the walk's own arrival opens the chapter.
-  const throughDoor = (to: Step, go: () => void) => {
-    if (walk) return;
-    if (houseWalkPlays()) setWalk({ to, go });
-    else go();
-  };
-  // The chapter's film on its first visit (the house films, Dec 9), whichever way you came in; then the door is not needed.
-  // Opening the app already inside a chapter (a reload) is not coming in: that chapter's film waits for the next way in,
-  // so it never lands on top of the loading screen or Welcome back.
+  // A chapter's film plays only inside the house, when its door in the Maison is tapped (Cat's rule, Dec 10: always a
+  // choice; the steps in the header, Next and Carry on go straight in, with no film and no Skip).
   const [film, setFilm] = useState<Step>();
   // A film played again on purpose (from a cover or Your account) ends on Done and leaves you where you were.
   const [filmAgain, setFilmAgain] = useState(false);
@@ -780,8 +770,6 @@ export default function App() {
     setFilmAgain(true);
     setFilm(c);
   };
-  // Through the house walk, the chapter opens under the walk: its film waits until the walk has finished.
-  const filmAfterWalk = useRef<Step>();
   const tabAt = useRef(0);
   // The chapter you were last in: the Maison lights its door and carries on there.
   // Kept for the tab, so a reload on the Maison still lights the chapter you were in.
@@ -811,11 +799,6 @@ export default function App() {
     const was = chapterWas.current;
     const now = STEP_OF[step];
     chapterWas.current = now;
-    if (now && now !== was && !eyeClosedNow() && chapterFilmPlays(now)) {
-      if (walk) filmAfterWalk.current = now;
-      else setFilm(now);
-      return;
-    }
     if (!was || !now || Date.now() - tabAt.current < 1000) return;
     const order = STEPS.map((s) => s.id);
     if (order.indexOf(now) <= order.indexOf(was)) return;
@@ -823,7 +806,6 @@ export default function App() {
     // The tests' switch for chapter covers skips this door too, so a test's taps land on the screen, not on the door.
     if (localStorage.getItem('maison-trace-no-covers') === '1') return;
     setDoor(STEPS.find((s) => s.id === now)?.label);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only a change of screen opens a film or a door; the walk is read as it stands then
   }, [step]);
   // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
   const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
@@ -1282,11 +1264,6 @@ export default function App() {
             }
           />
         )}
-        {walk && <HouseWalk to={walk.to} onArrive={walk.go} onDone={() => {
-              setWalk(undefined);
-              setFilm(filmAfterWalk.current);
-              filmAfterWalk.current = undefined;
-            }} />}
         <main className={cover ? 'main has-cover' : 'main'}>
           {cover === 'style' && (
             <ChapterCover
@@ -1433,15 +1410,14 @@ export default function App() {
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
                         // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
                         // (drafted to the example body, or never downloaded on this device): carrying on after sewing
-                        // led back to the look, not the step you stopped at (Dec 9 clarity walk). Each way in goes through its door.
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk).
                         const chapter = lastChapter(`${person.id}:${garment}`);
-                        if (chapter) return throughDoor(chapter === 'sew' ? 'sew' : 'export', () => setStep(chapter));
-                        if (isSaved) return throughDoor('export', () => setStep('export'));
-                        throughDoor('style', () => {
-                          // A look opens on itself, unless it was left partway through changing a detail (FQ walk, Dec 9).
-                          if (lookName) carryOnStyle();
-                          setStep('style');
-                        });
+                        // Straight there, with no walk through the house (Cat's 4A, Dec 10).
+                        if (chapter) return setStep(chapter);
+                        if (isSaved) return setStep('export');
+                        // A look opens on itself, unless it was left partway through changing a detail (FQ walk, Dec 9).
+                        if (lookName) carryOnStyle();
+                        setStep('style');
                       },
                       onSaved: () => setStep('account'),
                       onNew: startNew,
@@ -1452,7 +1428,7 @@ export default function App() {
                       {
                         // Called by its kind, as once it's measured (Cat, Dec 9).
                         garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
-                        onResume: () => throughDoor('measure', () => openSteps({ kind: 'resume' })),
+                        onResume: () => openSteps({ kind: 'resume' }),
                         onSaved: () => setStep('account'),
                         onNew: startNew,
                       }
@@ -1560,7 +1536,11 @@ export default function App() {
             <Maison
               here={maisonHere}
               name={account.name.trim() ? owner : undefined}
-              onDoor={openStep}
+              onDoor={(to) => {
+                openStep(to);
+                // Its door's film, played through the house as you go in (Cat, Dec 10).
+                if (!eyeClosedNow() && chapterFilmPlays()) setFilm(to);
+              }}
               onWing={ownerViewOn ? setWing : undefined}
               onHelp={() => setStep('help')}
               onAccount={() => setStep('account')}

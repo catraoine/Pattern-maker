@@ -3,7 +3,7 @@ import { expect, expectStyle, goPrint, startWithExample, stepButton, test } from
 // Style's cover (Cat picked 21B, Dec 8): the Style tab, tapped from another chapter, opens a page with the chapter's
 // name, its room in a square on the wall, and rows to its places; a row walks in through the square.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); localStorage.setItem('maison-trace-chapter-films-seen', '["measure","style","export","sew"]'); });
+  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); });
 });
 
 test('the Style tab opens Style’s cover, and its rows go to the chapter’s places', async ({ page }) => {
