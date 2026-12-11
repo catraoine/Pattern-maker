@@ -373,6 +373,8 @@ function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   fadeBottom(g, w, h);
 }
 
+/** Each welcome canvas's form as it was last drawn: its scale and waist height, at the canvas size it was drawn for. */
+const drawnAs = new WeakMap<HTMLElement, { S: number; wy: number; w: number; h: number }>();
 /** Whether all of the welcome's picture is in view: false where its frame crops it from below (a phone). */
 const showsWholeIn = (canvas: HTMLElement, h: number) => {
   const frame = canvas.parentElement;
@@ -384,6 +386,11 @@ const heightInView = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefi
 /** The welcome form's scale and waist height on its own canvas as it stands on the page, for the film's opening, whose
  *  form starts exactly on it. */
 export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
+  // As it was last drawn, where that was at this size: the waitlist's frame shrinks over its form as the words rise, with
+  // the canvas itself unchanged, so it isn't redrawn, and the frame's height now would frame a smaller form than the one
+  // on screen. The film's opening then started from that smaller form, a jump on the tap (Cat, Dec 9).
+  const d = drawnAs.get(canvas);
+  if (d && Math.abs(d.w - w) < 1 && Math.abs(d.h - h) < 1) return { S: d.S, wy: d.wy };
   const whole = showsWholeIn(canvas, h);
   const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : canvas.parentElement?.clientHeight);
   return { S, wy };
@@ -394,8 +401,9 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
-  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
+  const { S, cx, wy, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
   anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
+  drawnAs.set(g.canvas, { S, wy, w, h });
   g.lineCap = 'round';
   g.lineJoin = 'round';
   if (lineForm()) {

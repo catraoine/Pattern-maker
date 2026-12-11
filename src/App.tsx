@@ -1208,8 +1208,8 @@ export default function App() {
               <span>Maison Tracé</span>
             </div>
           ) : gated || step === 'welcome' || step === 'link' ? (
-            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5). On the waitlist it is
-            // large and centred over the page (Cat's D Grand stamp, Dec 9; 73-waitlist-wall.css).
+            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5), small in the corner on
+            // the waitlist too, as on the welcome (Cat, Dec 9; it was large and centred there for a day).
             <div className="brand stamp">
               <span aria-label="Maison Tracé">
                 <span className="stamp-word" aria-hidden="true">Maison</span>

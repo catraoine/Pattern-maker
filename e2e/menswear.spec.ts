@@ -47,7 +47,7 @@ test('menswear form: chest, no bust measurements, a bodice with no bust dart', a
 test('a ?menswear=on link opens the menswear form, and it stays open', async ({ page }) => {
   await page.goto('/?fresh&menswear=on');
   await skipLoading(page);
-  await expect(page.getByRole('heading', { name: /sewing patterns for the piece/i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /made-to-measure sewing patterns/i })).toBeVisible();
   const main = page.getByRole('main');
   await main.getByRole('button', { name: 'Begin' }).click();
   // With menswear open, Begin asks what you are sewing first (Cat's E Big type, Dec 5), and the pick sets the form.
