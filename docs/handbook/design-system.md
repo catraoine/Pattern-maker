@@ -57,7 +57,25 @@ bottom-left corner. Done goes back to the view and size it came from: enlarged s
 
 Cat set this on Nov 28: Print, then Cut it and Sew it as the two pages of the Sew tab, joined by Next buttons instead of
 "Part" labels. Cut it holds the fabric, the cutting layout, what you'll need and the toile; Sew it holds Sewing mode, the
-step pictures and every step as a list. Back (the phone's or ‹ Cut it) steps from Sew it to Cut it to Print.
+step pictures and every step as a list. The phone's back steps from Sew it to Cut it to Print; the boxed ‹ Cut it and
+‹ Print went on Dec 10, for the one back arrow below.
+
+## Chapter pages and the one back arrow
+
+Cat set this on Dec 10 (navigation map, 1A 2A 3A 4A). The app has three levels: the Maison, then the four chapter pages,
+then three places in each. Every chapter has the same page as Style's: its name, its room drawn in a square, three rows
+and its handwritten How it works. The rows are fixed: Measure = Measure me, My measurements, Try an example body; Style =
+What to make, The collection, Style your piece; Print = Print at home, Print at a copy shop, More ways to print; Sew = Cut
+it, Sew it, Fit your toile.
+
+- A top step always opens its chapter's page at once, from anywhere, with no film and no Skip. Films play only in the
+  house, when a door in the Maison is tapped.
+- The Next at the end of a chapter (Measure's list, Style's Print my pattern, Print's Next: Cut and sew) lands on the next
+  chapter's page, with no door.
+- One back arrow, top left, with one rule: up one level. A place goes up to its chapter's page (What to make goes to
+  Style's), a chapter's page up to the Maison. The guided measuring pages step back a page, so a slip never loses a
+  measurement in progress; Style's steps keep their own named back.
+- Carry on goes straight to the step you left, past the chapter's page and the house.
 
 ## How it's checked
 
