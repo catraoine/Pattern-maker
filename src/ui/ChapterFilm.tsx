@@ -2,37 +2,26 @@ import { useEffect, useRef, useState } from 'react';
 import type { Step } from '../navigation';
 import { HowLabel, type HowChapter } from './HowItWorks';
 
-// The chapter films (Cat's journey through the house, Dec 8 and 9): the house drawn on the wall, up through the house to
-// the chapter's door, the door opening on its room. They play only in the house (Cat, Dec 10): a door tapped in the
-// Maison plays its film the first time, and the Maison plays them again. A tap,
+// The chapter films (Cat's journey through the house, Dec 8 and 9): tapping a chapter's door in the Maison plays its film
+// as you go in (Cat, Dec 10: films only inside the house, always a choice): the house drawn on the wall, up through the house to the chapter's door, the door opening on its room. A tap,
 // Skip or Escape ends it; none with less motion, or with the eye closed. As the film ends on the room, the chapter's
 // handwritten How it works label shows in it (Cat's 1C: in the room the first time, on the cover after) with Go in.
 // Films public/chapters/<chapter>.mp4 (tall) and <chapter>-wide.mp4, from the films thread's finals (creative/chapter-films/journey-house/films/).
 
-const SEEN = 'maison-trace-chapter-films-seen';
 const HOW_OF: Record<Step, HowChapter> = { measure: 'measure', style: 'style', export: 'print', sew: 'sew' };
 
-function seen(): Step[] {
-  try {
-    return JSON.parse(localStorage.getItem(SEEN) ?? '[]') as Step[];
-  } catch {
-    return [];
-  }
-}
-
-/** Whether a chapter's film plays now: its first visit on this device, not with less motion, not in the tests. */
-export function chapterFilmPlays(chapter: Step) {
+/** Whether a door's film plays now: not with less motion, not in the tests. */
+export function chapterFilmPlays() {
   try {
     if (localStorage.getItem('maison-trace-no-covers') === '1') return false;
   } catch {
     return false;
   }
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
-  return !seen().includes(chapter);
+  return true;
 }
 
-/** `again`: played again on purpose, from the Maison, so it ends on Done and leaves you where you were. */
-export function ChapterFilm({ chapter, onHow, onDone, again }: { chapter: Step; onHow: (c: HowChapter) => void; onDone: () => void; again?: boolean }) {
+export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: (c: HowChapter) => void; onDone: () => void }) {
   const video = useRef<HTMLVideoElement>(null);
   const [ended, setEnded] = useState(false);
   // Phones only play sound when allowed: then it plays muted, with a way to turn the sound on.
@@ -59,11 +48,6 @@ export function ChapterFilm({ chapter, onHow, onDone, again }: { chapter: Step; 
     setTimeout(onDone, 400);
   };
   useEffect(() => {
-    try {
-      localStorage.setItem(SEEN, JSON.stringify([...new Set([...seen(), chapter])]));
-    } catch {
-      // Storage blocked: it may play again on a later visit, which does no harm.
-    }
     box.current?.focus();
     const v = video.current;
     if (!v) return;
@@ -106,7 +90,7 @@ export function ChapterFilm({ chapter, onHow, onDone, again }: { chapter: Step; 
         <div className="chapter-film-end" onClick={(e) => e.stopPropagation()}>
           <HowLabel chapter={HOW_OF[chapter]} onPlay={() => onHow(HOW_OF[chapter])} />
           <button type="button" className="chapter-film-in" onClick={close}>
-            {again ? 'Done' : 'Go in'} <span aria-hidden="true">›</span>
+            Go in <span aria-hidden="true">›</span>
           </button>
         </div>
       )}

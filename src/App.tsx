@@ -777,14 +777,8 @@ export default function App() {
   // A chapter's film, played in the house (Cat, Dec 10: films play only inside the house, always a choice; a top step
   // or a Next goes straight to the chapter's page).
   const [film, setFilm] = useState<Step>();
-  // A film played again on purpose (from a cover or Your account) ends on Done and leaves you where you were.
-  const [filmAgain, setFilmAgain] = useState(false);
   // The owner view's other wings, played from the Maison (WingFilm).
   const [wing, setWing] = useState<Wing>();
-  const playFilm = (c: Step) => {
-    setFilmAgain(true);
-    setFilm(c);
-  };
   // The chapter a Next button is moving on to, whose page opens over it as it arrives.
   const nextCover = useRef<Step>();
   const nextChapter = (to: Step) => {
@@ -1277,16 +1271,11 @@ export default function App() {
         {film && (
           <ChapterFilm
             chapter={film}
-            again={filmAgain}
             onHow={(c) => {
               setFilm(undefined);
-              setFilmAgain(false);
               setHow(c);
             }}
-            onDone={() => {
-              setFilm(undefined);
-              setFilmAgain(false);
-            }}
+            onDone={() => setFilm(undefined)}
           />
         )}
         {wing && (
@@ -1479,9 +1468,9 @@ export default function App() {
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
                         // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
                         // (drafted to the example body, or never downloaded on this device): carrying on after sewing
-                        // led back to the look, not the step you stopped at (Dec 9 clarity walk). Straight there, past the
-                        // chapter's page and the house (Cat's 4A, Dec 10).
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk).
                         const chapter = lastChapter(`${person.id}:${garment}`);
+                        // Straight there, with no walk through the house (Cat's 4A, Dec 10).
                         if (chapter) return setStep(chapter);
                         if (isSaved) return setStep('export');
                         // A look opens on itself, unless it was left partway through changing a detail (FQ walk, Dec 9).
@@ -1606,14 +1595,11 @@ export default function App() {
               here={maisonHere}
               name={account.name.trim() ? owner : undefined}
               onDoor={(to) => {
-                // A door in the house is a choice to go through it: its film plays the first time (Cat, Dec 10: films
-                // only in the house), over the chapter's page it opens.
                 openStep(to);
-                if (!eyeClosedNow() && chapterFilmPlays(to)) setFilm(to);
+                // Its door's film, played through the house as you go in (Cat, Dec 10).
+                if (!eyeClosedNow() && chapterFilmPlays()) setFilm(to);
               }}
               onWing={ownerViewOn ? setWing : undefined}
-              onHow={() => setHow(maisonHere === 'export' ? 'print' : maisonHere)}
-              onFilm={playFilm}
               onHelp={() => setStep('help')}
               onAccount={() => setStep('account')}
             />

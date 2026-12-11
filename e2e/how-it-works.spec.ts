@@ -4,7 +4,7 @@ import { expect, goPrint, startWithExample, stepButton, test } from './fixtures'
 // in a phone on the wall, with the words beside it; Skip and the phone's back close it onto the cover. Every chapter's
 // page has its own (Dec 10).
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); localStorage.setItem('maison-trace-chapter-films-seen', '["measure","style","export","sew"]'); });
+  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); });
 });
 
 test('Style’s cover plays How styling works, and Skip or back closes it', async ({ page }) => {
@@ -40,6 +40,15 @@ test('Print’s and Sew’s pages play How printing works and How sewing works',
   }
 });
 
+// Carry on goes straight back to where you were, with no walk through the house (Cat's 4A, Dec 10).
+test('Carry on goes straight to your chapter', async ({ page }) => {
+  await startWithExample(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /^Carry on with your/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Chapter film' })).toHaveCount(0);
+  await expect(page.getByRole('main').getByRole('heading', { name: /^Style your/ }).or(page.getByRole('main').getByRole('textbox')).first()).toBeVisible();
+});
+
 // E + C on the art (Cat's 8A, Dec 9): a tap on the art in Style's room sticks the note on, a second takes it off.
 test('tapping the art sticks the E + C note on its glass', async ({ page }, info) => {
   await startWithExample(page);
@@ -65,11 +74,28 @@ test('the room light sits on the first thing to tap', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
-// The chapter films play only in the house (Cat, Dec 10): a chapter's first visit by its step plays none.
-test('coming into a chapter plays no film', async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem('maison-trace-chapter-films-seen'));
+// The chapter films play only inside the house (Cat, Dec 10): a step in the header goes straight in, with no film; a
+// door tapped in the Maison plays its film every time, ending on the room with How it works and Go in.
+test('a chapter’s film plays from its door in the house, never from the steps', async ({ page }, info) => {
   await startWithExample(page);
   await goPrint(page);
-  await expect(page.getByRole('main').locator('.chapter-cover').getByRole('heading', { level: 1, name: 'Print' })).toBeVisible();
-  await expect(page.getByRole('dialog', { name: 'Chapter film' })).toHaveCount(0);
+  const film = page.getByRole('dialog', { name: 'Chapter film' });
+  await expect(film).toHaveCount(0);
+  await stepButton(page, 'Sew').click();
+  await expect(film).toHaveCount(0);
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  await page.getByRole('main').locator('.maison-house').getByRole('button', { name: /^Print/ }).click();
+  await expect(film).toBeVisible();
+  await expect(film.locator('video')).toHaveAttribute('src', info.project.name === 'desktop' ? '/chapters/export-wide.mp4' : '/chapters/export.mp4');
+  // Played to its end, it shows How printing works and Go in.
+  await film.locator('video').evaluate((v: HTMLVideoElement) => {
+    v.currentTime = v.duration || 99;
+    v.dispatchEvent(new Event('ended'));
+  });
+  await expect(film.getByRole('button', { name: 'How printing works' })).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: info.outputPath('film-end.png') });
+  await film.getByRole('button', { name: /^Go in/ }).click();
+  await expect(film).toHaveCount(0);
+  await expect(stepButton(page, 'Print')).toHaveAttribute('aria-current', 'step');
 });

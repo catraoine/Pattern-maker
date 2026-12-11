@@ -96,17 +96,9 @@ test('Next at the end of Style and of Print lands on the next chapter’s page, 
   await expect(page.getByRole('main').getByRole('heading', { level: 1, name: 'Cut it' })).toBeVisible();
 });
 
-// The house films play again from the Maison, and end where they started.
-test('a chapter film plays again from the Maison, and ends where it started', async ({ page }) => {
+// The films play through the house's doors, not from a list (Cat, Dec 10).
+test('the Maison has no list of the house films', async ({ page }) => {
   await startWithExample(page);
   await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
-  const rows = page.getByRole('main').getByRole('navigation', { name: 'In the house' });
-  await rows.getByText('The house films').click();
-  await rows.getByRole('button', { name: 'Print', exact: true }).click();
-  const film = page.getByRole('dialog', { name: 'Chapter film' });
-  await expect(film.locator('video')).toHaveAttribute('src', /\/chapters\/export(-wide)?\.mp4$/);
-  // The film may already have ended (a test browser without the film's codec ends it at once): Skip or Done.
-  await film.getByRole('button', { name: /^(Skip|Done)/ }).click();
-  await expect(film).toHaveCount(0);
-  await expect(page.getByRole('main').getByRole('heading', { name: 'The Maison' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('navigation', { name: 'In the house' }).getByText('The house films')).toHaveCount(0);
 });

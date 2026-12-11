@@ -3,7 +3,7 @@ import { expect, goCut, goPrint, startWithExample, stepButton, test } from './fi
 // Hidden things in the house (Cat's picks, Dec 9): small things in the room pictures move or appear when tapped, and a
 // tap on one never closes the room it sits in.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); localStorage.setItem('maison-trace-chapter-films-seen', '["measure","style","export","sew"]'); });
+  await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); });
 });
 
 test('the orchid on Style’s cover drops petals, and the cat strolls off when tapped', async ({ page }, info) => {
