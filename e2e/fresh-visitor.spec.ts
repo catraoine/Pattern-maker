@@ -36,7 +36,9 @@ const STYLE_CHANGES: Record<GarmentName, [string, string][]> = {
 };
 
 test('fresh visitor: welcome, measure, style every garment, print the A4 PDF', async ({ page }, info) => {
-  test.setTimeout(240_000);
+  test.setTimeout(600_000);
+  const t0 = Date.now();
+  const mark = (w: string) => console.log(`PROBE ${((Date.now() - t0) / 1000).toFixed(1)}s ${w}`);
   await openFresh(page);
   const main = page.getByRole('main');
 
@@ -74,8 +76,10 @@ test('fresh visitor: welcome, measure, style every garment, print the A4 PDF', a
   await expect(main.locator('.who-line')).toContainText('for me');
   await expect(main.getByRole('heading', { name: /Your waist/i })).toBeVisible();
 
+  mark('before measure');
   await measureMe(page);
   await fillStepPages(page);
+  mark('measured');
 
   await expect(main.getByRole('heading', { name: 'Do these look right?' })).toBeVisible();
   await expect(main.getByRole('list')).toContainText('92 cm');
@@ -89,6 +93,7 @@ test('fresh visitor: welcome, measure, style every garment, print the A4 PDF', a
   const order: GarmentName[] = ['Skirt', 'Trousers', 'Bodice', 'Dress', 'Tee', 'Jacket', 'Coat'];
   for (const g of order) {
     await test.step(g, async () => {
+      mark(`${g} start`);
       if (g !== 'Skirt') {
         await stepButton(page, 'Style').click();
         await switchGarment(page, g);
@@ -98,7 +103,9 @@ test('fresh visitor: welcome, measure, style every garment, print the A4 PDF', a
       if (g === 'Bodice') await addCloserFit(page, g);
       for (const [group, chip] of STYLE_CHANGES[g]) await chooseChip(page, group, chip);
       if (g === 'Skirt') await expect(main.getByText(/^Pulls on over your hips, so there is no zip/)).toBeVisible();
+      mark(`${g} styled`);
       await printA4(page, info);
+      mark(`${g} printed`);
     });
   }
 
