@@ -45,15 +45,15 @@ test('a door in the Maison opens its chapter, and Your account and Help are rows
   await expect(main.getByRole('heading', { level: 1 })).not.toHaveText('The Maison');
 });
 
-test('the Maison keeps the house films, and its plaque says what Maison Tracé means', async ({ page }) => {
+test('the Maison’s plaque says what Maison Tracé means, and the list is only the ways round the house', async ({ page }) => {
   await startWithExample(page);
   const main = page.getByRole('main');
   await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
   const rows = main.getByRole('navigation', { name: 'In the house' });
-  await rows.getByText('The house films').click();
-  for (const name of ['Measure', 'Style', 'Print', 'Sew']) await expect(rows.getByRole('button', { name, exact: true })).toBeVisible();
-  // A little brass plaque by the front door, not a row in the list; How it works isn't a row either (Cat, Dec 10).
-  await expect(rows.getByRole('button', { name: /What Maison Tracé means|How it works/ })).toHaveCount(0);
+  // Not How it works, the house films or what the name means (Cat, Dec 10); and the wings are the owner's only.
+  await expect(rows.getByRole('button')).toHaveText([/^Your account/, /^Help and feedback/]);
+  await expect(rows.getByText(/The house films|Menswear|Womenswear/)).toHaveCount(0);
+  // A little brass plaque by the front door.
   await main.locator('.maison-house').getByRole('button', { name: 'What Maison Tracé means' }).click();
   const note = page.getByRole('dialog');
   await expect(note).toBeVisible();
@@ -62,7 +62,7 @@ test('the Maison keeps the house films, and its plaque says what Maison Tracé m
   await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
 });
 
-// The other wings (Cat, Dec 9), in the owner view only: each plays its film from the Maison, then Go in (or Skip)
+// The other wings (Cat, Dec 9; the list under the house from Dec 10), in the owner view only: each plays its film from the Maison, then Go in (or Skip)
 // opens that part of the app; Kids has nothing built, so it comes back to the Maison. Signed in through the
 // development stand-in, as e2e/owner-view.spec.ts does.
 test('the owner walks to the other wings from the Maison', async ({ page }) => {
@@ -82,11 +82,13 @@ test('the owner walks to the other wings from the Maison', async ({ page }) => {
   await main.getByRole('button', { name: /^Womenswear/ }).click();
   const house = page.getByRole('banner').getByRole('button', { name: 'The house' });
   await house.click();
-  const wings = main.getByRole('navigation', { name: 'The other wings' });
-  await expect(wings.getByRole('button')).toHaveText(['Home', 'Lingerie', 'Swim', 'Menswear', "Men's dressing room", 'Kids']);
-  // The owner's house draws the wings' entrances: the Kids turret opens its film as its row does.
-  await expect(main.locator('.maison-house img').first()).toHaveAttribute('src', '/rooms/house-wings-lines.webp');
-  await main.getByRole('button', { name: 'Kids wing' }).click();
+  // The house is the way to every collection (Cat's 5B 6B, Dec 10): Menswear is one row (its rooms are its chapters),
+  // Womenswear opens on Swim and Lingerie.
+  const rows = main.getByRole('navigation', { name: 'In the house' });
+  await expect(rows.locator('summary, > button')).toHaveText([/^Menswear/, /^Kids/, /^Home/, 'Womenswear', /^Your account/, /^Help and feedback/]);
+  await rows.getByText('Womenswear', { exact: true }).click();
+  for (const name of ['Swim', 'Lingerie']) await expect(rows.getByRole('button', { name, exact: true })).toBeVisible();
+  await rows.getByRole('button', { name: /^Kids/ }).click();
   const film = page.getByRole('dialog', { name: 'Wing film' });
   await expect(film.locator('video')).toHaveAttribute('src', /\/wings\/kids(-wide)?\.mp4$/);
   // Skip while it plays; Done (Kids) or Go in once it has ended, as it does at once where the browser can't play it.
@@ -94,7 +96,7 @@ test('the owner walks to the other wings from the Maison', async ({ page }) => {
   await leave.click();
   await expect(film).toHaveCount(0);
   await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
-  await wings.getByRole('button', { name: 'Home' }).click();
+  await rows.getByRole('button', { name: /^Home/ }).click();
   await leave.click();
   await expect(page.getByRole('heading', { name: 'What shape is the window?' })).toBeVisible();
 });
