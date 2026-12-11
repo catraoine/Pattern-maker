@@ -56,6 +56,7 @@
 /* No header back on the style steps (Cat's B, 2026-11-02): the Measure tab beside it already goes there, and two
    arrows going different places got people lost. Drawing on the form and the Review page keep it: they are a level
    down, and it brings you back up to the steps. */
-body:has(.style-layout .style-edit) .steady-back {
+/* A chapter's page open over the steps shows it: there it goes up to the house (Cat's 3A, Dec 10). */
+body:has(.style-layout .style-edit):not(:has(.chapter-cover)) .steady-back {
   display: none;
 }

@@ -10,7 +10,7 @@ import { WINGS, type Wing } from './WingFilm';
 // icon took the account square's place.
 
 /** Each chapter's door in the house drawing (public/rooms/house-lines.webp, 1080 x 1920): left, top, width, height,
- *  as fractions of the drawing. The same doors as HouseWalk's, which give their centres. */
+ *  as fractions of the drawing. The same doors as the house films'. */
 const DOOR: Record<Step, [number, number, number, number]> = {
   measure: [0.435, 0.668, 0.132, 0.124],
   style: [0.435, 0.494, 0.132, 0.124],

@@ -1,0 +1,445 @@
+/* The welcome and the waitlist as a pair (Cat, Dec 9: "something ugly ... all this flat cream on grey", "look at this
+   and waitlist like a pair"; picked 27A and 28A). Both pages: the line under DRAFTED TO YOU in pink handwriting, the
+   words centred on a phone, and the words on a see-through black panel that darkens from where the form fades, so they
+   read over the wall's pale flecks. The small links are silver chalk buttons. The waitlist keeps the welcome's small
+   stamp in the corner, its language as one flag on the email line (LangPick), and the coming-soon line on a black bar. */
+
+/* 27A: the line under the title in pink handwriting, the app's blush. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+  display: block;
+  margin-top: 10px;
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  white-space: normal;
+  color: #e2b5aa;
+  -webkit-text-fill-color: #e2b5aa;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+    font-size: 42px;
+  }
+}
+
+/* 28A: the welcome's words centred on a phone, as the waitlist's are. */
+@media not all and (min-width: 960px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .resume-more,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+    text-align: center;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* The dark panel: from just above the title it darkens out of the form's fade to a see-through black behind every word
+   under it (Cat: "a not fully opaque black box behind text area so it fades darker from form"). */
+/* Not clipped at the page's own edges on a phone, so the panel can reach almost to the window's (Cat, Dec 9: "wider,
+   almost to edge"). The card clipped sideways for a label that used to come in wide; it only fades in now. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) {
+    overflow-x: visible;
+  }
+}
+/* On a phone the card draws the panel, from just above the title (--words-t, set by WelcomeScreen) to just past the
+   card's foot: held inside the page, so it neither widens the title nor makes the page scroll on a small phone. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) {
+  position: relative;
+  isolation: isolate;
+}
+html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  /* To 6px from the window's edges: the card sits 16px in. */
+  left: -10px;
+  right: -10px;
+  top: calc(var(--words-t, 0px) - 64px);
+  bottom: -14px;
+  background: rgba(0, 0, 0, 0.52);
+  /* Soft on every edge, so it never reads as a box cut across the form (Fable read, Dec 9). */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 40px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent), linear-gradient(to bottom, transparent, #000 72px, #000 calc(100% - 40px), transparent);
+  mask-composite: intersect;
+  pointer-events: none;
+}
+/* Until the card has measured its title there is nowhere to start the panel. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step):not([style*='--words-t'])::before {
+  content: none;
+}
+/* The words come in with the title, so the panel does too. */
+html[data-welcome='wall'] .welcome.curtain-down .welcome-card:not(.measure-step)::before {
+  opacity: 0;
+}
+/* On a computer the words sit beside the form: there the title draws a square round them. */
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step)::before {
+    content: none;
+  }
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1 {
+    position: relative;
+    isolation: isolate;
+  }
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    /* A see-through black square with crisp edges round the words, not a soft fade across half the screen (Cat,
+       Dec 10). The words' height (--words-h) is measured by WelcomeScreen. */
+    left: -44px;
+    right: -44px;
+    top: -40px;
+    height: calc(var(--words-h, 100%) + 80px);
+    background: rgba(0, 0, 0, 0.55);
+    pointer-events: none;
+  }
+}
+
+/* The small links as silver chalk buttons, like How to do it (Cat's S2): Bring your work here, and the waitlist's Use
+   your code, Sign in and Privacy. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+  display: inline-block;
+  width: fit-content !important;
+  max-width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 7px 14px;
+  border: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+    linear-gradient(#d3d6d8, #b9bdc0);
+  color: #1d1a17 !important;
+  -webkit-text-fill-color: #1d1a17;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  text-decoration: none !important;
+  text-shadow: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+  margin-left: 6px;
+}
+/* Bring your work here on one line where it fits (a 390 phone has 322px for it), centred under Begin. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet {
+  padding: 7px 12px;
+  font-size: 13px;
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+@media (min-width: 380px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet {
+    white-space: nowrap;
+  }
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door {
+  margin-top: 4px;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+  font-size: 15px;
+  text-shadow: none;
+}
+
+/* The fine print, small and quiet at the foot, its links underlined in the same cream. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+  font-size: 12px;
+  color: rgba(242, 236, 224, 0.82);
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint .inline-link {
+  color: #f2ece0;
+  text-decoration: underline;
+  text-decoration-color: rgba(242, 236, 224, 0.5);
+  text-underline-offset: 2px;
+  text-shadow: none;
+}
+
+/* The waitlist's coming-soon line on a nearly solid black bar across the words' width. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+  margin: 0;
+  padding: 10px 14px;
+  background: rgba(0, 0, 0, 0.86);
+  color: #f2ece0;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  text-shadow: none;
+}
+
+/* The language as one small flag in the top right corner, opposite the stamp; the others open in a small black box
+   under it. On the page itself (LangPick draws it on the body), so it scrolls away with the stamp. */
+.lang-pick {
+  position: absolute;
+  z-index: 30;
+  top: 10px;
+  right: 12px;
+}
+.lang-pick-now {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px 0 6px;
+  border: 0;
+  background: none;
+  color: rgba(242, 236, 224, 0.85);
+  cursor: pointer;
+}
+.lang-pick-now svg:first-child {
+  display: block;
+  width: 24px;
+  height: 16px;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.lang-pick-now:focus-visible {
+  outline: 1px solid var(--gild);
+  outline-offset: -2px;
+}
+.lang-pick-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% - 4px);
+  padding: 4px 8px;
+  /* The panel's soft see-through black, not a solid box (Cat, Dec 9). */
+  background: rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  box-shadow: 0 0 18px 10px rgba(0, 0, 0, 0.32);
+}
+.lang-pick-menu .lang-flags {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0;
+}
+@media (min-width: 960px) {
+  .lang-pick {
+    top: 14px;
+    right: 24px;
+  }
+}
+
+/* The waitlist's form drawn a little smaller on a phone, so more of it shows above the words, as on the welcome (Cat:
+   "zoom out slightly, higher form"). The same size from the first frame, so nothing jumps when the words rise. Not on a
+   short phone, where the form is already small and How it works would run past its sides. */
+@media (max-width: 959.98px) and (min-height: 740px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-hero canvas {
+    height: 80%;
+    bottom: auto;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero canvas {
+    height: calc(var(--curtain-h, 100%) * 0.8);
+  }
+}
+@media (max-width: 959.98px) {
+  /* A size smaller on a phone, so the line keeps to two lines and Join stays in view on a short phone (an iPhone 13 in
+     Safari: 664px). */
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+    font-size: 31px;
+  }
+}
+
+/* Brighter, a touch bigger small words, where they read grey on the dark panel on a laptop (Fable read, Dec 9). */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+  color: #f2ece0;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+  color: rgba(242, 236, 224, 0.9);
+}
+html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
+  color: rgba(242, 236, 224, 0.78);
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+    font-size: 16px;
+  }
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+    font-size: 16px;
+  }
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint {
+    font-size: 13px;
+  }
+}
+
+/* The waitlist's words float slowly up over the form as the page opens, so the form is seen first and read as a dress
+   form, not a shape behind a block of words (Cat, Dec 9: "the text all has to float up slowly so that you can see that
+   what behind it is a form"). On a phone the title waits with the rest while the form is drawn, then everything rises
+   from low on the screen together as the form is cropped; on a computer the words rise beside the form. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-card > h1 {
+    opacity: 0;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > h1,
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > .stack.waitlist,
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > .fineprint {
+    animation: words-float-up 2.2s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+  /* The panel comes up with the words it sits behind. */
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card:not(.measure-step)::before {
+    animation: words-float-up 2.2s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+}
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.joined) > :is(h1, .stack.waitlist, .fineprint) {
+    animation: words-float-up-beside 2.2s 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+}
+@keyframes words-float-up {
+  from {
+    opacity: 0;
+    transform: translateY(min(42vh, 340px));
+  }
+  35% {
+    opacity: 1;
+  }
+}
+@keyframes words-float-up-beside {
+  from {
+    opacity: 0;
+    transform: translateY(120px);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card > :is(h1, .stack.waitlist, .fineprint),
+  html[data-welcome='wall'] .waitlist-page .welcome-card::before {
+    animation: none;
+  }
+}
+
+/* The form sits a little higher on a phone, closer under the stamp, on both pages (Cat, Dec 9: "a lot of space up
+   there"). The words keep their place; the form takes the room. A short phone already pulls it up further
+   (67-welcome-screen.css). The film's opening starts from wherever the form is drawn (TourPlayer), so it still rolls in
+   from the form. */
+@media (max-width: 959.98px) and (min-height: 621px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .welcome-hero {
+    margin-top: -28px;
+  }
+}
+
+/* The flag steps out of the way while How it works plays, as the page's words do. */
+.lang-pick {
+  transition: opacity 0.4s;
+}
+body:has(.welcome.pulling) .lang-pick {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The play button as low on the waitlist's form as on the welcome's (Cat, Dec 9): the welcome hangs it at 30% of a
+   taller frame, so the waitlist's shorter frame needs a larger share to put it at the same place on the form. A short
+   phone keeps it in the middle (45-dress-rehearsal.css). */
+@media (max-width: 959.98px) and (min-height: 700.02px) {
+  html[data-welcome='wall'] .waitlist-page .tour-play {
+    top: 44%;
+  }
+}
+
+/* The words on a cream card like the house's info cards (RoomNote, 75-room-secrets.css), square edged, on a phone and on
+   a computer (Cat, Dec 10: "go back to this type ... the same style as the info cream cards in the house"). The card is
+   the panel's place: the card's ::before on a phone, the title's on a computer. Words inside turn to the card's dark
+   ink; the handwritten line takes the cards' wine signature colour. */
+html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step)::before {
+  left: -4px;
+  right: -4px;
+  top: calc(var(--words-t, 0px) - 22px);
+  bottom: 0;
+  background: #f3ead8;
+  border: 1px solid #2b2418;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling) .welcome-card:not(.measure-step) > h1::before {
+    left: -36px;
+    right: -36px;
+    top: -32px;
+    height: calc(var(--words-h, 100%) + 64px);
+    background: #f3ead8;
+    border: 1px solid #2b2418;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  }
+  /* The title is positioned (it draws the card), so it paints over plain blocks after it: lift the words under it
+     into the same layer, later in the page, so they sit on the card, not under it. */
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > :is(.stack, .fineprint) {
+    position: relative;
+  }
+  /* More room between the form and the card (Cat, Dec 10). */
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) > .welcome-hero {
+    margin-right: 72px;
+  }
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > h1 .t-big {
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  background: none;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+  color: #7a2f3a;
+  -webkit-text-fill-color: #7a2f3a;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester,
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-lang-note {
+  color: #4b4232;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .fineprint .inline-link {
+  color: #1d1912;
+  text-decoration-color: rgba(29, 25, 18, 0.45);
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input {
+  color: #1d1912;
+  border-bottom-color: #2b2418;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input::placeholder {
+  color: rgba(29, 25, 18, 0.6);
+}
+
+/* Testing for us? Use your code, quieter on the card (Cat, Dec 10): small muted words and a plain underlined link, no
+   silver chip, so it reads as a side door under Join. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester {
+  font-size: 13px;
+  color: #6b5f48;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+  margin-left: 4px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: #4b4232 !important;
+  -webkit-text-fill-color: #4b4232;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-decoration: underline !important;
+  text-decoration-color: rgba(75, 66, 50, 0.45) !important;
+  text-underline-offset: 2px;
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester,
+  html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inline-link {
+    font-size: 14px;
+  }
+}
+
+/* No eye on the first pages, phone or computer (Cat, Dec 10: "hide it"): the welcome, the waitlist and the joined page
+   keep only the form and the card. It comes back from the first measuring page on. */
+body:has(.welcome-card:not(.measure-step) > h1#wtitle) .eye-dim:not(.in-picture) {
+  display: none;
+}

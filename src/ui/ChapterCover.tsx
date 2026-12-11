@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 /**
  * A chapter's cover page (Cat picked 21B, Dec 8): the chapter's name on top, its room drawn in colour in a square on the
  * cement wall, and plain rows to the chapter's places. On a tap the square becomes a doorway, a black frame growing round
- * it, and we walk in through it. Only Style has its room drawn so far; the other chapters open straight until theirs are.
+ * it, and we walk in through it. All four chapters have one (Cat's 1A, Dec 10), opened by the chapter's top step, by
+ * the Next at the end of the chapter before, and by the header's back from any of the chapter's places.
  */
 
 interface CoverPlace {

@@ -1,8 +1,8 @@
 import { expect, goPrint, startWithExample, stepButton, test } from './fixtures';
 
 // How it works for each chapter (Cat's 1C 2A 3D, Dec 9): the handwritten label on Style's cover plays the walkthrough
-// in a phone on the wall, with the words beside it; Skip and the phone's back close it onto the cover. And the quick
-// door (4A): Next into a new chapter opens a door, which a header tab never does.
+// in a phone on the wall, with the words beside it; Skip and the phone's back close it onto the cover. Every chapter's
+// page has its own (Dec 10).
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); });
 });
@@ -28,16 +28,16 @@ test('Style’s cover plays How styling works, and Skip or back closes it', asyn
   await expect(cover).toBeVisible();
 });
 
-test('Next into a new chapter walks through a door; the header tab does not', async ({ page }) => {
+test('Print’s and Sew’s pages play How printing works and How sewing works', async ({ page }) => {
   await startWithExample(page);
-  await goPrint(page);
-  await page.getByRole('main').getByRole('button', { name: /^Next: Cut and sew/ }).click();
-  await expect(page.locator('.chapter-door')).toBeVisible();
-  await expect(page.locator('.chapter-door-name')).toHaveText('Sew');
-  await expect(page.locator('.chapter-door')).toHaveCount(0);
-  await stepButton(page, 'Print').click();
-  await stepButton(page, 'Sew').click();
-  await expect(page.locator('.chapter-door')).toHaveCount(0);
+  for (const [tab, how, file] of [['Print', 'How printing works', '/how/print.mp4'], ['Sew', 'How sewing works', '/how/sew.mp4'], ['Measure', 'How measuring works', '/how/measure.mp4']]) {
+    await page.getByRole('navigation', { name: 'Steps' }).getByRole('button', { name: tab, exact: true }).click();
+    await page.getByRole('main').locator('.chapter-cover').getByRole('button', { name: how }).click();
+    const film = page.getByRole('dialog', { name: how });
+    await expect(film.locator('video')).toHaveAttribute('src', file);
+    await film.getByRole('button', { name: /Skip/ }).click();
+    await expect(film).toHaveCount(0);
+  }
 });
 
 // Carry on goes straight back to where you were, with no walk through the house (Cat's 4A, Dec 10).
