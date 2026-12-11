@@ -555,6 +555,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
     const biasBelow = o.fallOn === 'skirt' && !p.role.startsWith('peplum') ? (p.pc.meta.biasBelow as number | undefined) : undefined;
     const biasOf = o.bias && (o.fallOn === 'all' || (o.fallOn === 'skirt' && (p.role.startsWith('peplum') || biasBelow !== undefined))) && !knob('__noBias') ? knob('__bias') ?? (p.pc.meta.bias ? Math.min(0.3, o.bias * 3) : p.pc.meta.waistRadius ? o.bias * (knob('__circleBias') ?? 0.5) : o.bias) : 0;
     const firm = gatheredHeld(p);
+    // (A gathered skirt's top 4 cm left to its seam: held from there too, the skirt's weight pulled its front away from
+    // the top's seam, 1.6 cm open on a scoop-neck drop waist in heavy silk with its bust dart moved to the waist.)
+    const topY = firm ? Math.min(...pts.map((q) => q.y)) : 0;
     const holdHere = (!!extra.trousers && !!o.fall && o.fall > 1 && o.fallOn === 'all' && !knob('__noHold')) || firm;
     const gr = p.pc.grain ? [p.pc.grain[1].x - p.pc.grain[0].x, p.pc.grain[1].y - p.pc.grain[0].y] : [0, 1];
     const grL = Math.hypot(gr[0], gr[1]) || 1;
@@ -572,7 +575,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
       // (Down a trouser leg that falls harder than the light pull: held to its cut length too, so its weight drops it
       // straight off the hip rather than stretching it 3 times its cut, Fabric behaviour round 4. Not a skirt: held so,
       // a silk circle skirt and a satin tier folded into fins.)
-      if (holdHere && Math.abs(pts[u].y - pts[v].y) > (knob('__holdDy') ?? 0.85) * rest[rest.length - 1]) hold.push(pos[(u + p.base) * 3 + 1] < pos[(v + p.base) * 3 + 1] ? [u + p.base, v + p.base, rest[rest.length - 1], +firm] : [v + p.base, u + p.base, rest[rest.length - 1], +firm]);
+      if (holdHere && (!firm || Math.min(pts[u].y, pts[v].y) - topY >= (knob('__firmFrom') ?? 4)) && Math.abs(pts[u].y - pts[v].y) > (knob('__holdDy') ?? 0.85) * rest[rest.length - 1]) hold.push(pos[(u + p.base) * 3 + 1] < pos[(v + p.base) * 3 + 1] ? [u + p.base, v + p.base, rest[rest.length - 1], +firm] : [v + p.base, u + p.base, rest[rest.length - 1], +firm]);
       // (Running down the cloth, on a bodice: held to near its cut length in the sim, top first.)
       if ((p.role === 'front' || p.role === 'back') && !p.turned[u] && !p.turned[v] && Math.abs(pts[u].y - pts[v].y) > 0.5 * rest[rest.length - 1] && !nearApex(p, (pts[u].x + pts[v].x) / 2, (pts[u].y + pts[v].y) / 2))
         chain.push(pts[u].y < pts[v].y ? [u + p.base, v + p.base, rest[rest.length - 1], pts[u].y] : [v + p.base, u + p.base, rest[rest.length - 1], pts[v].y]);
