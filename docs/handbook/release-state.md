@@ -4,11 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GL** (Dec 11, Cat's 10:02 am "ship"): the renewed How it works film (ivory drop waist dress, the whole
-form coming closer, the ending on the black house, 1:22); the welcome line "Design your piece. Print a pattern drafted to
-you." with a darker Your email; the company's social accounts on the waitlist; the attic projector in the owner's house
-(reel without names); the fit gate handbook note (per piece, no stop rule); in All round the Blush Shift on a pear body draws
-in 3D again. On top of GK. Rollback = release GK. Releases CW to GL went out Nov 17 to Dec 11;
+Live: **release GM** (Dec 11, Cat's 10:46 am "autoship when how it works is ready" + "go now"): tapping How it works on
+the waitlist no longer starts with the form's foot cut off and then slides the crop away. On top of GL. Rollback = release
+GL. Releases CW to GM went out Nov 17 to Dec 11;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
