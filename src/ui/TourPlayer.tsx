@@ -141,24 +141,13 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     if (onWall) void document.fonts?.load("60px 'Reenie Beanie'");
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
-    // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
-    // opening starts cropped the same way and the crop eases off as the push comes in. Without it the form's hidden foot
-    // flashed in over the words on the first frame.
-    const hero = from.parentElement;
-    const heroBox = hero?.getBoundingClientRect();
-    const crop = hero && heroBox && getComputedStyle(hero).overflow === 'hidden' && page.bottom > heroBox.bottom + 1 ? { bottom: heroBox.bottom, fade: heroBox.height * 0.18 } : undefined;
+    // The form is never cropped after the tap (Cat, Dec 11: "no crop!!!"): the waitlist's hero cuts its form's foot,
+    // and the opening used to start cut the same way and ease the cut off, which read as a crop then the full form. The
+    // opening now starts on the whole form at the page's size and only rolls in closer.
     const lay = (el: HTMLElement, t: number) => {
       const w = 1 - (onWall ? wallGlide(t) : openingAt(t).p);
       const [tx, ty, sc] = [(px - g0.x) * w, (py - g0.y) * w, 1 + (k - 1) * w];
       el.style.transform = w > 0 ? `translate(${tx}px, ${ty}px) scale(${sc})` : '';
-      if (crop) {
-        // The crop's foot on screen, sliding down past the frame as the push comes in, then into the element's own
-        // (untransformed) lengths, as the mask is drawn before the transform.
-        const foot = crop.bottom + (1 - w) * box.height;
-        const at = (y: number) => g0.y - box.top + (y - g0.y - ty) / sc;
-        el.style.maskImage = w > 0 ? `linear-gradient(to bottom, #000 ${at(foot - crop.fade)}px, transparent ${at(foot)}px)` : '';
-        el.style.webkitMaskImage = el.style.maskImage;
-      }
       return w > 0;
     };
     v.style.transformOrigin = origin;
