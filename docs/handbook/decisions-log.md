@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 11** All round's plain long sleeves hang straight from the shoulder again, not swung 10 degrees in (Cat picked "Not tucked in" over halfway: swung in, the sleeves sank into a full skirt and the dress read as tucked in). Reverses the sleeve half of Dec 4. `src/ui/allRoundMesh.ts` (SLEEVE_IN).
 - **Dec 10** Plain silk in All round has a soft lustre, not a wet shine (Cat's pick B, after How it works film 2 found it shone like vinyl): roughness 0.5, sheen 0.45, sheen roughness 0.35. `FINISH.silk` in `src/ui/allRoundMesh.ts`.
 - **Dec 9** The loft ladder in the drawn house (Print floor up to Sew) stands with its foot by the left wall and leans onto the attic floor edge, in every picture of the house (Cat's pick: the old one leaned away from the floor it reached). Chapter films in `public/chapters/`; the master drawing is the films thread's `house.js`.
 - **Dec 9** Printed pieces: 47 words may cross a page join in the tester pieces check, up from 46, with the Blush Shift hip fix. The new one is a shoulder seam name on a sleeveless shoulder barely longer than the words; taped, it reads whole.

@@ -1138,7 +1138,8 @@ function buildDraped(
       const CF = 3;
       const cfW = (i: number) => {
         const y = -p.uv[i * 2 + 1];
-        if (p.pleated || y > lapTop - 1) return 0;
+        // (A skirt's pieces only: a bodice's centre has no such fold, and softened there its shaping would read flat.)
+        if (p.pleated || !/peplum/.test(p.role) || y > lapTop - 1) return 0;
         const ax = Math.abs(d.pos[(p.base + i) * 3]);
         return ax <= 0.4 || ax >= CF ? 0 : 1 - (ax - 0.4) / (CF - 0.4);
       };

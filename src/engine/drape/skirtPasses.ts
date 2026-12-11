@@ -695,36 +695,6 @@ export function roundFoldCentre({ B, res }: Pick<DrapeState, 'B' | 'res'>, gathe
         const I = (p.base + i) * 3 + 2;
         at[I] += (z[k] - at[I]) * w;
       });
-      // Then the band and a little past it eased toward its neighbours, a point on the fold counting those across it too
-      // (its mirror's): laid on the curve alone, a fold standing 3 to 4 cm proud at the centre, or a hollow as deep, turned
-      // in a cm or so, and drew on the phone as a string of beads down the middle where the light turned (Dec 11).
-      const band = pts.map((_, i) => uOf(i) < E + 1.5 && pts[i].y - top > 3);
-      const nb = pts.map(() => new Set<number>());
-      for (const t of p.mesh.tris)
-        for (const [u, v] of [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]]) {
-          nb[u].add(v);
-          nb[v].add(u);
-        }
-      for (let it = 0; it < (knob('__foldRoundIt') ?? 12); it++) {
-        const nz = new Float64Array(pts.length);
-        pts.forEach((_, i) => {
-          nz[i] = at[(p.base + i) * 3 + 2];
-          if (!band[i] || !nb[i].size) return;
-          const onFold = uOf(i) < 0.05;
-          let m = 0, n = 0;
-          for (const j of nb[i]) {
-            const k = onFold && uOf(j) >= 0.05 ? 2 : 1;
-            m += at[(p.base + j) * 3 + 2] * k;
-            n += k;
-          }
-          // (Eased out over the band's last 1.5 cm, so it meets the cloth beyond with no step.)
-          const w = 0.5 * smooth(Math.min(1, (E + 1.5 - uOf(i)) / 1.5));
-          nz[i] += (m / n - nz[i]) * w;
-        });
-        pts.forEach((_, i) => {
-          at[(p.base + i) * 3 + 2] = nz[i];
-        });
-      }
     }
   }
 }
