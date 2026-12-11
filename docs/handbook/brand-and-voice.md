@@ -100,6 +100,7 @@ The bar: a fashion house's creative director signing off a lookbook, a campaign 
   no frozen frames, no flash of app internals, captions inside each platform's safe area, sound levelled (about -14
   LUFS integrated is the common streaming target; YouTube's own loudness normalisation sits near it).
 - **Every claim in a film or caption points to the live screen where it is true** (Cat, Nov 17).
+- **The form and the garment are never cropped in any frame of any film** (Cat, Dec 11: "no crop!!!", asked many times): the form is the one the waitlist page shows, at the same size, and only rolls in a little closer; nothing cuts into it more as the film goes (no crop sliding in or easing off), and no legs or anything else is added. Every cut is stepped through frame by frame at phone and laptop sizes before it reaches Cat.
 - **Real photography only, real people with written permission,** and the CLO avatar credit line on any CLO picture.
 
 Reference works: Robert Bringhurst, *The Elements of Typographic Style* (measure, scale, rhythm); Josef Albers,
