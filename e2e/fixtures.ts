@@ -39,6 +39,9 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
       });
       // The Style tab goes straight to Style, past its cover; e2e/chapter-cover.spec.ts checks the cover itself.
       await page.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
+      // The welcome journey after the first Begin counts as seen, so specs that switch covers back on still start at
+      // measuring; e2e/welcome-journey.spec.ts walks the journey itself.
+      await page.addInitScript(() => localStorage.setItem('maison-trace-welcome-journey', '1'));
       await use();
     },
     { auto: true },

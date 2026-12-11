@@ -3,7 +3,10 @@ import { expect, openFresh, test } from './fixtures';
 // The welcome journey (Cat's 5A 7A, Dec 10): the first Begin walks through the house a step at a time, Enter then Next,
 // or Skip; it ends on measuring and never shows again.
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => localStorage.removeItem('maison-trace-no-covers'));
+  await page.addInitScript(() => {
+    localStorage.removeItem('maison-trace-no-covers');
+    localStorage.removeItem('maison-trace-welcome-journey');
+  });
 });
 
 test('the first Begin walks through the house, then measuring opens', async ({ page }) => {
