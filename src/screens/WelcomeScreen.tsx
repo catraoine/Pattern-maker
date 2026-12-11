@@ -58,6 +58,8 @@ const WIDE_MARKS = Array.from({ length: 100 }, (_, i) => i + 1);
  *  the form begins (the form's own drawing takes 1.6s handed over drawn, 2.6s from fresh), and how long it takes. */
 const CURTAIN_AT = { drawn: 1900, fresh: 2900 };
 const CURTAIN_MS = 1100;
+/** The line under Drafted to you, on the welcome and the waitlist (Cat, Dec 11). */
+const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
 /** When the welcome puts the form beside the words, as in styles/13-wide-and-tape.css: a wide window, not an upright
  *  iPad Pro, which gets the phone's picture with the words under it (the iPad check, 2026-10-30). */
 const SIDE_BY_SIDE = '(min-width: 960px) and (min-aspect-ratio: 1/1)';
@@ -335,12 +337,12 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
           resume ? (
             <Title id="wtitle" big="Welcome back" />
           ) : waitlist ? (
-            // Said plainly for strangers, who don't know the app yet (Cat's 2B, Dec 9), in two lines like the welcome's (Cat, Dec 9:
-            // the longer line ran to three and crowded the page).
-            <Title id="wtitle" big="Drafted to you" label="Made-to-measure sewing patterns to print at home." />
+            // Said plainly for strangers: you design the piece, the pattern is drafted to you (Cat's E, Dec 11), in two lines,
+            // as the captions' longer line ran to three on a phone.
+            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           ) : (
             // The waitlist's line, the same on both pages (Cat, Dec 9).
-            <Title id="wtitle" big="Drafted to you" label="Made-to-measure sewing patterns to print at home." />
+            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           )
         )}
         {waitlist ? (
