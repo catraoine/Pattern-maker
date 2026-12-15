@@ -1774,6 +1774,9 @@ if (BEAT > 0 && !process.env.ONLY) {
     const ends = [Math.floor((at + L) / BEAT) * BEAT, Math.ceil((at + L) / BEAT) * BEAT].map((e) => e - at).filter((t) => t > 0.5);
     const fit = (t) => Math.abs(Math.log(t / L));
     const T = ends.sort((x, y) => fit(x) - fit(y))[0];
+    // On a phone the first piece now ends on the Choose page fading out, so it is never held at its tail (a held faded
+    // frame showed as a ghost of the page on bare wall for a second and a half, Dec 15); the pieces after it find the beat.
+    if (i === 0 && !WIDE && T > L) { at += L; continue; }
     if (Math.abs(T - L) > 0.03 && (i === 0 || (T / L >= 0.8 && T / L <= 1.25))) {
       const out = join(work, `beat-${i}.mp4`);
       const frames = Math.round(T * FPS);
