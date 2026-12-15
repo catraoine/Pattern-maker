@@ -1035,6 +1035,8 @@ const piecesPic = async (ink, width) => {
 const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', 0.1, 0.43], ['hip', '90', 0.55, 0.61]];
 // TAPE_LATE: how much later than before the tape slides in and the numbers follow, so the snap lands on the beat drop.
 const TAPE_LATE = Number(process.env.TAPE_LATE ?? 1.1);
+// The longer measure line held on once written, so it is read whole before it goes (Cat, Dec 15: it faded before "fit you" finished).
+const DRAFT_HOLD = Number(process.env.DRAFT_HOLD ?? 1.5);
 const numbersMoment = (dur) => canvasMoment(dur, `
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // The welcome's form at the size the opening leaves it, coming slowly closer, with no straight edge cut across it and
@@ -1561,7 +1563,7 @@ const CUTS = {
       // on it under both lines. TOUR_TAPE=1 puts the waist page back.
       released ? shaping : process.env.TOUR_TAPE === '1'
         ? await dissolve(await dissolve(await wallOpening(), shaping, 0.5), await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: 0.3, notes: [[drafted, 0.3, 4.5]] }), 0.5)
-        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6 + OPEN_XF + TAPE_LATE), dur: 6.6 + OPEN_XF + TAPE_LATE, fadeOut: 0, notes: [[said, 0.2, 3.0 + TAPE_LATE], [drafted, 3.3 + TAPE_LATE, 6.3 + TAPE_LATE]] }), 0.5),
+        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6 + OPEN_XF + TAPE_LATE + DRAFT_HOLD), dur: 6.6 + OPEN_XF + TAPE_LATE + DRAFT_HOLD, fadeOut: 0, notes: [[said, 0.2, 3.0 + TAPE_LATE], [drafted, 3.3 + TAPE_LATE, 6.3 + TAPE_LATE + DRAFT_HOLD]] }), 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
     // The form fades out at the same pace as the Style room fades in, one crossfade, never the form fading alone on the
