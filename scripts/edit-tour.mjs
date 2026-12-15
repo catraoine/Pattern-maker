@@ -332,7 +332,7 @@ const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as 
 // It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
 const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
-const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? 2.7)) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
+const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? (WIDE ? 2.7 : 1.8 /* the phone's shorter journey at a pace that leaves time to read Pick every detail. (Dec 15) */))) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
 // pattern comes up. A phone shows the whole screen throughout. Both end framed as the pattern shot opens, so the
