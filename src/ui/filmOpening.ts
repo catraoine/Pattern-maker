@@ -185,27 +185,23 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
   const wEnd = g.measureText(text).width;
   // On a phone a little lower than before, where a one-line narration sits (Cat, Dec 8: How it works "doesn't have to go
   // sooo high").
-  const end = { x: wide ? 96 + wEnd / 2 : vw / 2, y: wide ? 112 - px * 0.3 : 112 - px * 0.3 };
+  // On a computer the narration is written on the wall right of the form (where the editor's 'beside' line sits
+  // in the opening's pixels), so it rises there, clear of the form, not onto its top edge (Dec 11).
+  const end = { x: wide ? 793 + wEnd / 2 : vw / 2, y: wide ? 381 : 112 - px * 0.3 };
   g.globalAlpha = 1 - out;
   if (label) {
     const k = smoother((t - O.labelAt) / O.labelS);
-    // It no longer flies up to the top (Cat, Dec 10: "the pink, it shouldn't travel up", "deeper blush, no travel", the
-    // same on a computer): it stays where it was written on the calico, growing a little and turning a deep blush.
-    const to = { x: label.x, y: label.y, px: label.size * 1.2 };
-    const size = label.size + (to.px - label.size) * k;
+    // It floats up off the calico to the narration's line, at the narration's size, turning blush (Cat, Dec 11: "Revert
+    // to how it works floating up to the narration line and size above"; reverses Dec 10's "no travel").
+    const size = label.size + (px - label.size) * k;
     g.font = `${size}px 'Reenie Beanie', cursive`;
     // Dark pencil to blush as it lifts off the calico onto the wall; the hairline of shade comes with the wall.
     const mix = (a: number, b: number) => Math.round(a + (b - a) * k);
-    // A deeper blush than the film's words, to read on the cloth.
-    g.fillStyle = `rgb(${mix(59, 196)},${mix(52, 120)},${mix(44, 106)})`;
-    g.shadowColor = 'rgba(0,0,0,0)';
+    g.fillStyle = `rgb(${mix(59, 242)},${mix(52, 194)},${mix(44, 184)})`;
+    g.shadowColor = `rgba(0,0,0,${0.55 * k})`;
     g.shadowBlur = 2;
     g.shadowOffsetY = 1;
-    // It rides on the cloth as the form rolls in closer and settles under the film's words (Cat, Dec 11: words stay on
-    // their own spot, never sliding off the form onto its edge).
-    const P = WALL_POSES[wide ? 'wide' : 'tall'], gk = wallGlide(t);
-    const fy = lerp(P.from.y, P.to.y, gk), sc = lerp(1, P.to.S / P.from.S, gk);
-    g.fillText(text, label.x + (to.x - label.x) * k, fy + (label.y - P.from.y) * sc);
+    g.fillText(text, label.x + (end.x - label.x) * k, label.y + (end.y - label.y) * k);
     g.restore();
     return;
   }
@@ -235,12 +231,14 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
  *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
  *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
  *  if the welcome's or the measuring pages' layout changes. */
+/** How it works at the narration's size: on a computer the bigger narration (Cat, Dec 15: "make how it works text bigger to match"). */
+export const TITLE_PX = { tall: 60, wide: 135 } as const;
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   tall: {
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
     // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
     // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
-    to: { S: 212.16, x: 216, y: 498.6, box: { x: -24, y: 205, w: 480, h: 475.07 }, fade: 0.3 },
+    to: { S: 212.16, x: 216, y: 490.6, box: { x: -24, y: 197, w: 480, h: 475.07 }, fade: 0.3 }, // down 24 again so the two-line "Every pattern is drafted to fit you." sits just above it (Cat, Dec 15 12:15 pm)
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },
