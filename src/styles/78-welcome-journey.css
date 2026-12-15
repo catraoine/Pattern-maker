@@ -46,6 +46,8 @@
   border: 1px solid #cfb98e;
   background: #000;
   color: #cfb98e;
+  padding: 0;
+  cursor: pointer;
 }
 /* The last step points at the house button, which stands where the real one is. */
 .wj-house-icon.lit {

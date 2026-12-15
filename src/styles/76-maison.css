@@ -268,3 +268,21 @@
     clip-path: inset(0 0 0 0);
   }
 }
+/* The moon: the small light-grey round by the chimney that Cat loves on the cement wall, kept on the black of the darker
+   view as on the black coming-soon card (Cat's 1A, Dec 11: "keep that dot in dark mode"). */
+.maison-moon {
+  display: none;
+}
+html[data-dim='on'] .maison-moon {
+  display: block;
+  position: absolute;
+  left: 89%;
+  top: 0.6%;
+  width: 7%;
+  height: auto;
+  pointer-events: none;
+}
+/* The house's lines in cream on the black, like the black card, where black ink was all but lost. */
+html[data-dim='on'] .maison-house > img[src$='house-lines.webp'] {
+  filter: invert(1) sepia(0.45) brightness(0.82);
+}

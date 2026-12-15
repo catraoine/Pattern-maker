@@ -94,4 +94,6 @@
 @import './styles/78-welcome-journey.css'; /* The welcome journey after the first Begin (Cat's 5A 7A, Dec 10). */
 @import './styles/79-waitlist-socials.css'; /* Maison Tracé's social accounts at the foot of the waitlist (Cat, Dec 11). */
 @import './styles/79-attic-film.css'; /* The attic projector in the owner's house (Cat, Dec 11). */
-@import './styles/80-light-mode.css'; /* Light mode: the wall everywhere you read or choose, chalk cards over it (Cat, Dec 15). */
+@import './styles/80-account-cards.css'; /* Your account sections as chalk cards that pop open (Cat, Dec 11). */
+@import './styles/81-welcome-label.css'; /* Begin and Carry on as the woven label (Cat, Dec 15). */
+@import './styles/83-light-mode.css'; /* Light mode: the wall everywhere you read or choose, chalk cards over it (Cat, Dec 15). */
