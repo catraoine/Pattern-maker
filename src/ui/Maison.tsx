@@ -135,6 +135,7 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
   const [px, py] = fit(wide, [0.222, 0.842, 0, 0]);
   // The attic projector, owner view only for now (Cat, Dec 11).
   const [reel, setReel] = useState(false);
+  const plaque = useRef<HTMLButtonElement>(null);
   const reelSound = useRef<(() => void) | null>(null);
   const playReel = () => {
     reelSound.current?.();
@@ -219,7 +220,7 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
               <ProjectorDrawing />
             </button>
           )}
-          <button type="button" className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
+          <button type="button" ref={plaque} className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />
@@ -268,7 +269,7 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
           </button>
         </nav>
       </div>
-      {note && <NoteCard id="maison" onClose={() => setNote(false)} />}
+      {note && <NoteCard id="maison" from={plaque.current} onClose={() => setNote(false)} />}
       {reel && house.current && projector.current && <AtticFilm house={house.current} projector={projector.current} onClose={stopReel} />}
     </section>
   );
