@@ -1043,6 +1043,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
     const p = ease((t - at) / (name === 'waist' ? 1.1 : 0.7));
     if (p <= 0) return;
     if (name === 'waist') {
+      const drawTape = (g) => {
       // As the app's waist page does it (Cat, Dec 15: "a fitted clean snap on the beat", black marks on champagne): the
       // tape slides in straight from the right, its tip running to the form's left edge, then snaps tight round the
       // waist, fitted edge to edge with a touch of give, and settles.
@@ -1088,8 +1089,17 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       for (let x = left + S * (old ? 0.05 : 0.02); x < right - S * 0.01; x += S * 0.022, n++) { if (old) { const tp = mid(x) - half(x), l = (n % 5 === 0 ? 0.62 : n % 5 === 2 || n % 5 === 3 ? 0.3 : 0.4) * half(x) * 2 * 0.5; g.beginPath(); g.moveTo(x, tp + 1); g.lineTo(x, tp + 1 + l); g.stroke(); continue; } const b = mid(x) + half(x), l = (n % 5 === 0 ? 0.9 : 0.44) * half(x); g.beginPath(); g.moveTo(x, b); g.lineTo(x, b - l); g.stroke(); }
       // The silver tip on the end that leads in.
       const sg = g.createLinearGradient(0, mid(left) - half(left), 0, mid(left) + half(left)); if (old) { sg.addColorStop(0, '#d6c79f'); sg.addColorStop(1, '#d6c79f'); } else { sg.addColorStop(0, '#f2f2f0'); sg.addColorStop(0.5, '#b8b8b6'); sg.addColorStop(1, '#8e8e8c'); }
-      g.fillStyle = sg; g.fillRect(left - (old ? S * 0.035 : 1), mid(left) - half(left) - (old ? 3 : 1), S * (old ? 0.06 : 0.03), 2 * half(left) + (old ? 6 : 2));
+      g.fillStyle = sg; if (!(old && snap > 0)) g.fillRect(left - (old ? S * 0.035 : 1), mid(left) - half(left) - (old ? 3 : 1), S * (old ? 0.06 : 0.03), 2 * half(left) + (old ? 6 : 2));
       g.restore();
+      return snap;
+      };
+      // Once it snaps, the tape is cut to the form's own outline, so it turns away behind the body at each side
+      // instead of sticking out past it (Cat, Dec 15: "fix so it sits behind back properly").
+      a.tc ??= Object.assign(document.createElement('canvas'), { width: W, height: H });
+      const tg = a.tc.getContext('2d'); tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, W, H);
+      const sn = drawTape(tg);
+      if (${process.env.TAPE_OLD !== '0'} && sn > 0) { tg.globalCompositeOperation = 'destination-in'; tg.drawImage(a.off, 0, 0); tg.globalCompositeOperation = 'source-over'; }
+      g.drawImage(a.tc, 0, 0);
     } else {
     g.save(); g.beginPath(); g.rect(cx - hw - 20, 0, (2 * hw + 40) * p, H); g.clip();
     g.lineCap = 'round'; g.setLineDash([${WIDE ? '2, 12' : '3, 16'}]);
@@ -1103,7 +1113,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
     if (q <= 0) return;
     g.save();
     g.font = '${WIDE ? 62 : 76}px "Reenie Beanie"'; g.textBaseline = 'middle'; g.textAlign = 'center';
-    const tw = g.measureText(text).width, ty = name === 'bust' ? yy + ${WIDE ? 62 : 80} : yy - ${WIDE ? 44 : 56};
+    const tw = g.measureText(text).width, ty = yy - ${WIDE ? 44 : 56}; // every number above its line, bust too (Cat, Dec 15)
     g.beginPath(); g.rect(cx - tw / 2 - 10, ty - 80, (tw + 20) * q, 160); g.clip();
     g.fillStyle = '#3b342c'; g.fillText(text, cx, ty);
     g.restore();
@@ -1552,6 +1562,9 @@ const CUTS = {
           execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(PICK_AT), '-i', join(SHOTS, 'choose.mp4'), '-frames:v', '1', pickPic]);
           // The typing ends as See what we can make is pressed, and the film goes on to the collection: the app's answer
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
+          // DESCRIBE_MODE=out (Cat, Dec 15: "If we can't showcase it properly ... we have to take it out"): the blocks
+          // page goes straight on to Style, the describe page left out.
+          if (DESCRIBE_MODE === 'out') return [await dissolve(await doors(), await piece({ onWall: true, still: pickPic, dur: ONE_WAY ? 1.0 : 2.6, ...look, fadeOut: f, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05)];
           return [
             await dissolve(
               await dissolve(await doors(), await piece({ onWall: true, still: pickPic, dur: ONE_WAY ? 1.0 : 2.6, ...look, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05),
