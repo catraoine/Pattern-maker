@@ -77,6 +77,7 @@ import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
+import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
@@ -1345,6 +1346,8 @@ export default function App() {
                   <>
                     <ArtNote />
                     <RoomSecrets room="style-cover" />
+                    {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
+                    <HouseGift spot="style" account={account} keyAt={[0.655, 0.012, 0.055, 0.132]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
                     <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" />
                   </>
                 ) : cover === 'measure' ? (
@@ -1611,6 +1614,7 @@ export default function App() {
           {step === 'maison' && (
             <Maison
               here={maisonHere}
+              account={account}
               name={account.name.trim() ? owner : undefined}
               onDoor={(to) => {
                 openStep(to);

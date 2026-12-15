@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
 import { AtticFilm, PROJECTOR_AT, ProjectorDrawing } from './AtticFilm';
 import { EasierReading } from './EasierReading';
+import { HouseGift } from './HouseGift';
+import type { Account } from '../account';
 import { playSoundLoop } from './eyeKlock';
 import { NoteCard } from './RoomNote';
 import { WINGS, type Wing } from './WingFilm';
@@ -68,6 +70,8 @@ const CARRY_ON: Record<Step, string> = { measure: 'Carry on measuring', style: '
 interface Props {
   /** The chapter you were last in, lit. */
   here: Step;
+  /** For the hidden gift: which taste this account could find. */
+  account: Account;
   /** The person's name, beside Your account, when given. */
   name?: string;
   onDoor: (to: Step) => void;
@@ -77,7 +81,7 @@ interface Props {
   onWing?: (w: Wing) => void;
 }
 
-export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props) {
+export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
   // A wing tapped in the list (Cat, Dec 10: the house is the portal): its entrance lights up on the house, the house
   // leans in to it, then its film takes you in.
@@ -221,6 +225,8 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
             </button>
           )}
           <button type="button" ref={plaque} className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
+          {/* The hidden gift's key, high on the Print floor's wall beside its lamp, in a season it hangs on the house. */}
+          <HouseGift spot="house" account={account} keyAt={fit(wide, [0.69, 0.25, 0.04, 0.095]) as [number, number, number, number]} boxAt={fit(wide, [0.585, 0.419, 0.045, 0.03]) as [number, number, number, number]} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />
