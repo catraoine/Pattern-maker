@@ -25,9 +25,9 @@ const WIDE_SCREEN = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
 /** says: what the part shows, in words, for anyone who can't see the film (the accessibility review, 2026-10-30). */
 const PARTS: FilmPart[] = [
   { name: 'Measure', from: 0, says: 'Enter your measurements just once, taken with a soft tape: every pattern is drafted from your numbers.' },
-  { name: 'Choose', from: 12.1, says: 'Then what to make: choose a house look, start from a photo of a piece you love, or design your own look from a block.' },
-  { name: 'Style', from: 27.2, says: 'Pick every detail: its cut, where the waist sits, darts and cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece.' },
-  { name: 'Print', from: 42.9, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body, the dress turning behind the words.' },
+  { name: 'Choose', from: 14.7, says: 'Then what to make: choose a house look, start from a photo of a piece you love, or design your own look from a block.' },
+  { name: 'Style', from: 29.8, says: 'Pick every detail: its cut and where the waist sits, on the drawing (on a computer, the cloth too, the dress changing colour). Then the pattern draws itself from your bust, waist and hip.' },
+  { name: 'Print', from: 43.3, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body, the dress turning behind the words.' },
 ];
 export const TOUR_LABEL = '1:17';
 
