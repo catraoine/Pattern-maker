@@ -1262,7 +1262,12 @@ export default function App() {
                   className={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar house on' : 'avatar house'}
                   aria-label="The house"
                   aria-current={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'page' : undefined}
-                  onClick={() => setStep('maison')}
+                  onClick={() => {
+                    // A chapter's page opened from the house lies over it: the house closes it. The house was already
+                    // the screen under it, so the tap changed nothing and the page stayed (Cat, Dec 11).
+                    setCover(undefined);
+                    if (step !== 'maison') setStep('maison');
+                  }}
                 >
                   <span className="av-label">
                     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
@@ -1294,6 +1299,11 @@ export default function App() {
             onDone={() => {
               setJourney(false);
               finishWelcome();
+            }}
+            onHouse={() => {
+              setJourney(false);
+              setAccount({ ...account, onboarded: true, mode });
+              setStep('maison');
             }}
           />
         )}
