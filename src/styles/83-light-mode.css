@@ -33,8 +33,24 @@ html:not([data-dim='on']) .how-panel li::before {
   color: var(--card-wine);
 }
 html:not([data-dim='on']) .how-clip {
-  height: min(24dvh, 260px);
+  height: min(28dvh, 300px);
   background: var(--card-chalk);
+}
+/* On a computer the card sits under the words on the right, so the form and its tape stay in view beside it. */
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html:not([data-dim='on']) .how-sheet {
+    justify-content: flex-end;
+    padding-right: clamp(24px, 4vw, 72px);
+  }
+  html:not([data-dim='on']) .how-panel {
+    max-width: 440px;
+    max-height: 72dvh;
+    border: 1px solid var(--card-ink);
+    border-bottom: 0;
+  }
+  html:not([data-dim='on']) .how-clip {
+    height: min(32dvh, 320px);
+  }
 }
 
 /* Help: a chalk card on the wall (was a dark card). Your account's sections are already chalk cards (80-account-cards.css). */
