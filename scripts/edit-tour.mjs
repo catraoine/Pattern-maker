@@ -165,7 +165,7 @@ const SCREEN = WIDE ? { w: 0.8, top: 0.21 } : { w: 0.9, top: 0.24 }; // under th
 // One layout rule for every scene (Cat, Dec 8: "what's below it needs to be placed in the screen properly with equal
 // padding around it... really nicely centered"): the words take the top of the frame down to BAND.top (two lines on a
 // phone), and whatever the scene shows sits in the middle of the rest, the same gap above it as below.
-const BAND = WIDE ? { top: 0.215, pad: 0.035 } : { top: 0.22, pad: 0.03 };
+const BAND = WIDE ? { top: 0.245, pad: 0.035 } : { top: 0.22, pad: 0.03 };
 // A little more room below than above (Cat, Dec 8: the measurements form sat "too close to the bottom"; a player's
 // own controls cover the bottom of the frame too): 42% of the spare room above, 58% below.
 const BIAS = 0.42;
@@ -747,7 +747,7 @@ async function threeChecks() {
 // The handwriting half as big again as on Dec 8 (Cat, Dec 8: "Narration text needs increasing size overall to attract
 // eye more"), NOTE_SCALE to try others. A line too long for the screen at that size goes on two, each written in turn.
 const NOTE_SCALE = Number(process.env.NOTE_SCALE ?? 1.5);
-const HAND = WIDE ? { size: 60 * NOTE_SCALE * Number(process.env.WIDE_NOTE ?? 1.25) /* bigger on a computer (Cat, Dec 15: "getting lost on the wall") */, css: 'left:96px;top:52px', max: VW - 192 } : { size: 46 * NOTE_SCALE, css: 'left:0;right:0;top:30px;text-align:center', max: VW - 36 };
+const HAND = WIDE ? { size: 60 * NOTE_SCALE * Number(process.env.WIDE_NOTE ?? 1.5) /* bigger on a computer (Cat, Dec 15: "getting lost on the wall") */, css: 'left:96px;top:52px', max: VW - 192 } : { size: 46 * NOTE_SCALE, css: 'left:0;right:0;top:30px;text-align:center', max: VW - 36 };
 // A pencil line drawn along the hem as the dress settles, ticks at its ends, so "Hem sits level." is shown, not only said
 // (Fable's review, Dec 9). Where the hem sits on the card is measured from the cut (film pixels): HEM_LINE=x0,x1,y.
 const HEM_LINE = (process.env.HEM_LINE ?? (WIDE ? '930,1190,1036' : '355,735,1688')).split(',').map(Number);
@@ -907,6 +907,13 @@ async function photoMoment(line = 'Start from a photo.', lineEnd = 4.1) {
     }
   `, { photo: dataUrl(resolve('scripts/tour/photo-python-dress.jpg'), 'image/jpeg'), dress: dataUrl(resolve(`scripts/tour/photo-drawing-${WIDE ? 'wide' : 'phone'}.png`), 'image/png') });
   return piece({ onWall: true, src: drawn, dur: 4.4, fadeIn: 0, fadeOut: 0.5, notes: [[await note(line), 0.2, lineEnd]] }); // 4.4 s, long enough to read the line (Cat, Nov 21)
+}
+// The cloth chosen on the Style screen itself, the dress seen changing colour (burgundy, blush) and settling on ivory
+// (Cat, Dec 15: "if we are showing that we should show the fabric changing"), at a little over life speed, the same
+// screen and size as the steps before it. CLOTH_TAKE=0 puts the shop's cards back.
+async function clothMoment() {
+  const speed = Number(process.env.CLOTH_SPEED ?? 1.2), from = MARKS.cloth + 0.3, to = MARKS.enlarge - 0.3, dur = Math.round(((to - from) / speed) * 100) / 100;
+  return piece({ shot: 'style', soft: 7, from, dur, speed, fadeIn: 0, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, dur + 0.45]] });
 }
 async function shopMoment() {
   // The Fabric step's own partner-shop list for the silk picked, gliding down through the swatches (Cat, Nov 14: all
@@ -1628,7 +1635,7 @@ const CUTS = {
       // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
       await (async () => {
         const drafts = existsSync(join(SHOTS, 'draft.mp4'));
-        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), await shopMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), process.env.CLOTH_TAKE === '0' ? await shopMoment() : await clothMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
         const turn = await piece({ shot: 'round', from: 3, dur: TURN_DUR, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, TURN_DUR - 0.3], ...(process.env.HEM_PENCIL === '0' ? [] : [[await pencilHem(), TURN_DUR - 2.2, TURN_DUR - 0.3]])] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
