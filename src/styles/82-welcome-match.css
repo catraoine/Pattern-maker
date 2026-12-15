@@ -31,7 +31,7 @@
   html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step):has(.resume-go) > .stack {
     top: -38px;
   }
-  html[data-welcome='wall'] .welcome:not(.leaving, .pulling, .waitlist-page) .welcome-card:not(.measure-step):has(.resume-go)::before {
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling, .waitlist-page, .form-room) .welcome-card:not(.measure-step):has(.resume-go)::before {
     top: calc(var(--words-t, 0px) - 44px);
     bottom: auto;
     height: calc(3 * 44px + 38px + 56px);
