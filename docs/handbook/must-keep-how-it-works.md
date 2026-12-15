@@ -19,10 +19,14 @@ Reference: the last version Cat approved is the one live on the waitlist (releas
 - The waist is measured: the champagne tape with its marks and silver tip goes round the waist, then "waist 62" is
   written (Dec 11: "you took out the waist measurement").
 - Then bust 82 and hip 90 in pencil on the form. No count of measurements (Nov 17).
-- "Measure once." and "Drafted for you." (one line since Dec 15) sit on the wall above the form, never over it.
+- "Measure once." then "Every pattern is drafted to fit you." (Dec 15, replaces "Drafted for you."), on the wall
+  above the form on a phone and right of it on a computer, never over it. The tape snaps shut on the 6.8 s beat drop.
+- How it works ends at the narration's size on a computer too (Dec 15).
 
 ## Choose, Style, Print, Sew
 - Three ways in, in Cat's order (Nov 18); the house rooms between chapters as finalled Dec 10.
+- Phone: Style ends on the waist seam, before the darts view, and goes straight into the drafting; the fabric and
+  the dress changing colour are on the laptop film only (Dec 15).
 - The dress is the ivory long-sleeved maxi with a dropped waist and soft gathers (Dec 11, pick A), ivory #efe8d6 so the
   form fades into it; its design words say "dropped waist".
 
