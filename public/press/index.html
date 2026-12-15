@@ -16,7 +16,8 @@
   @font-face { font-family: 'Chakra Petch'; src: url('fonts/chakra-petch-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
   @font-face { font-family: 'Instrument Sans'; src: url('fonts/instrument-sans-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-display: swap; }
   @font-face { font-family: 'Instrument Sans'; src: url('fonts/instrument-sans-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-display: swap; }
-  :root { --ink: #000; --cream: #efe4cc; --soft: #b9b0a0; --champagne: #CFB98E; --line: #2c2924; }
+  /* The words on the wall use the app's own hairline shadow (src/styles/63-cement-wall.css), so site and app match. */
+  :root { --hair: 0.5px 0 0 rgba(0,0,0,.45), -0.5px 0 0 rgba(0,0,0,.45), 0 0.5px 0 rgba(0,0,0,.45), 0 -0.5px 0 rgba(0,0,0,.45), 0 0 1px rgba(0,0,0,.5); --ink: #000; --cream: #efe4cc; --soft: #b9b0a0; --champagne: #CFB98E; --line: #2c2924; }
   * { box-sizing: border-box; }
   html { background: var(--ink); }
   body { margin: 0; background: var(--ink); color: var(--cream); font: 400 17px/1.6 'Instrument Sans', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -28,9 +29,9 @@
   .hero { background: #3a3835 url('/wall/cement-wide.jpg') center / cover; }
   .hero .wrap { padding-top: 64px; padding-bottom: 64px; display: grid; grid-template-columns: 1fr 340px; gap: 56px; align-items: center; }
   .hero-pic { width: 100%; display: block; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
-  .kicker { font: 400 13px/1 'Chakra Petch', sans-serif; letter-spacing: .34em; text-transform: uppercase; color: var(--champagne); margin: 0 0 18px; }
-  h1 { font: 600 clamp(36px, 6.4vw, 68px)/1.02 'Archivo', sans-serif; text-transform: uppercase; margin: 0 0 22px; max-width: 17ch; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
-  .lead { font-size: clamp(18px, 2.2vw, 21px); max-width: 38em; margin: 0 0 30px; text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  .kicker { font: 400 15px/1 'Chakra Petch', sans-serif; letter-spacing: .34em; text-transform: uppercase; color: var(--cream); margin: 0 0 18px; text-shadow: var(--hair); }
+  h1 { font: 600 clamp(36px, 6.4vw, 68px)/1.02 'Archivo', sans-serif; text-transform: uppercase; margin: 0 0 22px; max-width: 17ch; color: #f2ece0; text-shadow: var(--hair), 0 2px 6px rgba(0,0,0,.35); }
+  .lead { font-size: clamp(19px, 2.3vw, 22px); font-weight: 500; color: #f2ece0; max-width: 34em; margin: 0 0 30px; text-shadow: var(--hair), 0 1px 4px rgba(0,0,0,.4); }
   .actions { display: flex; flex-wrap: wrap; gap: 12px; }
   .btn { display: inline-block; padding: 14px 22px; font: 500 15px/1 'Instrument Sans', sans-serif; text-decoration: none; border: 1px solid var(--champagne); }
   .btn.solid { background: var(--champagne); color: var(--ink); }
