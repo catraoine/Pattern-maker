@@ -95,6 +95,7 @@ import { PointEditContext } from './ui/PointEditor';
 import { Mode, finishFor, keepFinish, modeOf } from './mode';
 
 import { printableFor } from './printable';
+import { optionsLine } from './report/patternCheck';
 import { GARMENT_DRAFTING, cutChoices, dressOf, hoodieChoicesOf, jumpsuitChoicesOf, knitDressChoicesOf, lingerieChoicesOf, outerChoicesOf, skirtStyleOf, teeChoicesOf, trousersChoicesOf, trousersStyleOf, type DraftInputs, type Drafts } from './garmentDrafts';
 import { isRangeGarment, rangeSlot, teeFitOf } from './garmentRange';
 import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from './savedWork';
@@ -657,6 +658,8 @@ export default function App() {
   // An Archive cut keeps its credit while it's the same garment; its details can still be changed.
   const fromArchive = [archiveCut(saved.archive)].find((c) => c?.garment === garment);
   // Leather is bought by the hide: say how much on the pattern and in the tech pack.
+  // The garment's options in words, for a check at Print that fails on this person's pattern (never a measurement).
+  const design = useMemo(() => optionsLine(garment, GARMENT_DRAFTING[garment].choices(saved)), [garment, saved]);
   const printable = useMemo((): Printable | undefined => {
     const hideLay = drafted?.lays.find((l) => l.hide);
     return drafted && hideLay ? { ...drafted, guide: { ...drafted.guide, fabric: [...(drafted.guide.fabric ?? []), `Leather to buy: ${layAmount(hideLay)}.`] } } : drafted;
@@ -2005,6 +2008,7 @@ export default function App() {
               profile={profile}
               title={title}
               lookName={lookName}
+              design={design}
               fit={'fit' in current ? current.fit : 'close'}
               finish={finish}
               onFinish={setFinish}

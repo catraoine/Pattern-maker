@@ -94,7 +94,7 @@ export const signupSource = (): string | undefined => {
     return undefined;
   }
 };
-type Where = 'error' | 'promise' | 'render' | 'sync' | 'draft';
+type Where = 'error' | 'promise' | 'render' | 'sync' | 'draft' | 'pattern';
 
 interface CrashReport {
   message: string;

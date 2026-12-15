@@ -182,7 +182,8 @@ function buttonBand(draft: SkirtDraft, sa: number): Piece {
     fabric: 'Self + interfacing',
     seamAllowance: sa,
     allowances: {},
-    meta: { finishedWidth: WAISTBAND_CM, lengthCm: r1(L) },
+    // Its two extensions run past the centre front, one each side of the opening: not sewn to the waist seam.
+    meta: { finishedWidth: WAISTBAND_CM, lengthCm: r1(L), extensionCm: 2 * EXTENSION_CM },
   };
 }
 
@@ -228,7 +229,8 @@ function wrapBand(waist: number, front: number, sa: number): Piece {
     fabric: 'Self + interfacing',
     seamAllowance: sa,
     allowances: {},
-    meta: { finishedWidth: WAISTBAND_CM, lengthCm: r1(L) },
+    // The wrap's front waist runs on past the skirt's own waist to tie: not sewn to the waist seam.
+    meta: { finishedWidth: WAISTBAND_CM, lengthCm: r1(L), extensionCm: r1(front) },
   };
 }
 
