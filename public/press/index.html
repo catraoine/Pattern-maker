@@ -28,10 +28,11 @@
   .top nav a { font-size: 14px; color: var(--soft); }
   .hero { background: #3a3835 url('/wall/cement-wide.jpg') center / cover; }
   .hero .wrap { padding-top: 64px; padding-bottom: 64px; display: grid; grid-template-columns: 1fr 340px; gap: 56px; align-items: center; }
-  /* Behind the words only, the wall is softened (blurred and a touch lighter, fading out at the edges) so its marks
-     don't compete with the letters; the rest of the wall stays as it is. */
+  /* Behind each word only, the wall is softened (blurred and a touch lighter, fading out at the edges) so its marks
+     don't compete with the letters; everywhere else the wall stays as it is. */
   .hero .copy { position: relative; z-index: 0; }
-  .hero.soft .copy::before { content: ''; position: absolute; inset: -48px -72px; z-index: -1; -webkit-backdrop-filter: blur(3px) brightness(1.04); backdrop-filter: blur(3px) brightness(1.04); -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); }
+  .hero.soft .w { position: relative; display: inline-block; }
+  .hero.soft .w::before { content: ''; position: absolute; inset: -0.06em -0.22em; z-index: -1; -webkit-backdrop-filter: blur(7px) brightness(1.02); backdrop-filter: blur(7px) brightness(1.02); -webkit-mask-image: linear-gradient(to right, transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent), linear-gradient(to bottom, transparent, #000 0.18em, #000 calc(100% - 0.18em), transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent), linear-gradient(to bottom, transparent, #000 0.18em, #000 calc(100% - 0.18em), transparent); mask-composite: intersect; }
   .hero-pic { width: 100%; display: block; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
   .kicker { font: 400 15px/1 'Chakra Petch', sans-serif; letter-spacing: .34em; text-transform: uppercase; color: var(--cream); margin: 0 0 18px; text-shadow: var(--hair); }
   h1 { font: 600 clamp(36px, 6.4vw, 68px)/1.02 'Archivo', sans-serif; text-transform: uppercase; margin: 0 0 22px; max-width: 17ch; color: #f2ece0; text-shadow: var(--hair), 0 2px 6px rgba(0,0,0,.35); }
@@ -111,9 +112,9 @@
 <div class="hero soft">
   <div class="wrap">
     <div class="copy">
-    <p class="kicker">Press</p>
-    <h1>Sewing patterns drafted to your measurements</h1>
-    <p class="lead">Maison Tracé is a new app from Vancouver. You measure yourself with a tape, choose and style the piece you want, and print a sewing pattern drafted to your own body at home. It launches on Thursday, March 18, 2027.</p>
+    <p class="kicker"><span class="w">Press</span></p>
+    <h1><span class="w">Sewing</span> <span class="w">patterns</span> <span class="w">drafted</span> <span class="w">to</span> <span class="w">your</span> <span class="w">measurements</span></h1>
+    <p class="lead"><span class="w">Maison</span> <span class="w">Tracé</span> <span class="w">is</span> <span class="w">a</span> <span class="w">new</span> <span class="w">app</span> <span class="w">from</span> <span class="w">Vancouver.</span> <span class="w">You</span> <span class="w">measure</span> <span class="w">yourself</span> <span class="w">with</span> <span class="w">a</span> <span class="w">tape,</span> <span class="w">choose</span> <span class="w">and</span> <span class="w">style</span> <span class="w">the</span> <span class="w">piece</span> <span class="w">you</span> <span class="w">want,</span> <span class="w">and</span> <span class="w">print</span> <span class="w">a</span> <span class="w">sewing</span> <span class="w">pattern</span> <span class="w">drafted</span> <span class="w">to</span> <span class="w">your</span> <span class="w">own</span> <span class="w">body</span> <span class="w">at</span> <span class="w">home.</span> <span class="w">It</span> <span class="w">launches</span> <span class="w">on</span> <span class="w">Thursday,</span> <span class="w">March</span> <span class="w">18,</span> <span class="w">2027.</span></p>
     <div class="actions">
       <a class="btn solid" href="maison-trace-press-kit.zip" download>Download the press kit</a>
       <a class="btn ghost" href="mailto:hello@maisontrace.co?subject=Press">Email the press desk</a>
