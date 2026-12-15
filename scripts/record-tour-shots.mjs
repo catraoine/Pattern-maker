@@ -877,7 +877,10 @@ const swatch = (label, name) => p.evaluateHandle(([label, name]) => [...document
 // Her leopard and snake cloth is a cotton, so it is picked as Cotton (Dec 1).
 const FIBRE = process.env.TOUR_FIBRE ?? (FLUTTER ? 'Viscose' : IVORY ? 'Silk' : process.env.TOUR_FABRIC === 'leopard' ? 'Cotton' : 'Silk');
 // The flutter dress is a plain cloth: its fibre, then its colour from the dots (no photo of a print).
-const PLAIN = PLAIN_DRESS ? [['Colour', process.env.TOUR_COLOUR ?? (IVORY ? 'Ivory' : 'Butter'), 2400]] : [];
+// TOUR_COLOURS=Burgundy,Blush,Ivory: the cloth seen changing colour before it settles (Cat, Dec 15: "if we are showing
+// that we should show the fabric changing"); the last colour is held.
+const COLOURS_SEEN = (process.env.TOUR_COLOURS ?? '').split(',').filter(Boolean);
+const PLAIN = PLAIN_DRESS ? (COLOURS_SEEN.length ? COLOURS_SEEN.map((c, i) => ['Colour', c, i === COLOURS_SEEN.length - 1 ? 2400 : 1250]) : [['Colour', process.env.TOUR_COLOUR ?? (IVORY ? 'Ivory' : 'Butter'), 2400]]) : [];
 // (The flutter dress's colour follows its fibre quickly: viscose first draws in its own default olive.)
 for (const [label, name, ms] of [['Fabric for the sketch', FIBRE, PLAIN_DRESS ? 350 : 900], ...PLAIN, ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
   const el = await swatch(label, name);
