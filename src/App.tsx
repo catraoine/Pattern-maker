@@ -943,7 +943,9 @@ export default function App() {
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
   // (Dec 5). 63-cement-wall.css draws it.
   // The waitlist (the public welcome) too, since Dec 9 (Cat: "new style is everywhere", picked D Grand stamp).
-  const onWall = step === 'welcome' || step === 'category' || step === 'maison' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
+  // In light mode (eye open) the wall is the house's ground everywhere you read, choose or go somewhere: the measure
+  // check, the collection, Print and Sew too (Cat, Dec 15: "swap black backgrounds for grey wall and plain chalk cards").
+  const onWall = step === 'welcome' || step === 'category' || step === 'maison' || step === 'account' || step === 'help' || step === 'steps' || step === 'measure' || step === 'collection' || step === 'export' || step === 'sew' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;

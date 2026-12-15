@@ -1,0 +1,94 @@
+/* Light mode (Cat, Dec 15): with the eye open the app is the house, so black grounds give way to the cement wall and
+   anything that sits over a page (How to do it, the garment menu, a tool's info page, Your account, Help) is a plain
+   chalk card with dark ink. With the eye closed nothing here applies: the night stays black with champagne lines.
+   The chalk is the style windows' own (34-chalk-windows.css), a shade lighter so a card reads as paper on the wall. */
+:root {
+  --card-chalk: #e9e4da;
+  --card-ink: #1d1912;
+  --card-wine: #7a2f3a;
+}
+
+/* Print's way-on strip was a black band right across the wall. */
+html[data-ground='wall'] .print-go {
+  background: transparent;
+}
+
+/* How to do it: a chalk card over the bottom half of the page, so the wall and the calico form stay in view above it
+   and you never seem to leave the room. It scrolls inside if the steps run long. */
+html:not([data-dim='on']) .how-sheet {
+  background: rgba(20, 20, 18, 0.18);
+}
+html:not([data-dim='on']) .how-panel {
+  max-height: 55dvh;
+  background: var(--card-chalk);
+  color: var(--card-ink);
+  border-top: 1px solid var(--card-ink);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+}
+html:not([data-dim='on']) .how-panel :is(p, li, h2, h3, label, span, .eyebrow, .how-mistakes-title) {
+  color: var(--card-ink);
+  text-shadow: none;
+}
+html:not([data-dim='on']) .how-panel li::before {
+  color: var(--card-wine);
+}
+html:not([data-dim='on']) .how-clip {
+  height: min(24dvh, 260px);
+  background: var(--card-chalk);
+}
+
+/* Your account and Help: chalk cards on the wall (were dark cards). */
+html[data-ground='wall'] :is(.main > .account, .card.help) {
+  background: var(--card-chalk);
+  color: var(--card-ink);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+html[data-ground='wall'] :is(.main > .account, .card.help) :is(h1, h2, h3, p, li, label, span, summary, small, a, dt, dd, .muted, button.linkish, button.row, .fold-head, .fold-head *) {
+  color: var(--card-ink);
+  text-shadow: none;
+}
+html[data-ground='wall'] :is(.main > .account, .card.help) :is(hr, .fold, details, summary, li) {
+  border-color: rgba(29, 25, 18, 0.22);
+}
+
+/* The garment menu and a tool's info page: chalk cards, ink words. */
+html:not([data-dim='on']) .drop.garment-drop.cards .drop-list,
+html:not([data-dim='on']) dialog.tool-guide,
+html:not([data-dim='on']) dialog.tool-guide .tg-top {
+  background: var(--card-chalk);
+  color: var(--card-ink);
+}
+html:not([data-dim='on']) .drop.garment-drop.cards .drop-list {
+  border-color: rgba(29, 25, 18, 0.35);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+html:not([data-dim='on']) :is(.drop.garment-drop.cards .drop-list, dialog.tool-guide) :is(h1, h2, h3, p, li, label, span, small, a, .eyebrow) {
+  color: var(--card-ink);
+  text-shadow: none;
+}
+html:not([data-dim='on']) dialog.tool-guide::backdrop {
+  background: rgba(20, 20, 18, 0.35);
+}
+
+/* Enlarge: the drawing's chalk window over the cement wall (Cat: "background (not styling window) in cement"). */
+html:not([data-dim='on']) section.card.grow.live-big {
+  background: var(--wall-grey) var(--wall) center / cover no-repeat;
+}
+/* The close cross on a chalk info page, in ink. */
+html:not([data-dim='on']) dialog.tool-guide .tg-top button {
+  color: var(--card-ink);
+  border-color: var(--card-ink);
+}
+html:not([data-dim='on']) .drop.garment-drop.cards .drop-list :is(button, button *) {
+  color: var(--card-ink);
+  text-shadow: none;
+}
+/* Gold links and outlined buttons don't read on chalk: wine links, ink outlines. */
+html[data-ground='wall'] :is(.main > .account, .card.help) :is(a, .link, .inline-link, footer a, footer button) {
+  color: var(--card-wine);
+}
+html[data-ground='wall'] :is(.main > .account, .card.help) button:is(.secondary, .later):not(:disabled) {
+  color: var(--card-ink);
+  border-color: var(--card-ink);
+  background: transparent;
+}
