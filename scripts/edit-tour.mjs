@@ -1046,7 +1046,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       // As the app's waist page does it (Cat, Dec 15: "a fitted clean snap on the beat", black marks on champagne): the
       // tape slides in straight from the right, its tip running to the form's left edge, then snaps tight round the
       // waist, fitted edge to edge with a touch of give, and settles.
-      const th = S * 0.075, bow = S * 0.07, x0 = cx - hw, x1 = cx + hw, run = W + 20;
+      const old = ${process.env.TAPE_OLD !== '0'}, th = S * (old ? 0.13 : 0.075), bow = S * 0.07, x0 = cx - hw, x1 = cx + hw, run = W + 20;
       const wrap = ${process.env.TAPE_WRAP !== '0'}, snapS = wrap ? 0.16 : 0.22;
       const sl = ease((t - at) / 0.7), kk = Math.max(0, Math.min(1, (t - at - 0.75) / snapS));
       const snap = kk <= 0 ? 0 : kk >= 1 ? 1 + 0.08 * Math.max(0, 1 - (t - at - 0.97) / 0.18) * Math.sin(Math.min(1, (t - at - 0.97) / 0.18) * Math.PI) : 1 - Math.pow(1 - kk, 3);
@@ -1062,7 +1062,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       g.lineTo(right, mid(right) - half(right)); g.lineTo(right, mid(right) + half(right));
       for (let x = right; x >= left; x -= 3) g.lineTo(x, mid(x) + half(x));
       g.closePath();
-      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273');
+      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); if (old) { gr.addColorStop(0, '#ece0bd'); gr.addColorStop(0.7, '#e4d5ab'); gr.addColorStop(1, '#d3c194'); } else { gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273'); }
       g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
       if (wrap && snap > 0) {
         // The turn away at each side, shaded, and a soft light across the front.
@@ -1074,17 +1074,19 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       // Its black marks along the foot, a longer one every fifth, as the app's tape has them; they ride with the tape.
       g.strokeStyle = 'rgba(20,16,10,.9)'; g.lineWidth = ${WIDE ? 1.4 : 1.8};
       let n = 0;
-      for (let x = left + S * 0.02; x < right - S * 0.01; x += S * 0.022, n++) { const b = mid(x) + half(x), l = (n % 5 === 0 ? 0.9 : 0.44) * half(x); g.beginPath(); g.moveTo(x, b); g.lineTo(x, b - l); g.stroke(); }
+      // Old style (Cat, Dec 15: "more like the old style, thicker"): the original film's ruler marks hang from the top edge.
+      if (old) { g.strokeStyle = '#2e281e'; g.lineWidth = ${WIDE ? 1.6 : 2.2}; }
+      for (let x = left + S * (old ? 0.05 : 0.02); x < right - S * 0.01; x += S * 0.022, n++) { if (old) { const tp = mid(x) - half(x), l = (n % 5 === 0 ? 0.62 : n % 5 === 2 || n % 5 === 3 ? 0.3 : 0.4) * half(x) * 2 * 0.5; g.beginPath(); g.moveTo(x, tp + 1); g.lineTo(x, tp + 1 + l); g.stroke(); continue; } const b = mid(x) + half(x), l = (n % 5 === 0 ? 0.9 : 0.44) * half(x); g.beginPath(); g.moveTo(x, b); g.lineTo(x, b - l); g.stroke(); }
       // The silver tip on the end that leads in.
-      const sg = g.createLinearGradient(0, mid(left) - half(left), 0, mid(left) + half(left)); sg.addColorStop(0, '#f2f2f0'); sg.addColorStop(0.5, '#b8b8b6'); sg.addColorStop(1, '#8e8e8c');
-      g.fillStyle = sg; g.fillRect(left - 1, mid(left) - half(left) - 1, S * 0.03, 2 * half(left) + 2);
+      const sg = g.createLinearGradient(0, mid(left) - half(left), 0, mid(left) + half(left)); if (old) { sg.addColorStop(0, '#d9c693'); sg.addColorStop(1, '#a8925f'); } else { sg.addColorStop(0, '#f2f2f0'); sg.addColorStop(0.5, '#b8b8b6'); sg.addColorStop(1, '#8e8e8c'); }
+      g.fillStyle = sg; g.fillRect(left - (old ? S * 0.035 : 1), mid(left) - half(left) - (old ? 3 : 1), S * (old ? 0.06 : 0.03), 2 * half(left) + (old ? 6 : 2));
       g.restore();
     } else {
     g.save(); g.beginPath(); g.rect(cx - hw - 20, 0, (2 * hw + 40) * p, H); g.clip();
     g.lineCap = 'round'; g.setLineDash([${WIDE ? '2, 12' : '3, 16'}]);
-    g.strokeStyle = 'rgba(242,194,184,0.45)'; g.lineWidth = ${WIDE ? 3 : 4};
+    g.strokeStyle = 'rgba(20,20,20,0.35)'; g.lineWidth = ${WIDE ? 3 : 4}; // black, not pink (Cat, Dec 15)
     g.beginPath(); g.moveTo(cx - hw, yy); g.quadraticCurveTo(cx, yy - S * 0.05, cx + hw, yy); g.stroke();
-    g.strokeStyle = '#f2c2b8'; g.lineWidth = ${WIDE ? 4 : 6};
+    g.strokeStyle = '#1a1714'; g.lineWidth = ${WIDE ? 4 : 6};
     g.beginPath(); g.moveTo(cx - hw, yy); g.quadraticCurveTo(cx, yy + S * 0.07, cx + hw, yy); g.stroke();
     g.restore();
     }
@@ -1246,6 +1248,46 @@ const describeNew = (dur) => canvasMoment(dur, `
     }
     return;
   }
+  if (mode === 'app') {
+    // 2D (Cat, Dec 15: "what we are trying to showcase here is that they can describe a garment to get it drafted"):
+    // the app's own Describe it field, the idea typed into it, See what we can make pressed, and the dress it reads
+    // coming up in its place, as the app does it (the answer page is left out, Cat Dec 1).
+    const idea = ${JSON.stringify(IDEA)};
+    const pw = Math.min(W - 120 * k, (wide ? 820 : 760) * k), px = (W - pw) / 2;
+    const ls = (wide ? 26 : 22) * k, ts = (wide ? 50 : 40) * k, bs = (wide ? 30 : 26) * k;
+    g.save(); g.font = '500 ' + ts + "px 'Instrument Sans', sans-serif";
+    const lines = ['']; for (const w of idea.split(' ')) { const tl = lines[lines.length - 1] ? lines[lines.length - 1] + ' ' + w : w; if (g.measureText(tl).width > pw - 20 * k && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = tl; }
+    g.restore();
+    const fieldH = lines.length * ts * 1.3 + 30 * k, cardH = ls * 2.2 + fieldH + 40 * k + bs * 2.6;
+    const top = bandTop + (bandH - cardH) * 0.36;
+    const out = ease((t - 2.95) / 0.7), cin = ease(t / 0.35);
+    // The dress the app reads from the words, coming up as the field goes.
+    if (out > 0) { g.save(); g.globalAlpha = out; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 24; g.shadowOffsetY = 12; g.drawImage(d, dx, dy + (1 - out) * 30 * k, dw, dh); g.restore(); }
+    const ca = cin * (1 - out);
+    if (ca <= 0) return;
+    g.save(); g.globalAlpha = ca; g.translate(0, -out * 40 * k);
+    g.fillStyle = '#cfb98e'; g.font = '600 ' + ls + "px 'Archivo Variable', 'Archivo', sans-serif"; g.textBaseline = 'top';
+    try { g.letterSpacing = (0.14 * ls) + 'px'; } catch (e) {}
+    g.fillText('DESCRIBE IT', px, top);
+    try { g.letterSpacing = '0px'; } catch (e) {}
+    const fy = top + ls * 2.2;
+    // The line to write on (the app's B1 fields), the idea typed onto it with the caret.
+    g.strokeStyle = 'rgba(239,228,204,0.55)'; g.lineWidth = Math.max(1.5, 1.4 * k); g.beginPath(); g.moveTo(px, fy + fieldH); g.lineTo(px + pw, fy + fieldH); g.stroke();
+    const n = Math.round(idea.length * Math.max(0, Math.min(1, (t - 0.45) / 1.85)));
+    g.font = '500 ' + ts + "px 'Instrument Sans', sans-serif"; g.fillStyle = '#efe4cc';
+    let left = n, cx2 = px, cy2 = fy + 10 * k;
+    lines.forEach((l, i) => { const part = l.slice(0, Math.max(0, left)); left -= l.length + 1; const y = fy + 10 * k + i * ts * 1.3; g.fillText(part, px, y); if (part.length) { cx2 = px + g.measureText(part).width + 3 * k; cy2 = y; } });
+    if (t < 2.7 && (Math.floor(t * 2.4) % 2 === 0 || (t > 0.45 && t < 2.3))) { g.fillStyle = '#cfb98e'; g.fillRect(cx2, cy2, 2.5 * k, ts * 1.05); }
+    // See what we can make, pressed once the idea is in: it fills champagne, as the app's buttons do.
+    const by = fy + fieldH + 40 * k, bh = bs * 2.4, bw = pw, press = ease((t - 2.45) / 0.25);
+    g.beginPath(); g.roundRect(px, by, bw, bh, bh / 2);
+    g.fillStyle = 'rgba(207,185,142,' + (0.0 + press) + ')'; g.fill();
+    g.strokeStyle = '#cfb98e'; g.lineWidth = Math.max(1.5, 1.6 * k); g.stroke();
+    g.font = '600 ' + bs + "px 'Instrument Sans', sans-serif"; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = press > 0.5 ? '#141414' : '#efe4cc'; g.fillText('See what we can make', px + bw / 2, by + bh / 2);
+    g.restore();
+    return;
+  }
   // notes
   const f = ease((t - 0.1) / 0.8);
   g.save(); g.globalAlpha = f; g.shadowColor = 'rgba(0,0,0,0.35)'; g.shadowBlur = 24; g.shadowOffsetY = 12; g.drawImage(d, dx, dy, dw, dh); g.restore();
@@ -1269,7 +1311,7 @@ const describeNew = (dur) => canvasMoment(dur, `
     rows.forEach((r, i) => g.fillText(r, tx, ly + (i - (rows.length - 1) / 2) * ts * 0.95)); g.restore();
   }
 `, { dress: dataUrl(resolve('scripts/tour/describe-dress-cut-ivory-noneck.png'), 'image/png'), lines: dataUrl(resolve('scripts/tour/describe-dress-lines-ivory.png'), 'image/png') });
-const describeMoment = (dur) => (IVORY && (DESCRIBE_MODE === 'sketch' || DESCRIBE_MODE === 'notes') ? describeNew(dur) : describeOld(dur));
+const describeMoment = (dur) => (IVORY && (DESCRIBE_MODE === 'sketch' || DESCRIBE_MODE === 'notes' || DESCRIBE_MODE === 'app') ? describeNew(dur) : describeOld(dur));
 const describeOld = (dur) => canvasMoment(dur, `
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   const k = a.k, wide = ${WIDE}, d = a.dress;
