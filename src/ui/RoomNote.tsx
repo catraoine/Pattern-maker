@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 
 // Notes to find in the house (Cat, Dec 9: 1A 2A 3ABCD on "The Maison note and more"): a small paper tag hangs in each
@@ -9,10 +9,10 @@ type NoteId = 'maison' | 'measure' | 'style' | 'print' | 'sew';
 
 interface Note {
   title: string;
-  /** Said under the title, small and spaced: how the name sounds. */
-  sound?: string;
-  /** A dictionary-style line, set apart from the rest. */
-  define?: string;
+  /** The title set as the house's wordmark, MAISON over TRACÉ, rather than in plain type. */
+  mark?: boolean;
+  /** A dictionary-style line, set apart from the rest: its headword, said bold, then what it means. */
+  define?: { word: string; means: string };
   lines: string[];
   /** Signed off in handwriting. */
   sign?: string;
@@ -23,11 +23,12 @@ interface Note {
 // block ways in, and Sew it opens one step at a time with Next step.
 const NOTES: Record<NoteId, Note> = {
   maison: {
+    // Just the wordmark and the definition, quick to take in (Cat, Dec 15). No sounding-out of the name, ever (Cat's
+    // rule), and no lines under it.
     title: 'Maison Tracé',
-    sound: 'may-zon  tra-say',
-    define: 'tracé (noun), in tailoring: the drafted line of a pattern, its outline traced onto paper, then onto cloth.',
-    lines: ['Every line here is traced from your own measurements.'],
-    sign: 'Patterns drafted to you.',
+    mark: true,
+    define: { word: 'tracé (noun)', means: ', in tailoring: the drafted line of a pattern, its outline traced onto paper, then onto cloth.' },
+    lines: [],
   },
   measure: {
     title: 'Take your time here',
@@ -61,8 +62,14 @@ const NOTES: Record<NoteId, Note> = {
 };
 
 /** The card itself, over the whole screen; a tap anywhere, the close mark or Escape closes it. */
-export function NoteCard({ id, onClose }: { id: NoteId; onClose: () => void }) {
+export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => void; from?: HTMLElement | null }) {
   const n = NOTES[id];
+  // Opened from something on the wall (the plaque), the card grows out of it, so it's clear where it came from.
+  const [origin] = useState(() => {
+    if (!from) return undefined;
+    const r = from.getBoundingClientRect();
+    return { '--from-x': `${r.left + r.width / 2 - window.innerWidth / 2}px`, '--from-y': `${r.top + r.height / 2 - window.innerHeight / 2}px` } as CSSProperties;
+  });
   useEffect(() => {
     // Caught first and kept to itself, so Escape closes only the note, not the cover or room it opened over.
     const key = (e: KeyboardEvent) => {
@@ -82,13 +89,24 @@ export function NoteCard({ id, onClose }: { id: NoteId; onClose: () => void }) {
         onClose();
       }}
     >
-      <div className="room-note-card" role="dialog" aria-modal="true" aria-labelledby="room-note-title">
+      <div className={origin ? 'room-note-card from-wall' : 'room-note-card'} style={origin} role="dialog" aria-modal="true" aria-labelledby="room-note-title">
         <button type="button" className="room-note-x" aria-label="Close" autoFocus onClick={onClose}>
           ×
         </button>
-        <h2 id="room-note-title">{n.title}</h2>
-        {n.sound && <p className="room-note-sound">{n.sound}</p>}
-        {n.define && <p className="room-note-define">{n.define}</p>}
+        {n.mark ? (
+          <h2 id="room-note-title" className="room-note-mark" aria-label={n.title}>
+            <span aria-hidden="true">Maison</span>
+            <span aria-hidden="true">Tracé</span>
+          </h2>
+        ) : (
+          <h2 id="room-note-title">{n.title}</h2>
+        )}
+        {n.define && (
+          <p className="room-note-define">
+            <b>{n.define.word}</b>
+            {n.define.means}
+          </p>
+        )}
         {n.lines.map((l) => (
           <p key={l}>{l}</p>
         ))}
