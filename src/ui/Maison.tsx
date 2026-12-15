@@ -170,12 +170,12 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
           {!wide && <img className="maison-moon" src="/rooms/moon.webp" alt="" />}
           {/* The wing picked in the list draws itself onto the house and lights up, then the house leans in to it (Cat's
               5B, Dec 10); the rest of the time the owner's house looks like everyone else's. */}
-          {lit && <img className="maison-wing-layer" src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
+          {lit && <img className="maison-wing-layer" data-lc-name="wing entrance drawing" data-lc-depth="0.5" data-lc-on="wall" src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
           {STEPS.map((s) => {
             const at = where(s.id, here);
             if (at === 'ahead') return null;
             const [lx, ly] = fit(wide, [...LAMP[s.id], 0, 0]);
-            return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
+            return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} data-lc-name={`${s.label} lamp`} data-lc-depth="1" data-lc-on="ceiling" style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
           })}
           {STEPS.map((s) => {
             const [x, y, w, h] = fit(wide, DOOR[s.id]);
@@ -185,12 +185,15 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
                 key={s.id}
                 type="button"
                 className={`maison-door ${at}`}
+                data-lc-name={`${s.label} door`}
+                data-lc-depth="1"
+                data-lc-on="floor"
                 style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
                 aria-label={at === 'here' ? `${s.label}, you are here` : at === 'been' ? `${s.label}, been through` : s.label}
                 aria-current={at === 'here' ? 'step' : undefined}
                 onClick={() => go(s.id)}
               >
-                {at !== 'ahead' && <span className="maison-light" aria-hidden="true" />}
+                {at !== 'ahead' && <span className="maison-light" data-soft="1" aria-hidden="true" />}
                 {at === 'here' && (
                   // The door swung open on its hinge (the handle is on the right), its room showing through: only
                   // your door is open, so only your room shows (Cat, Dec 9).
@@ -220,11 +223,11 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
           {/* What Maison Tracé means is a brass plaque on the wall by the front door, opened with a tap (Cat, Dec 10), as
               in the house walk, not a row in the list. */}
           {onWing && (
-            <button type="button" ref={projector} className="maison-projector" style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={playReel}>
+            <button type="button" ref={projector} className="maison-projector" data-lc-name="attic projector" data-lc-depth="2" data-lc-on="floor" style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={playReel}>
               <ProjectorDrawing />
             </button>
           )}
-          <button type="button" ref={plaque} className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
+          <button type="button" ref={plaque} className="house-plaque maison-plaque" data-lc-name="brass plaque" data-lc-depth="1" data-lc-on="wall" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
           {/* The hidden gift's key, high on the Print floor's wall beside its lamp, in a season it hangs on the house. */}
           <HouseGift spot="house" account={account} keyAt={fit(wide, [0.69, 0.25, 0.04, 0.095]) as [number, number, number, number]} boxAt={fit(wide, [0.585, 0.419, 0.045, 0.03]) as [number, number, number, number]} />
         </div>

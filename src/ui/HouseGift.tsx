@@ -38,6 +38,9 @@ export function HouseGift({ spot, account, keyAt, boxAt }: { spot: GiftSpot; acc
           className={stage === 'turning' ? 'gift-key turning' : 'gift-key'}
           style={at(keyAt)}
           aria-label="A little brass key"
+          data-lc-name="gift key"
+          data-lc-depth="1.5"
+          data-lc-on="wall"
           onClick={(e) => {
             e.stopPropagation();
             if (stage !== 'key') return;
@@ -55,6 +58,9 @@ export function HouseGift({ spot, account, keyAt, boxAt }: { spot: GiftSpot; acc
           className="gift-box"
           style={at(boxAt)}
           aria-label="A gift box"
+          data-lc-name="gift box"
+          data-lc-depth="2"
+          data-lc-on="floor"
           onClick={(e) => {
             e.stopPropagation();
             setStage('card');
