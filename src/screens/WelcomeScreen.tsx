@@ -377,8 +377,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
           )
         ) : resume ? (
           <div className="stack">
-            <button type="button" className="primary resume-go" onClick={resume.onResume}>
-              Carry on with your {resume.garment}
+            {/* Just "Carry on" on the button (Cat, Dec 11); a screen reader still hears which piece it carries on with. */}
+            <button type="button" className="primary resume-go" onClick={resume.onResume} aria-label={`Carry on with your ${resume.garment}`}>
+              Carry on
             </button>
             {/* Saved patterns and Start something new came out from under it (Cat, Dec 11: "too light, just remove, those
                 options are within the app"): both are in the garment drop-down on Measure and Style, and Saved
