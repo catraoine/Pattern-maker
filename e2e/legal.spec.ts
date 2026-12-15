@@ -95,12 +95,11 @@ test('"Be a fit tester" is not offered once a tester code is on (pretend-tester 
   const main = page.getByRole('main');
   await openAccount(page);
   await expect(main.getByRole('button', { name: 'Be a fit tester', exact: true })).toBeVisible();
-  await expect(main.getByRole('button', { name: 'Apply to be a fit tester' })).toBeVisible();
+  // The call-out at the top is the owner's own until Cat lets it show to everyone.
+  await expect(main.getByRole('button', { name: 'Apply to be a fit tester' })).toHaveCount(0);
   const fold = await openFold(page, 'Tester');
   await fold.getByLabel('Tester code').fill('example-code');
   await fold.getByRole('button', { name: 'Use code' }).click();
   await expect(fold).toContainText('Tester code on');
   await expect(main.getByRole('button', { name: 'Be a fit tester', exact: true })).toHaveCount(0);
-  // The call-out at the top goes too: someone who already tests isn't asked to apply.
-  await expect(main.getByRole('button', { name: 'Apply to be a fit tester' })).toHaveCount(0);
 });
