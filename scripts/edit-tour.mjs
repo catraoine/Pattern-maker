@@ -98,7 +98,7 @@ const END_XF = Number(process.env.END_XF ?? 1.6);
 async function houseOverDress() {
   const line = await note('Drafted to your body.', 'big');
   const turn = await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0, notes: [[line /* writes on at full strength, no fade (Cat, Dec 11) */, 1.6, END_TURN + 5]] });
-  const house = await piece({ onWall: true, still: await endCard(), dur: 4 + END_XF, fadeIn: 0, fadeOut: 0.8, notes: [[line.last, -1, END_XF + 0.5]] });
+  const house = await piece({ onWall: true, still: await endCard(), dur: 4 + END_XF, fadeIn: 0, fadeOut: 0.8, notes: [[line.last, -1, Number(process.env.END_LINE_OFF ?? END_XF * 0.55)]] }); // gone as the house firms up, so it never sits over the name (2f review, Dec 15)
   return dissolve(turn, house, END_XF);
 }
 const HOUSE = `data:image/webp;base64,${readFileSync(resolve('public/rooms/house-lines.webp')).toString('base64')}`;
@@ -587,7 +587,7 @@ async function draftWow(dur) {
     const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
     document.body.innerHTML = h;
   }, [`html{background:#5f5f5f url(${WALL_URL}) center/cover no-repeat!important;height:100%}body{margin:0;background:transparent!important}
-    .dr{position:fixed;left:0;right:0;top:${Math.round((BAND.top + BAND.pad) * VH)}px;bottom:${Math.round((BAND.pad + (WIDE ? 0.09 : 0.075)) * VH)}px;display:flex;align-items:center;justify-content:center;padding:0 ${WIDE ? 60 : 14}px}
+    .dr{position:fixed;left:0;right:0;top:${Math.round((BAND.top + BAND.pad) * VH)}px;bottom:${Math.round((WIDE ? BAND.pad + 0.11 : 0.2) * VH)}px;display:flex;align-items:center;justify-content:center;padding:0 ${WIDE ? 60 : 14}px}
     .dr svg{width:100%;height:100%;overflow:visible;--paper:transparent;--ink:#f1ece3;filter:drop-shadow(0 0 0.5px rgba(0,0,0,.5))}
     .dr svg *{animation:none!important}
     .dr svg polygon,.dr svg polyline{fill:none!important;stroke:#f1ece3!important;opacity:1!important}
@@ -596,7 +596,7 @@ async function draftWow(dur) {
     .dr svg text{fill:#f1ece3!important;stroke:none!important;opacity:0}
     .dr svg text.now{fill:#e7b3a8!important}
     .dr svg .pencil *{fill:#f1ece3}
-    .cap{position:fixed;left:0;right:0;bottom:${Math.round(BAND.pad * VH)}px;text-align:center;font:400 ${WIDE ? 44 : 34}px/1 'Reenie Beanie',cursive;color:#f2c2b8;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
+    /* larger, and on a phone above the bottom fifth where a post's caption sits (2f review, Dec 15) */ .cap{position:fixed;left:0;right:0;bottom:${Math.round((WIDE ? BAND.pad : 0.15) * VH)}px;text-align:center;font:400 ${WIDE ? 64 : 44}px/1 'Reenie Beanie',cursive;color:#f2c2b8;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
   `<div class="dr">${svg}</div><p class="cap"></p>`]);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
@@ -785,6 +785,9 @@ async function note(line0, where) {
     document.body.innerHTML = h;
   }, [CSS + `.hw{position:fixed;${pos};margin:0}.hw span{display:inline-block;color:#f2c2b8;font:400 ${size}px/1.05 'Reenie Beanie',cursive;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.55)}`, `<p class="hw"><span>${line}</span></p>`]);
   await page.evaluate(() => document.fonts.load("46px 'Reenie Beanie'").then(() => document.fonts.ready));
+  // Beside the form on a computer, a line too long for the wall's right side is written smaller to fit on one line
+  // (the 2f review, Dec 15: "Drafted for you." ran off the edge once the laptop words grew).
+  if (beside) await page.evaluate(([room]) => { const el = document.querySelector('.hw span'), w = el.getBoundingClientRect().width; if (w > room) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * room) / w}px`; }, [VW - 780 - 48]);
   // Too wide for one line: split at the space nearest the middle, one line under the other.
   const split = await page.evaluate(([max]) => {
     const el = document.querySelector('.hw span');
@@ -913,7 +916,9 @@ async function photoMoment(line = 'Start from a photo.', lineEnd = 4.1) {
 // screen and size as the steps before it. CLOTH_TAKE=0 puts the shop's cards back.
 async function clothMoment() {
   const speed = Number(process.env.CLOTH_SPEED ?? 1.2), from = MARKS.cloth + 0.3, to = MARKS.enlarge - 0.3, dur = Math.round(((to - from) / speed) * 100) / 100;
-  return piece({ shot: 'style', soft: 7, from, dur, speed, fadeIn: 0, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, dur + 0.45]] });
+  // Held at the journey's last camera, so the dissolve from it doesn't show the page twice a few pixels apart.
+  const c = STYLE_CAM.length > 1 ? [STYLE_CAM[1][1], 0.5, STYLE_CAM[1][3]] : [1, 0.5, 0.5];
+  return piece({ shot: 'style', soft: 7, from, dur, speed, cam: [[0, ...c], [dur, ...c]], fadeIn: 0, fadeOut: 0.5, notes: [[await note(STYLE_LINE, 'low'), -1, dur + 0.45]] });
 }
 async function shopMoment() {
   // The Fabric step's own partner-shop list for the silk picked, gliding down through the swatches (Cat, Nov 14: all
@@ -1254,7 +1259,7 @@ const sewMoment = (dur) => {
 // shows it (Cat, Dec 8: "show off sewing section more, have sewing demos playing"). The take walks through the steps
 // (record-tour-shots.mjs keeps when each starts in sew-marks.json); each is cut to its picture and title.
 // Three steps, each held long enough to see its first line ticked, the tick in the card (Fable's review, Dec 9).
-const SEW_DEMO = WIDE ? { crop: [0.01, 0.04, 0.98, 0.84] /* the row of step pictures under it left out, the step larger */, dur: 3.0, steps: 3, from: 1.4 } : { crop: [0, 0.1, 1, 0.64], dur: 3.0, steps: 3, from: 1.4 }; // the tick lands about 3.4 s into a step
+const SEW_DEMO = WIDE ? { crop: [0.01, 0.04, 0.98, 0.84] /* the row of step pictures under it left out, the step larger */, dur: 3.0, steps: 3, from: 1.4, first: 0.9 /* the step before still showed under the room's fade */ } : { crop: [0, 0.1, 1, 0.64], dur: 3.0, steps: 3, from: 1.4 }; // the tick lands about 3.4 s into a step
 async function sewDemos(line) {
   const marks = JSON.parse(readFileSync(join(SHOTS, 'sew-marks.json'), 'utf8'));
   // The step before the first mark (the darts) starts one step's length earlier.
@@ -1263,7 +1268,7 @@ async function sewDemos(line) {
   let out;
   for (const [i, at] of starts.entries()) {
     const last = i === starts.length - 1;
-    const pc = await piece({ shot: 'sew', from: at + (SEW_DEMO.from ?? 0.3), dur: SEW_DEMO.dur, crop: SEW_DEMO.crop, fadeOut: last ? 0.5 : 0, notes: [[said, i ? -1 : 0.3, SEW_DEMO.dur]] });
+    const pc = await piece({ shot: 'sew', from: at + (SEW_DEMO.from ?? 0.3) + (i === 0 ? SEW_DEMO.first ?? 0 : 0), dur: SEW_DEMO.dur, crop: SEW_DEMO.crop, fadeOut: last ? 0.5 : 0, notes: [[said, i ? -1 : 0.3, SEW_DEMO.dur]] });
     out = out ? await dissolve(out, pc, 0.4) : pc;
   }
   return out;
