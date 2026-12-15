@@ -185,7 +185,9 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
   const wEnd = g.measureText(text).width;
   // On a phone a little lower than before, where a one-line narration sits (Cat, Dec 8: How it works "doesn't have to go
   // sooo high").
-  const end = { x: wide ? 96 + wEnd / 2 : vw / 2, y: wide ? 112 - px * 0.3 : 112 - px * 0.3 };
+  // On a computer the narration is written on the wall right of the form (where the editor's 'beside' line sits
+  // in the opening's pixels), so it rises there, clear of the form, not onto its top edge (Dec 11).
+  const end = { x: wide ? 793 + wEnd / 2 : vw / 2, y: wide ? 381 : 112 - px * 0.3 };
   g.globalAlpha = 1 - out;
   if (label) {
     const k = smoother((t - O.labelAt) / O.labelS);
