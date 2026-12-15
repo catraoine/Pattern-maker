@@ -561,6 +561,9 @@ export function drawnLook(renderer: THREE.WebGLRenderer, scene: THREE.Scene, tur
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: EDGE,
     transparent: true,
+    // The shader already multiplies its colour by alpha: say so, or the blend multiplies again and the ink's soft edge
+    // over the ground comes out too light (code review, Dec 15).
+    premultipliedAlpha: true,
     depthTest: false,
   });
   quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), edge));

@@ -26,7 +26,7 @@ const FACES: Record<string, Record<string, string | number>> = {
 };
 const face = FACES[q.get('fc') ?? '1'] ?? FACES[1];
 const fnum = (k: string) => Number(q.get(k) ?? face[k]);
-const drawn: DrawnLook | undefined = q.get('drawn')
+const drawn: DrawnLook | undefined = q.get('drawn') === '1'
   ? {
       head: (await (await fetch('/measure-limbs/head.json')).json()) as HeadData,
       calico: q.get('calico') ?? '#efe6d2', tone: q.get('tone') ?? '#d9c8a8', ink: q.get('ink') ?? '#2b2418',

@@ -1,7 +1,8 @@
 // Records the measuring clips shown in each How to do it sheet (src/ui/HowClip.tsx) from measure3d.html, in the drawn
 // look Cat locked on Dec 9 (the calico model with a face, lines only, seams, a low knot) on flat chalk (Dec 15: the
-// sheet is a chalk card, and the clip sits in it seamlessly). Each frame is drawn at twice the clip's size and brought
-// down, so the tape and the ink lines stay crisp (Cat, Dec 10: the tape measure crisper everywhere).
+// sheet is a chalk card, and the clip sits in it seamlessly). The drawn look already draws each frame at twice the
+// clip's size and brings it down (createMeasureScene), which keeps the tape and the ink crisp (Cat, Dec 10).
+// No blinks: the page can close her eyes for a frame (blink), but Cat has not seen it yet (Dec 9), so it stays off.
 // Usage: npx vite --port 5199, then node scripts/record-measure-clips.mjs public/measure-clips [ids...]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -11,8 +12,10 @@ import { chromium } from '@playwright/test';
 const OUT = process.argv[2] ?? 'public/measure-clips';
 const APP = process.env.APP ?? 'http://localhost:5199';
 const SAY = JSON.parse(readFileSync(new URL('./measure-clip-captions.json', import.meta.url), 'utf8'));
+// Stills go to a scratch folder, never the published one.
+const STILL_DIR = process.env.STILL_DIR ?? `${tmpdir()}/measure-stills`;
 const IDS = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(SAY);
-const W = 720, H = 1280, SS = 2, FPS = 30, T = 13;
+const W = 720, H = 1280, FPS = 30, T = 13;
 const LOOK = 'drawn=1&bg=chalk&face=%23cfb98e&ink=%232b2418&tw=2.5&line=1.7&hair=bun&seams=1';
 const GIRTH = new Set(['waist', 'full_hip', 'full_bust', 'high_bust', 'neck']);
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -25,9 +28,9 @@ async function record(b, id) {
   const work = `${tmpdir()}/measure-clips/${id}`;
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
-  const p = await b.newPage({ viewport: { width: W * SS, height: H * SS } });
+  const p = await b.newPage({ viewport: { width: W, height: H } });
   const whole = id === 'arm_length' ? 'poisedbent' : 'poised';
-  await p.goto(`${APP}/measure3d.html?id=${id}&w=${W * SS}&h=${H * SS}&whole=${whole}&${LOOK}`);
+  await p.goto(`${APP}/measure3d.html?id=${id}&w=${W}&h=${H}&whole=${whole}&${LOOK}`);
   await p.waitForFunction(() => window.__ready, null, { timeout: 180000 });
   const v = await p.evaluate(() => window.__view);
   const isString = id === 'string';
@@ -56,16 +59,18 @@ async function record(b, id) {
   }
   await p.close();
   if (stills) {
-    for (const t of stills) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${work}/f${String(Math.round(t * FPS)).padStart(4, '0')}.png`, '-vf', `scale=${W}:${H}:flags=lanczos`, `${OUT}/${id}-${t}s.png`]);
+    for (const t of stills) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${work}/f${String(Math.round(t * FPS)).padStart(4, '0')}.png`, `${STILL_DIR}/${id}-${t}s.png`]);
     return;
   }
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', `${work}/f%04d.png`, '-vf', `scale=${W}:${H}:flags=lanczos,format=yuv420p`, '-c:v', 'libx264', '-crf', '20', '-preset', 'slow', '-movflags', '+faststart', `${OUT}/${id}.mp4`]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-i', `${work}/f%04d.png`, '-vf', 'format=yuv420p', '-c:v', 'libx264', '-crf', '20', '-preset', 'slow', '-movflags', '+faststart', `${OUT}/${id}.mp4`]);
   // Its first frame as the poster, shown while the clip loads.
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${work}/f0000.png`, '-vf', `scale=${W}:${H}:flags=lanczos`, '-q:v', '4', `${OUT}/${id}.jpg`]);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', `${work}/f0000.png`, '-q:v', '4', `${OUT}/${id}.jpg`]);
   rmSync(work, { recursive: true, force: true });
   console.log('done', id);
 }
 
+mkdirSync(OUT, { recursive: true });
+mkdirSync(STILL_DIR, { recursive: true });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 for (const id of IDS) await record(b, id);
 await b.close();
