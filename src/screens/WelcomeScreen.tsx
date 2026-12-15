@@ -22,7 +22,7 @@ interface Props {
   /** Opens the Terms of Use or the Privacy Policy. */
   onLegal: (page: 'terms' | 'privacy') => void;
   /** Someone coming back with their measurements taken: the garment they were on, and the ways back in. */
-  resume?: { garment: string; onResume: () => void; onSaved: () => void; onNew: () => void };
+  resume?: { garment: string; onResume: () => void };
   /** Coming back to a piece: no loading screen played, so the form is simply there, with no hand-over to slide in from. */
   straightIn?: boolean;
   /** Until launch, someone without a tester link gets the waitlist where Begin was (Cat's W1, 2026-10-21). */
@@ -380,14 +380,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
             <button type="button" className="primary resume-go" onClick={resume.onResume}>
               Carry on with your {resume.garment}
             </button>
-            <p className="resume-more">
-              <button type="button" className="link quiet" onClick={resume.onSaved}>
-                Saved patterns
-              </button>
-              <button type="button" className="link quiet" onClick={resume.onNew}>
-                Start something new
-              </button>
-            </p>
+            {/* Saved patterns and Start something new came out from under it (Cat, Dec 11: "too light, just remove, those
+                options are within the app"): both are in the garment drop-down on Measure and Style, and Saved
+                patterns in Your account. */}
           </div>
         ) : (
           <div className="stack">

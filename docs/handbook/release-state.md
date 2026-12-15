@@ -4,9 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GM** (Dec 11, Cat's 10:46 am "autoship when how it works is ready" + "go now"): tapping How it works on
-the waitlist no longer starts with the form's foot cut off and then slides the crop away. On top of GL. Rollback = release
-GL. Releases CW to GM went out Nov 17 to Dec 11;
+Live: **release GN** (Dec 11, Cat's 2:12 pm "ship"): the How it works film measures the waist again on the whole form
+(champagne tape, then waist, bust and hip; phone form a little lower under the words); welcome back loses the faint Saved
+patterns and Start something new links; handbook notes the social calendar freeze to Jan 15. On top of GM. Rollback =
+release GM. Releases CW to GN went out Nov 17 to Dec 11;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
