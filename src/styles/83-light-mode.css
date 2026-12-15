@@ -37,17 +37,17 @@ html:not([data-dim='on']) .how-clip {
   background: var(--card-chalk);
 }
 
-/* Your account and Help: chalk cards on the wall (were dark cards). */
-html[data-ground='wall'] :is(.main > .account, .card.help) {
+/* Help: a chalk card on the wall (was a dark card). Your account's sections are already chalk cards (80-account-cards.css). */
+html[data-ground='wall'] .card.help {
   background: var(--card-chalk);
   color: var(--card-ink);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
 }
-html[data-ground='wall'] :is(.main > .account, .card.help) :is(h1, h2, h3, p, li, label, span, summary, small, a, dt, dd, .muted, button.linkish, button.row, .fold-head, .fold-head *) {
+html[data-ground='wall'] .card.help :is(h1, h2, h3, p, li, label, span, summary, small, a, dt, dd, .muted, button.linkish, button.row, .fold-head, .fold-head *) {
   color: var(--card-ink);
   text-shadow: none;
 }
-html[data-ground='wall'] :is(.main > .account, .card.help) :is(hr, .fold, details, summary, li) {
+html[data-ground='wall'] .card.help :is(hr, .fold, details, summary, li) {
   border-color: rgba(29, 25, 18, 0.22);
 }
 
@@ -84,10 +84,10 @@ html:not([data-dim='on']) .drop.garment-drop.cards .drop-list :is(button, button
   text-shadow: none;
 }
 /* Gold links and outlined buttons don't read on chalk: wine links, ink outlines. */
-html[data-ground='wall'] :is(.main > .account, .card.help) :is(a, .link, .inline-link, footer a, footer button) {
+html[data-ground='wall'] .card.help :is(a, .link, .inline-link, footer a, footer button) {
   color: var(--card-wine);
 }
-html[data-ground='wall'] :is(.main > .account, .card.help) button:is(.secondary, .later):not(:disabled) {
+html[data-ground='wall'] .card.help button:is(.secondary, .later):not(:disabled) {
   color: var(--card-ink);
   border-color: var(--card-ink);
   background: transparent;
