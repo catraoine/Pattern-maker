@@ -4,11 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GP** (Dec 15, Cat's 9:31 am "ship"): the share preview shows the wall waitlist picture with the new line;
-Your account sections are chalk cards that pop open; Begin and Carry on are the black woven label; the menswear wing film has
-the new loft room; an owner-only fit tester call-out; the house icon works from every page; Cut it has one fabric section;
-dark mode shows the Maison with the moon in light lines on black; the collection picture is off /press; handbook notes the
-Maison should look cool, not cute. On top of GO. Rollback = release GO. Releases CW to GP went out Nov 17 to Dec 15;
+Live: **release GQ** (Dec 15, Cat's 2:42 pm "ship"): a working press page at /press with key facts, pictures, a fact sheet
+and a press kit download; the Maison plaque card shows the wordmark and definition only; the waitlist and welcome pages match,
+with a champagne bar and soft blur behind wall words; the Print film's stool sits behind the table; the 27 measuring clips
+are re-recorded on the drawn calico model; a depth and layering check runs on chapter pages and Finished; bug fixes.
+On top of GP. Rollback = release GP. Releases CW to GQ went out Nov 17 to Dec 15;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
