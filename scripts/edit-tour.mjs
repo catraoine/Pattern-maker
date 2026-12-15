@@ -778,7 +778,7 @@ async function note(line0, where) {
   const beside = WIDE && where === 'beside', big = where === 'big';
   const key = beside ? `beside:${line}` : big ? `big:${line}` : line;
   if (hands[key]) return hands[key];
-  const pos = beside ? 'left:780px;top:330px' : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  const pos = beside ? `left:780px;top:401px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
   const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
@@ -790,6 +790,17 @@ async function note(line0, where) {
   // Beside the form on a computer, a line too long for the wall's right side is written smaller to fit on one line
   // (the 2f review, Dec 15: "Drafted for you." ran off the edge once the laptop words grew).
   // Too wide for one line: split at the space nearest the middle, one line under the other.
+  // Beside the form on a computer, wrapped word by word into as many lines as the wall's room needs, at full size
+  // (Cat, Dec 15: laptop words big; "Every pattern is drafted to fit you." is long).
+  if (beside) await page.evaluate(([max]) => {
+    const el = document.querySelector('.hw span');
+    if (el.getBoundingClientRect().width <= max) return;
+    const words = el.textContent.split(' '), lines = [];
+    let cur = '';
+    for (const w of words) { el.textContent = cur ? `${cur} ${w}` : w; if (cur && el.getBoundingClientRect().width > max) { lines.push(cur); cur = w; } else cur = el.textContent; }
+    lines.push(cur);
+    el.parentElement.innerHTML = lines.map((l) => `<span>${l}</span>`).join('<br>');
+  }, [max]);
   const split = await page.evaluate(([max]) => {
     const el = document.querySelector('.hw span');
     if (el.getBoundingClientRect().width <= max) return false;
@@ -1610,7 +1621,7 @@ const CUTS = {
           // ("We can make that") is left out (Cat, Dec 1: "Skip this in how it works").
           // DESCRIBE_MODE=out (Cat, Dec 15: "If we can't showcase it properly ... we have to take it out"): the blocks
           // page goes straight on to Style, the describe page left out.
-          if (DESCRIBE_MODE === 'out') return [await dissolve(await doors(), await piece({ still: pickPic, dur: ONE_WAY ? 1.0 : 2.6, ...look, fadeOut: f, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05)];
+          if (DESCRIBE_MODE === 'out') return [await dissolve(await doors(), await piece({ still: pickPic, dur: ONE_WAY ? 1.0 : WIDE ? 2.6 : Number(process.env.PICK_HOLD ?? 1.6) /* on a phone shorter, so the opening's piece ends by a beat and isn't held as a faded ghost (Dec 15) */, ...look, fadeOut: f, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05)];
           return [
             await dissolve(
               await dissolve(await doors(), await piece({ still: pickPic, dur: ONE_WAY ? 1.0 : 2.6, ...look, notes: [[said, -1, ONE_WAY ? 1.6 : 3.2]] }), 0.05),
@@ -1748,7 +1759,7 @@ const patternMoment = async ({ line = WIDE ? 'Your pattern, in seconds.' : 'Your
 const DRAFT_IT = WIDE ? { crop: [0.3, 0.3, 0.36, 0.55], from: 1.0, dur: 4.4, speed: 2.6, glow: true } : { crop: [0.36, 0.23, 0.58, 0.3], from: 1.0, dur: 4.4, speed: 2.6, glow: true }; // cut in close to the pieces as they draft on the wall, the app's buttons left outside
 const DRAFT_WOW = Number(process.env.DRAFT_WOW ?? 10); // a bit longer on the wall, in place of the app's pattern screen (Cat, Dec 8)
 const draftItMoment = async (line) => process.env.DRAFT_TAKE === '1' ? piece({ shot: 'draft', ...DRAFT_IT, notes: [[await note(line), 0.3, DRAFT_IT.dur]] }) : piece({ onWall: true, src: await draftWow(DRAFT_WOW + 0.3), dur: DRAFT_WOW, fadeOut: 0.4, notes: [[await note(line), 0.3, DRAFT_WOW - 0.3]] }); // drawn crisp from the pattern's own lines (draft.svg, kept by the recorder), as Draft it draws them on the wall; DRAFT_TAKE=1 uses the take
-const pieces = process.env.ONLY === 'photo' ? [await photoMoment('start from a photo,')] : process.env.ONLY === 'end' ? [await houseOverDress()] : process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
+const pieces = process.env.ONLY === 'style' ? [await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.5)] : process.env.ONLY === 'photo' ? [await photoMoment('start from a photo,')] : process.env.ONLY === 'end' ? [await houseOverDress()] : process.env.ONLY === 'printproj' ? [await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] })] : process.env.ONLY === 'draftit' ? [await draftItMoment('The pattern follows.')] : process.env.ONLY === 'describe' ? [await piece({ onWall: true, src: await describeMoment(4.6), dur: 4.6, notes: [[await note('Design your own look,'), 0.2, 4.3]] })] : process.env.ONLY === 'sew' ? [await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] })] : process.env.ONLY === 'close' ? [await piece({ onWall: true, still: await wallPic(), dur: 4.2, notes: [[await note('Drafted to your body.', 'big'), 0.4, 4.2]] })] : process.env.ONLY === 'real' ? [await realDress()] : process.env.ONLY === 'shop' ? [await shopMoment()] : process.env.ONLY === 'pattern' ? [await patternMoment()] : process.env.ONLY === 'draft' ? [await draftMoment()] : await CUTS.words();
 await b.close();
 // On the beat (Cat, Dec 8: "it's good when things happen on that beat throughout"): the track's strong beat falls every
 // 3 s (3, 6, 9 ...), so each piece is eased a little faster or slower, at most a fifth, to end on one. The first piece
