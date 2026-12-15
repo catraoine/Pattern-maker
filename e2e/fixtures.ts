@@ -128,7 +128,7 @@ export async function skipLoading(page: Page) {
 export async function openFresh(page: Page) {
   await page.goto('/?fresh');
   await skipLoading(page);
-  await expect(heading(page, /made-to-measure sewing patterns/i)).toBeVisible();
+  await expect(heading(page, /design your piece/i)).toBeVisible();
 }
 
 /** Turns the person open on this device (after startWithExample, the example body) into a man on the menswear form, with

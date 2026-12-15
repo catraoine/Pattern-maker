@@ -4,11 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GK** (Dec 10, Cat's 10:30 pm "ship"): the redrawn rooms (finer clothes and furniture, real floor) on the
-chapter pages and in the four chapter films, the Measure film's ink waist string, a crisper tape measure on the measuring
-form and Measure's page; in All round a gathered drop waist has no ledges at the seam sides, a gathered skirt's centre front
-is smooth, and plain long sleeves hang straight. On top of GJ. Rollback = release GJ. Releases CW to GK went out Nov 17 to
-Dec 10;
+Live: **release GO** (Dec 15, Cat's 7:27 am "Ship"): a collection picture for press at /press/maison-trace-collection.jpg;
+a trumpet sleeve shortened on the length slider no longer folds back on itself; the weekly fabric shop refresh (21,371
+fabrics). On top of GN. Rollback = release GN. Releases CW to GO went out Nov 17 to Dec 15;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 

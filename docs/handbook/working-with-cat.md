@@ -40,6 +40,8 @@ phone, in short bursts, often by voice dictation. Everything here is a standing 
 
 ## Films, stills and visuals
 
+- **Must-keep list before any change to something Cat signed off** (Dec 11): each approved film or page keeps a list of everything she approved (How it works: [must-keep-how-it-works.md](must-keep-how-it-works.md)). A fix for one note is checked against the whole list and her last approved version, frame by frame at phone and laptop sizes, so it never quietly drops something else. If a note seems to need dropping an approved element, ask her first. Why: on Dec 10 a note about the form being cut was read as "drop the waist page", and the waist measurement vanished without anyone saying so.
+
 - **Stills before clips** (Oct 24, narrowed Nov 20). For films and demo clips recorded from the app,
   show still frames of any visual change before recording or cutting. Small late tweaks can skip this
   if Claude checks the frames itself. Not a standing rule for camera-shoot edits.

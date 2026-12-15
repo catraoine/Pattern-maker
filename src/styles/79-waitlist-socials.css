@@ -1,0 +1,37 @@
+/* Maison Tracé's accounts at the foot of the waitlist, drawn as small ink marks in the fine print's own colour, before
+   Privacy (Cat, Dec 11: grant people need to see them). Big enough to tap on a phone, quiet enough not to compete with
+   Join. */
+.waitlist-page .social-links {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 0 2px;
+}
+html[data-welcome='wall'] .waitlist-page .social-links a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  /* The fine print's ink, set here as the page's link colour is a pale cream meant for the dark wall. */
+  color: #4b4232;
+  border-radius: 50%;
+  transition: color 0.2s, background-color 0.2s;
+}
+.waitlist-page .social-links svg {
+  width: 20px;
+  height: 20px;
+}
+html[data-welcome='wall'] .waitlist-page .social-links a:hover,
+html[data-welcome='wall'] .waitlist-page .social-links a:focus-visible {
+  color: #1d1912;
+  background: rgba(29, 25, 18, 0.07);
+}
+/* On a computer the words sit to the left of the form, so the marks line up with them. */
+@media (min-width: 960px) {
+  .waitlist-page .social-links {
+    justify-content: flex-start;
+    margin-left: -8px;
+  }
+}

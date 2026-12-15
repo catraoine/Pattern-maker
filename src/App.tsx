@@ -1489,8 +1489,6 @@ export default function App() {
                         if (lookName) carryOnStyle();
                         setStep('style');
                       },
-                      onSaved: () => setStep('account'),
-                      onNew: startNew,
                     }
                   : partwayPiece
                     ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
@@ -1499,8 +1497,6 @@ export default function App() {
                         // Called by its kind, as once it's measured (Cat, Dec 9).
                         garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
                         onResume: () => openSteps({ kind: 'resume' }),
-                        onSaved: () => setStep('account'),
-                        onNew: startNew,
                       }
                     : undefined
               }

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ShareLink } from '../ui/ShareLink';
+import { SocialLinks } from '../ui/SocialLinks';
 import { OWNER } from '../legal';
 import { ContourForm, type FormStart } from '../ui/ContourForm';
 import type { FormKind } from '../measurements';
@@ -21,7 +22,7 @@ interface Props {
   /** Opens the Terms of Use or the Privacy Policy. */
   onLegal: (page: 'terms' | 'privacy') => void;
   /** Someone coming back with their measurements taken: the garment they were on, and the ways back in. */
-  resume?: { garment: string; onResume: () => void; onSaved: () => void; onNew: () => void };
+  resume?: { garment: string; onResume: () => void };
   /** Coming back to a piece: no loading screen played, so the form is simply there, with no hand-over to slide in from. */
   straightIn?: boolean;
   /** Until launch, someone without a tester link gets the waitlist where Begin was (Cat's W1, 2026-10-21). */
@@ -58,6 +59,8 @@ const WIDE_MARKS = Array.from({ length: 100 }, (_, i) => i + 1);
  *  the form begins (the form's own drawing takes 1.6s handed over drawn, 2.6s from fresh), and how long it takes. */
 const CURTAIN_AT = { drawn: 1900, fresh: 2900 };
 const CURTAIN_MS = 1100;
+/** The line under Drafted to you, on the welcome and the waitlist (Cat, Dec 11). */
+const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
 /** When the welcome puts the form beside the words, as in styles/13-wide-and-tape.css: a wide window, not an upright
  *  iPad Pro, which gets the phone's picture with the words under it (the iPad check, 2026-10-30). */
 const SIDE_BY_SIDE = '(min-width: 960px) and (min-aspect-ratio: 1/1)';
@@ -335,12 +338,12 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
           resume ? (
             <Title id="wtitle" big="Welcome back" />
           ) : waitlist ? (
-            // Said plainly for strangers, who don't know the app yet (Cat's 2B, Dec 9), in two lines like the welcome's (Cat, Dec 9:
-            // the longer line ran to three and crowded the page).
-            <Title id="wtitle" big="Drafted to you" label="Made-to-measure sewing patterns to print at home." />
+            // Said plainly for strangers: you design the piece, the pattern is drafted to you (Cat's E, Dec 11), in two lines,
+            // as the captions' longer line ran to three on a phone.
+            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           ) : (
             // The waitlist's line, the same on both pages (Cat, Dec 9).
-            <Title id="wtitle" big="Drafted to you" label="Made-to-measure sewing patterns to print at home." />
+            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           )
         )}
         {waitlist ? (
@@ -377,14 +380,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
             <button type="button" className="primary resume-go" onClick={resume.onResume}>
               Carry on with your {resume.garment}
             </button>
-            <p className="resume-more">
-              <button type="button" className="link quiet" onClick={resume.onSaved}>
-                Saved patterns
-              </button>
-              <button type="button" className="link quiet" onClick={resume.onNew}>
-                Start something new
-              </button>
-            </p>
+            {/* Saved patterns and Start something new came out from under it (Cat, Dec 11: "too light, just remove, those
+                options are within the app"): both are in the garment drop-down on Measure and Style, and Saved
+                patterns in Your account. */}
           </div>
         ) : (
           <div className="stack">
@@ -403,6 +401,8 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
             stay in Your account (Cat's L5 First Visit Only, 2026-10-20). */}
         {waitlist ? (
           <p className="fineprint">
+            {/* The company's own accounts, for anyone checking it is real, such as a grant panel (Cat, Dec 11). */}
+            <SocialLinks />
             {/* One word, where emails are collected, so people can see how theirs is used (Cat's A, Nov 6: "How it's
                 made" left the waitlist; it stays in the app, from the photo screen and Your account) */}
             <button type="button" className="inline-link" onClick={() => onLegal('privacy')}>

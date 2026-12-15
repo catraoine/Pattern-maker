@@ -199,6 +199,14 @@ describe('sleeve length anywhere, cap and flutter sleeves', () => {
     expect(() => draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'trumpet', fit: 'regular' })).toThrow(DraftError);
     expect(draftSleeve(b, arms, { ...style, length: 'elbow', shape: 'bell', fit: 'regular' }).hemCm).toBeGreaterThan(40);
   });
+  // Weekly review, Dec 14: the length slider goes down to 3 cm below the underarm; a trumpet cut that short must still
+  // run down from the underarm to its flare, not start its flare above it and fold the sleeve back on itself.
+  it('keeps a slider-shortened trumpet flaring below the underarm', () => {
+    const b = draftBodice(body);
+    const t = draftSleeve(b, arms, { ...style, length: 'three_quarter', shape: 'trumpet', fit: 'regular', lengthCm: 1 });
+    const [under, elbow] = t.profile!;
+    expect(elbow.at).toBeGreaterThan(under.at);
+  });
   // Dec 7: a lantern, cut across halfway down, the top spread to the crown and the bottom narrowing to the hem.
   it('cuts a lantern in two at its seam, the edges the same length and the crown fitting as a straight sleeve does', () => {
     const b = draftBodice(body);

@@ -25,11 +25,11 @@ const WIDE_SCREEN = '(min-width: 900px) and (min-aspect-ratio: 1/1)';
 /** says: what the part shows, in words, for anyone who can't see the film (the accessibility review, 2026-10-30). */
 const PARTS: FilmPart[] = [
   { name: 'Measure', from: 0, says: 'Enter your measurements just once, taken with a soft tape: every pattern is drafted from your numbers.' },
-  { name: 'Choose', from: 20.0, says: 'Then what to make: design your own look by describing it, choose a house look, or start from a photo of a piece you love.' },
-  { name: 'Style', from: 39.0, says: 'Pick every detail: its cut, darts, neckline and your own cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece. All round turns the dress, drawing closer, to check the seams meet and the hem sits level before you cut.' },
-  { name: 'Print', from: 62.1, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body.' },
+  { name: 'Choose', from: 12.9, says: 'Then what to make: design your own look by describing it, choose a house look, or start from a photo of a piece you love.' },
+  { name: 'Style', from: 33.2, says: 'Pick every detail: its cut, where the waist sits, darts and cloth, step by step on the drawing. Or design straight from your pattern, moving a dart or cutting off a new piece.' },
+  { name: 'Print', from: 48.9, says: 'Print your pattern at home on ordinary paper or full size at a copy shop, or project it true size onto your fabric. Then sew it, one step at a time, ticking off each line as you go. Drafted to your body, the dress turning behind the words.' },
 ];
-export const TOUR_LABEL = '1:35';
+export const TOUR_LABEL = '1:22';
 
 type FilmPart = { name: string; from: number; says: string };
 
@@ -141,24 +141,13 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     if (onWall) void document.fonts?.load("60px 'Reenie Beanie'");
     const k = s0 / g0.s;
     const origin = `${g0.x - box.left}px ${g0.y - box.top}px`;
-    // Where the page crops its form (the waitlist's hero, its foot fading out, which Begin takes on too: Cat, Nov 29), the
-    // opening starts cropped the same way and the crop eases off as the push comes in. Without it the form's hidden foot
-    // flashed in over the words on the first frame.
-    const hero = from.parentElement;
-    const heroBox = hero?.getBoundingClientRect();
-    const crop = hero && heroBox && getComputedStyle(hero).overflow === 'hidden' && page.bottom > heroBox.bottom + 1 ? { bottom: heroBox.bottom, fade: heroBox.height * 0.18 } : undefined;
+    // The form is never cropped after the tap (Cat, Dec 11: "no crop!!!"): the waitlist's hero cuts its form's foot,
+    // and the opening used to start cut the same way and ease the cut off, which read as a crop then the full form. The
+    // opening now starts on the whole form at the page's size and only rolls in closer.
     const lay = (el: HTMLElement, t: number) => {
       const w = 1 - (onWall ? wallGlide(t) : openingAt(t).p);
       const [tx, ty, sc] = [(px - g0.x) * w, (py - g0.y) * w, 1 + (k - 1) * w];
       el.style.transform = w > 0 ? `translate(${tx}px, ${ty}px) scale(${sc})` : '';
-      if (crop) {
-        // The crop's foot on screen, sliding down past the frame as the push comes in, then into the element's own
-        // (untransformed) lengths, as the mask is drawn before the transform.
-        const foot = crop.bottom + (1 - w) * box.height;
-        const at = (y: number) => g0.y - box.top + (y - g0.y - ty) / sc;
-        el.style.maskImage = w > 0 ? `linear-gradient(to bottom, #000 ${at(foot - crop.fade)}px, transparent ${at(foot)}px)` : '';
-        el.style.webkitMaskImage = el.style.maskImage;
-      }
       return w > 0;
     };
     v.style.transformOrigin = origin;

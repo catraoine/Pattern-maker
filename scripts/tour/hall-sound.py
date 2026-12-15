@@ -67,7 +67,8 @@ for name, start, err in rooms:
     # start = the cut's first frame in the film. The light comes on about 0.33 s in, the door opens from 0.5 s, the
     # push into the room runs to 3 s.
     put(switch, start + 0.28, 4)
-    put(door, start + 0.45, 7)
+    # The last door, Sew's, softer (Cat, Dec 10: "make the sound of the door quieter at the end").
+    put(door, start + 0.45, 1 if name == 'sew' else 7)
     a, b, c, d = start - 0.6, start - 0.1, start + 0.6, start + 2.4
     up = np.clip((t - a) / (b - a), 0, 1); op = np.clip((t - c) / (d - c), 0, 1); op = op * op * (3 - 2 * op)
     closed = np.maximum(closed, up * (1 - op))
