@@ -1057,14 +1057,23 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       const half = (x) => { if (!wrap || x <= x0 || x >= x1) return th / 2; const u = (x - x0) / (x1 - x0); return (th / 2) * (1 - 0.22 * Math.min(1, snap) * (2 * u - 1) ** 4); };
       if (left >= W) return;
       g.save();
+      // Old style, wrapped (Cat, Dec 15: "sit around waist like the old one did"): the tape's inner side seen above its
+      // front, going round behind the form, so it reads as a ring round the waist, not a strip laid on it.
+      if (old && wrap && snap > 0) {
+        const back = (x) => { const u = (x - x0) / (x1 - x0); return mid(x) - half(x) - Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * bow * 0.55 * Math.min(1, snap); };
+        g.beginPath(); g.moveTo(x0, mid(x0) - half(x0));
+        for (let x = x0; x <= x1; x += 3) g.lineTo(x, back(x));
+        for (let x = x1; x >= x0; x -= 3) g.lineTo(x, mid(x) - half(x));
+        g.closePath(); g.fillStyle = '#d9cba4'; g.fill(); g.strokeStyle = 'rgba(70,58,38,.45)'; g.lineWidth = 1.1; g.stroke();
+      }
       g.beginPath(); g.moveTo(left, mid(left) - half(left));
       for (let x = left; x <= right; x += 3) g.lineTo(x, mid(x) - half(x));
       g.lineTo(right, mid(right) - half(right)); g.lineTo(right, mid(right) + half(right));
       for (let x = right; x >= left; x -= 3) g.lineTo(x, mid(x) + half(x));
       g.closePath();
-      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); if (old) { gr.addColorStop(0, '#ece0bd'); gr.addColorStop(0.7, '#e4d5ab'); gr.addColorStop(1, '#d3c194'); } else { gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273'); }
+      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); if (old) { gr.addColorStop(0, '#ece0bd'); gr.addColorStop(1, '#ece0bd'); } // one flat cream, never goldening as it wraps (Cat, Dec 15) else { gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273'); }
       g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
-      if (wrap && snap > 0) {
+      if (wrap && snap > 0 && !old) {
         // The turn away at each side, shaded, and a soft light across the front.
         const sh = g.createLinearGradient(x0, 0, x1, 0), a2 = Math.min(1, snap);
         sh.addColorStop(0, 'rgba(60,44,22,' + (0.42 * a2) + ')'); sh.addColorStop(0.22, 'rgba(60,44,22,0)'); sh.addColorStop(0.5, 'rgba(255,250,235,' + (0.16 * a2) + ')'); sh.addColorStop(0.78, 'rgba(60,44,22,0)'); sh.addColorStop(1, 'rgba(60,44,22,' + (0.42 * a2) + ')');
@@ -1078,7 +1087,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       if (old) { g.strokeStyle = '#2e281e'; g.lineWidth = ${WIDE ? 1.6 : 2.2}; }
       for (let x = left + S * (old ? 0.05 : 0.02); x < right - S * 0.01; x += S * 0.022, n++) { if (old) { const tp = mid(x) - half(x), l = (n % 5 === 0 ? 0.62 : n % 5 === 2 || n % 5 === 3 ? 0.3 : 0.4) * half(x) * 2 * 0.5; g.beginPath(); g.moveTo(x, tp + 1); g.lineTo(x, tp + 1 + l); g.stroke(); continue; } const b = mid(x) + half(x), l = (n % 5 === 0 ? 0.9 : 0.44) * half(x); g.beginPath(); g.moveTo(x, b); g.lineTo(x, b - l); g.stroke(); }
       // The silver tip on the end that leads in.
-      const sg = g.createLinearGradient(0, mid(left) - half(left), 0, mid(left) + half(left)); if (old) { sg.addColorStop(0, '#d9c693'); sg.addColorStop(1, '#a8925f'); } else { sg.addColorStop(0, '#f2f2f0'); sg.addColorStop(0.5, '#b8b8b6'); sg.addColorStop(1, '#8e8e8c'); }
+      const sg = g.createLinearGradient(0, mid(left) - half(left), 0, mid(left) + half(left)); if (old) { sg.addColorStop(0, '#d6c79f'); sg.addColorStop(1, '#d6c79f'); } else { sg.addColorStop(0, '#f2f2f0'); sg.addColorStop(0.5, '#b8b8b6'); sg.addColorStop(1, '#8e8e8c'); }
       g.fillStyle = sg; g.fillRect(left - (old ? S * 0.035 : 1), mid(left) - half(left) - (old ? 3 : 1), S * (old ? 0.06 : 0.03), 2 * half(left) + (old ? 6 : 2));
       g.restore();
     } else {
