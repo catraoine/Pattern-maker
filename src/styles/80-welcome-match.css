@@ -11,6 +11,10 @@
   html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measure-step) > :is(h1, .stack, .fineprint) {
     position: relative;
   }
+  /* The form behind the card, so its foot doesn't draw over the words. */
+  html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measure-step) > .welcome-hero {
+    z-index: -2;
+  }
   html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measure-step) > h1 {
     top: -64px;
   }
