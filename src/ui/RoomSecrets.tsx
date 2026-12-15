@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import { lc } from './layerTags';
 
 // Hidden things in the house (Cat's picks Dec 9, on the Hidden things sheet): small surprises in the room drawings that
 // move or appear when tapped, like the note on the art. Places are fractions of the room picture they sit on, so they
@@ -14,6 +15,8 @@ interface Secret {
   /** A drawn thing that itself moves: its own picture, cut from the room (the room picture has it taken out), and the
    *  point it turns about, as fractions of its box. */
   prop?: { src: string; origin: [number, number] };
+  /** Where it stands in the room, for the layering check: [depth in cm from the back wall, what it rests on]. */
+  stands: [number, string];
 }
 
 // Every window in the house shows the weather of the season it is now (Cat: "match seasons and change").
@@ -29,20 +32,20 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   // The chair and the dress are their own pictures (from the films thread's layers, Dec 9) over the room with them taken
   // out: the chair's shell swivels round on its base, the dress swings on its hanger from the hook.
   'style-cover': [
-    { kind: 'chair', label: 'The chair', box: [86 / 1080, 837 / 1080, 402 / 1080, 472 / 1080], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] } },
-    { kind: 'dress', label: 'The pink dress', box: [481 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] } },
-    { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16] },
+    { kind: 'chair', label: 'The chair', box: [86 / 1080, 837 / 1080, 402 / 1080, 472 / 1080], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] }, stands: [150, 'floor'] },
+    { kind: 'dress', label: 'The pink dress', box: [481 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
+    { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16], stands: [120, 'floor'] },
   ],
   // public/rooms/sew-tall.webp and sew-wide.webp
   'sew-tall': [
-    { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72] },
-    { kind: 'pin', label: 'The pincushion', box: [0.46, 0.49, 0.09, 0.06] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.57, 0.4, 0.3, 0.12] },
+    { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.46, 0.49, 0.09, 0.06], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.57, 0.4, 0.3, 0.12], stands: [100, 'the sewing table'] },
   ],
   'sew-wide': [
-    { kind: 'window', label: 'The window', box: [0.035, 0, 0.22, 0.69] },
-    { kind: 'pin', label: 'The pincushion', box: [0.36, 0.42, 0.045, 0.06] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.4, 0.31, 0.11, 0.14] },
+    { kind: 'window', label: 'The window', box: [0.035, 0, 0.22, 0.69], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.36, 0.42, 0.045, 0.06], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.4, 0.31, 0.11, 0.14], stands: [100, 'the sewing table'] },
   ],
 };
 
@@ -87,7 +90,7 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
   return (
     <div className="room-secrets">
       {SECRETS[room].map((s) => (
-        <div key={s.kind} className={`secret secret-${s.kind}`} style={at(s.box)}>
+        <div key={s.kind} className={`secret secret-${s.kind}`} style={at(s.box)} {...lc(s.label.replace(/^The /, 'the '), ...s.stands)}>
           {s.prop && (
             <img
               key={played[s.kind] ?? 0}
@@ -102,7 +105,7 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
         </div>
       ))}
       {cat && (
-        <div className={catOff ? 'secret secret-cat off' : 'secret secret-cat'} style={at(cat)}>
+        <div className={catOff ? 'secret secret-cat off' : 'secret secret-cat'} style={at(cat)} {...(room === 'style-cover' ? lc('the cat', 50, 'the rail') : lc('the cat', 160))}>
           <InkCat />
           {!catOff && (
             <button

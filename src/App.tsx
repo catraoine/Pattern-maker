@@ -1349,14 +1349,14 @@ export default function App() {
                   <>
                     <ArtNote />
                     <RoomSecrets room="style-cover" />
-                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" />
+                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" />
+                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" stands={[100, 'the form']} />
                 ) : cover === 'export' ? (
-                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" />
+                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (
-                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" />
+                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                 )
               }
               onClose={() => setCover(undefined)}
