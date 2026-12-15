@@ -1101,6 +1101,10 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       if (${process.env.TAPE_OLD !== '0'} && sn > 0) { tg.globalCompositeOperation = 'destination-in'; tg.drawImage(a.off, 0, 0); tg.globalCompositeOperation = 'source-over'; }
       g.drawImage(a.tc, 0, 0);
     } else {
+    // Bust and hip lines kept to the form's own outline (Cat, Dec 15: nothing past the body's edges).
+    a.lc ??= Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const g0 = g;
+    { const g = a.lc.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(cx - hw - 20, 0, (2 * hw + 40) * p, H); g.clip();
     g.lineCap = 'round'; g.setLineDash([${WIDE ? '2, 12' : '3, 16'}]);
     g.strokeStyle = 'rgba(20,20,20,0.35)'; g.lineWidth = ${WIDE ? 3 : 4}; // black, not pink (Cat, Dec 15)
@@ -1108,6 +1112,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
     g.strokeStyle = '#1a1714'; g.lineWidth = ${WIDE ? 4 : 6};
     g.beginPath(); g.moveTo(cx - hw, yy); g.quadraticCurveTo(cx, yy + S * 0.07, cx + hw, yy); g.stroke();
     g.restore();
+    g.globalCompositeOperation = 'destination-in'; g.drawImage(a.off, 0, 0); g.globalCompositeOperation = 'source-over'; g0.drawImage(a.lc, 0, 0); }
     }
     const text = name + ' ' + v, q = Math.max(0, Math.min(1, (t - at - (name === 'waist' ? 1.1 : 0.35)) / (text.length / 12)));
     if (q <= 0) return;
