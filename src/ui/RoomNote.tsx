@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { lc } from './layerTags';
 
 // Notes to find in the house (Cat, Dec 9: 1A 2A 3ABCD on "The Maison note and more"): a small paper tag hangs in each
 // room, and the brass plaque by the house's front door; a tap opens a short card on the wall with something worth
@@ -100,7 +101,8 @@ export function NoteCard({ id, onClose }: { id: NoteId; onClose: () => void }) {
 }
 
 /** A little paper swing tag in a room drawing, hung at [x, y] (fractions of the drawing); a tap opens its note. */
-export function NoteTag({ id, at, label }: { id: NoteId; at: [number, number]; label: string }) {
+/** stands: where the tag hangs, for the layering check: [depth in cm from the back wall, what it hangs on]. */
+export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, number]; label: string; stands: [number, string] }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -109,6 +111,7 @@ export function NoteTag({ id, at, label }: { id: NoteId; at: [number, number]; l
         className="note-tag"
         style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }}
         aria-label={label}
+        {...lc('the tag', ...stands)}
         onClick={(e) => {
           e.stopPropagation();
           setOpen(true);
