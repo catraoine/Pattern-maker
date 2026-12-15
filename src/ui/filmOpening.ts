@@ -236,7 +236,7 @@ export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose;
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
     // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
     // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
-    to: { S: 212.16, x: 216, y: 488.6, box: { x: -24, y: 195, w: 480, h: 475.07 }, fade: 0.3 }, // up 10 (Cat, Dec 15: "a tad" higher, clear of the words)
+    to: { S: 212.16, x: 216, y: 466.6, box: { x: -24, y: 173, w: 480, h: 475.07 }, fade: 0.3 }, // up 32 under the one-line "Drafted for you." (Cat, Dec 15)
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },

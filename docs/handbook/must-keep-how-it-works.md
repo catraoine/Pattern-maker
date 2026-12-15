@@ -19,7 +19,7 @@ Reference: the last version Cat approved is the one live on the waitlist (releas
 - The waist is measured: the champagne tape with its marks and silver tip goes round the waist, then "waist 62" is
   written (Dec 11: "you took out the waist measurement").
 - Then bust 82 and hip 90 in pencil on the form. No count of measurements (Nov 17).
-- "Measure once." and "Drafted just for you." sit on the wall above the form, never over it.
+- "Measure once." and "Drafted for you." (one line since Dec 15) sit on the wall above the form, never over it.
 
 ## Choose, Style, Print, Sew
 - Three ways in, in Cat's order (Nov 18); the house rooms between chapters as finalled Dec 10.

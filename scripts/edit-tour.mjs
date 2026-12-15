@@ -1060,7 +1060,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       g.save();
       // Old style, wrapped (Cat, Dec 15: "sit around waist like the old one did"): the tape's inner side seen above its
       // front, going round behind the form, so it reads as a ring round the waist, not a strip laid on it.
-      if (old && wrap && snap > 0) {
+      if (${process.env.TAPE_BACK === '1'} && old && wrap && snap > 0) { // off: the form is solid, so the tape's back is hidden behind it (Cat, Dec 15)
         const back = (x) => { const u = (x - x0) / (x1 - x0); return mid(x) - half(x) - Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * bow * 0.55 * Math.min(1, snap); };
         g.beginPath(); g.moveTo(x0, mid(x0) - half(x0));
         for (let x = x0; x <= x1; x += 3) g.lineTo(x, back(x));
@@ -1485,7 +1485,7 @@ const CUTS = {
     const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, notes: [[said, 0.15, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
     const CHECK = { from: (T.check ?? T.end - 2.6) + 0.9, dur: 3.4, speed: 0.6 };
-    const drafted = await note('Drafted just for you.', 'beside');
+    const drafted = await note('Drafted for you.', 'beside'); // one line, so the form can sit higher (Cat, Dec 15)
     // Every measurement the dress is drafted from, the app's Your measurements page gliding down (Cat, Nov 18: show
     // more than the first five); the Do these look right? page when the take has no list.
     const LIST = join(SHOTS, 'list.mp4');
