@@ -1,0 +1,21 @@
+/* The blur tight behind the words on the wall (Cat's 10A, Dec 15; WallWordBlur). The layer sits just over the wall
+   (both are under the page), so a card or button covers it and only words standing on the wall show it. Its values are
+   the press page's: brighter than 1.02 showed as lighter blocks, and the feathered edges are what keep it unnoticed. */
+.wall-blur {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.wall-blur > div {
+  position: absolute;
+  -webkit-backdrop-filter: blur(7px) brightness(1.02);
+  backdrop-filter: blur(7px) brightness(1.02);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent), linear-gradient(to bottom, transparent, #000 0.18em, #000 calc(100% - 0.18em), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 0.22em, #000 calc(100% - 0.22em), transparent), linear-gradient(to bottom, transparent, #000 0.18em, #000 calc(100% - 0.18em), transparent);
+  mask-composite: intersect;
+}

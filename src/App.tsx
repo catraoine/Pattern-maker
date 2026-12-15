@@ -75,6 +75,7 @@ import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
+import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
 import { NoteTag } from './ui/RoomNote';
@@ -1396,6 +1397,7 @@ export default function App() {
           )}
           {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
           {onWall && <EasierReading />}
+          {showWall && <WallWordBlur />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
