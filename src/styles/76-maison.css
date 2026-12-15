@@ -283,6 +283,6 @@ html[data-dim='on'] .maison-moon {
   pointer-events: none;
 }
 /* The house's lines in cream on the black, like the black card, where black ink was all but lost. */
-html[data-dim='on'] .maison-house > img:first-child {
+html[data-dim='on'] .maison-house > img[src$='house-lines.webp'] {
   filter: invert(1) sepia(0.45) brightness(0.82);
 }
