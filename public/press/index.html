@@ -28,6 +28,10 @@
   .top nav a { font-size: 14px; color: var(--soft); }
   .hero { background: #3a3835 url('/wall/cement-wide.jpg') center / cover; }
   .hero .wrap { padding-top: 64px; padding-bottom: 64px; display: grid; grid-template-columns: 1fr 340px; gap: 56px; align-items: center; }
+  /* Behind the words only, the wall is softened (blurred and a touch lighter, fading out at the edges) so its marks
+     don't compete with the letters; the rest of the wall stays as it is. */
+  .hero .copy { position: relative; z-index: 0; }
+  .hero.soft .copy::before { content: ''; position: absolute; inset: -48px -72px; z-index: -1; -webkit-backdrop-filter: blur(3px) brightness(1.04); backdrop-filter: blur(3px) brightness(1.04); -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); mask-image: radial-gradient(closest-side, #000 62%, transparent 100%); }
   .hero-pic { width: 100%; display: block; box-shadow: 0 18px 40px rgba(0,0,0,.45); }
   .kicker { font: 400 15px/1 'Chakra Petch', sans-serif; letter-spacing: .34em; text-transform: uppercase; color: var(--cream); margin: 0 0 18px; text-shadow: var(--hair); }
   h1 { font: 600 clamp(36px, 6.4vw, 68px)/1.02 'Archivo', sans-serif; text-transform: uppercase; margin: 0 0 22px; max-width: 17ch; color: #f2ece0; text-shadow: var(--hair), 0 2px 6px rgba(0,0,0,.35); }
@@ -104,9 +108,9 @@
   <nav><a href="/">maisontrace.co</a></nav>
 </header>
 
-<div class="hero">
+<div class="hero soft">
   <div class="wrap">
-    <div>
+    <div class="copy">
     <p class="kicker">Press</p>
     <h1>Sewing patterns drafted to your measurements</h1>
     <p class="lead">Maison Tracé is a new app from Vancouver. You measure yourself with a tape, choose and style the piece you want, and print a sewing pattern drafted to your own body at home. It launches on Thursday, March 18, 2027.</p>
