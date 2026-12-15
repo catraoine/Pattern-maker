@@ -62,6 +62,8 @@ only IG + FB after Nov 2, ask weekly "what worked and why", paste to Claude; no 
 stage 2's active-user checks move with it to May 6, seven weeks after launch as before. The old Jan 25
 date is still only the ~830 checkpoint.
 
+**Paying members (Cat, Dec 15, 2026):** 400 by Dec 31, 2027, checked against 60 founders paid by May 31, 100 by Jun 30, 220 by Sep 30 and 300 by Nov 16, each with a backstop on its date (plan: "Paid members plan, launch to Dec 2027"). Owner: Marketing: Grow paid members after launch. Dressmaker and school outreach restarts Apr 7, 2027 for that plan only; until then the Nov 25 hold stands.
+
 ## Expert standard: Head of Marketing & Growth
 
 The bar: a growth lead at a small, design-led consumer brand who spends no ad money until the product is proven and

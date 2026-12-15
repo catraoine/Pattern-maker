@@ -59,6 +59,7 @@ charged from the list once Paddle is switched on.
 Everything paid starts on one date, Wed May 19, 2027 (founding places, Premium, Maker, packs and the dress pack), and founding claims close
 May 31, 2027 (Cat, Nov 29, 2026): about nine weeks free after the Mar 18 launch, the same gap the old Feb 11 launch had. Nothing in the app shows a charging date; it says "when paid plans start".
 Sewist drop designers get 30% plus a free Premium year; no upfront prize.
+After launch (Cat, Dec 15, 2026): a $6 garment pack counts toward Premium for 30 days, so the first year is $43; give a month, get a month for referrals (a yearly member gets the month added before renewal); gift subscriptions at the same price as Premium from Nov 16, 2027; creators get 20% of their followers' first-year payments, paid after the 30-day refund window, with no viewer discount. None of these change the headline prices, and all start with billing on May 19, 2027 (gift subscriptions by Nov 16). Each needs a line in the terms before it goes live.
 
 ## Plan cases (Oct 29)
 
