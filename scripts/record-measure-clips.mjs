@@ -3,7 +3,8 @@
 // sheet is a chalk card, and the clip sits in it seamlessly). The drawn look already draws each frame at twice the
 // clip's size and brings it down (createMeasureScene), which keeps the tape and the ink crisp (Cat, Dec 10).
 // One quick blink in each clip (Cat, Dec 15: "i want blink"; Dec 9: "blink very occasionally"): her lids down for
-// four frames, early, while the view is still wide enough to see her face.
+// four frames (about 0.13 s), about 60% through: after the tape has landed, while the view is in close, and before a
+// girth clip turns her to check the tape, so the eye is not pulled two ways at once.
 // Usage: npx vite --port 5199, then node scripts/record-measure-clips.mjs public/measure-clips [ids...]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync } from 'node:fs';
@@ -25,7 +26,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const lerp = (a, b, u) => a + (b - a) * u;
 // The whole figure, head and feet, with the words clear of her feet (Dec 9: the old wide view cut her head off).
-const BLINK = Math.round(2.2 * FPS);
+const BLINK = Math.round(7.65 * FPS);
 const WIDE = { aim: [0, 1.45, 0], dist: 23.5, rise: 0.8 };
 
 async function record(b, id) {
