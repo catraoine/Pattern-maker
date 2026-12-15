@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 15** Depth and layering check on the chapter rooms (Cat's rule: nothing sits on top of something it is not resting on): in the Print film the stool, which stands in front of the desk, now shows in front of the printed sheet that hangs off the desk, where the sheet used to cover its seat. The check itself lives with the films thread's room code; method in the project playbook `depth-layering-check.md`.
 - **Dec 15** The look of the Maison (Cat: "overall, we want the look of the maison to be more cool, less cute"): every room, object and film in the drawn house leans cool from now on, with grown-up shapes, real design pieces and restrained colour over sweet or toy-like details. Rooms already locked change only when they are next touched. Lives in brand-and-voice.md (Naming, The Maison).
 - **Dec 11** Social calendar freeze (Cat: "Yes"): Metricool is frozen until Jan 15, 2027, and only Cat's own words change it. Creative: Plan social to launch is the only thread that edits it; other threads send their asks there. `social-and-community.md` (Calendar anchors).
 - **Dec 11** No scene in any film is cut or dropped unless Cat says "cut" ("don't infer unless I specifically say to cut... everything needs to flow smooth"); every moment flows smoothly into the next. `brand-and-voice.md` (Expert standard), `must-keep-how-it-works.md`.
