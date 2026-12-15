@@ -908,7 +908,7 @@ export function trousersWaistband(d: TrousersDraft, sa: number): Piece {
     fabric: 'Self + interfacing',
     seamAllowance: sa,
     allowances: {},
-    meta: { finishedWidth: WAISTBAND_CM, lengthCm: Math.round(L * 10) / 10 },
+    meta: { finishedWidth: WAISTBAND_CM, lengthCm: Math.round(L * 10) / 10, extensionCm: d.waistband.underlap },
   };
 }
 

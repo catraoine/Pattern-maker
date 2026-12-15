@@ -6,7 +6,7 @@ import { Piece } from './piece';
 import { pocketChecks, withParts } from './pockets';
 
 export interface Check {
-  group: 'Seams' | 'Corners' | 'Darts';
+  group: 'Seams' | 'Corners' | 'Darts' | 'Lines';
   label: string;
   detail: string;
   ok: boolean;
@@ -132,7 +132,7 @@ export function pairs(all: Piece[]): { group: string; front: Piece; back: Piece 
 
 /** Run every check that applies to a set of pieces. Front and back pieces are paired by name; a
  * dress's bodice and skirt are each walked as a pair, and their waist seams against each other. */
-export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } = {}): Check[] {
+export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number; bands?: Piece[] } = {}): Check[] {
   const checks: Check[] = [];
   const front = pieces.find(isFront);
   const back = pieces.find(isBack);
@@ -225,6 +225,20 @@ export function checkPattern(pieces: Piece[], opts: { finishedWaist?: number } =
         // Up to 1.5 cm eases into a waistband or a matching seam without showing.
         ok: Math.abs(seam - opts.finishedWaist) <= 1.5,
       });
+      // The waistband sews along the whole waist seam. What runs on past the opening (a fly's underlap, a button band's
+      // two extensions, a wrap's tie end) is set aside first: a tester measured the barrel's band 2 cm long when it was
+      // the underlap (D23, Dec 9). Checked on every person's pattern at Print since Dec 15.
+      const band = garments.length === 1 ? opts.bands?.find((pc) => !pc.meta.casing && typeof pc.meta.lengthCm === 'number') : undefined;
+      if (band) {
+        const past = (band.meta.extensionCm as number | undefined) ?? 0;
+        const sewn = (band.meta.lengthCm as number) - past;
+        checks.push({
+          group: 'Seams',
+          label: 'Waistband to waist seam',
+          detail: `band ${cm(sewn)}${past ? ` and ${cm(past)} past the opening` : ''}, waist seam ${cm(seam)}${gather > 1 ? ' once gathered' : ''}`,
+          ok: Math.abs(sewn - seam) <= 1.5,
+        });
+      }
     }
 
   // Trousers: the crotch seam, front curve and back, against the person's crotch length with ease.
