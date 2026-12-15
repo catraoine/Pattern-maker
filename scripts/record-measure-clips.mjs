@@ -2,19 +2,22 @@
 // look Cat locked on Dec 9 (the calico model with a face, lines only, seams, a low knot) on flat chalk (Dec 15: the
 // sheet is a chalk card, and the clip sits in it seamlessly). The drawn look already draws each frame at twice the
 // clip's size and brings it down (createMeasureScene), which keeps the tape and the ink crisp (Cat, Dec 10).
-// No blinks: the page can close her eyes for a frame (blink), but Cat has not seen it yet (Dec 9), so it stays off.
+// One quick blink in each clip (Cat, Dec 15: "i want blink"; Dec 9: "blink very occasionally"): her lids down for
+// four frames, early, while the view is still wide enough to see her face.
 // Usage: npx vite --port 5199, then node scripts/record-measure-clips.mjs public/measure-clips [ids...]
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { chromium } from '@playwright/test';
 
 const OUT = process.argv[2] ?? 'public/measure-clips';
 const APP = process.env.APP ?? 'http://localhost:5199';
-const SAY = JSON.parse(readFileSync(new URL('./measure-clip-captions.json', import.meta.url), 'utf8'));
+// No words in the clips (Cat, Dec 15): at the How to do it card's size they could not be read, and the steps just under
+// the clip say the same. The page can still write them (its __frame text) if they are ever wanted back.
+const ALL = ['string', 'waist', 'full_hip', 'waist_to_hip', 'front_waist_to_hip', 'back_waist_to_hip', 'waist_to_knee', 'waist_to_floor', 'crotch_depth', 'crotch_length', 'full_bust', 'high_bust', 'neck', 'shoulder_width', 'shoulder_length', 'across_back', 'across_front', 'nape_to_waist', 'front_hps_to_waist', 'bust_depth', 'apex_separation', 'front_shoulder_slope', 'back_shoulder_slope', 'armscye', 'upper_arm', 'wrist', 'arm_length'];
 // Stills go to a scratch folder, never the published one.
 const STILL_DIR = process.env.STILL_DIR ?? `${tmpdir()}/measure-stills`;
-const IDS = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(SAY);
+const IDS = process.argv.length > 3 ? process.argv.slice(3) : ALL;
 const W = 720, H = 1280, FPS = 30, T = 13;
 const LOOK = 'drawn=1&bg=chalk&face=%23cfb98e&ink=%232b2418&tw=2.5&line=1.7&hair=bun&seams=1';
 const GIRTH = new Set(['waist', 'full_hip', 'full_bust', 'high_bust', 'neck']);
@@ -22,6 +25,7 @@ const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const seg = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a)));
 const lerp = (a, b, u) => a + (b - a) * u;
 // The whole figure, head and feet, with the words clear of her feet (Dec 9: the old wide view cut her head off).
+const BLINK = Math.round(2.2 * FPS);
 const WIDE = { aim: [0, 1.45, 0], dist: 23.5, rise: 0.8 };
 
 async function record(b, id) {
@@ -37,7 +41,6 @@ async function record(b, id) {
   const girth = GIRTH.has(id);
   // Never in so close the form is lost: a third further back than the shot's own view.
   const close = { aim: v.aim, dist: v.dist * 1.35, rise: (v.rise ?? 0.3) * 1.2 };
-  const [A, B, C] = SAY[id];
   const n = Math.round(T * FPS);
   // STILLS=1,4,8 renders only those seconds, as pngs beside the clip, for a look before a full take.
   const stills = process.env.STILLS?.split(',').map(Number);
@@ -51,10 +54,9 @@ async function record(b, id) {
     const f = {
       play, turn: v.turn - check * 1.45 + spin, lookY: aim[1], aim, dist: WIDE.dist * (close.dist / WIDE.dist) ** z * (1 + 0.6 * check), rise: lerp(WIDE.rise, close.rise, z),
       string: isString ? ease(seg(s, 4.2, 8.4)) : 1, knot: isString ? ease(seg(s, 8.4, 9.0)) : 1,
+      blink: i >= BLINK && i < BLINK + 4,
     };
-    const inA = seg(s, 0.3, 0.8) * (1 - seg(s, 3.5, 3.9)), inB = seg(s, 4.0, 4.4) * (1 - seg(s, 7.4, 7.8)), inC = seg(s, 7.9, 8.3) * (1 - seg(s, 11.3, 11.7));
-    const [text, show] = inA > 0 ? [A, inA] : inB > 0 ? [B, inB] : [C, inC];
-    await p.evaluate(([f, t, o]) => window.__frame(f, t, o), [f, text, show]);
+    await p.evaluate((f) => window.__frame(f), f);
     await p.screenshot({ path: `${work}/f${String(i).padStart(4, '0')}.png` });
   }
   await p.close();
