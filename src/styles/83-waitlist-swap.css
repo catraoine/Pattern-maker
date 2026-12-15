@@ -1,0 +1,27 @@
+/* The line and the email field swapped (Cat, Dec 15, picked C): the line under DRAFTED TO YOU in plain dark type, so the
+   promise reads at a glance, and "Your email" in dark red handwriting as the one hand-drawn touch, pulling the eye to
+   the field. The email someone types stays in plain dark type, so it is easy to check for a typo. */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) h1 .t-label {
+  font-family: var(--sans);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  text-shadow: none;
+  transform: none;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input {
+  font-family: var(--sans);
+  font-size: 17px;
+  letter-spacing: 0;
+  min-height: 44px;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input::placeholder {
+  font-family: 'Reenie Beanie', var(--sans);
+  font-size: 28px;
+  letter-spacing: 0;
+  color: #7a2f3a;
+  opacity: 1;
+}
