@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GN** (Dec 11, Cat's 2:12 pm "ship"): the How it works film measures the waist again on the whole form
-(champagne tape, then waist, bust and hip; phone form a little lower under the words); welcome back loses the faint Saved
-patterns and Start something new links; handbook notes the social calendar freeze to Jan 15. On top of GM. Rollback =
-release GM. Releases CW to GN went out Nov 17 to Dec 11;
+Live: **release GO** (Dec 15, Cat's 7:27 am "Ship"): a collection picture for press at /press/maison-trace-collection.jpg;
+a trumpet sleeve shortened on the length slider no longer folds back on itself; the weekly fabric shop refresh (21,371
+fabrics). On top of GN. Rollback = release GN. Releases CW to GO went out Nov 17 to Dec 15;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
