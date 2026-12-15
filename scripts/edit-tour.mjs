@@ -87,7 +87,7 @@ async function fadedTurn(dur) {
   execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
   const [tw, top] = WIDE ? [Math.round(H * 0.9 * cw / ch), Math.round(H * 0.07)] : [Math.round(W * 0.9), Math.round(H * 0.1)];
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '6.0' /* turning slowly round to face front behind the words (Cat, Dec 15) */, '-i', join(SHOTS, 'round.mp4'), '-i', neck,
-    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.6'},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`,
+    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`,
     '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '16', out]);
   return out;
 }
@@ -331,7 +331,7 @@ const MARKS = existsSync(join(SHOTS, 'marks.json')) ? JSON.parse(readFileSync(jo
 const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as the Cut row opens, not on the Shape summary (Fable, Nov 15) */ : Number(process.env.JOURNEY_FROM ?? 2.1);
 // It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
-const STYLE_END = Number(process.env.STYLE_END ?? MARKS.cloth - (WIDE ? 0.4 : 0.6));
+const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
 const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? 2.7)) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
@@ -768,6 +768,8 @@ async function pencilHem(secs = 0.7) {
   return { frames: join(dir, '%04d.png'), last: join(dir, `${String(frames).padStart(4, '0')}.png`) };
 }
 const hands = {};
+// The wall right of the form on a computer, where 'beside' lines are written (from 780px to a margin at the right).
+const BESIDE_ROOM = VW - 780 - 48;
 // where 'beside': on a computer, written on the bare wall right of the form, not over its top (Fable's cold read,
 // Dec 8: the words ran across the form's shoulders).
 async function note(line0, where) {
@@ -777,7 +779,7 @@ async function note(line0, where) {
   const key = beside ? `beside:${line}` : big ? `big:${line}` : line;
   if (hands[key]) return hands[key];
   const pos = beside ? 'left:780px;top:330px' : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
-  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : HAND.size, max = big ? VW - 40 : HAND.max;
+  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
@@ -787,7 +789,6 @@ async function note(line0, where) {
   await page.evaluate(() => document.fonts.load("46px 'Reenie Beanie'").then(() => document.fonts.ready));
   // Beside the form on a computer, a line too long for the wall's right side is written smaller to fit on one line
   // (the 2f review, Dec 15: "Drafted for you." ran off the edge once the laptop words grew).
-  if (beside) await page.evaluate(([room]) => { const el = document.querySelector('.hw span'), w = el.getBoundingClientRect().width; if (w > room) el.style.fontSize = `${(parseFloat(getComputedStyle(el).fontSize) * room) / w}px`; }, [VW - 780 - 48]);
   // Too wide for one line: split at the space nearest the middle, one line under the other.
   const split = await page.evaluate(([max]) => {
     const el = document.querySelector('.hw span');
@@ -799,6 +800,10 @@ async function note(line0, where) {
     el.parentElement.innerHTML = `<span>${t.slice(0, at)}</span><br><span>${t.slice(at + 1)}</span>`;
     return true;
   }, [max]);
+  // Beside the form on a computer, a line still too long for the wall right of the form is written a little smaller
+  // (the 2f review, Dec 15: "Drafted for you." ran off the edge once the laptop words grew).
+  // (and on a phone, Dec 15: the two lines of "Every pattern is drafted to fit you." ran off the sides)
+  await page.evaluate(([room]) => { const ss = [...document.querySelectorAll('.hw span')], w = Math.max(...ss.map((x) => x.getBoundingClientRect().width)); if (w > room) for (const x of ss) x.style.fontSize = `${(parseFloat(getComputedStyle(x).fontSize) * room) / w}px`; }, [beside ? BESIDE_ROOM : max]);
   // On a phone a line that fits on one sits half a line lower, in the middle of the room kept for two, so it isn't
   // far above what it is about (Cat, Dec 8: "if narration is one line it can be lowered slightly").
   if (!WIDE && !big && !split) await page.evaluate((dy) => { document.querySelector('.hw').style.top = `${30 + dy}px`; }, Math.round(size * 0.525));
@@ -856,7 +861,7 @@ const PHOTO_HOLD = process.env.PHOTO_HOLD ?? 'pin';
 async function photoMoment(line = 'Start from a photo.', lineEnd = 4.1) {
   const drawn = await canvasMoment(4.4, `
     const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
-    const k = ${WIDE ? 1.6 : 2.1}, px0 = ${WIDE ? 500 : 120}, py0 = ${WIDE ? 220 : 510}; // a computer's pair centred on the wall (Cat, Dec 15: "wonky placement") // lower on a phone, clear of the two lines of words (Cat, Dec 8)
+    const k = ${WIDE ? 1.6 : 2.1}, px0 = ${WIDE ? 500 : 120}, py0 = ${WIDE ? 300 : 510}; /* lower on a computer, clear of the bigger words (Cat, Dec 15) */ // a computer's pair centred on the wall (Cat, Dec 15: "wonky placement") // lower on a phone, clear of the two lines of words (Cat, Dec 8)
     const iw = 250 * k, ih = 330 * k, pad = 14 * k, pw = iw + 2 * pad, ph = ih + pad + 56 * k;
     // Up from the first frame: the collection dissolves straight into it, no bare wall between (Dec 9).
     const p = 1;
@@ -960,7 +965,7 @@ async function wallOpening() {
       g.drawImage(wall, (W - wall.width * k) / 2, (H - wall.height * k) / 2, wall.width * k, wall.height * k);
       g.setTransform(W / VW, 0, 0, W / VW, 0, 0);
       op.paintWallOpening(g, P.from, P.to, t);
-      op.paintWallTitle(g, VW, t, wide ? 76 : 60, wide, P.label);
+      op.paintWallTitle(g, VW, t, op.TITLE_PX[wide ? 'wide' : 'tall'], wide, P.label);
       out.push(c.toDataURL('image/jpeg', 0.95));
     }
     return out;
@@ -1017,6 +1022,8 @@ const piecesPic = async (ink, width) => {
 // Measure: the numbers written in pencil on the calico form, each along a dotted tape line round it (Cat, Dec 8: the
 // list of measurements on black was dull and "the black bar is not needed"; the plan she said yes to).
 const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', 0.1, 0.43], ['hip', '90', 0.55, 0.61]];
+// TAPE_LATE: how much later than before the tape slides in and the numbers follow, so the snap lands on the beat drop.
+const TAPE_LATE = Number(process.env.TAPE_LATE ?? 1.1);
 const numbersMoment = (dur) => canvasMoment(dur, `
   const ease = (x) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
   // The welcome's form at the size the opening leaves it, coming slowly closer, with no straight edge cut across it and
@@ -1069,7 +1076,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
   // slides in from the right and snaps round the whole form's waist, then its number is written. Then bust and hip in pencil.
   const ORDER = { waist: 0, bust: 1, hip: 2 };
   ${JSON.stringify(TAPE_NUMBERS)}.forEach(([name, v, y, r]) => {
-    const i = ORDER[name], yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = name === 'waist' ? 0.3 : 1.6 + (i - 1) * 0.75;
+    const i = ORDER[name], yy = wy + (y - 0.1) * S, hw = r * S * 1.03, at = (name === 'waist' ? 0.3 : 1.6 + (i - 1) * 0.75) + ${TAPE_LATE} /* the tape snaps shut on the beat drop (Cat, Dec 15: at 0:06.8) */;
     const p = ease((t - at) / (name === 'waist' ? 1.1 : 0.7));
     if (p <= 0) return;
     if (name === 'waist') {
@@ -1520,7 +1527,7 @@ const CUTS = {
     const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, notes: [[said, 0.15, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
     const CHECK = { from: (T.check ?? T.end - 2.6) + 0.9, dur: 3.4, speed: 0.6 };
-    const drafted = await note('Drafted for you.', 'beside'); // one line, so the form can sit higher (Cat, Dec 15)
+    const drafted = await note(process.env.DRAFTED_LINE ?? 'Every pattern is drafted to fit you.', 'beside'); // the story told whole, Measure once. then this (Cat, Dec 15 12:15 pm)
     // Every measurement the dress is drafted from, the app's Your measurements page gliding down (Cat, Nov 18: show
     // more than the first five); the Do these look right? page when the take has no list.
     const LIST = join(SHOTS, 'list.mp4');
@@ -1543,7 +1550,7 @@ const CUTS = {
       // on it under both lines. TOUR_TAPE=1 puts the waist page back.
       released ? shaping : process.env.TOUR_TAPE === '1'
         ? await dissolve(await dissolve(await wallOpening(), shaping, 0.5), await piece({ onWall: true, src: await numbersMoment(4.8), dur: 4.8, fadeOut: 0.3, notes: [[drafted, 0.3, 4.5]] }), 0.5)
-        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6 + OPEN_XF), dur: 6.6 + OPEN_XF, fadeOut: 0, notes: [[said, 0.2, 3.0], [drafted, 3.3, 6.3]] }), 0.5),
+        : await dissolve(await wallOpening(), /* the form gone quickly, not lingering as a ghost (Fable, Dec 9) */ await piece({ onWall: true, src: await numbersMoment(6.6 + OPEN_XF + TAPE_LATE), dur: 6.6 + OPEN_XF + TAPE_LATE, fadeOut: 0, notes: [[said, 0.2, 3.0 + TAPE_LATE], [drafted, 3.3 + TAPE_LATE, 6.3 + TAPE_LATE]] }), 0.5),
     ];
     // No title card before chapter 1 (Cat, Nov 17: take out this screen): How it works goes straight to Measure.
     // The form fades out at the same pace as the Style room fades in, one crossfade, never the form fading alone on the
@@ -1640,7 +1647,7 @@ const CUTS = {
       // The pattern eases straight into the dress turning, no beat of bare wall between (Dec 8 check).
       await (async () => {
         const drafts = existsSync(join(SHOTS, 'draft.mp4'));
-        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(await dissolve(await styleJourney(), process.env.CLOTH_TAKE === '0' ? await shopMoment() : await clothMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
+        const before = existsSync(PIECES_MARKS) ? (drafts ? await dissolve(!WIDE && process.env.CLOTH_PHONE !== '1' ? await styleJourney() /* on a phone straight from the styling into the drafting, the fabric left to the laptop (Cat, Dec 15) */ : await dissolve(await styleJourney(), process.env.CLOTH_TAKE === '0' ? await shopMoment() : await clothMoment(), 1.0 /* held still and eased in, no jump into the fabric (Cat, Dec 9) */), await draftItMoment('The pattern follows.'), 0.5) /* the app's pattern screen left out: the drafting on the wall is the pattern (Cat, Dec 8: "Don't show this tool") */ : await dissolve(await dissolve(await styleJourney(), await shopMoment(), 0.6), await piecesMoment(), 0.6)) : process.env.TOUR_SHOP !== '1' ? (existsSync(join(SHOTS, 'draft.mp4')) ? await dissolve(await dissolve(await styleJourney(), await draftItMoment('The pattern follows.'), 0.4), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.', noteAt: -1 }), 0.4) : await dissolve(await styleJourney(), await patternMoment({ dur: 2.6, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4)) : await dissolve(await dissolve(await styleJourney(), await patternMoment({ dur: 2.4, fadeIn: 0, fadeOut: 0, line: 'The pattern follows.' }), 0.4), await shopMoment(), 0.6);
         const turn = await piece({ shot: 'round', from: 3, dur: TURN_DUR, speed: 1, fadeIn: 0, fadeOut: 0, ...(WIDE ? { zoom: [1.12, 1.12], at: [0.38, 0.5] /* set right of the words: Before you cut. touched the sleeve (Nov 18) */ } : { zoom: [1, 1], at: [0.5, 0.5] } /* the whole dress, neck to hem, on its card (Fable, Dec 8: the neck was cut off) */), notes: [[await note('Seams meet. Hem sits level.'), 0.6, TURN_DUR - 0.3], ...(process.env.HEM_PENCIL === '0' ? [] : [[await pencilHem(), TURN_DUR - 2.2, TURN_DUR - 0.3]])] });
         beats.turnIn = length(before) - 0.6;
         beats.turnLen = length(turn);
@@ -1653,7 +1660,7 @@ const CUTS = {
           await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
           await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
         // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
-        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), Number(process.env.SEW_XF ?? 1.6)); // slower, smoother into the steps (Cat, Dec 15)
+        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, dur: ROOM_AGAIN.dur + Number(process.env.SEW_HOLD ?? 0.8) /* a beat longer in the room (Cat, Dec 15) */, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), Number(process.env.SEW_XF ?? 1.6)); // slower, smoother into the steps (Cat, Dec 15)
         const both = await dissolve(printing, sewing, 1.2);
         return both;
         };

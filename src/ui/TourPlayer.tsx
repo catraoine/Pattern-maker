@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { FilmBar, useFilm } from './FilmControls';
-import { WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, WALL_POSES, wallGlide } from './filmOpening';
+import { WALL_OPENING_END, openingAt, paintOpening, paintTitle, paintWallOpening, paintWallTitle, TITLE_PX, WALL_POSES, wallGlide } from './filmOpening';
 import { welcomeFormOn } from './ContourForm';
 
 // The tour: the walkthrough video, full screen, opened from the play button on the welcome's dress form.
@@ -190,7 +190,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
         g.setTransform(dpr * fit.k, 0, 0, dpr * fit.k, dpr * (fit.x - box.left), dpr * (fit.y - box.top));
         if (onWall) {
           paintWallOpening(g, WALL_POSES[shape].from, WALL_POSES[shape].to, shown);
-          paintWallTitle(g, f.vw, shown, shape === 'wide' ? 76 : 60, shape === 'wide', WALL_POSES[shape].label);
+          paintWallTitle(g, f.vw, shown, TITLE_PX[shape], shape === 'wide', WALL_POSES[shape].label);
         } else {
           paintOpening(g, f.r, f.vw, f.vh, shown);
           paintTitle(g, f.vw, f.vh, shown, shape === 'wide' ? 62 : 52);

@@ -231,12 +231,14 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
  *  page the film opens on draws it, in the take's page pixels, as the app drew them in release FL (measured from the
  *  app's own form, ContourForm's formAnchor, with the take's header left out as record-tour-shots.mjs does). Re-measure
  *  if the welcome's or the measuring pages' layout changes. */
+/** How it works at the narration's size: on a computer the bigger narration (Cat, Dec 15: "make how it works text bigger to match"). */
+export const TITLE_PX = { tall: 60, wide: 135 } as const;
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   tall: {
     from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
     // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
     // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
-    to: { S: 212.16, x: 216, y: 466.6, box: { x: -24, y: 173, w: 480, h: 475.07 }, fade: 0.3 }, // up 32 under the one-line "Drafted for you." (Cat, Dec 15)
+    to: { S: 212.16, x: 216, y: 490.6, box: { x: -24, y: 197, w: 480, h: 475.07 }, fade: 0.3 }, // down 24 again so the two-line "Every pattern is drafted to fit you." sits just above it (Cat, Dec 15 12:15 pm)
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 169.81, size: 34 },
   },
