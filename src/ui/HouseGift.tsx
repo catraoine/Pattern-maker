@@ -111,28 +111,31 @@ function GiftCard({ taste, from, onOpen, onLater }: { taste: GiftTaste; from: HT
   );
 }
 
-/** A small brass key: a three-lobed bow, a collar, the shank and two bits, with a glint that crosses it now and then. */
+/** An old brass key on a big round key ring, the ring hooked over a nail in the wall (Cat's third key, Dec 15: the
+ *  ring reads as "keys" at a glance). Drawn back to front: nail, the key's ornate bow, then the ring threaded through it. */
 function BrassKey() {
   return (
-    <svg viewBox="0 0 40 96" aria-hidden="true">
+    <svg viewBox="0 0 40 100" aria-hidden="true">
       <defs>
         <linearGradient id="gift-brass" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0" stopColor="#f1dfae" />
+          <stop offset="0" stopColor="#f3e2b2" />
           <stop offset="0.45" stopColor="#c9a65f" />
-          <stop offset="1" stopColor="#8a6a32" />
+          <stop offset="1" stopColor="#86662f" />
         </linearGradient>
       </defs>
-      <path d="M20 0 L20 9" stroke="#2b2418" strokeWidth="0.9" />
-      <circle cx="20" cy="10" r="1.6" fill="#2b2418" />
-      <g fill="url(#gift-brass)" stroke="#3b2c12" strokeWidth="0.9" strokeLinejoin="round">
-        <path d="M20 13 C14 13 11 17 13 21 C8 21 7 28 12 30 C11 35 16 38 20 35 C24 38 29 35 28 30 C33 28 32 21 27 21 C29 17 26 13 20 13 Z" />
-        <rect x="16.5" y="35" width="7" height="4" rx="1" />
-        <rect x="18.3" y="39" width="3.4" height="46" rx="1" />
-        <path d="M21.7 74 H29 V79 H26 V82 H21.7 Z" />
-        <path d="M21.7 85 H27 V90 H21.7 Z" />
+      <circle cx="20" cy="7" r="1.7" fill="#2b2418" />
+      <g fill="url(#gift-brass)" stroke="#3b2c12" strokeWidth="0.8" strokeLinejoin="round">
+        <path fillRule="evenodd" d="M20 23.5 C16.6 23.5 15.6 26.4 16.6 28 C13.4 28.2 12.4 32.6 15.2 34.2 C14.6 37.6 18 39.4 20 37.6 C22 39.4 25.4 37.6 24.8 34.2 C27.6 32.6 26.6 28.2 23.4 28 C24.4 26.4 23.4 23.5 20 23.5 Z M20 27.4 A3.2 3.2 0 1 0 20.01 27.4 Z" />
+        <rect x="16.8" y="38.4" width="6.4" height="2.2" rx="0.9" />
+        <rect x="17.6" y="41.4" width="4.8" height="1.8" rx="0.8" />
+        <rect x="18.4" y="43.2" width="3.2" height="43" rx="1.2" />
+        <path d="M21.6 72 H28.6 V76.5 H25.6 V79.5 H28.6 V84 H21.6 Z" />
+        <circle cx="20" cy="87" r="1.9" />
       </g>
-      <circle cx="20" cy="25" r="3.2" fill="none" stroke="#3b2c12" strokeWidth="0.9" />
-      <path d="M17 19 Q20 17 23 19" fill="none" stroke="#fff6dc" strokeWidth="0.8" opacity="0.7" />
+      <circle cx="20" cy="18" r="11" fill="none" stroke="#3b2c12" strokeWidth="3.6" />
+      <circle cx="20" cy="18" r="11" fill="none" stroke="url(#gift-brass)" strokeWidth="2.2" />
+      <path d="M12.5 11.5 A11 11 0 0 1 17 7.4" fill="none" stroke="#fff6dc" strokeWidth="0.9" strokeLinecap="round" opacity="0.8" />
+      <path d="M18.9 45 V84" stroke="#fff6dc" strokeWidth="0.6" opacity="0.55" />
     </svg>
   );
 }

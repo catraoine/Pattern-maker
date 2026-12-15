@@ -1347,7 +1347,7 @@ export default function App() {
                     <ArtNote />
                     <RoomSecrets room="style-cover" />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
-                    <HouseGift spot="style" account={account} keyAt={[0.655, 0.012, 0.055, 0.132]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
+                    <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
                     <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" />
                   </>
                 ) : cover === 'measure' ? (

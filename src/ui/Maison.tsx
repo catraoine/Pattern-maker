@@ -229,7 +229,7 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
           )}
           <button type="button" ref={plaque} className="house-plaque maison-plaque" data-lc-name="brass plaque" data-lc-depth="1" data-lc-on="wall" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
           {/* The hidden gift's key, high on the Print floor's wall beside its lamp, in a season it hangs on the house. */}
-          <HouseGift spot="house" account={account} keyAt={fit(wide, [0.69, 0.25, 0.04, 0.095]) as [number, number, number, number]} boxAt={fit(wide, [0.585, 0.419, 0.045, 0.03]) as [number, number, number, number]} />
+          <HouseGift spot="house" account={account} keyAt={fit(wide, [0.682, 0.247, 0.05, 0.12]) as [number, number, number, number]} boxAt={fit(wide, [0.585, 0.419, 0.045, 0.03]) as [number, number, number, number]} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />

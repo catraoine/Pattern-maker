@@ -21,7 +21,7 @@
   overflow: visible;
 }
 .gift-key {
-  transform-origin: 50% 10%;
+  transform-origin: 50% 7%;
   animation: gift-key-sway 7s ease-in-out infinite;
 }
 /* The glint: a soft light crossing the brass, then a long rest, so it catches the eye without asking for it. */
@@ -115,12 +115,17 @@
   letter-spacing: 0;
   text-transform: none;
 }
+/* Brand type rules: Instrument Sans only at its loaded 400 and 500 (no faked bold), a clear size step from the lead to
+   the line under it, and no word left alone on a line. */
 .gift-card .gift-lead {
-  font-weight: 600;
+  margin-bottom: 12px;
+  font: 500 20px/1.3 var(--sans);
+  text-wrap: balance;
 }
 .gift-card .gift-more {
-  font-size: 14px;
-  color: #5b5246;
+  font: 400 16px/1.45 var(--sans);
+  color: #4a4236;
+  text-wrap: pretty;
 }
 .gift-card .gift-go {
   display: block;
@@ -130,7 +135,7 @@
   border: 0;
   background: #1d1912;
   color: #f3ead8;
-  font: 600 13px/1 var(--mono);
+  font: 500 14px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   cursor: pointer;
@@ -142,8 +147,10 @@
   background: none;
   color: #1d1912;
   text-decoration: underline;
-  font: inherit;
-  font-size: 14px;
+  text-underline-offset: 3px;
+  font: 400 16px/1.2 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
   cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
