@@ -106,3 +106,11 @@ describe('crash alert emails', () => {
     expect(crashAlertFor(50, 52, crash(), day, 'x@example.com').text).toContain('last crash email today');
   });
 });
+
+describe("a pattern check's report", () => {
+  it('is stored with the crashes but never emailed as one', async () => {
+    const { sent, alerts } = await run([[{ ...crash('# of # failed: Waistband to waist seam: band # cm, waist seam # cm'), where: 'pattern' }]]);
+    expect(sent).toEqual([]);
+    expect(alerts.n[`${day}/real`] ?? 0).toBe(0);
+  });
+});

@@ -75,6 +75,7 @@ import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
+import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
 import { HouseGift } from './ui/HouseGift';
@@ -96,6 +97,7 @@ import { PointEditContext } from './ui/PointEditor';
 import { Mode, finishFor, keepFinish, modeOf } from './mode';
 
 import { printableFor } from './printable';
+import { optionsLine } from './report/patternCheck';
 import { GARMENT_DRAFTING, cutChoices, dressOf, hoodieChoicesOf, jumpsuitChoicesOf, knitDressChoicesOf, lingerieChoicesOf, outerChoicesOf, skirtStyleOf, teeChoicesOf, trousersChoicesOf, trousersStyleOf, type DraftInputs, type Drafts } from './garmentDrafts';
 import { isRangeGarment, rangeSlot, teeFitOf } from './garmentRange';
 import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from './savedWork';
@@ -658,6 +660,8 @@ export default function App() {
   // An Archive cut keeps its credit while it's the same garment; its details can still be changed.
   const fromArchive = [archiveCut(saved.archive)].find((c) => c?.garment === garment);
   // Leather is bought by the hide: say how much on the pattern and in the tech pack.
+  // The garment's options in words, for a check at Print that fails on this person's pattern (never a measurement).
+  const design = useMemo(() => optionsLine(garment, GARMENT_DRAFTING[garment].choices(saved)), [garment, saved]);
   const printable = useMemo((): Printable | undefined => {
     const hideLay = drafted?.lays.find((l) => l.hide);
     return drafted && hideLay ? { ...drafted, guide: { ...drafted.guide, fabric: [...(drafted.guide.fabric ?? []), `Leather to buy: ${layAmount(hideLay)}.`] } } : drafted;
@@ -1348,14 +1352,14 @@ export default function App() {
                     <RoomSecrets room="style-cover" />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" />
+                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" />
+                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" stands={[100, 'the form']} />
                 ) : cover === 'export' ? (
-                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" />
+                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (
-                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" />
+                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                 )
               }
               onClose={() => setCover(undefined)}
@@ -1396,6 +1400,7 @@ export default function App() {
           )}
           {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
           {onWall && <EasierReading />}
+          {showWall && <WallWordBlur />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
@@ -2009,6 +2014,7 @@ export default function App() {
               profile={profile}
               title={title}
               lookName={lookName}
+              design={design}
               fit={'fit' in current ? current.fit : 'close'}
               finish={finish}
               onFinish={setFinish}

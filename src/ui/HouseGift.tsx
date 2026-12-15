@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { Account } from '../account';
 import { GIFT_DAYS, keyShows, readGift, saveGift, seasonOf, spotOf, tasteFor, type GiftSpot, type GiftTaste } from '../houseGift';
 import { ownerViewOn } from '../ownerView';
+import { lc } from './layerTags';
 
 // The hidden gift (Cat's picks, Dec 15; the rules are in src/houseGift.ts): a small brass key hangs high on the wall by a
 // lamp and catches the light now and then. A tap turns it in the air and a gift box appears below; the box opens "A gift
@@ -38,9 +39,7 @@ export function HouseGift({ spot, account, keyAt, boxAt }: { spot: GiftSpot; acc
           className={stage === 'turning' ? 'gift-key turning' : 'gift-key'}
           style={at(keyAt)}
           aria-label="A little brass key"
-          data-lc-name="gift key"
-          data-lc-depth="1.5"
-          data-lc-on="wall"
+          {...lc('gift key', 3, 'wall')}
           onClick={(e) => {
             e.stopPropagation();
             if (stage !== 'key') return;
@@ -58,9 +57,7 @@ export function HouseGift({ spot, account, keyAt, boxAt }: { spot: GiftSpot; acc
           className="gift-box"
           style={at(boxAt)}
           aria-label="A gift box"
-          data-lc-name="gift box"
-          data-lc-depth="2"
-          data-lc-on="floor"
+          {...lc('gift box', 30)}
           onClick={(e) => {
             e.stopPropagation();
             setStage('card');

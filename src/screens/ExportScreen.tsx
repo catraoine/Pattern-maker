@@ -8,6 +8,8 @@ import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
 import { checkPattern } from '../engine/qc';
+import { geometryChecks } from '../engine/patternGeometry';
+import { reportPatternChecks } from '../report/patternCheck';
 import type { Piece } from '../engine/piece';
 import type { SewingGuide } from '../engine/instructions';
 import type { SpecRow } from '../engine/techpack';
@@ -84,6 +86,8 @@ interface Props {
   title: string;
   /** The collection look's name while the pattern is still that look, for the print's title card. */
   lookName?: string;
+  /** The garment's options in words (optionsLine), sent with any check that fails on this person's pattern. */
+  design?: string;
   fit: string;
   garment: Garment;
   finish: Finish;
@@ -160,7 +164,7 @@ const printedDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric
 
 const FRACTION_WORDS: Record<string, string> = { '⅛': '1-8', '¼': '1-4', '⅜': '3-8', '½': '1-2', '⅝': '5-8', '¾': '3-4', '⅞': '7-8' };
 
-export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
+export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, design, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
   // The booklet's sewing drawings take the garment's colour, as on screen (Cat's colour by side, Dec 5).
   const colour = useContext(DiagramColour);
   const can = (t: ProTool) => shows(mode, t);
@@ -230,16 +234,26 @@ export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeas
       made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
     [made, toPrint, title, lookName, madeFor, date, finish.atelier, edition, credit, code, paper],
   );
-  // The seam check walks the garment's own pieces and its pockets; its lining and facings follow them.
+  // The seam check walks the garment's own pieces and its pockets, and its waistband against the waist seam; its lining
+  // and facings follow them. Then every piece's lines and notches are walked as the nightly check walks every design
+  // (Cat, Dec 11: check each person's own pattern before it prints), so a fault on this body shows here too.
   const checks = useMemo(() => {
     if (!made) return [];
     // A dress with its waist seam moved off the waist: the seam is checked against its own girth, not the waist's.
     const waist = (made.spec.find((r) => /^Waist seam, /.test(r.label)) ?? made.spec.find((r) => isWaistRow(r.label)))?.finished;
-    return checkPattern(
-      made.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'),
-      { finishedWaist: typeof waist === 'number' ? waist : undefined },
-    );
+    return [
+      ...checkPattern(
+        made.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'),
+        { finishedWaist: typeof waist === 'number' ? waist : undefined, bands: made.pieces.filter((pc) => pc.kind === 'waistband') },
+      ),
+      ...geometryChecks(made.pieces),
+    ];
   }, [made]);
+  // A check that fails on a person's own pattern is sent to us too, with the options only, so the drafting rule gets
+  // fixed for everyone (Cat, Dec 11). Not the example body's: the nightly check walks that one every night.
+  useEffect(() => {
+    if (design && !example && !imported) reportPatternChecks(checks, design);
+  }, [checks, design, example, imported]);
   const drafting = useMemo(() => (made ? made.pieces.filter((pc) => pc.draft).map((pc) => ({ piece: pc.name, points: pc.draft!.points })) : []), [made]);
   // The draft-it-by-hand guide: every garment piece that carries its draft (not the facings and lining).
   const byHand = useMemo(

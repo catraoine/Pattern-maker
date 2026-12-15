@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useRef, useState, type KeyboardEvent } from 'reac
 import { CloseX } from './CloseX';
 import { RoomSecrets } from './RoomSecrets';
 import { NoteTag } from './RoomNote';
+import { lc } from './layerTags';
 import { GarmentFabric } from './FabricFill';
 import type { MyFabric } from '../engine/fabrics';
 
@@ -33,15 +34,17 @@ export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; 
         </picture>
         <RoomSecrets room={wide ? 'sew-wide' : 'sew-tall'} />
         {/* The tag hangs off the sewing table's front edge, clear of the pin and the chair. */}
-        <NoteTag id="sew" at={wide ? [0.555, 0.505] : [0.93, 0.553]} label="The tag on the sewing table" />
+        <NoteTag id="sew" at={wide ? [0.555, 0.505] : [0.93, 0.553]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
         <div className="sew-finished-board">
           <p className="sew-finished-words">
             <span className="sew-finished-big">Finished</span>
             <span>Your {name}</span>
           </p>
           {/* In its own cloth: Sewing mode sits outside the Style page's cloth, so the flat came out black (FQ walk). */}
+          {/* Pinned to the wall above the machine. In the wide room the machine's tap place reaches higher than its
+              drawing (room for its stitch), so their boxes meet though the drawings don't: looked at Dec 15. */}
           {flat && (
-            <div className="sew-finished-piece">
+            <div className="sew-finished-piece" {...lc('the finished piece', 5, 'wall', 'the sewing machine')}>
               <GarmentFabric fabric={fabric}>{flat}</GarmentFabric>
             </div>
           )}

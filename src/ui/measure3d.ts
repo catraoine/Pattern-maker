@@ -8,6 +8,7 @@ import { FORM_FLOOR, FORM_LEG, FORM_LEG_X } from './ContourForm';
 import { cap, material, sweep } from './allRoundMesh';
 import { GILD, GROUND, hex } from './palette';
 import LIMBS from './measureLimbs.json';
+import { drawnLook, type DrawnLook } from './measure3dDrawn';
 import { drape, flush, girthOn, hit, join, lengthOn, type Part, type Surface } from './measure3dPaths';
 
 type V3 = [number, number, number];
@@ -107,7 +108,7 @@ export function lengthPath(a: number, y0: number, y1: number): TapePt[] {
 
 /** The tape's face: ivory, a long mark each centimetre and a short one every 2 mm, all from its top edge; no numbers
  *  (Cat, 2026-10-28). One tile is 10 cm. */
-function tapeTexture(maxAniso: number, dark = false, colours?: { face: string; ink: string }) {
+function tapeTexture(maxAniso: number, dark = false, colours?: { face: string; ink: string }, crisp = false) {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 128;
@@ -117,10 +118,19 @@ function tapeTexture(maxAniso: number, dark = false, colours?: { face: string; i
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = colours?.ink ?? (dark ? TAPE : TAPE_INK);
   const perMm = c.width / 100;
-  for (let mm = 0; mm < 100; mm += 2) {
-    const long = mm % 10 === 0;
-    const x = mm * perMm;
-    g.fillRect(x - (long ? 2.5 : 1.5), 0, long ? 5 : 3, c.height * (long ? 0.5 : 0.28));
+  if (crisp) {
+    // Crisp (Cat, Dec 10: the tape measure crisper everywhere): at the clip's size the 2 mm marks ran together into a
+    // grey haze, so the drawn look marks each centimetre bold and each half centimetre short, all in the full ink.
+    for (let mm = 0; mm < 100; mm += 5) {
+      const long = mm % 10 === 0;
+      g.fillRect(mm * perMm - (long ? 5 : 3.5), 0, long ? 10 : 7, c.height * (long ? 0.55 : 0.32));
+    }
+  } else {
+    for (let mm = 0; mm < 100; mm += 2) {
+      const long = mm % 10 === 0;
+      const x = mm * perMm;
+      g.fillRect(x - (long ? 2.5 : 1.5), 0, long ? 5 : 3, c.height * (long ? 0.5 : 0.28));
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -452,6 +462,8 @@ export interface MeasureFrame {
   /** How much of the waist string is on, 0 to 1, and how far its knot is tied, 0 to 1 (both on when left out). */
   string?: number;
   knot?: number;
+  /** The drawn model's eyes closed for this frame (a blink). */
+  blink?: boolean;
 }
 
 /** How the form is lifted off the black ground (mock-ups for Cat, Nov 10: "the black on black is hard to see"):
@@ -617,8 +629,8 @@ function fitBody(body: WholeBody) {
   return { pos: out, joints };
 }
 
-export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot, lift: Lift = 'none', limbs = true, finish: Finish = 'satin', limbData: typeof LIMBS = LIMBS, darkTape = false, shade?: string, tapeColours?: { face: string; ink: string }, tapeShadow = false, whole?: WholeBody, tapeCm = 1.6, id?: string, knotFront = false) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
+export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot, lift: Lift = 'none', limbs = true, finish: Finish = 'satin', limbData: typeof LIMBS = LIMBS, darkTape = false, shade?: string, tapeColours?: { face: string; ink: string }, tapeShadow = false, whole?: WholeBody, tapeCm = 1.6, id?: string, knotFront = false, drawn?: DrawnLook) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: !!drawn, preserveDrawingBuffer: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.9;
@@ -826,7 +838,7 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
   // The opening clip shows the string alone: an unseen stand-in keeps the tape's parts below from failing.
   if (!hasTape) shot = { ...shot, path: [{ p: [0, 9, 0], n: [0, 0, 1] }, { p: [0.01, 9, 0], n: [0, 0, 1] }] };
 
-  const tex = tapeTexture(renderer.capabilities.getMaxAnisotropy(), darkTape, tapeColours);
+  const tex = tapeTexture(renderer.capabilities.getMaxAnisotropy(), darkTape, tapeColours, !!drawn);
   const tapeMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const rib = ribbon(shot.path, tapeCm / CM);
   const tapeMesh = new THREE.Mesh(rib.geo, tapeMat);
@@ -855,9 +867,12 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
 
   const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
   camera.up.set(0, -1, 0);
+  // The drawn look (calico, ink line, a head with a face) redraws everything built above; see measure3dDrawn.ts.
+  const ink = drawn ? drawnLook(renderer, scene, turning, formMeshes, drawn, formR, NECK_TOP + 0.06) : undefined;
 
   const render = (f: MeasureFrame, w: number, h: number) => {
-    renderer.setSize(w, h, false);
+    // Drawn at twice the size and shown at the frame's own, so the ink line is smooth.
+    renderer.setSize(drawn ? w * 2 : w, drawn ? h * 2 : h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     // The aim turns with the form: a point at (x, z) turned by the form's turn.
@@ -879,7 +894,11 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
     knot.visible = kt > 0;
     knot.scale.setScalar(Math.max(0.001, kt));
     place(end, 0, 1);
-    renderer.render(scene, camera);
+    if (ink) {
+      ink.blink(!!f.blink);
+      ink.render(camera);
+    }
+    else renderer.render(scene, camera);
   };
   return { render, total: rib.total * CM, view: shot.view };
 }

@@ -24,7 +24,8 @@ const CrashSchema = z
   .object({
     message: z.string().max(1_000),
     stack: z.string().max(8_000).optional(),
-    where: z.enum(['error', 'promise', 'render', 'sync', 'draft']),
+    // 'pattern': a check at Print found something on a person's own pattern (Dec 15); not a crash.
+    where: z.enum(['error', 'promise', 'render', 'sync', 'draft', 'pattern']),
     view: z.string().max(30),
     version: z.string().max(40),
     browser: z.string().max(40),

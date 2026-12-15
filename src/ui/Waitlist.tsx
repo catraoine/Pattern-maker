@@ -142,7 +142,7 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
 
   return (
     <div className="stack waitlist">
-      {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10), on a black bar (Cat, Dec 9). */}
+      {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10), on a champagne bar (Cat, Dec 9; champagne Dec 15). */}
       <p className="waitlist-line waitlist-soon">Opening 2027. {FOUNDING_LINE}</p>
       <form className="stack" onSubmit={join}>
         <div className="field plain waitlist-email">
