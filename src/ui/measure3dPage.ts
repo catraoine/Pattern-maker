@@ -41,7 +41,16 @@ const caption = document.createElement('div');
 const band = document.createElement('div');
 band.style.cssText = `position:absolute;left:0;right:0;bottom:0;height:${Math.round(h * 0.17)}px;background:linear-gradient(to bottom,rgba(220,213,199,0),#dcd5c7 28%)`;
 caption.style.cssText = `position:absolute;left:0;right:0;bottom:${Math.round(h * 0.045)}px;padding:0 ${Math.round(w * 0.08)}px;text-align:center;font:500 ${Math.round(w * 0.047)}px/1.3 'Instrument Sans',sans-serif;color:#2b2418;opacity:0`;
-if (drawn) {
+if (drawn && q.get('bg') === 'chalk') {
+  // On flat chalk (Dec 15: the How to do it card is chalk in the light look, and the clip sits in it seamlessly): the
+  // words in ink with a close chalk halo, so they still read where they lie over the calico body in a close view.
+  document.documentElement.style.background = 'none';
+  document.body.style.background = '#e9e4da';
+  document.body.style.cssText += `;width:${w}px;height:${h}px;position:relative;overflow:hidden`;
+  band.style.display = 'none';
+  const halo = Math.max(2, Math.round(w * 0.004));
+  caption.style.textShadow = Array.from({ length: 8 }, () => `0 0 ${halo}px #e9e4da`).join(',');
+} else if (drawn) {
   // Over the wall, untouched: the words in cream with a hairline of shadow, and no chalk band.
   document.documentElement.style.background = 'none';
   document.body.style.background = `#5f5f5f url(/wall/cement-${w > h ? 'wide' : 'tall'}.jpg) center/cover`;

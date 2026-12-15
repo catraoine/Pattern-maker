@@ -108,7 +108,7 @@ export function lengthPath(a: number, y0: number, y1: number): TapePt[] {
 
 /** The tape's face: ivory, a long mark each centimetre and a short one every 2 mm, all from its top edge; no numbers
  *  (Cat, 2026-10-28). One tile is 10 cm. */
-function tapeTexture(maxAniso: number, dark = false, colours?: { face: string; ink: string }) {
+function tapeTexture(maxAniso: number, dark = false, colours?: { face: string; ink: string }, crisp = false) {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 128;
@@ -118,10 +118,19 @@ function tapeTexture(maxAniso: number, dark = false, colours?: { face: string; i
   g.fillRect(0, 0, c.width, c.height);
   g.fillStyle = colours?.ink ?? (dark ? TAPE : TAPE_INK);
   const perMm = c.width / 100;
-  for (let mm = 0; mm < 100; mm += 2) {
-    const long = mm % 10 === 0;
-    const x = mm * perMm;
-    g.fillRect(x - (long ? 2.5 : 1.5), 0, long ? 5 : 3, c.height * (long ? 0.5 : 0.28));
+  if (crisp) {
+    // Crisp (Cat, Dec 10: the tape measure crisper everywhere): at the clip's size the 2 mm marks ran together into a
+    // grey haze, so the drawn look marks each centimetre bold and each half centimetre short, all in the full ink.
+    for (let mm = 0; mm < 100; mm += 5) {
+      const long = mm % 10 === 0;
+      g.fillRect(mm * perMm - (long ? 5 : 3.5), 0, long ? 10 : 7, c.height * (long ? 0.55 : 0.32));
+    }
+  } else {
+    for (let mm = 0; mm < 100; mm += 2) {
+      const long = mm % 10 === 0;
+      const x = mm * perMm;
+      g.fillRect(x - (long ? 2.5 : 1.5), 0, long ? 5 : 3, c.height * (long ? 0.5 : 0.28));
+    }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.RepeatWrapping;
@@ -829,7 +838,7 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
   // The opening clip shows the string alone: an unseen stand-in keeps the tape's parts below from failing.
   if (!hasTape) shot = { ...shot, path: [{ p: [0, 9, 0], n: [0, 0, 1] }, { p: [0.01, 9, 0], n: [0, 0, 1] }] };
 
-  const tex = tapeTexture(renderer.capabilities.getMaxAnisotropy(), darkTape, tapeColours);
+  const tex = tapeTexture(renderer.capabilities.getMaxAnisotropy(), darkTape, tapeColours, !!drawn);
   const tapeMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const rib = ribbon(shot.path, tapeCm / CM);
   const tapeMesh = new THREE.Mesh(rib.geo, tapeMat);

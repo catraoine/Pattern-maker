@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 
 // The measuring clips on the 3D form (Cat, Nov 11): one per measurement, shown at the top of its "How to do it"
-// sheet. Recorded from measure3d.html; the files live in public/measure-clips.
+// sheet. Recorded from measure3d.html (scripts/record-measure-clips.mjs); the files live in public/measure-clips, each with
+// its first frame as a poster, so the window shows her before the clip has loaded.
 const CLIPS = new Set([
   'waist', 'full_hip', 'waist_to_hip', 'front_waist_to_hip', 'back_waist_to_hip', 'waist_to_knee', 'waist_to_floor', 'crotch_depth', 'crotch_length',
   'full_bust', 'high_bust', 'neck', 'shoulder_width', 'shoulder_length', 'across_back', 'across_front', 'nape_to_waist', 'front_hps_to_waist', 'bust_depth',
@@ -40,12 +41,13 @@ export function HowClip({ id }: { id: string }) {
       ref={ref}
       className="how-clip"
       src={`/measure-clips/${name}.mp4`}
+      poster={`/measure-clips/${name}.jpg`}
       muted
       playsInline
       autoPlay={!still || at > 0}
       controls={still}
       preload="auto"
-      aria-label="How to take this measurement, shown on a dress form"
+      aria-label="How to take this measurement, shown on a drawn model"
       onEnded={() => setAt((a) => (a + 1) % list.length)}
     />
   );
