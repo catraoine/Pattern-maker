@@ -35,7 +35,7 @@ const STEPS: { title: string; line: string; room?: Room; go?: string; house?: tr
   { title: 'Find your way', line: 'Tap the house at the top any time to go to any room.', go: 'Start measuring', house: true },
 ];
 
-export function WelcomeJourney({ onDone }: { onDone: () => void }) {
+export function WelcomeJourney({ onDone, onHouse }: { onDone: () => void; onHouse: () => void }) {
   const [at, setAt] = useState(0);
   const box = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -47,6 +47,16 @@ export function WelcomeJourney({ onDone }: { onDone: () => void }) {
       // Storage blocked: it shows again on the next first Begin, which does no harm.
     }
     onDone();
+  };
+  // The house in the corner is a real one: it looked like the header's and did nothing (Cat, Dec 11: "house icon doesn't
+  // work from every page"). It ends the walk as Skip does and opens the house.
+  const house = () => {
+    try {
+      localStorage.setItem(SEEN, '1');
+    } catch {
+      // Storage blocked: it shows again on the next first Begin, which does no harm.
+    }
+    onHouse();
   };
   const done = useRef(end);
   done.current = end;
@@ -93,13 +103,13 @@ export function WelcomeJourney({ onDone }: { onDone: () => void }) {
             Skip
           </button>
         )}
-        <span className={step.house ? 'wj-house-icon lit' : 'wj-house-icon'} aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+        <button type="button" className={step.house ? 'wj-house-icon lit' : 'wj-house-icon'} aria-label="The house" onClick={house}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
             <path d="M3 11 12 4l9 7" />
             <path d="M5 10v10h14V10" />
             <path d="M10 20v-6h4v6" />
           </svg>
-        </span>
+        </button>
       </div>
       <div className="wj-stage" ref={stage}>
         <div className="wj-house" style={{ transform: move }}>
