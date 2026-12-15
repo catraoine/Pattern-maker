@@ -97,8 +97,8 @@ async function fadedTurn(dur) {
 const END_XF = Number(process.env.END_XF ?? 1.6);
 async function houseOverDress() {
   const line = await note('Drafted to your body.', 'big');
-  const turn = await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0, notes: [[line /* writes on at full strength, no fade (Cat, Dec 11) */, 1.6, END_TURN + 5]] });
-  const house = await piece({ onWall: true, still: await endCard(), dur: 4 + END_XF, fadeIn: 0, fadeOut: 0.8, notes: [[line.last, -1, Number(process.env.END_LINE_OFF ?? END_XF * 0.55)]] }); // gone as the house firms up, so it never sits over the name (2f review, Dec 15)
+  const turn = await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0, notes: [[line /* writes on at full strength, no fade (Cat, Dec 11) */, 1.6, END_TURN - END_XF + Number(process.env.END_LINE_OFF ?? 0.3)]] }); // goes early in the crossfade, gone before the house and name are half up, so it never prints over them (2f review, Dec 15)
+  const house = await piece({ onWall: true, still: await endCard(), dur: 4 + END_XF, fadeIn: 0, fadeOut: 0.8, notes: [] });
   return dissolve(turn, house, END_XF);
 }
 const HOUSE = `data:image/webp;base64,${readFileSync(resolve('public/rooms/house-lines.webp')).toString('base64')}`;
@@ -596,7 +596,7 @@ async function draftWow(dur) {
     .dr svg text{fill:#f1ece3!important;stroke:none!important;opacity:0}
     .dr svg text.now{fill:#e7b3a8!important}
     .dr svg .pencil *{fill:#f1ece3}
-    /* larger, and on a phone above the bottom fifth where a post's caption sits (2f review, Dec 15) */ .cap{position:fixed;left:0;right:0;bottom:${Math.round((WIDE ? BAND.pad : 0.15) * VH)}px;text-align:center;font:400 ${WIDE ? 64 : 44}px/1 'Reenie Beanie',cursive;color:#f2c2b8;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
+    /* larger, and on a phone above the bottom fifth where a post's caption sits (2f review, Dec 15) */ .cap{position:fixed;left:0;right:0;bottom:${Math.round((WIDE ? BAND.pad : 0.15) * VH)}px;text-align:center;font:400 ${WIDE ? 64 : 36}px/1 'Reenie Beanie',cursive;color:#f2c2b8;text-shadow:0.5px 0 0 rgba(0,0,0,.45),-0.5px 0 0 rgba(0,0,0,.45),0 0.5px 0 rgba(0,0,0,.45),0 -0.5px 0 rgba(0,0,0,.45),0 0 1px rgba(0,0,0,.5);white-space:nowrap}`,
   `<div class="dr">${svg}</div><p class="cap"></p>`]);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => {
