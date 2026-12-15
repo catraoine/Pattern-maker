@@ -173,6 +173,19 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         )}
       </div>
 
+      {/* The fit tester call-out (Cat, Dec 11). Wording agreed with the fit testers' lead: an interest list for the next
+          round, no dates or rewards promised. Not shown to someone who already tests. Only in the owner's own account
+          until Cat says it can show to everyone (applications aren't open as a round yet). */}
+      {ownerViewOn && !account.testerCode && (
+        <aside className="tester-callout" aria-labelledby="tcalltitle">
+          <h2 id="tcalltitle">Help shape the patterns</h2>
+          <p>Sign up and I'll be in touch when the next fit test round opens.</p>
+          <button type="button" className="tester-callout-go" onClick={() => onLegal('tester')}>
+            Apply to be a fit tester
+          </button>
+        </aside>
+      )}
+
       <div className="folds">
         <Fold id="stitle" title="Saved patterns" summary={limit === Infinity ? `${saved} saved` : `${saved} of ${limit}`} open>
           {saved === 0 ? (
