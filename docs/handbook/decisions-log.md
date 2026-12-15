@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## December 2026
 
+- **Dec 15** The look of the Maison (Cat: "overall, we want the look of the maison to be more cool, less cute"): every room, object and film in the drawn house leans cool from now on, with grown-up shapes, real design pieces and restrained colour over sweet or toy-like details. Rooms already locked change only when they are next touched. Lives in brand-and-voice.md (Naming, The Maison).
 - **Dec 11** Social calendar freeze (Cat: "Yes"): Metricool is frozen until Jan 15, 2027, and only Cat's own words change it. Creative: Plan social to launch is the only thread that edits it; other threads send their asks there. `social-and-community.md` (Calendar anchors).
 - **Dec 11** No scene in any film is cut or dropped unless Cat says "cut" ("don't infer unless I specifically say to cut... everything needs to flow smooth"); every moment flows smoothly into the next. `brand-and-voice.md` (Expert standard), `must-keep-how-it-works.md`.
 - **Dec 11** Must-keep lists (Cat: "Yes"): every film or page Cat has signed off keeps a list of what she approved, and each change is checked against it and her last approved version before it reaches her; How it works first. With it: narrative words never cover the creative except on the title spots (How it works, Drafted to your body.), and the How it works film measures the waist again, the tape going round the whole form's waist. `must-keep-how-it-works.md`, `brand-and-voice.md`, `working-with-cat.md`.
