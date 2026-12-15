@@ -1,0 +1,55 @@
+/* The welcome and welcome back laid out like the waitlist (Cat, Dec 10: "get the welcome and welcome back matching the
+   waitlist page"). */
+
+/* On a phone the waitlist's cream card rides up over the foot of the form, so the form reads as standing behind the
+   words; the welcome's stopped short of it, with the form fading out on the wall above. The card rises the same way
+   here. The form stays its size: the measuring pages draw it at the welcome's size (--welcome-hero-h). */
+@media (max-width: 959.98px) and (min-height: 621px) {
+  /* Moved, not given less room: the form takes whatever room is left above the words, so a smaller gap only grew it.
+     The title moves furthest, so the card's top edge crosses the form; Begin and the fine print less, keeping the card
+     filled down to its foot as the waitlist's is. Not while the form's room is measured (form-room), when Begin and the
+     fine print must step out of the flow (50-full-form.css). */
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step) > :is(h1, .stack, .fineprint) {
+    position: relative;
+  }
+  /* The form behind the card, so its foot doesn't draw over the words. */
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step) > .welcome-hero {
+    z-index: -2;
+  }
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step) > h1 {
+    top: -64px;
+  }
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step) > .stack {
+    top: -36px;
+  }
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step) > .fineprint {
+    top: -14px;
+  }
+  /* Welcome back has only Carry on under its title, so its card is short: it ends a little under the button, with the
+     same space above the title, between the title and Carry on, and under Carry on (Cat, Dec 15). The card's height is
+     those three gaps plus the one-line title (38px) and the button (56px). */
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step):has(.resume-go) > .stack {
+    top: -38px;
+  }
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling, .waitlist-page, .form-room) .welcome-card:not(.measure-step):has(.resume-go)::before {
+    top: calc(var(--words-t, 0px) - 44px);
+    bottom: auto;
+    height: calc(3 * 44px + 38px + 56px);
+  }
+}
+
+/* On a computer the words' column hugs the title, and Welcome back is short, so its card came in narrow and Carry on with
+   the piece's name ran to two lines. The column takes the welcome's width instead, the card and the form in the same
+   places as on the welcome. */
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .welcome-card:not(.measure-step):has(.resume-go) {
+    grid-template-columns: minmax(0, 52svh) min(560px, 44vw);
+  }
+}
+
+/* Opening 2027 on champagne, the colour of the woven label's stitched edge, now that Join is the black label below it: two
+   black bars one over the other read heavy (Cat's B, Dec 15). Ink words, as on the label's edge. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+  background: #cfb98e;
+  color: #1d1912;
+}
