@@ -80,9 +80,11 @@ can say which post brought which sign-up.
 - **Short-form posts work as scroll content, not as films** (Cat, Dec 16: the posts read as "an amateur mess"). Every
   social post follows the short-form playbook (`playbooks/social-short-form.md` in project files): the hook is on
   screen by 0.3 s, a stranger watching muted knows by 1 s that this is sewing patterns drafted to your body, there is
-  never a logo, title card or empty frame first, the length fits the job, and posts run as series. A post can't reach
-  Cat until it passes the playbook's 12-point pre-post scorecard and its blind cold-reader hook test (Stop 7 or more,
-  Clear 7 or more). Any film made for the waitlist page or the app gets a separate social cut. Each week, the
+  never a logo, title card or empty frame first, the length fits the job, and posts run as series. Every post has
+  substance (Cat, Dec 16): the viewer learns one thing, sees proof, gets a real problem solved, gets a point of view
+  or hears a true story. Showing footage and the app is not enough. A post can't reach Cat until it passes the
+  playbook's 13-point pre-post scorecard and its blind cold-reader hook test (Stop 7 or more, Clear 7 or more). The
+  cold read catches faults only: Cat chooses between the versions that pass. Any film made for the waitlist page or the app gets a separate social cut. Each week, the
   department saves five top sewing and fashion posts to a swipe file and studies their hooks.
 - **Every claim true in the live app** (Cat, Nov 17), every partner or gifted post disclosed, every email CASL-sound.
 - **Press:** a pitch names why this outlet's readers care now, is under about 150 words, and offers something only we
