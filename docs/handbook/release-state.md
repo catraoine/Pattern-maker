@@ -4,9 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GR** (Dec 15, Cat's 3:24 pm "autoship when How it works films are ready"): Cat's Dec 15 cut of the How it
-works film (phone 1:17, laptop 1:20) with new chapter times, and the waitlist share preview picture redrawn to match the
-live page. On top of GQ. Rollback = release GQ. Releases CW to GR went out Nov 17 to Dec 15;
+Live: **release GS** (Dec 15, Cat's 7:12 pm "Ship"): measuring clips and steps match the written steps (seated crotch
+depth, bust lines apart, inches beside cm); the press page plays the How it works film; an owner-only hidden gift key in
+the house; the Style drawing box stays one height on computers; dependency warnings cleared; coding rule 4 and paying
+members notes in the handbook. On top of GR. Rollback = release GR. Releases CW to GS went out Nov 17 to Dec 15;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
