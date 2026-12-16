@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { STEPS, type Step } from '../navigation';
 import { AtticFilm, PROJECTOR_AT, ProjectorDrawing } from './AtticFilm';
 import { EasierReading } from './EasierReading';
+import { HouseGift } from './HouseGift';
+import { lc } from './layerTags';
+import type { Account } from '../account';
 import { playSoundLoop } from './eyeKlock';
 import { NoteCard } from './RoomNote';
 import { WINGS, type Wing } from './WingFilm';
@@ -68,6 +71,8 @@ const CARRY_ON: Record<Step, string> = { measure: 'Carry on measuring', style: '
 interface Props {
   /** The chapter you were last in, lit. */
   here: Step;
+  /** For the hidden gift: which taste this account could find. */
+  account: Account;
   /** The person's name, beside Your account, when given. */
   name?: string;
   onDoor: (to: Step) => void;
@@ -77,7 +82,7 @@ interface Props {
   onWing?: (w: Wing) => void;
 }
 
-export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props) {
+export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
   // A wing tapped in the list (Cat, Dec 10: the house is the portal): its entrance lights up on the house, the house
   // leans in to it, then its film takes you in.
@@ -166,12 +171,12 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
           {!wide && <img className="maison-moon" src="/rooms/moon.webp" alt="" />}
           {/* The wing picked in the list draws itself onto the house and lights up, then the house leans in to it (Cat's
               5B, Dec 10); the rest of the time the owner's house looks like everyone else's. */}
-          {lit && <img className="maison-wing-layer" src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
+          {lit && <img className="maison-wing-layer" {...lc('wing entrance drawing', 0, 'wall')} src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
           {STEPS.map((s) => {
             const at = where(s.id, here);
             if (at === 'ahead') return null;
             const [lx, ly] = fit(wide, [...LAMP[s.id], 0, 0]);
-            return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
+            return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} {...lc(`${s.label} lamp`, 30, 'ceiling')} style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
           })}
           {STEPS.map((s) => {
             const [x, y, w, h] = fit(wide, DOOR[s.id]);
@@ -181,12 +186,13 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
                 key={s.id}
                 type="button"
                 className={`maison-door ${at}`}
+                {...lc(`${s.label} door`, 2)}
                 style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }}
                 aria-label={at === 'here' ? `${s.label}, you are here` : at === 'been' ? `${s.label}, been through` : s.label}
                 aria-current={at === 'here' ? 'step' : undefined}
                 onClick={() => go(s.id)}
               >
-                {at !== 'ahead' && <span className="maison-light" aria-hidden="true" />}
+                {at !== 'ahead' && <span className="maison-light" data-soft="1" aria-hidden="true" />}
                 {at === 'here' && (
                   // The door swung open on its hinge (the handle is on the right), its room showing through: only
                   // your door is open, so only your room shows (Cat, Dec 9).
@@ -216,11 +222,13 @@ export function Maison({ here, name, onDoor, onHelp, onAccount, onWing }: Props)
           {/* What Maison Tracé means is a brass plaque on the wall by the front door, opened with a tap (Cat, Dec 10), as
               in the house walk, not a row in the list. */}
           {onWing && (
-            <button type="button" ref={projector} className="maison-projector" style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={playReel}>
+            <button type="button" ref={projector} className="maison-projector" {...lc('attic projector', 60)} style={{ left: `${jx * 100}%`, top: `${jy * 100}%`, width: `${jw * 100}%`, height: `${jh * 100}%` }} aria-label="The projector in the attic" onClick={playReel}>
               <ProjectorDrawing />
             </button>
           )}
-          <button type="button" ref={plaque} className="house-plaque maison-plaque" style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
+          <button type="button" ref={plaque} className="house-plaque maison-plaque" {...lc('brass plaque', 2, 'wall')} style={{ left: `${px * 100}%`, top: `${py * 100}%`, width: `${(wide ? WIDE.k : 1) * 8.5}%` }} aria-label="What Maison Tracé means" onClick={() => setNote(true)} />
+          {/* The hidden gift's key, high on the Print floor's wall beside its lamp, in a season it hangs on the house. */}
+          <HouseGift spot="house" account={account} keyAt={fit(wide, [0.682, 0.262, 0.05, 0.12]) as [number, number, number, number]} boxAt={fit(wide, [0.585, 0.419, 0.045, 0.03]) as [number, number, number, number]} />
         </div>
         {/* On a phone the reading eye sits on the wall beside the house's foot, not in the screen's corner over the rows. */}
         <EasierReading inPicture />

@@ -1,0 +1,172 @@
+/* The hidden gift (Cat, Dec 15): a small brass key high on the wall by a lamp, a glint crossing it every few seconds so
+   the eye catches it; a tap turns it and a gift box appears below; the box opens "A gift for you". */
+.house-gift {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.house-gift > button {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.house-gift svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gift-key {
+  transform-origin: 50% 7%;
+  animation: gift-key-sway 7s ease-in-out infinite;
+}
+/* The glint: a soft light crossing the brass, then a long rest, so it catches the eye without asking for it. */
+.gift-key::after {
+  content: '';
+  position: absolute;
+  inset: 12% 0 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 248, 225, 0.95) 50%, transparent 65%) -150% 0 / 300% 100% no-repeat;
+  mix-blend-mode: screen;
+  -webkit-mask: linear-gradient(#000, #000);
+  animation: gift-key-glint 9s ease-in-out infinite;
+  pointer-events: none;
+}
+.gift-key svg {
+  filter: drop-shadow(0 0 4px rgba(243, 226, 180, 0.35)) drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+@keyframes gift-key-sway {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes gift-key-glint {
+  0%,
+  78% {
+    background-position: -150% 0;
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  92% {
+    background-position: 150% 0;
+    opacity: 1;
+  }
+  100% {
+    background-position: 150% 0;
+    opacity: 0;
+  }
+}
+/* Tapped: the key turns as if in a lock, and fades. */
+.gift-key.turning {
+  animation: gift-key-turn 0.9s ease-in forwards;
+}
+@keyframes gift-key-turn {
+  40% {
+    transform: rotate(0) scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: rotate(90deg) scale(0.6);
+    opacity: 0;
+  }
+}
+/* The box arrives with a little drop and settle, then breathes a warm glow until it is opened. */
+.gift-box {
+  animation:
+    gift-box-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.3) both,
+    gift-box-glow 2.4s ease-in-out 0.6s infinite;
+}
+@keyframes gift-box-in {
+  from {
+    opacity: 0;
+    transform: translateY(-40%) scale(0.6);
+  }
+}
+@keyframes gift-box-glow {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 4px rgba(243, 226, 180, 0.35));
+  }
+  50% {
+    filter: drop-shadow(0 0 12px rgba(243, 226, 180, 0.75));
+  }
+}
+/* The card, on the room notes' cream card. */
+.gift-card {
+  text-align: center;
+}
+.gift-card .gift-box-art {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 6px;
+}
+.gift-card h2 {
+  margin: 0 0 10px;
+  font: 400 44px/1 'Reenie Beanie', cursive;
+  letter-spacing: 0;
+  text-transform: none;
+}
+/* Brand type rules: Instrument Sans only at its loaded 400 and 500 (no faked bold), a clear size step from the lead to
+   the line under it, and no word left alone on a line. */
+.gift-card .gift-lead {
+  margin-bottom: 12px;
+  font: 500 20px/1.3 var(--sans);
+  text-wrap: balance;
+}
+.gift-card .gift-more {
+  font: 400 16px/1.45 var(--sans);
+  color: #4a4236;
+  text-wrap: pretty;
+}
+.gift-card .gift-go {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 14px;
+  border: 0;
+  background: #1d1912;
+  color: #f3ead8;
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.gift-card .gift-later {
+  margin-top: 8px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #1d1912;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: 400 16px/1.2 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-key,
+  .gift-key::after,
+  .gift-box {
+    animation: none;
+  }
+  .gift-key.turning {
+    animation: none;
+    opacity: 0;
+  }
+}
+/* The key and box are small in the drawing; the tap reaches a finger's width round them. */
+.house-gift > button::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
