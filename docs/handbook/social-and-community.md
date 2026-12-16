@@ -81,7 +81,8 @@ can say which post brought which sign-up.
   social post follows the short-form playbook (`playbooks/social-short-form.md` in project files): the hook is on
   screen by 0.3 s, a stranger watching muted knows by 1 s that this is sewing patterns drafted to your body, there is
   never a logo, title card or empty frame first, the length fits the job, and posts run as series. Every post has
-  substance (Cat, Dec 16): the viewer learns one thing, sees proof, gets a real problem solved, gets a point of view
+  value in its message: its words, read without the picture, give a stranger something useful or meaningful (a hard
+  gate, Cat Dec 16: "we need value"). It also has substance (Cat, Dec 16): the viewer learns one thing, sees proof, gets a real problem solved, gets a point of view
   or hears a true story. Showing footage and the app is not enough. A post can't reach Cat until it passes the
   playbook's 13-point pre-post scorecard and its blind cold-reader hook test (Stop 7 or more, Clear 7 or more). The
   cold read catches faults only: Cat chooses between the versions that pass. Any film made for the waitlist page or the app gets a separate social cut. Each week, the
