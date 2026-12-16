@@ -4,6 +4,7 @@
 // app version and the browser family.
 import type { Garment } from '../measurements';
 import { ACCESS_KEY } from '../access';
+import { ownerViewOn } from '../ownerView';
 
 const ENDPOINT = '/.netlify/functions/report';
 export const MAX_CRASHES_PER_VISIT = 5;
@@ -241,6 +242,25 @@ export class Reporter {
   }
 }
 
+/** Kept outside the app's own "pattern-maker:" keys, so a ?fresh review link doesn't switch counting back on. */
+const NO_COUNT_KEY = 'maison-trace-no-count';
+
+/**
+ * Whether this device is one of ours, so looking at the live site doesn't add to the visitor and printed numbers the
+ * scorecard watches ("some reads are writes", Dec 15): ?count=off marks a device (Cat's phone, Claude's browser on her
+ * Mac), ?count=on clears it. Crash reports still go, as a crash on our own device is still a real crash.
+ */
+export function ourDevice(search: string, storage: Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | undefined): boolean {
+  const asked = new URLSearchParams(search).get('count');
+  try {
+    if (asked === 'off') storage?.setItem(NO_COUNT_KEY, '1');
+    if (asked === 'on') storage?.removeItem(NO_COUNT_KEY);
+    return asked === 'off' || (asked !== 'on' && storage?.getItem(NO_COUNT_KEY) === '1');
+  } catch {
+    return asked === 'off';
+  }
+}
+
 let reporter: Reporter | null = null;
 
 /** Starts listening for crashes and sends the visit's reports when the tab is hidden or closed. */
@@ -260,8 +280,9 @@ export function startReports(version: string) {
   reporter = new Reporter({
     version,
     browser: browserFamily(nav.userAgent, nav.maxTouchPoints),
-    // A browser driven by a test (our own checks and screenshots) isn't a visitor either.
-    counting: !(nav.doNotTrack === '1' || nav.globalPrivacyControl === true || nav.webdriver === true),
+    // A browser driven by a test (our own checks and screenshots) isn't a visitor either, nor is the owner's own device
+    // or one marked ?count=off.
+    counting: !(nav.doNotTrack === '1' || nav.globalPrivacyControl === true || nav.webdriver === true || ownerViewOn || ourDevice(window.location.search, store)),
     countVisit,
     send: (body) => {
       // The dev server has no functions: show what would go instead.

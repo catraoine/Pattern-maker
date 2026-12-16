@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CRASHES_PER_VISIT, Reporter, browserFamily, cleanSource, rememberRef, rememberSource, firstVisitToday, notOurs } from './report';
+import { MAX_CRASHES_PER_VISIT, Reporter, browserFamily, cleanSource, rememberRef, rememberSource, firstVisitToday, notOurs, ourDevice } from './report';
 import { checkBeacon } from '../server/reports';
 
 const make = (counting = true) => {
@@ -186,5 +186,26 @@ describe('referral codes from a shared link', () => {
     rememberRef('?ref=k7q2m9ab', s);
     expect(s.m.get('maison-trace-source')).toBe('ig');
     expect(rememberRef('?ref=<script>', mem())).toBeUndefined();
+  });
+});
+
+describe('our own devices are not counted ("some reads are writes", Dec 15)', () => {
+  const memory = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+  };
+
+  it('remembers ?count=off on this device until ?count=on', () => {
+    const store = memory();
+    expect(ourDevice('', store)).toBe(false);
+    expect(ourDevice('?count=off', store)).toBe(true);
+    expect(ourDevice('?src=ig', store)).toBe(true);
+    expect(ourDevice('?count=on', store)).toBe(false);
+    expect(ourDevice('', store)).toBe(false);
+  });
+
+  it('still leaves this visit out when storage is off', () => {
+    expect(ourDevice('?count=off', undefined)).toBe(true);
+    expect(ourDevice('', undefined)).toBe(false);
   });
 });
