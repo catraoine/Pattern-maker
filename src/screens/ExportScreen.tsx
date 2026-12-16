@@ -8,6 +8,8 @@ import { CopyShopWay } from '../ui/CopyShopWay';
 import { SendToDevice } from '../ui/SendToDevice';
 import { OVERLAP, PAGE_MARGIN, Paper, Sheet, layout, pageCount, pageName, pageSize, tileGrid, toSvg, usedTiles } from '../engine/export';
 import { checkPattern } from '../engine/qc';
+import { geometryChecks } from '../engine/patternGeometry';
+import { reportPatternChecks } from '../report/patternCheck';
 import type { Piece } from '../engine/piece';
 import type { SewingGuide } from '../engine/instructions';
 import type { SpecRow } from '../engine/techpack';
@@ -43,6 +45,7 @@ import { signinShown } from '../cloud/flag';
 import { testerHeaders } from '../ui/testerHeaders';
 import { inInches } from '../units';
 import { onPhone } from '../ui/device';
+import { RoomLight } from '../ui/RoomLight';
 
 /** What to print: the drafted pieces of either garment, with its notes and sewing steps. */
 export interface Printable {
@@ -57,7 +60,13 @@ export interface Printable {
   flat?: Flat;
 }
 
+/** The three rows on Print's chapter page (Cat's 1A, Dec 10), each opening this screen at its part. */
+export type PrintAt = 'home' | 'shop' | 'ways';
+
 interface Props {
+  /** Opened from a row on Print's page: home paper at the top, the copy shop's A0, or the other ways. `n` counts the
+   *  taps, so the same row tapped again opens it again. */
+  open?: { at: PrintAt; n: number };
   /** Drafted to the example body because measuring was skipped: printing asks first (Cat, 2026-10-21). */
   example?: boolean;
   /** Next: Cut and sew, at the foot of Print: on to the Sew tab, which opens on cutting. */
@@ -77,6 +86,8 @@ interface Props {
   title: string;
   /** The collection look's name while the pattern is still that look, for the print's title card. */
   lookName?: string;
+  /** The garment's options in words (optionsLine), sent with any check that fails on this person's pattern. */
+  design?: string;
   fit: string;
   garment: Garment;
   finish: Finish;
@@ -153,7 +164,7 @@ const printedDate = () => new Date().toLocaleDateString('en-GB', { day: 'numeric
 
 const FRACTION_WORDS: Record<string, string> = { '⅛': '1-8', '¼': '1-4', '⅜': '3-8', '½': '1-2', '⅝': '5-8', '¾': '3-4', '⅞': '7-8' };
 
-export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
+export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeasurements, unit = 'cm', paper: savedPaper, onPaper, sendLink, profile, title, lookName, design, fit, garment, finish, onFinish, made, error, onKeep, onFitNotes, tester, emailTo, fitNote, alterations = NONE, values, draftAt, imported, mode = 'all', onMode, edition, credit, full }: Props) {
   // The booklet's sewing drawings take the garment's colour, as on screen (Cat's colour by side, Dec 5).
   const colour = useContext(DiagramColour);
   const can = (t: ProTool) => shows(mode, t);
@@ -168,6 +179,25 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
     setPicked(p);
     if (!isProjector(p) && p !== 'a0') onPaper?.(p);
   };
+  useEffect(() => {
+    if (!open) return;
+    if (open.at === 'shop') setPaper('a0');
+    else if (open.at === 'home' && (picked === 'a0' || isProjector(picked))) setPaper(home);
+    if (open.at === 'home') {
+      window.scrollTo(0, 0);
+      return;
+    }
+    // Once the paper's change has drawn the copy shop's box, clear of the top bar.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const to = document.querySelector(open.at === 'shop' ? '.copy-shop' : '#other-ways');
+        if (!to) return;
+        const bar = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+        window.scrollTo(0, to.getBoundingClientRect().top + window.scrollY - bar - 16);
+      }),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- each tap on a row, not the paper it changes
+  }, [open?.n]);
   // The copy-shop sheet (Cat, 2026-10-22) and the projector file (Cat, 2026-10-28) show in every view: many
   // sewists, beginners too, project instead of taping pages.
   const paper: Output = picked;
@@ -204,16 +234,26 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
       made && toPrint ? layout(toPrint, `Maison Tracé: ${title}`, made.notes, { pattern: title, name: lookName, madeFor, date, edition, credit, code }, { atelier: finish.atelier, paper: paper === 'a0' ? 'a0' : undefined }) : undefined,
     [made, toPrint, title, lookName, madeFor, date, finish.atelier, edition, credit, code, paper],
   );
-  // The seam check walks the garment's own pieces and its pockets; its lining and facings follow them.
+  // The seam check walks the garment's own pieces and its pockets, and its waistband against the waist seam; its lining
+  // and facings follow them. Then every piece's lines and notches are walked as the nightly check walks every design
+  // (Cat, Dec 11: check each person's own pattern before it prints), so a fault on this body shows here too.
   const checks = useMemo(() => {
     if (!made) return [];
     // A dress with its waist seam moved off the waist: the seam is checked against its own girth, not the waist's.
     const waist = (made.spec.find((r) => /^Waist seam, /.test(r.label)) ?? made.spec.find((r) => isWaistRow(r.label)))?.finished;
-    return checkPattern(
-      made.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'),
-      { finishedWaist: typeof waist === 'number' ? waist : undefined },
-    );
+    return [
+      ...checkPattern(
+        made.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'),
+        { finishedWaist: typeof waist === 'number' ? waist : undefined, bands: made.pieces.filter((pc) => pc.kind === 'waistband') },
+      ),
+      ...geometryChecks(made.pieces),
+    ];
   }, [made]);
+  // A check that fails on a person's own pattern is sent to us too, with the options only, so the drafting rule gets
+  // fixed for everyone (Cat, Dec 11). Not the example body's: the nightly check walks that one every night.
+  useEffect(() => {
+    if (design && !example && !imported) reportPatternChecks(checks, design);
+  }, [checks, design, example, imported]);
   const drafting = useMemo(() => (made ? made.pieces.filter((pc) => pc.draft).map((pc) => ({ piece: pc.name, points: pc.draft!.points })) : []), [made]);
   // The draft-it-by-hand guide: every garment piece that carries its draft (not the facings and lining).
   const byHand = useMemo(
@@ -488,7 +528,8 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
                 look: on a 360 phone it sat under the fold, out of the thumb's reach (comfort review, Nov 25). */}
             {/* Once the pattern has left the app, Next: Cut and sew takes the fill and Download steps back to an outline, out
                 of the phone's bar, so the way on is the button that stands out (EM walk, Nov 28: Next was a faint outline). */}
-            <div className={got ? 'print-go done' : 'print-go'}>
+            <div className={got ? 'print-go done' : 'print-go lit-host'}>
+              {!got && <RoomLight />}
               <button type="button" className={got ? 'secondary' : 'primary'} onClick={checked(download_)} disabled={!ready}>
                 {ready
                   ? // On A0 the count is of the big sheets, not every page in the file (Cat, Nov 14), so it says so.
@@ -552,7 +593,7 @@ export function ExportScreen({ example, onNextSew, onMeasureMe, onEditMeasuremen
               {/* Said here too, not only in the small page preview: nothing on Print said there was a code, or that the
                   tester form asks for it (pretend tester, Nov 18). */}
               {tester && !imported && code && (
-                <p className="small muted">
+                <p className="small muted pattern-code-line">
                   Your pattern code is <span data-keep-cm>{code}</span>. It&rsquo;s at the top of the first page of your pattern, and the tester form asks for it.
                 </p>
               )}

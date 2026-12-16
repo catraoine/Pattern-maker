@@ -1,6 +1,6 @@
-import { useId, type ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import { DropMenu } from '../ui/DropMenu';
-import { FABRIC_WIDTHS, type FabricWidth, Lay, layAmount, layWords } from '../engine/layplan';
+import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
 import { CLOTHS, seamFinish } from '../engine/couture';
 import { FIBRES, Fibre, MyFabric, FabricStyle, adviceFor, checkFabric, clothFor, pickTag, printRepeat } from '../engine/fabrics';
@@ -44,11 +44,9 @@ export interface CutProps {
   label?: { name: string; code?: string };
   /** Next: Sew it; none for a pattern read from a file, which has no Sew chapter of its own. */
   onNext?: () => void;
-  /** Shown above the heading, such as the way back to the chapter before. */
-  head?: ReactNode;
 }
 
-export function CutPart({ made, title, garment, finish, onFinish, style, onEditFabric, onKeep, tester, imported, mode = 'all', fitting, fittingNotes = [], onFitting, onTrueScale, label, onNext, head }: CutProps) {
+export function CutPart({ made, title, garment, finish, onFinish, style, onEditFabric, onKeep, tester, imported, mode = 'all', fitting, fittingNotes = [], onFitting, onTrueScale, label, onNext }: CutProps) {
   const can = (t: ProTool) => shows(mode, t);
   const knit = isKnit(garment);
   const guide = made?.guide;
@@ -60,9 +58,35 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
   // A tester reads the muslin note once, under Your fabric, not again under What you'll need (EM walk, Nov 28: it came
   // three times between Cut it and Sew it).
   const fabricLines = (guide?.fabric ?? []).filter((l) => !(tester && !imported && l.startsWith('Sewing in muslin')));
+  // The fabric's width and whether it has a pile: what the fabric is, so they sit in Your fabric with its name, one
+  // fabric section; under Cutting layout they read as a second fabric choice beside "Not chosen yet" (Cat, Dec 11:
+  // "one fabric section, not two contradicting controls"). A pattern read from a file has no Your fabric: there they stay
+  // with the layout.
+  const fabricControls = (
+    <div className="row wrap fabric-controls">
+      <DropMenu
+        name="Fabric width"
+        label={imported ? 'Fabric' : 'Width'}
+        value={`${widthWords(finish.fabricWidth)} wide`}
+        items={widthsLike(finish.fabricWidth).map((w) => ({ id: String(w), text: `${widthWords(w)} wide`, on: finish.fabricWidth === w }))}
+        onPick={(id) => onFinish({ ...finish, fabricWidth: Number(id) as FabricWidth })}
+      />
+      <label className="check">
+        <input type="checkbox" checked={nap} disabled={napFixed} onChange={(e) => onFinish({ ...finish, nap: e.target.checked })} />
+        <span>
+          {/* Its purpose in plain words: "nap" alone meant nothing to Cat (Nov 21). */}
+          Pile or one-way print{' '}
+          <span className="muted small">
+            {napFixed
+              ? `Always on for ${needsNap(special) ? SPECIALS[special!].label.toLowerCase() : print === 'motif' ? 'placed motifs' : 'a one-way print'}: every piece is laid the same way up.`
+              : 'Tick it if your fabric has a pile, like velvet or corduroy, or a print that points one way. Every piece is then laid the same way up, so it takes a little more fabric.'}
+          </span>
+        </span>
+      </label>
+    </div>
+  );
   return (
     <>
-      {head}
       <div className="chapter-head">
         {/* A page of its own on Sew; under Print's own heading for a pattern read from a file, so one level down there. */}
         {imported ? <h2 id="cuttitle">Cut it</h2> : <h1 id="cuttitle">Cut it</h1>}
@@ -75,6 +99,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
           metres={lays.find((l) => l.fabric !== 'lining' && l.fabric !== 'interlining' && !l.hide)?.metres}
           onChange={onEditFabric}
           calico={tester ? guide?.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined}
+          controls={fabricControls}
         />
       )}
 
@@ -92,27 +117,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
             </h2>
             {lays.some((l) => l.hide) && <p className="muted small">Leather is sold by the hide, in square feet. This includes a third extra for the hide's shape and flaws.</p>}
           </div>
-          <div className="row wrap">
-            <DropMenu
-              name="Fabric width"
-              label="Fabric"
-              value={`${finish.fabricWidth} cm wide`}
-              items={FABRIC_WIDTHS.map((w) => ({ id: String(w), text: `${w} cm wide`, on: finish.fabricWidth === w }))}
-              onPick={(id) => onFinish({ ...finish, fabricWidth: Number(id) as FabricWidth })}
-            />
-            <label className="check">
-              <input type="checkbox" checked={nap} disabled={napFixed} onChange={(e) => onFinish({ ...finish, nap: e.target.checked })} />
-              <span>
-                {/* Its purpose in plain words: "nap" alone meant nothing to Cat (Nov 21). */}
-                Pile or one-way print{' '}
-                <span className="muted small">
-                  {napFixed
-                    ? `Always on for ${needsNap(special) ? SPECIALS[special!].label.toLowerCase() : print === 'motif' ? 'placed motifs' : 'a one-way print'}: every piece is laid the same way up.`
-                    : 'Tick it if your fabric has a pile, like velvet or corduroy, or a print that points one way. Every piece is then laid the same way up, so it takes a little more fabric.'}
-                </span>
-              </span>
-            </label>
-          </div>
+          {imported && fabricControls}
         </div>
         {lays.length ? (
           lays.map((lay) => (
@@ -133,7 +138,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
             </div>
           ))
         ) : (
-          <p className="muted">These pieces are wider than {finish.fabricWidth} cm fabric. Try a wider fabric.</p>
+          <p className="muted">These pieces are wider than {widthWords(finish.fabricWidth)} fabric. Try a wider fabric.</p>
         )}
       </section>
 
@@ -318,7 +323,7 @@ function BuyShopFabric({ shop, colour, metres }: { shop: ShopFabric; colour?: st
 
 /** The fabric, as chosen on the style screen's Fabric tab (one place to choose it, Cat 2026-10-18): what it
  * is, whether it suits the style, where to buy it, and the way back to change it. */
-function YourFabric({ fabric, style, metres, onChange, calico }: { fabric: MyFabric; style: FabricStyle; metres?: number; onChange?: () => void; calico?: string }) {
+function YourFabric({ fabric, style, metres, onChange, calico, controls }: { fabric: MyFabric; style: FabricStyle; metres?: number; onChange?: () => void; calico?: string; controls?: ReactNode }) {
   // Testers sew in calico, and the screen headlined only the look's own cloth, with its care ("Do not wash it"): the
   // calico advice was in the booklet alone (pretend tester DV walk, Nov 21; Cat: add it for testers).
   const forTest = calico && (
@@ -339,13 +344,14 @@ function YourFabric({ fabric, style, metres, onChange, calico }: { fabric: MyFab
         </p>
         {forTest}
         <div className="fabline">
-          <p className="muted small">Not chosen yet. It sets the cutting layout and goes on the PDF.</p>
+          <p className="muted small">Not chosen yet. Its width sets the cutting layout, and it goes on the PDF.</p>
           {onChange && (
             <button type="button" className="later go" onClick={onChange}>
               Choose fabric <span aria-hidden="true">›</span>
             </button>
           )}
         </div>
+        {controls}
       </section>
     );
   return (
@@ -383,6 +389,7 @@ function YourFabric({ fabric, style, metres, onChange, calico }: { fabric: MyFab
           {name ? 'Change fabric' : 'Choose fabric'} <span aria-hidden="true">›</span>
         </button>
       )}
+      {controls}
     </section>
   );
 }

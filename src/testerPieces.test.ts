@@ -260,6 +260,8 @@ describe('the page cut lines', () => {
   // Nov 28). 45 since a turned piece's words turn with it: 2 words on turned pieces now land on a join (Cat chose
   // "Allow 45", Dec 1). 46 since the Chocolate Barrel Trouser's round 1 fit fix: its pieces sit a few mm differently on
   // the pages and 3 of its words cross a join where 2 did (Cat chose "Allow 46", Dec 8).
+  // 47 since the Blush Shift's hip is shared evenly front and back: the middle body's front shoulder name, on a shoulder
+  // barely longer than its words, now sits across a join (Cat chose "Allow 47", Dec 9).
   it('have few piece words across them', () => {
     const hit = ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'].flatMap((id) =>
       Object.values(BODIES).flatMap((values) => {
@@ -267,7 +269,7 @@ describe('the page cut lines', () => {
         return cutCollisions(layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id })).filter((h) => /ALLOWANCE|^FINISHED |^YOU /.test(h.text));
       }),
     );
-    expect(hit.length).toBeLessThanOrEqual(46);
+    expect(hit.length).toBeLessThanOrEqual(47);
   });
 });
 
@@ -441,9 +443,26 @@ describe('sewing in muslin', () => {
     for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest']) {
       const p = made(id, BODIES.middle);
       const line = p.guide.fabric!.find((l) => l.startsWith('Sewing in muslin'))!;
-      expect(line.includes('leave the seams as they are'), id).toBe(p.guide.steps.some((st) => /take (it )?in or let (it )?out/i.test(st.text)));
+      expect(line.includes('leave the seams as they are'), id).toBe(p.guide.steps.some((st) => /take (it |them )?in or let (it |them )?out/i.test(st.text)));
     }
     expect(made('black-pleated-skirt', BODIES.middle).guide.fabric!.find((l) => l.startsWith('Sewing in muslin'))).toContain('leave the seams as they are');
+  });
+  // Every tester piece has a try-on before its seams are finished: the trouser and the vest had none (FP walk, Dec 9).
+  it('has a try-on in every tester piece, and says what a toile is', () => {
+    for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest']) {
+      const p = made(id, BODIES.middle);
+      expect(p.guide.steps.some((st) => /take (it |them )?in or let (it |them )?out/i.test(st.text)), id).toBe(true);
+      expect(p.guide.fabric!.find((l) => l.startsWith('Sewing in muslin')), id).toContain('for a toile, a test garment sewn to check the fit,');
+    }
+  });
+  // The peplum's fabric notes promised "a 1 cm hem rolled narrow" that no step sews, and said a sheer "needs a lining"
+  // on a top with none; the shift's table gave its length twice (FP walk, Dec 9).
+  it("keeps the peplum's fabric notes and the shift's table to what the pattern has", () => {
+    const peplum = made('ice-peplum', BODIES.middle).guide.fabric!.join(' ');
+    expect(peplum).toContain('French seams on the 1.5 cm allowance, and the peplum hem on horsehair braid.');
+    expect(peplum).not.toMatch(/rolled narrow|needs a lining/);
+    const shift = made('blush-shift', BODIES.middle).spec;
+    expect(shift.filter((r) => typeof r.finished === 'number' && /length/i.test(r.label) && r.finished === shift.find((x) => x.label === 'Length, nape to hem')!.finished).map((r) => r.label)).toEqual(['Length, nape to hem']);
   });
 });
 

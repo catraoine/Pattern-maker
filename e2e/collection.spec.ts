@@ -40,8 +40,9 @@ test('Look 02, the Black Vest Set: both pieces in one look, each made on its own
   // The vest: a sleeveless jacket with the high lapel and the chest seam.
   await page.goto('/');
   await page.getByRole('button', { name: /^Carry on with your/ }).first().click();
-  // Carrying on with a look opens on the look itself; its questions, with the garment menu, are one tap behind it.
-  await expectLook(page, 'Black Pleated Skirt');
+  // Carrying on opens the look where it was left: here its questions, which Change a detail opened above, still the
+  // Black Pleated Skirt (FQ walk, Dec 9: landing on Your look meant four taps back to the step).
+  await expect(main.getByRole('heading', { name: 'Style Black Pleated Skirt' })).toBeVisible();
   await openCollection(page);
   await main.getByRole('button', { name: 'Make the vest' }).click();
   await expectLook(page, 'Black Vest');

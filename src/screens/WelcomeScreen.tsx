@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { ShareLink } from '../ui/ShareLink';
+import { SocialLinks } from '../ui/SocialLinks';
 import { OWNER } from '../legal';
 import { ContourForm, type FormStart } from '../ui/ContourForm';
 import type { FormKind } from '../measurements';
@@ -21,7 +22,9 @@ interface Props {
   /** Opens the Terms of Use or the Privacy Policy. */
   onLegal: (page: 'terms' | 'privacy') => void;
   /** Someone coming back with their measurements taken: the garment they were on, and the ways back in. */
-  resume?: { garment: string; onResume: () => void; onSaved: () => void; onNew: () => void };
+  resume?: { garment: string; onResume: () => void };
+  /** Coming back to a piece: no loading screen played, so the form is simply there, with no hand-over to slide in from. */
+  straightIn?: boolean;
   /** Until launch, someone without a tester link gets the waitlist where Begin was (Cat's W1, 2026-10-21). */
   waitlist?: { onCode: (code: string) => void; /** From Mar 16, a way in for founding members (src/founding.ts). */ founding?: FoundingSignIn; checking?: boolean; linkMessage?: string; onRetry?: () => void };
   /** In the home-screen app with nothing here yet: bring work across from Safari with a pasted "Send to another
@@ -56,6 +59,8 @@ const WIDE_MARKS = Array.from({ length: 100 }, (_, i) => i + 1);
  *  the form begins (the form's own drawing takes 1.6s handed over drawn, 2.6s from fresh), and how long it takes. */
 const CURTAIN_AT = { drawn: 1900, fresh: 2900 };
 const CURTAIN_MS = 1100;
+/** The line under Drafted to you, on the welcome and the waitlist (Cat, Dec 11). */
+const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
 /** When the welcome puts the form beside the words, as in styles/13-wide-and-tape.css: a wide window, not an upright
  *  iPad Pro, which gets the phone's picture with the words under it (the iPad check, 2026-10-30). */
 const SIDE_BY_SIDE = '(min-width: 960px) and (min-aspect-ratio: 1/1)';
@@ -140,7 +145,7 @@ function BringWork({ onBring, from = 'browser' }: { onBring: (link: string) => P
   );
 }
 
-export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, waitlist, onBringLink, tester }: Props) {
+export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, straightIn = false, waitlist, onBringLink, tester }: Props) {
   const [touring, setTouring] = useState(false);
   // Back from the newsletter's confirm email (Kit sends people to /?joined): straight to "You're on the list".
   const [joinedNow, setJoined] = useState(() => new URLSearchParams(window.location.search).has('joined'));
@@ -188,11 +193,32 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
     return () => ro.disconnect();
   }, []);
 
+  // The dark panel behind the words starts just above the title (76-welcome-pair.css). The card draws it, so it stays
+  // inside the page; the title's place in the card moves as the form above it grows or the curtain rises.
+  const card = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const el = card.current;
+    const title = el?.querySelector<HTMLElement>(':scope > h1');
+    if (!el || !title) return;
+    const place = () => {
+      el.style.setProperty('--words-t', `${title.offsetTop}px`);
+      // From the title's top to the foot of the last words, for the square round them on a computer.
+      const last = el.lastElementChild as HTMLElement | null;
+      if (last) el.style.setProperty('--words-h', `${last.offsetTop + last.offsetHeight - title.offsetTop}px`);
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    ro.observe(title);
+    if (hero.current) ro.observe(hero.current);
+    return () => ro.disconnect();
+  }, []);
+
   // On a computer the loading screen's piece becomes the form in the middle of the window, then slides across to its
   // place beside the title while its lines drop; the words come in as it arrives, the play button last (Cat, 2026-10-21).
   useLayoutEffect(() => {
     const el = hero.current;
-    if (formStart !== 'drawn' || !el || !matchMedia(SIDE_BY_SIDE).matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (formStart !== 'drawn' || straightIn || !el || !matchMedia(SIDE_BY_SIDE).matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const r = el.getBoundingClientRect();
     const dx = window.innerWidth / 2 - (r.left + r.width / 2);
     if (Math.abs(dx) < 8) return;
@@ -211,7 +237,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
     const play = el.querySelector('.tour-play');
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());
-  }, [formStart]);
+  }, [formStart, straightIn]);
 
   // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
   // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
@@ -240,21 +266,11 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   // Down, the waitlist is out of the way and the form takes Begin's room. Up, the form's canvas keeps that full height
   // and the hero shrinks over it, cropping the form from the bottom while the waitlist rises into the room.
   const curtainFrom = useRef(0);
-  // With no loading screen (strangers on the waitlist), the curtain is already up when the page first shows: the form
-  // keeps Begin's full height, cropped from the bottom, and the Join box sits under the words at once (Cat's A,
-  // 2026-11-10). Measured here, before the first paint, so the page never shows the curtain down.
-  const [atOnce, setAtOnce] = useState(false);
   // No loading screen on the waitlist: the words are there from the start too, so nothing may move once shown.
   const waitlistNow = useRef(!!waitlist && formStart !== 'wait').current;
-  useLayoutEffect(() => {
-    if (curtain !== 'down' || formStart === 'wait') return;
-    const el = hero.current;
-    if (!el) return setCurtain('off');
-    el.style.setProperty('--curtain-h', `${el.clientHeight}px`);
-    setAtOnce(true);
-    setCurtain('up');
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on the first paint
-  }, []);
+  // Strangers get the curtain too: the form opens at the welcome's full size, then the waitlist slides up over its
+  // lower part (Cat, Dec 9: "the forms shouldn't start so tiny ... the waitlist stuff slides up to cover a bit"). Until
+  // then, from Nov 10, the Join box was simply there and the form started cropped.
   useEffect(() => {
     if (curtain !== 'down' || formStart === 'wait') return;
     const t = window.setTimeout(() => {
@@ -302,11 +318,12 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
   );
 
   return (
-    <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, atOnce && 'curtain-now', waitlistNow && 'waitlist-now', fullForm && 'full-form'].filter(Boolean).join(' ')}>
-      <section className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
+    <div className={['welcome', formStart !== 'wait' && 'go', leaving && 'leaving', touring && 'pulling', waitlist && 'waitlist-page', waitlist && curtain !== 'off' && `curtain-${curtain}`, waitlistNow && 'waitlist-now', fullForm && 'full-form'].filter(Boolean).join(' ')}>
+      <section ref={card} className={waitlist && joined ? 'card welcome-card joined' : 'card welcome-card'} aria-labelledby="wtitle">
         {leaving && pulled}
         <div className="welcome-hero" ref={hero} style={fullForm ? ({ '--full-form-h': `${fullForm}px` } as CSSProperties) : undefined}>
-          <ContourForm start={formStart} kind={form} plain={!!waitlist} />
+          {/* The waitlist draws the app's calico form on the wall too (Cat's D, Dec 9), no longer its plain gold lines. */}
+          <ContourForm start={formStart} kind={form} />
           <button type="button" className="tour-play" onClick={() => setTouring(true)} aria-label={`Watch how it works, ${TOUR_LABEL}`}>
             {/* The label above the ring, off the waist lines and without the running time (Cat, 2026-10-25) */}
             <span className="tour-play-label">How it works</span>
@@ -320,8 +337,13 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
           // say welcome back don't need drafted to you anymore"). First visits keep the headline and its line.
           resume ? (
             <Title id="wtitle" big="Welcome back" />
+          ) : waitlist ? (
+            // Said plainly for strangers: you design the piece, the pattern is drafted to you (Cat's E, Dec 11), in two lines,
+            // as the captions' longer line ran to three on a phone.
+            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           ) : (
-            <Title id="wtitle" big="Drafted to you" label="Sewing patterns for the piece you have in mind" />
+            // The waitlist's line, the same on both pages (Cat, Dec 9).
+            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           )
         )}
         {waitlist ? (
@@ -355,17 +377,13 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
           )
         ) : resume ? (
           <div className="stack">
-            <button type="button" className="primary" onClick={resume.onResume}>
-              Carry on with your {resume.garment}
+            {/* Just "Carry on" on the button (Cat, Dec 11); a screen reader still hears which piece it carries on with. */}
+            <button type="button" className="primary resume-go" onClick={resume.onResume} aria-label={`Carry on with your ${resume.garment}`}>
+              Carry on
             </button>
-            <p className="resume-more">
-              <button type="button" className="link quiet" onClick={resume.onSaved}>
-                Saved patterns
-              </button>
-              <button type="button" className="link quiet" onClick={resume.onNew}>
-                Start something new
-              </button>
-            </p>
+            {/* Saved patterns and Start something new came out from under it (Cat, Dec 11: "too light, just remove, those
+                options are within the app"): both are in the garment drop-down on Measure and Style, and Saved
+                patterns in Your account. */}
           </div>
         ) : (
           <div className="stack">
@@ -384,6 +402,8 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, wait
             stay in Your account (Cat's L5 First Visit Only, 2026-10-20). */}
         {waitlist ? (
           <p className="fineprint">
+            {/* The company's own accounts, for anyone checking it is real, such as a grant panel (Cat, Dec 11). */}
+            <SocialLinks />
             {/* One word, where emails are collected, so people can see how theirs is used (Cat's A, Nov 6: "How it's
                 made" left the waitlist; it stays in the app, from the photo screen and Your account) */}
             <button type="button" className="inline-link" onClick={() => onLegal('privacy')}>

@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import type { Lay } from '../engine/layplan';
+import { type Lay, widthWords } from '../engine/layplan';
 import { PrintKind, printImage, printTileCm } from '../engine/prints';
 import { TintFilter, tileUrl } from './FabricFill';
 
@@ -27,7 +27,7 @@ export function LayPlanView({ lay, cloth = 'default', tint, print, size: showSiz
   const centre = shown?.kind === 'motif' && front ? { x: front.at.y + 2, y: front.at.x } : undefined;
   const borderDepth = printTile * 0.42;
   return (
-    <svg viewBox={`0 ${-size * 2.2} ${L} ${H + size * 4.4}`} className={shown ? 'layplan lay-printed' : 'layplan'} role="img" aria-label={`Cutting layout on ${lay.width} cm fabric, ${lay.metres.toFixed(1)} metres`}>
+    <svg viewBox={`0 ${-size * 2.2} ${L} ${H + size * 4.4}`} className={shown ? 'layplan lay-printed' : 'layplan'} role="img" aria-label={`Cutting layout on ${widthWords(lay.width)} fabric, ${lay.metres.toFixed(1)} metres`}>
       <defs>
         <pattern id={`cloth${uid}`} patternUnits="userSpaceOnUse" width={TILE} height={TILE} patternTransform="rotate(90)">
           <image href={tileUrl(cloth)} width={TILE} height={TILE} preserveAspectRatio="none" filter={tint ? `url(#tint${uid})` : undefined} />
@@ -67,7 +67,7 @@ export function LayPlanView({ lay, cloth = 'default', tint, print, size: showSiz
       </text>
       {showSize && (
         <text x={L} y={H + size * 1.6} fontSize={size} textAnchor="end" className="lay-note">
-          {`${lay.metres.toFixed(1)} M OF ${lay.width} CM WIDE`}
+          {`${lay.metres.toFixed(1)} M OF ${widthWords(lay.width).toUpperCase()} WIDE`}
         </text>
       )}
       {lay.placements.map((pl, i) => {

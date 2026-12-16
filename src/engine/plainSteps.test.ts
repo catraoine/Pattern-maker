@@ -56,4 +56,22 @@ describe('steps for a beginner reading them cold', () => {
     expect(saidPlainly([side, step('Close the shoulders', 'Sew the outer shoulders.')])[0].text).toMatch(/Pin the shoulders together and try the dress on now:/);
     expect(saidPlainly([step('Sew the shoulders', 'x'), side])[1]).toBe(side);
   });
+
+  it('says a lined top or dress may leave its edges as cut, and an unlined one says nothing', () => {
+    const neaten = step('Neaten the edges', 'Zigzag or overlock the shoulder, side and centre back edges, so they will not fray inside.');
+    expect(saidPlainly([neaten, step('Make the lining', 'x')])[0].text).toMatch(/The lining will cover these seams, so on a cloth that does not fray you can leave them as cut\.$/);
+    expect(saidPlainly([neaten])[0]).toBe(neaten);
+  });
+
+  // Words the FQ walk's cold read met with no explanation (Dec 9).
+  it('explains a sleeve board, thread-tracing, the bust point and bagging a lining', () => {
+    const out = wordsExplained([step('Bag the lining', 'Press over a sleeve board. Thread-trace the lines. Mark the bust point.')])[0].text;
+    for (const note of ['The sleeve board is', 'The word thread-trace means', 'The bust point is', 'The phrase "bag the lining" means']) expect(out).toContain(note);
+  });
+
+  // "pull gently on the bias" in every booklet's first step, with the word never explained (FP walk, Dec 9).
+  it('explains the bias, but not for bias binding bought by that name', () => {
+    expect(wordsExplained([step('A', 'Bind the edge with bias binding.')])[0].text).not.toMatch(/The bias is/);
+    expect(wordsExplained([step('A', 'Pull gently on the bias. Sew.')])[0].text).toBe('Pull gently on the bias. The bias is the diagonal of the cloth, halfway between its lengthwise and crosswise threads, where it stretches most. Sew.');
+  });
 });

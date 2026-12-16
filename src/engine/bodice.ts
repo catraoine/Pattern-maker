@@ -13,6 +13,7 @@ import { shiftWaistDart } from './shiftWaist';
 import { slipRise } from './slipRise';
 import { hipToHem, levelSideHem, squareHem } from './dressHem';
 import { aLineFlare, aLineShare, straighter } from './aLineSide';
+import { SHIFT_HIP_FORWARD } from './evenHip';
 import { Piece, withAlternate } from './piece';
 import { DraftError, Side, cm } from './skirt';
 import type { DartPlace, PrincessLine } from './manipulate';
@@ -1192,9 +1193,18 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
       }
     forward = (lo + hi) / 2;
   }
-  const { bustX, underF: sideF, underB: sideB0, swB } = sideAt(forward);
+  const { bustX, underF: sideF, underB: sideB0, swB: swBAt } = sideAt(forward);
+  // A shift's side seam comes back to the body's side by the hip: forward under the arm, where the armholes are
+  // balanced, but sharing the hip evenly front and back (see evenHip.ts). Where the seam is one straight line to the
+  // hip (aLineSide.ts) the waist moves to stay on it.
+  // Not a bias-cut slip: drafted as a shift, but its sides fall straight from the arm (dress.ts), and the even hip
+  // left the back too narrow for the drape on a pear-shaped body (All round fell back, bug hunt Dec 10). The slip keeps
+  // its approved cut until its own fit check.
+  const hipForward = shiftDress && !s.dressHem?.straightSide ? SHIFT_HIP_FORWARD : forward;
+  const lineBack = (aLine * (forward - hipForward) * underarmToWaist) / (underarmToWaist + drop);
+  const swB = p(swBAt.x - lineBack, swBAt.y);
   // The front's side waist, moved forward with the seam.
-  const waistXF = frontW - sideSupp - aLineBack - forward;
+  const waistXF = frontW - sideSupp - aLineBack - forward + lineBack;
 
   // Straight sides (a house cut, the SS27 vest): the hem's width is shared out as the waist's is, each side seam going
   // straight down, rather than evenly front and back; split evenly, a big bust's wider front bowed in below the waist
@@ -1251,7 +1261,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
       waistRun(back, waistB, 0, undefined, undefined, { from: d.near });
     } else waistRun(back, waistB, 0);
   } else {
-    hipB = p(straightSides || evenSides ? swB.x + sideOut : hemFull / 4 - 0.5 + forward, wb + drop);
+    hipB = p(straightSides || evenSides ? swB.x + sideOut : hemFull / 4 - 0.5 + hipForward, wb + drop);
     hemB = hipB;
     hipCurve(back, swB, hipB, 'side', undefined, aLine);
     if (dartB > 0.3) {
@@ -1448,7 +1458,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
   } else {
     // Drop the front side seam below the waist by whatever makes it the back's length.
     const target = hipCurveLength(swB, hipB, undefined, aLine);
-    const hx = straightSides || evenSides ? waistXF + sideOut : hemFull / 4 + 0.5 - forward;
+    const hx = straightSides || evenSides ? waistXF + sideOut : hemFull / 4 + 0.5 - hipForward;
     let lo = 0;
     let hi = target;
     for (let i = 0; i < 40; i++) {

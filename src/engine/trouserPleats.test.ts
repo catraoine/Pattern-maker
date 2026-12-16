@@ -86,4 +86,17 @@ describe('belt loops', () => {
     expect(step({ front: 1, back: 1 })!.text).toMatch(/Press front darts toward the centre front and back darts toward the centre back\.$/);
     expect(step({ front: 0, back: 0 })).toBeUndefined();
   });
+
+  // The trouser booklet had no try-on until the hem, and its hem step told a pair cut to a typed length that it ended
+  // "just above the ankle bone" (FP walk, Dec 9).
+  it('tries the pair on before the waistband, and the hem step reads a typed length as a number', () => {
+    const d = draftTrousers(m, {});
+    const titles = trousersGuide(d, 2).steps.map((s) => s.title);
+    expect(titles.indexOf('Try the trousers on')).toBeGreaterThan(titles.indexOf('Sew the crotch seam'));
+    expect(titles.indexOf('Try the trousers on')).toBeLessThan(titles.indexOf('Attach the waistband'));
+    const hem = (finish: Parameters<typeof trousersGuide>[2]) => trousersGuide(d, 2, finish).steps.find((s) => s.title === 'Hem')!.text;
+    expect(hem({ length: 'ankle' })).toContain('ankle-length trousers end just above the ankle bone');
+    expect(hem({ length: 'ankle', ownLength: true })).toContain(`this pair is cut to finish ${d.lengthCm} cm down the outside leg from your waist`);
+    expect(hem({ length: 'ankle', ownLength: true })).not.toContain('ankle');
+  });
 });

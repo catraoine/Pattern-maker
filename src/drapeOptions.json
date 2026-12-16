@@ -143,7 +143,7 @@
  "dress closure=front_buttons": "passes",
  "dress closure=wrap": "passes",
  "dress collar=bow": "passes",
- "dress collar=cape": "fails",
+ "dress collar=cape": "passes",
  "dress collar=funnel": "passes",
  "dress collar=mandarin": "passes",
  "dress collar=mock": "passes",

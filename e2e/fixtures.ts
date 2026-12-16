@@ -39,6 +39,9 @@ export const test = base.extend<{ consoleErrors: { allow: (re: RegExp) => void }
       });
       // The Style tab goes straight to Style, past its cover; e2e/chapter-cover.spec.ts checks the cover itself.
       await page.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
+      // The welcome journey after the first Begin counts as seen, so specs that switch covers back on still start at
+      // measuring; e2e/welcome-journey.spec.ts walks the journey itself.
+      await page.addInitScript(() => localStorage.setItem('maison-trace-welcome-journey', '1'));
       await use();
     },
     { auto: true },
@@ -125,7 +128,7 @@ export async function skipLoading(page: Page) {
 export async function openFresh(page: Page) {
   await page.goto('/?fresh');
   await skipLoading(page);
-  await expect(heading(page, /sewing patterns for the piece/i)).toBeVisible();
+  await expect(heading(page, /design your piece/i)).toBeVisible();
 }
 
 /** Turns the person open on this device (after startWithExample, the example body) into a man on the menswear form, with
@@ -148,7 +151,13 @@ export async function asMan(page: Page, values: Record<string, number>) {
 /** Begin, then the quiet Skip link under the first measuring page's buttons. */
 export async function skipToExample(page: Page) {
   await main(page).getByRole('button', { name: 'Begin' }).click();
-  await main(page).getByRole('button', { name: 'Or look around first with an example body' }).click();
+  // With menswear open on this device, Begin asks what you are sewing first (Cat's E Big type, Dec 5); the example body
+  // is a woman's, so Womenswear. Without this the nightly menswear screen check waited at the question until it timed out.
+  const example = main(page).getByRole('button', { name: 'Or look around first with an example body' });
+  const womens = main(page).getByRole('region', { name: 'What are you sewing?' }).getByRole('button', { name: /^Womenswear/ });
+  await expect(example.or(womens)).toBeVisible();
+  if (await womens.isVisible()) await womens.click();
+  await example.click();
 }
 
 /** "Me" on the first measuring page, with the form to draft on beside it (Cat's F1 Form Joins In): womenswear unless given. */
@@ -251,6 +260,9 @@ export async function chooseDrop(page: Page, name: string, item: string | RegExp
 export async function stepTabs(page: Page) {
   const tabs = main(page).getByRole('tablist', { name: 'Style choices' });
   const opener = main(page).locator('button.chapter-step');
+  // Style may still be opening (Carry on now goes straight there, with no opening to wait through): give the list or
+  // its opener a moment before deciding which is shown. Some screens (Review) show neither, so not finding one is fine.
+  await tabs.or(opener).first().waitFor({ timeout: 5000 }).catch(() => {});
   if (!(await tabs.isVisible()) && (await opener.isVisible())) await opener.click();
   return tabs;
 }
@@ -396,6 +408,8 @@ export async function openReview(page: Page): Promise<boolean> {
   await seeChoices(page);
   const review = main(page).getByRole('button', { name: /^Review( all choices)?$/ }).first();
   const print = main(page).getByRole('button', { name: 'Print my pattern' });
+  // Style may still be opening (Carry on goes straight there now): wait for it before looking for Review.
+  await expect(review.or(print).or(main(page).locator('.q-head')).first()).toBeVisible();
   // On a phone Review is the bar's button at the last question (Cat's K, Nov 8): jump there through the list.
   if (!(await review.or(print).first().isVisible()) && (await main(page).locator('.q-head').isVisible())) {
     await (await stepTabs(page)).getByRole('tab').last().click();
@@ -426,6 +440,16 @@ export async function goPrint(page: Page) {
   await print.click();
 }
 
+/** With the chapter pages on (a test that removed maison-trace-no-covers), a Next lands on the next chapter's page
+ *  (Cat's 2A, Dec 10): tap its row on. Tests with the pages off pass straight through. */
+export async function pastChapterPage(page: Page, row: RegExp) {
+  if (await page.evaluate(() => localStorage.getItem('maison-trace-no-covers') === '1')) return;
+  const cover = main(page).locator('.chapter-cover');
+  await expect(cover).toBeVisible();
+  await cover.getByRole('button', { name: row }).click();
+  await expect(cover).toHaveCount(0);
+}
+
 /** From a style screen to Cut it, the Sew tab's first page (Cat, Nov 28): Print, then Next: Cut and sew. Style opened
  *  from Cut it's Choose fabric goes straight back there (Cat, Nov 21). */
 export async function goCut(page: Page) {
@@ -433,7 +457,12 @@ export async function goCut(page: Page) {
   if (await back.isVisible()) await back.click();
   else {
     await goPrint(page);
+    await pastChapterPage(page, /^Print at home/);
+    // Print settled first: on Mac Safari a tap on Next while Print was still drawing its page was lost, and Cut it never
+    // came (Dec 9, now that Carry on goes straight to the piece with no opening before it).
+    await expect(main(page).getByRole('group', { name: 'Paper' })).toBeVisible({ timeout: 30_000 });
     await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
+    await pastChapterPage(page, /^Cut it/);
   }
   // Mac Safari now and then never showed Cut it after a reload (PRs 691, 703, 713, Dec 6), and passed on its re-run;
   // the cloud can't open the run's trace, so a miss says where the page was instead.
@@ -488,7 +517,9 @@ export const headerBack = (page: Page) => page.getByRole('banner').getByRole('bu
 
 /** The header's "Your account" button, then wait for the account screen. */
 export async function openAccount(page: Page) {
-  await page.getByRole('banner').getByRole('button', { name: /^Your account/ }).click();
+  // Through the house in the header's corner: Your account is a row in the Maison (Cat's 2A, Dec 9).
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  await main(page).getByRole('navigation', { name: 'In the house' }).getByRole('button', { name: /^Your account/ }).click();
   await expect(main(page).getByRole('heading', { name: 'Saved patterns' })).toBeVisible();
 }
 

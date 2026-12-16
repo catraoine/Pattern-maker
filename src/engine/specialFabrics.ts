@@ -111,8 +111,9 @@ export const SPECIALS: Record<Special, SpecialInfo> = {
     press: 'Low heat, dry, through a press cloth.',
     added: 'French seams on the 1.5 cm allowance, and a 1 cm hem rolled narrow.',
     cut: `Cut it in a single layer, between sheets of tissue paper, cutting through the paper too. Use fine pins, in the seam allowance only. ${SINGLE_LAYER}`,
-    need: 'A Microtex needle 60/8, fine thread, and a straight-stitch plate if you have one.',
-    lining: 'A sheer needs a lining or an underlayer, unless you mean to wear it as a layer.',
+    need: 'A Microtex needle 60/8, fine thread, tissue paper to cut between, and a straight-stitch plate if you have one.',
+    // (It said "a sheer needs a lining" on patterns with no lining pieces or steps; pretend tester FP walk, Dec 9.)
+    lining: 'A sheer shows what is under it. Where this pattern has no lining pieces, plan what you will wear under it, or wear it as a layer.',
   },
   satin: {
     label: 'Satin',

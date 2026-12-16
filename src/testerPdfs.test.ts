@@ -132,6 +132,8 @@ describe('the inch booklets add up', () => {
         }
         expect(rows).toBeGreaterThan(0);
         expect(wrong).toEqual([]);
+        // An ease that rounds to nothing reads "0 in", not "+0 in" (FR walk, Dec 9: the shift's back shoulder).
+        expect(drawn.filter((t) => /^[+\-−]0 in$/.test(t.trim()))).toEqual([]);
       });
 });
 

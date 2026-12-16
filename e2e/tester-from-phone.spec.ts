@@ -10,6 +10,8 @@ test('a tester on a computer with nothing here brings her work across from her p
   test.setTimeout(3 * 60_000);
   // Her phone: measured (the example body), then Print, Other ways, Print from my computer, as the steps say.
   const phoneCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, baseURL: info.project.use.baseURL });
+  // A second device skips the chapter films and covers too, as the fixtures' page does.
+  await phoneCtx.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
   const phone = await phoneCtx.newPage();
   await phone.addInitScript(() => {
     localStorage.setItem('maison-trace-access', 'tester');
@@ -29,6 +31,8 @@ test('a tester on a computer with nothing here brings her work across from her p
 
   // Her computer: the tester link, nothing measured.
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: info.project.use.baseURL });
+  // A second device skips the chapter films and covers too, as the fixtures' page does.
+  await ctx.addInitScript(() => localStorage.setItem('maison-trace-no-covers', '1'));
   const computer = await ctx.newPage();
   await computer.route('**/.netlify/functions/tester', (r) => r.fulfill({ json: { ok: true, tester: true } }));
   await computer.goto('/?tester=EXAMPLE-ONLY');

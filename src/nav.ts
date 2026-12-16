@@ -148,7 +148,7 @@ export function useViewHistory<V extends string>(start: V, onPop: (view: V) => V
     if (steps > 0) {
       // The screen changes once the browser has stepped back, so it opens on its own entry. Stepping off a page of the
       // screen it hangs from to one aside from the way on (`keepsPage`: a look's Review to Your account), that entry
-      // keeps the page: back from Your account opened the look's questions, or How styling works, in place of the look
+      // keeps the page (Your account, or the house it opens from): back from Your account opened the look's questions, or How styling works, in place of the look
       // (pretend tester DV walk, Nov 21). Going on (to Print) the screen's own entry opens as it always has.
       // Going to the screen itself by any other way (Open on a saved pattern from Your account, a step button), its entry
       // is written afresh, so it opens on its first page as before rather than on the page kept for Back.

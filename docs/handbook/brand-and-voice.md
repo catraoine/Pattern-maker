@@ -29,6 +29,10 @@
 
 ## Naming (Oct 29)
 
+- **The Maison** (Dec 9, Cat: "Ok agreed") = the proper name of the house drawn on the wall, the house the chapter films walk through. It is used only in a few special spots, such as the welcome film and "Welcome back to the Maison". Instructions, buttons and labels keep plain "house" and "room" ("the house films", "go into the room"). Maison is not fully translated anywhere: people know it. Tracé is explained where it helps (traced, drafted to you).
+- **The Maison looks cool, not cute** (Dec 15, Cat: "more cool, less cute"): rooms, furniture and props in the drawn house
+  (and the surprises hidden in them) are drawn like a design-led loft or fashion house: real design pieces, clean ink lines, restrained colour. Nothing
+  sweet, toy-like or fussy. Check each new room against this before it is shown.
 - **Collection** = the seasonal house looks (SS27 Collection, AW27...). Never call them drops or releases.
 - **Drop** = only the numbered, sewist-designed limited piece (Drop 01, Jun 24, 2027).
 - **The collection preview** (Oct 30, replaces "the wardrobe story") = Cat sews and wears pieces
@@ -99,6 +103,10 @@ The bar: a fashion house's creative director signing off a lookbook, a campaign 
   no frozen frames, no flash of app internals, captions inside each platform's safe area, sound levelled (about -14
   LUFS integrated is the common streaming target; YouTube's own loudness normalisation sits near it).
 - **Every claim in a film or caption points to the live screen where it is true** (Cat, Nov 17).
+- **The form and the garment are never cropped in any frame of any film** (Cat, Dec 11: "no crop!!!", asked many times): the form is the one the waitlist page shows, at the same size, and only rolls in a little closer; nothing cuts into it more as the film goes (no crop sliding in or easing off), and no legs or anything else is added. Every cut is stepped through frame by frame at phone and laptop sizes before it reaches Cat.
+- **Narrative words never cover the creative** (Cat, Dec 11): the form, a garment, a drawing or an app screen is never under a film's or a post's narration. The only exceptions are the title spots: How it works on the form and Drafted to your body. over the dress.
+- **No scene is cut unless Cat says "cut"** (Cat, Dec 11: "don't infer unless I specifically say to cut... everything needs to flow smooth"): a note about a moment (for example "the form shouldn't get chopped") is never read as an ask to drop it. Every moment flows smoothly into the next; a hard cut or a dropped scene needs her word "cut".
+- **Must-keep lists** (Cat, Dec 11, "Yes"): anything Cat has signed off (films first, then the waitlist page) has a must-keep list of every approved element, and every change is checked against it and against her last approved version before it reaches her. How it works: [must-keep-how-it-works.md](must-keep-how-it-works.md).
 - **Real photography only, real people with written permission,** and the CLO avatar credit line on any CLO picture.
 
 Reference works: Robert Bringhurst, *The Elements of Typographic Style* (measure, scale, rhythm); Josef Albers,

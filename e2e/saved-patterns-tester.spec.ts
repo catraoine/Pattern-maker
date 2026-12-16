@@ -51,10 +51,14 @@ test('a tester keeps every printed piece, each under its look name', async ({ pa
   await expect(saved.getByRole('listitem')).toHaveCount(4);
   for (const [look] of looks) await expect(saved.getByRole('listitem').filter({ has: page.getByText(look, { exact: true }) })).toHaveCount(1);
   await expect(saved).toContainText('4 saved');
+  // They hang in a closet of their own, each on the rail, and a tap opens one (Cat's 25A with B, Dec 8).
+  await expect(saved.getByRole('button', { name: /^Open / })).toHaveCount(4);
   await expect(saved).not.toContainText('free limit');
   // The Ice Peplum's fit read "Fitted fit" (pretend tester EJ walk, Nov 27).
   await expect(saved).toContainText('Fitted, saved');
   await expect(saved).not.toContainText(/fit(ted)? fit/i);
+  await saved.getByRole('button', { name: 'Open Black Vest' }).click();
+  await expect(main(page).getByRole('region', { name: 'Saved patterns' })).toHaveCount(0);
 });
 
 test('with Saved patterns full, Print says the pattern is not kept', async ({ page }, info) => {
@@ -76,7 +80,7 @@ test('carrying on with a printed look opens on Print', async ({ page }, info) =>
   await makeAndPrint(page, 'Blush Shift', info);
   await page.goto('/');
   await skipLoading(page);
-  await main(page).getByRole('button', { name: 'Carry on with your Blush Shift' }).click();
+  await main(page).getByRole('button', { name: 'Carry on with your dress' }).click();
   await expect(main(page).getByRole('heading', { name: 'Print it' })).toBeVisible();
   await expect(main(page).getByRole('button', { name: /^Download pattern \(\d+ pages?\)$/ })).toBeVisible();
 });

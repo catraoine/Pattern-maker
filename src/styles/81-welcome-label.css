@@ -1,0 +1,41 @@
+/* Begin and Carry on as the woven label (Cat, Dec 15: "yes that style"): the black label with the champagne stitched
+   edge that the house sits in at the top right (header .av-label, 64-garment-cards.css), at button size. Replaces the
+   tape measure (B3, Dec 6); the tape still measures on the measuring pages. */
+html[data-welcome='wall'] .welcome-card .stack > button.primary {
+  color: #cfb98e;
+  font-family: var(--mono);
+  font-weight: 600;
+  letter-spacing: 0.32em;
+  background: #050505;
+  border: 1px solid #2b2b2b;
+  border-radius: 1px;
+  box-shadow:
+    inset 0 0 0 4px #050505,
+    inset 0 0 0 5px rgba(207, 185, 142, 0.6),
+    0 3px 10px rgba(0, 0, 0, 0.35);
+}
+html[data-welcome='wall'] .welcome-card .stack > button.primary::before {
+  content: none;
+}
+@media (hover: hover) {
+  html[data-welcome='wall'] .welcome-card .stack > button.primary:hover {
+    color: #e3d2ad;
+    filter: none;
+    box-shadow:
+      inset 0 0 0 4px #050505,
+      inset 0 0 0 5px #cfb98e,
+      0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+}
+html[data-welcome='wall'] .welcome-card .stack > button.primary:active:not(:disabled) {
+  color: #cfb98e;
+  filter: brightness(0.85);
+}
+/* Carry on is two words now, so it takes Begin's size on a phone too. */
+@media (max-width: 959px) {
+  html[data-welcome='wall'] .welcome-card .stack > button.primary.resume-go {
+    font-size: 18px;
+    letter-spacing: 0.32em;
+    padding: revert;
+  }
+}

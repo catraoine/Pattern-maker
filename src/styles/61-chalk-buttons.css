@@ -180,20 +180,17 @@ main button.make-start {
   main button.make-start .make-start-name {
     font-size: 16px;
   }
-  main button.make-start .make-start-what {
-    font-size: 14px;
-  }
-  .make-starts .make-or {
-    margin: 18px 0 4px;
+  .main .make-starts p.make-or {
+    margin: 28px 0 10px;
+    font-size: 25px;
   }
   .make-start-pic {
     grid-column: 1;
-    grid-row: 1 / span 2;
     margin: -8px 0;
   }
-  .make-start-name,
-  .make-start-what {
+  .make-start-name {
     grid-column: 2;
+    align-self: center;
   }
   .make-start-go {
     grid-column: 3;
@@ -212,5 +209,9 @@ main button.make-start {
   main button.make-start .make-start-name {
     font-size: 15px;
     letter-spacing: -0.01em;
+  }
+  /* The block line keeps one line too. */
+  .main .make-starts p.make-or {
+    font-size: 22px;
   }
 }

@@ -134,3 +134,36 @@ header .avatar .av-initial {
     background-clip: text;
   }
 }
+
+/* On Measure the garment's picture is a door of its own, into the Style room (Cat, Dec 9), beside the name's menu. */
+.drop.garment-drop.cards:has(> .drop-lead) {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.drop.garment-drop.cards > .drop-lead {
+  flex: none;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.drop.garment-drop.cards > .drop-lead > .chalk-card {
+  width: 64px;
+  height: 72px;
+  padding: 8px;
+}
+.drop.garment-drop.cards > .drop-lead > .chalk-card svg {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.drop.garment-drop.cards > .drop-lead:focus-visible {
+  outline: 2px solid var(--gild);
+  outline-offset: 3px;
+}
+/* A line over the garment's title (a measurement to check, say) keeps clear of the picture under it. */
+.measure-list > .msg {
+  margin: 0 0 18px;
+}

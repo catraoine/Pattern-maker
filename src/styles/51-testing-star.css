@@ -39,11 +39,13 @@ body fieldset.group .chip.on .testing-tag.testing-tag.testing-tag::after {
 /* On a phone the line explaining the star comes before the choices: under tall choices (the Blush Shift's Cut, with
    pictures) it fell below the Next bar, and the star had no key in sight (release EQ's walk, Nov 29). */
 @media (max-width: 760px) {
-  .style-panel fieldset.group > .fold-body:not([hidden]):has(> .testing-why) {
+  .style-panel fieldset.group > .fold-body:not([hidden]):has(> :is(.testing-why, .shaped-why)) {
     display: flex;
     flex-direction: column;
   }
-  .style-panel fieldset.group > .fold-body > .testing-why {
+  /* And the line saying why no choice is pressed (the Ice Peplum's own ease), which fell behind the Next bar under the
+     fits too (FR walk, Dec 9). It comes first, the star's key after it. */
+  .style-panel fieldset.group > .fold-body > :is(.testing-why, .shaped-why) {
     order: -1;
     margin: 0 0 12px;
   }

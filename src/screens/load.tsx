@@ -72,6 +72,23 @@ export function screen<P extends object>(load: () => Promise<ComponentType<P>>):
   return Screen;
 }
 
+const Nothing = () => null;
+
+/** An extra's file, or nothing when it can't be had: reloads for a new release as a screen does, but a second miss
+ *  leaves the extra out instead of throwing. */
+export function orNothing<P extends object>(load: Promise<ComponentType<P>>): Promise<ComponentType<P>> {
+  return fresh(load).catch(() => Nothing as ComponentType<P>);
+}
+
+/**
+ * Something on top of a screen that the screen does without (a tester's Hold to leave a note): loaded from its own
+ * file, and left out when that file can't be had. A tester's iPhone showed the error screen when the notes' file was
+ * gone after a release and the page had already reloaded in the minute before (crash report, Dec 8).
+ */
+export function extra<P extends object>(load: () => Promise<ComponentType<P>>): ComponentType<P> {
+  return lazy(() => orNothing(load()).then((c) => ({ default: c }))) as unknown as ComponentType<P>;
+}
+
 /** Fetch every screen's file in the background, once the browser is idle. */
 export function preloadScreens() {
   const go = () => preloads.forEach((p) => p());

@@ -7,7 +7,7 @@ import { BodiceDraft } from './engine/bodice';
 import { withAllowances } from './engine/allowances';
 import { pickBody } from './engine/body';
 import { Fitting, carriedFitting, describeCarried, describeFitting, saveVersion, alterationSheet } from './engine/fitting';
-import { layPlans } from './engine/layplan';
+import { layPlans, widthFor } from './engine/layplan';
 import { FabricStyle, clothFor } from './engine/fabrics';
 import { FabricStyleOf } from './ui/FabricHeadsUp';
 import { needsNap, withSpecialAllowances } from './engine/specialFabrics';
@@ -40,14 +40,14 @@ withPeople,
 } from './account';
 import { isShirtDress } from './bodiceTitle';
 import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, PatternChoices, outerWord, unusedFor } from './garments';
-import type { Printable } from './screens/ExportScreen';
+import type { PrintAt, Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { CODE_MESSAGE, checkCode, hasAccess, rememberAccess, testerFromLink, withoutTester } from './access';
 import { cleanCode } from './photo/limit';
 import { atNewScreen, keepOffline } from './swUpdate';
-import { preloadScreens, screen } from './screens/load';
-import { FABRIC, StartOver, openLookNext, openTabNext } from './ui/StyleLayout';
+import { extra, preloadScreens, screen } from './screens/load';
+import { FABRIC, StartOver, carryOnStyle, forgetStylePlace, openLookNext, openTabNext } from './ui/StyleLayout';
 import { fabricReturning, leavePrintForFabric, openCutNext } from './ui/printReturn';
 import { KeptCount } from './ui/SaveControl';
 import { GARMENT_NAME, baseDone, forgetMeasuringFor, leftPartway } from './measureFlow';
@@ -74,8 +74,17 @@ import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, l
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
-import { EasierReading, useEyeClosed } from './ui/EasierReading';
+import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
+import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
+import { RoomSecrets } from './ui/RoomSecrets';
+import { NoteTag } from './ui/RoomNote';
+import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
+import { ArtNote } from './ui/ArtNote';
+import { ChapterFilm, chapterFilmPlays } from './ui/ChapterFilm';
+import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
+import { WingFilm, type Wing } from './ui/WingFilm';
+import { Maison } from './ui/Maison';
 import { LoadingScreen } from './ui/LoadingScreen';
 import { formAnchor, type FormStart } from './ui/ContourForm';
 import type { Piece } from './engine/piece';
@@ -87,6 +96,7 @@ import { PointEditContext } from './ui/PointEditor';
 import { Mode, finishFor, keepFinish, modeOf } from './mode';
 
 import { printableFor } from './printable';
+import { optionsLine } from './report/patternCheck';
 import { GARMENT_DRAFTING, cutChoices, dressOf, hoodieChoicesOf, jumpsuitChoicesOf, knitDressChoicesOf, lingerieChoicesOf, outerChoicesOf, skirtStyleOf, teeChoicesOf, trousersChoicesOf, trousersStyleOf, type DraftInputs, type Drafts } from './garmentDrafts';
 import { isRangeGarment, rangeSlot, teeFitOf } from './garmentRange';
 import { DEFAULT_FINISH, INITIAL, choicesPatch, type Finish, type Saved } from './savedWork';
@@ -102,22 +112,56 @@ import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
 import { DiagramColour, drawingColour } from './ui/diagramColourContext';
+import { setHelpOpener } from './ui/helpLink';
 
 
 
 /** The chapter a finished pattern was last on, for Carry on. Kept with whose pattern and which garment it was, so
  * reaching Sew on one pattern doesn't send another person's, or another garment's, Carry on to sewing. */
 const CHAPTER_KEY = 'maison-trace-chapter';
-const lastChapter = (pattern: string): View => {
+/** The chapter last open in this tab, for the Maison. */
+const LAST_IN_KEY = 'maison-trace-last-in';
+const lastChapter = (pattern: string): View | undefined => {
   try {
     const kept = JSON.parse(localStorage.getItem(CHAPTER_KEY) ?? 'null') as { pattern?: string; step?: string } | null;
-    return kept?.pattern === pattern && kept.step === 'sew' ? 'sew' : 'export';
+    return kept?.pattern === pattern && (kept.step === 'sew' || kept.step === 'export') ? kept.step : undefined;
   } catch {
-    return 'export';
+    return undefined;
   }
 };
+/** When this device last opened the app, so someone back within a week goes straight to Welcome back, and someone away
+ *  longer meets the opening again (Cat, Dec 9: "based on length between last session"). */
+const LAST_VISIT_KEY = 'maison-trace-last-visit';
+const BACK_WITHIN = 7 * 24 * 60 * 60 * 1000;
+const lastVisitRecent = (() => {
+  try {
+    const at = Number(localStorage.getItem(LAST_VISIT_KEY));
+    localStorage.setItem(LAST_VISIT_KEY, String(Date.now()));
+    return at > 0 && Date.now() - at < BACK_WITHIN;
+  } catch {
+    return false;
+  }
+})();
+/** Each chapter's places, for the header's back (Cat's 3A, Dec 10): up from any of them to its chapter's page. The photo
+ *  and true-scale screens are side screens of a place, so they go back where they came from. */
+const PLACE_OF: Partial<Record<View, Step>> = { measure: 'measure', style: 'style', collection: 'style', export: 'export', sew: 'sew', fitting: 'sew' };
+/** The tests' switch: no chapter pages, so a test's taps land on the screens themselves. */
+const coversOff = () => {
+  try {
+    return localStorage.getItem('maison-trace-no-covers') === '1';
+  } catch {
+    return false;
+  }
+};
+/** Each chapter's page: its name, its room (square crops of the house films' room holds) and its How it works. */
+const CHAPTER_PAGE: Record<Step, { name: string; room: string; how: HowChapter }> = {
+  measure: { name: 'Measure', room: '/rooms/measure.webp', how: 'measure' },
+  style: { name: 'Style', room: '/rooms/style.webp', how: 'style' },
+  export: { name: 'Print', room: '/rooms/print.webp', how: 'print' },
+  sew: { name: 'Sew', room: '/rooms/sew.webp', how: 'sew' },
+};
 /** The screens a reload may open again. */
-const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection'];
+const RESTORABLE: View[] = ['measure', 'steps', 'style', 'export', 'sew', 'account', 'collection', 'maison'];
 
 const MeasureScreen = screen(() => import('./screens/MeasureScreen').then((m) => m.MeasureScreen));
 const StyleScreen = screen(() => import('./screens/StyleScreen').then((m) => m.StyleScreen));
@@ -138,7 +182,7 @@ const BrandsScreen = screen(() => import('./screens/BrandsScreen').then((m) => m
 const NightsScreen = screen(() => import('./screens/NightsScreen').then((m) => m.NightsScreen));
 const MadeScreen = screen(() => import('./screens/MadeScreen').then((m) => m.MadeScreen));
 const HelpScreen = screen(() => import('./screens/HelpScreen').then((m) => m.HelpScreen));
-const PinNotes = screen(() => import('./ui/PinNotes').then((m) => m.PinNotes));
+const PinNotes = extra(() => import('./ui/PinNotes').then((m) => m.PinNotes));
 const PlansScreen = screen(() => import('./screens/PlansScreen').then((m) => m.PlansScreen));
 const FittingScreen = screen(() => import('./screens/FittingScreen').then((m) => m.FittingScreen));
 const TrueScaleScreen = screen(() => import('./screens/TrueScaleScreen').then((m) => m.TrueScaleScreen));
@@ -283,7 +327,7 @@ export default function App() {
   const [startView] = useState<View>(incoming?.kind === 'ask' ? 'link' : incoming?.kind === 'reply' ? 'arrive' : isMoveLink(window.location.hash) ? 'move' : legalPath(window.location.pathname) ?? 'welcome');
   // The categories this device can sew for, picked before the first measurement (src/categories.ts).
   const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', owner: ownerViewOn, lingerie: lingerieShown });
-  const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account');
+  const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account' || to === 'maison');
   // A look just made opens on itself on Style, after any measurements it asks for first; gone anywhere else, it doesn't
   // carry over to the next garment's Style.
   useEffect(() => {
@@ -300,6 +344,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the question comes up, not on every step change
   }, [cloud.status]);
   const openLegal = (page: 'privacy' | 'terms' | 'tester' | 'news' | 'brands' | 'nights' | 'made' | 'help') => setStep(page);
+  // The info pages' Help & feedback line opens the same Help screen as Me does (helpLink.ts).
+  useEffect(() => {
+    setHelpOpener(() => setStep('help'));
+    return () => setHelpOpener(undefined);
+  }, [setStep]);
   // The waitlist (Cat's W1, 2026-10-21): until launch, a visitor without a tester link sees the welcome with a waitlist
   // where Begin was, and the Privacy and Terms pages, nothing else. Measure-me and move links still open, as they
   // come from someone already using the app.
@@ -393,7 +442,12 @@ export default function App() {
   // back to their work go straight to it.
   // Strangers on the waitlist skip the loading screen: the Join box is there from the first second, not after about nine
   // (the waitlist review, Cat's A + B1, 2026-11-10). Testers and Cat still get the full opening.
-  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore);
+  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
+  // Someone back within a week with a piece to carry on meets Welcome back at once: the opening played in full on every
+  // visit, about five seconds before anything could be tapped (Dec 9 clarity walk). First visits, and anyone away a
+  // week or more, keep it.
+  const comingBack = !gated && lastVisitRecent && account.onboarded && canLeaveMeasure;
+  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore && !comingBack);
   useEffect(() => {
     if (restore && !gated) setStep(restore);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: back to the screen this tab was on
@@ -418,12 +472,11 @@ export default function App() {
     firstScreen.current = false;
   }, [step]);
   // The welcome's dress form waits under the loading screen, which wraps its bodice into the form's outline.
-  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : 'fresh');
+  const [formStart, setFormStart] = useState<FormStart>(opening ? 'wait' : comingBack ? 'drawn' : 'fresh');
   const profile = profileName(account);
   const owner = personName(account, account.people.find((p) => p.id === ME)!);
 
   const checks = checksFor(measured, saved.unit, garment, form, skipFor(garment, saved), { weight: person.weight });
-  const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
   // The piece whose own measurements were left partway on this device, while there's still something to measure.
   const partwayPiece = !canLeaveMeasure && step === 'welcome' && baseDone(measured) ? leftPartway(measured, form, (g) => skipFor(g, saved)) : undefined;
 
@@ -444,9 +497,14 @@ export default function App() {
    *  and credit stayed with it (Cat, Dec 2). */
   const newCloth = (): Partial<Saved> => ({ ...(saved.finish?.fabric ? { finish: { ...saved.finish, fabric: undefined } } : {}), house: undefined, archive: undefined });
   /** Measure later: try the app with the example measurements, under any already taken, and open Style. */
-  const tryWithExample = (g?: Garment, to: 'style' | 'export' = 'style') => {
-    const example = (Object.keys(EXAMPLE_BODY) as MeasurementId[]).filter((id) => measured[id] === undefined);
+  /** Fills what is still to measure from the example body, marked as the example's so Measure me can drop it. */
+  const fillWithExample = () => {
+    // Already on the example (Try an example body tapped again): its numbers stay marked as the example's.
+    const example = [...new Set([...(person.example ?? []), ...(Object.keys(EXAMPLE_BODY) as MeasurementId[]).filter((id) => measured[id] === undefined)])];
     setAccount(updatePerson({ ...account, onboarded: true, mode }, person.id, { values: { ...EXAMPLE_BODY, ...values }, example }));
+  };
+  const tryWithExample = (g?: Garment, to: 'style' | 'export' = 'style') => {
+    fillWithExample();
     if (g && g !== garment) setSaved({ ...saved, ...plainCloth(g), garment: g });
     setStep(to);
   };
@@ -462,7 +520,9 @@ export default function App() {
   }, [gated]);
   const setMode = (m: Mode) => setAccount({ ...account, mode: m });
   const storedFinish = { ...DEFAULT_FINISH, ...saved.finish };
-  const finish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
+  // The cloth width in the sewist's unit: inch sewists lay out on 45, 54 or 60 in cloth, the widths inch shops sell.
+  const unitFinish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
+  const finish = { ...unitFinish, fabricWidth: widthFor(unitFinish.fabricWidth, saved.unit) };
   const setFinish = (f: Finish) => setSaved({ ...saved, finish: keepFinish(storedFinish, f, mode) });
   const fabric = finish.fabric;
   // What every garment drafts from (see garmentDrafts.ts), and the open garment's entry in the catalogue. A jacket not
@@ -599,6 +659,8 @@ export default function App() {
   // An Archive cut keeps its credit while it's the same garment; its details can still be changed.
   const fromArchive = [archiveCut(saved.archive)].find((c) => c?.garment === garment);
   // Leather is bought by the hide: say how much on the pattern and in the tech pack.
+  // The garment's options in words, for a check at Print that fails on this person's pattern (never a measurement).
+  const design = useMemo(() => optionsLine(garment, GARMENT_DRAFTING[garment].choices(saved)), [garment, saved]);
   const printable = useMemo((): Printable | undefined => {
     const hideLay = drafted?.lays.find((l) => l.hide);
     return drafted && hideLay ? { ...drafted, guide: { ...drafted.guide, fabric: [...(drafted.guide.fabric ?? []), `Leather to buy: ${layAmount(hideLay)}.`] } } : drafted;
@@ -671,6 +733,13 @@ export default function App() {
    *  far goes into Saved patterns, and only then does it start over. Saved patterns full, it carries on as it was. */
   const [freshStart, setFreshStart] = useState(false);
   const startNew = () => {
+    // Carry on now opens the chapter a pattern was last on even when it isn't saved: a new start forgets it.
+    try {
+      localStorage.removeItem(CHAPTER_KEY);
+    } catch {
+      // Storage off: nothing was kept.
+    }
+    forgetStylePlace();
     setAccount(keepThenFresh(garment).account);
     setFreshStart(true);
     chooseGarment();
@@ -703,10 +772,70 @@ export default function App() {
   // Where the guided measuring opens: the list of what to make, the next measurement a garment needs, or one to redo.
   // Where the collection was opened from: Style, or the list of what to make (tester journey, Nov 11).
   const [lookFrom, setLookFrom] = useState<'style' | 'steps'>('style');
-  // A chapter's cover, open over the screen it was tapped from (Cat picked 21B, Dec 8). Only Style has its room drawn yet.
+  // A chapter's page, open over the screen it was tapped from (Cat picked 21B, Dec 8; all four chapters, Dec 10: its
+  // name, its room, three rows to its places and its handwritten How it works).
   const [cover, setCover] = useState<Step>();
   // Any move to another screen closes it.
   useEffect(() => setCover(undefined), [step]);
+  // A chapter's How it works walkthrough, opened from its handwritten label (Cat's 1C, Dec 9).
+  const [how, setHow] = useState<HowChapter>();
+  // A chapter's film, played in the house (Cat, Dec 10: films play only inside the house, always a choice; a top step
+  // or a Next goes straight to the chapter's page).
+  const [film, setFilm] = useState<Step>();
+  // The welcome journey through the house after the first Begin (Cat's 5A 7A, Dec 10); measuring opens as it ends.
+  const [journey, setJourney] = useState(false);
+  const finishWelcome = () => {
+    setAccount({ ...account, onboarded: true, mode });
+    // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
+    // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
+    // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
+    carryForm(formAnchor());
+    setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
+  };
+  // The owner view's other wings, played from the Maison (WingFilm).
+  const [wing, setWing] = useState<Wing>();
+  // The chapter a Next button is moving on to, whose page opens over it as it arrives.
+  const nextCover = useRef<Step>();
+  const nextChapter = (to: Step) => {
+    nextCover.current = to;
+    setStep(to);
+  };
+  // The chapter you were last in: the Maison lights its door and carries on there.
+  // Kept for the tab, so a reload on the Maison still lights the chapter you were in.
+  const [lastIn, setLastIn] = useState<Step>(() => {
+    try {
+      const kept = sessionStorage.getItem(LAST_IN_KEY);
+      if (kept && STEPS.some((s) => s.id === kept)) return kept as Step;
+    } catch {
+      // Storage blocked: start from the screen.
+    }
+    return STEP_OF[step] ?? 'measure';
+  });
+  useEffect(() => {
+    const now = STEP_OF[step];
+    if (!now) return;
+    setLastIn(now);
+    try {
+      sessionStorage.setItem(LAST_IN_KEY, now);
+    } catch {
+      // Storage blocked: the Maison lights Measure after a reload, which does no harm.
+    }
+  }, [step]);
+  // The chapter the Maison shows as yours: Measure until the measurements are in.
+  const maisonHere: Step = canLeaveMeasure ? lastIn : 'measure';
+  const chapterWas = useRef(STEP_OF[step]);
+  useEffect(() => {
+    const was = chapterWas.current;
+    const now = STEP_OF[step];
+    chapterWas.current = now;
+    // A Next button on to the next chapter lands on that chapter's page (Cat's 2A, Dec 10), with no door or film.
+    const next = nextCover.current;
+    nextCover.current = undefined;
+    if (!now || next !== now || was === now) return;
+    if (coversOff()) return;
+    setCover(now);
+    window.scrollTo(0, 0);
+  }, [step]);
   // The shelf the collection opens on: Eras from its own button on What to make, the house looks from anywhere else.
   const [lookShelf, setLookShelf] = useState<'house' | 'eras'>('house');
   // A reload while measuring opens on the page still to take (tester journey, Nov 11).
@@ -722,6 +851,22 @@ export default function App() {
     if (step === 'steps') pushFresh();
     else setStep('steps');
   };
+  // Print's and Sew's rows open their screen at the part they name (Cat's 1A, Dec 10). Kept only while on that screen,
+  // so any other way in opens it as it always has.
+  const [printAt, setPrintAt] = useState<{ at: PrintAt; n: number }>();
+  const openPrint = (at: PrintAt) => {
+    setPrintAt({ at, n: (printAt?.n ?? 0) + 1 });
+    setStep('export');
+  };
+  const [sewAt, setSewAt] = useState<{ part: 'cut' | 'sew'; n: number }>();
+  const openSew = (part: 'cut' | 'sew') => {
+    setSewAt({ part, n: (sewAt?.n ?? 0) + 1 });
+    setStep('sew');
+  };
+  useEffect(() => {
+    if (step !== 'export') setPrintAt(undefined);
+    if (step !== 'sew') setSewAt(undefined);
+  }, [step]);
   /** Measure me, from the example tag or the print question: drops the example's numbers and opens measuring from
    *  the start. */
   const measureMe = () => {
@@ -751,7 +896,8 @@ export default function App() {
     window.scrollTo(0, 0);
   };
   /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
-  const toPrintOrSew = () => setStep(fabricReturning() ? 'sew' : 'export');
+  // Style's Next on to Print lands on Print's page; back from choosing the fabric goes straight back to Cut it.
+  const toPrintOrSew = () => (fabricReturning() ? setStep('sew') : nextChapter('export'));
 
   /** Switch garment, going straight to the measurements the new one still needs, one page each. */
   /** Opens garment `g` on `to`; false when it went to take measurements first. */
@@ -800,8 +946,8 @@ export default function App() {
   };
   // Cat's cement wall behind the welcome, the category choice, the measuring pages, What to make, Your account and Help
   // (Dec 5). 63-cement-wall.css draws it.
-  // Not the waitlist (the public welcome): Cat kept that page as it is on Nov 29, so it stays black unless she says so.
-  const onWall = (step === 'welcome' && !gated) || step === 'category' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
+  // The waitlist (the public welcome) too, since Dec 9 (Cat: "new style is everywhere", picked D Grand stamp).
+  const onWall = step === 'welcome' || step === 'category' || step === 'maison' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;
@@ -826,8 +972,9 @@ export default function App() {
     if (step !== 'measure') setMeasureNote(undefined);
     if (step !== 'steps') setStepsNote(undefined);
   }, [step]);
-  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css).
-  const wallWelcome = step === 'welcome' && !gated;
+  // The app's own welcome has a small gold How it works label (Cat, Dec 6; 67-welcome-screen.css). The waitlist shares
+  // its play button and tape, with its own touches in 73-waitlist-wall.css.
+  const wallWelcome = step === 'welcome';
   useEffect(() => {
     const root = document.documentElement;
     if (wallWelcome) root.dataset.welcome = 'wall';
@@ -904,17 +1051,33 @@ export default function App() {
     setStep('welcome');
   };
 
-  /** The header's ←: one step back through history, like the phone's back. */
-  const back = () => (cover ? setCover(undefined) : canGoBack() ? goBack() : setStep(PARENT[step] ?? 'welcome'));
+  /** The header's ←, one arrow with one rule (Cat's 3A, Dec 10): up one level. A place goes up to its chapter's page,
+   *  a chapter's page up to the house. The guided measuring pages step back a page, so a slip never loses your place
+   *  in them; side screens go back as the phone's back does. */
+  const back = () => {
+    if (cover) {
+      if (step === 'maison') setCover(undefined);
+      else setStep('maison');
+      return;
+    }
+    // What to make is one of Style's places, though it is drawn on the guided pages: back from it went to the
+    // measurements list (navigation walk, Dec 10).
+    const chapter = step === 'steps' && stepsPage === 'choose' ? 'style' : PLACE_OF[step];
+    if (chapter && !coversOff()) {
+      setCover(chapter);
+      window.scrollTo(0, 0);
+      return;
+    }
+    if (canGoBack()) goBack();
+    else setStep(PARENT[step] ?? 'welcome');
+  };
 
   /** A step in the header. Style and Print wait for the measurements, and say so. */
   const openStep = (to: Step) => {
-    if (cover) {
-      // A tab tapped on a cover: its own tab leaves it open, another closes it and goes there as usual.
-      if (cover === to) return;
-      setCover(undefined);
-      if (STEP_OF[step] === to) return;
-    }
+    // A tab tapped on a chapter's page: its own does nothing; any other closes it first, so a note that a chapter is
+    // still shut shows on the screen under it, and that chapter's page opens below if it can.
+    if (cover === to) return;
+    setCover(undefined);
     // Still choosing what to make, on the collection opened from the list after measuring: nothing is picked, so the
     // garment is only the first-visit skirt. Measure showed a skirt's list without the bust or weight just given, and
     // Style and Print stayed shut on a skirt's waist to knee, with "Make something else" the only way out (pretend
@@ -938,20 +1101,29 @@ export default function App() {
         return;
       }
     }
-    if (STEP_OF[step] === to && step !== 'photo' && step !== 'fitting' && step !== 'scale' && step !== 'category') return;
+    const own = STEP_OF[step] === to && step !== 'photo' && step !== 'fitting' && step !== 'scale' && step !== 'category';
+    if (own && coversOff()) return;
     if (to !== 'measure' && !canLeaveMeasure) {
-      // A line, not a box over the headline, and no garment named (none may be chosen yet) (look and feel review, 2026-10-24).
-      const why = 'Style and Print open once your measurements are in.';
-      if (step !== 'steps') sendToMeasure(why);
-      else setStepsNote(why);
-      return;
+      // On the guided measuring pages, partway through: the line says Style and Print wait, and the page stays.
+      if (step === 'steps') {
+        setStepsNote('Style and Print open once your measurements are in.');
+        return;
+      }
+      // Anywhere else (the Maison's doors, the header, the garment's picture), a chapter still shut opens through its
+      // room on the example body, with Measure me on it, as "Try it with an example body" does (Cat, Dec 9: "it should
+      // bring me through to the room and then to style"; she picked this over going back to Measure). The person's
+      // own numbers stay; the example fills the rest.
+      fillWithExample();
     }
-    // Style opens on its cover, tapped from another chapter; tests set maison-trace-no-covers to go straight in.
-    if (to === 'style' && STEP_OF[step] !== 'style' && !(step === 'steps' && stepsPage === 'choose') && localStorage.getItem('maison-trace-no-covers') !== '1') {
-      setCover('style');
+    // A top step always opens its chapter's page at once, from anywhere, its own chapter too (Cat's 1A 2A, Dec 10). Not
+    // Style while choosing what to make, which is already the start of styling; tests set maison-trace-no-covers to go
+    // straight in.
+    if (!coversOff() && !(to === 'style' && step === 'steps' && stepsPage === 'choose')) {
+      setCover(to);
       window.scrollTo(0, 0);
       return;
     }
+    if (own) return;
     setStep(to);
   };
 
@@ -1050,12 +1222,9 @@ export default function App() {
               </button>
               <span>Maison Tracé</span>
             </div>
-          ) : gated ? (
-            <div className="brand">
-              <span>Maison Tracé</span>
-            </div>
-          ) : step === 'welcome' || step === 'link' ? (
-            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5).
+          ) : gated || step === 'welcome' || step === 'link' ? (
+            // The house name as a stamp, MAISON over TRACÉ in fine gold snakeskin (Cat's S1, Dec 5), small in the corner on
+            // the waitlist too, as on the welcome (Cat, Dec 9; it was large and centred there for a day).
             <div className="brand stamp">
               <span aria-label="Maison Tracé">
                 <span className="stamp-word" aria-hidden="true">Maison</span>
@@ -1065,15 +1234,12 @@ export default function App() {
           ) : (
             <>
               <div className="steady-row">
-                {/* No header back on the chapters (Cat, 2026-11-02: "this arrow causes confusion"): Measure, Style,
-                    Print and Sew are tapped to move between them. Guided measuring, side screens, Draw and Review keep it
-                    (Style's steps hide it in 25-step-back.css). */}
-                {/* A chapter's cover keeps it, as the way back to the screen it opened over. */}
-                {(!!cover || (step !== 'measure' && step !== 'export' && step !== 'sew')) && (
-                  <button type="button" className="steady-back" aria-label="Back" onClick={back}>
-                    ←
-                  </button>
-                )}
+                {/* One back arrow, top left, everywhere, up one level (Cat's 3A, Dec 10): from a place to its chapter's
+                    page, from a chapter's page to the house. Style's steps keep their own named back and hide this one
+                    (25-step-back.css). */}
+                <button type="button" className="steady-back" aria-label="Back" onClick={back}>
+                  ←
+                </button>
                 <nav aria-label="Steps" className="steps">
                   {STEPS.map((s) => {
                     // Choosing what to make is the start of styling, so Style is lit there, not Measure (cold read EE, Nov 24).
@@ -1093,24 +1259,26 @@ export default function App() {
                     );
                   })}
                 </nav>
+                {/* The house (Cat's 1A 2A, Dec 9): a little black house in the corner opens the Maison, the app's directory,
+                    in the account square's place; Your account is a row inside it, so the square stays lit there. */}
                 <button
                   type="button"
-                  className={step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar on' : 'avatar'}
-                  aria-label={`Your account (${owner})`}
-                  aria-current={step === 'account' ? 'page' : undefined}
-                  onClick={() => setStep('account')}
+                  className={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'avatar house on' : 'avatar house'}
+                  aria-label="The house"
+                  aria-current={step === 'maison' || step === 'account' || UNDER_ACCOUNT.includes(step) ? 'page' : undefined}
+                  onClick={() => {
+                    // A chapter's page opened from the house lies over it: the house closes it. The house was already
+                    // the screen under it, so the tap changed nothing and the page stayed (Cat, Dec 11).
+                    setCover(undefined);
+                    if (step !== 'maison') setStep('maison');
+                  }}
                 >
-                  {/* A woven label (Cat's M, Dec 5): black, a champagne line round it, the initial in gold snakeskin. Until
-                      you give your name, a figure rather than the "M" of "Me", which reads as someone else's initial. */}
                   <span className="av-label">
-                    {account.name.trim() ? (
-                      <span className="av-initial">{owner[0].toUpperCase()}</span>
-                    ) : (
-                      <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1">
-                        <circle cx="9" cy="6" r="3.2" />
-                        <path d="M2.5 16.5 C3.5 12.5 6 11 9 11 C12 11 14.5 12.5 15.5 16.5" strokeLinecap="round" />
-                      </svg>
-                    )}
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round">
+                      <path d="M3.5 11.5 12 4l8.5 7.5" />
+                      <path d="M6 10v10h12V10" />
+                      <path d="M10.5 20v-5.5h3V20" />
+                    </svg>
                   </span>
                 </button>
               </div>
@@ -1118,17 +1286,105 @@ export default function App() {
           )}
         </header>
 
+        {/* Over the whole screen, outside main, which a cover hides all but itself in. */}
+        {how && <HowItWorks chapter={how} onClose={() => setHow(undefined)} />}
+        {film && (
+          <ChapterFilm
+            chapter={film}
+            onHow={(c) => {
+              setFilm(undefined);
+              setHow(c);
+            }}
+            onDone={() => setFilm(undefined)}
+          />
+        )}
+        {journey && (
+          <WelcomeJourney
+            onDone={() => {
+              setJourney(false);
+              finishWelcome();
+            }}
+            onHouse={() => {
+              setJourney(false);
+              setAccount({ ...account, onboarded: true, mode });
+              setStep('maison');
+            }}
+          />
+        )}
+        {wing && (
+          <WingFilm
+            wing={wing}
+            onDone={() => setWing(undefined)}
+            open={
+              wing === 'home'
+                ? () => setStep('home')
+                : wing === 'menswear'
+                  ? () => {
+                      // As picking Menswear on What are you sewing? does: the menswear form, from its first page.
+                      setAccount(updatePerson(account, person.id, { form: 'menswear' }));
+                      carryForm(formAnchor(), true);
+                      openSteps();
+                    }
+                  : wing === 'menswear-style'
+                    ? () => {
+                        // The men's dressing room: Style, on the menswear form.
+                        setAccount(updatePerson(account, person.id, { form: 'menswear' }));
+                        carryForm(formAnchor(), true);
+                        openStep('style');
+                      }
+                  : wing === 'kids'
+                    ? undefined
+                    : chooseGarment
+            }
+          />
+        )}
         <main className={cover ? 'main has-cover' : 'main'}>
-          {cover === 'style' && (
+          {cover && (
             <ChapterCover
-              name="Style"
-              room="/rooms/style.webp"
+              key={cover}
+              name={CHAPTER_PAGE[cover].name}
+              room={CHAPTER_PAGE[cover].room}
+              inRoom={
+                cover === 'style' ? (
+                  <>
+                    <ArtNote />
+                    <RoomSecrets room="style-cover" />
+                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
+                  </>
+                ) : cover === 'measure' ? (
+                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" stands={[100, 'the form']} />
+                ) : cover === 'export' ? (
+                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                ) : (
+                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                )
+              }
               onClose={() => setCover(undefined)}
-              places={[
-                { label: 'What to make', go: chooseGarment },
-                { label: 'The collection', go: openCollectionFromTitle },
-                { label: 'Style your piece', go: () => setStep('style') },
-              ]}
+              places={(cover === 'measure'
+                ? [
+                    { label: 'Measure me', go: measureMe },
+                    { label: 'My measurements', go: () => setStep('measure') },
+                    { label: 'Try an example body', go: () => tryWithExample() },
+                  ]
+                : cover === 'style'
+                  ? [
+                      { label: 'What to make', go: chooseGarment },
+                      { label: 'The collection', go: openCollectionFromTitle },
+                      { label: 'Style your piece', go: () => setStep('style') },
+                    ]
+                  : cover === 'export'
+                    ? [
+                        { label: 'Print at home', go: () => openPrint('home') },
+                        { label: 'Print at a copy shop', go: () => openPrint('shop') },
+                        { label: 'More ways to print', go: () => openPrint('ways') },
+                      ]
+                    : [
+                        { label: 'Cut it', go: () => openSew('cut') },
+                        { label: 'Sew it', go: () => openSew('sew') },
+                        { label: 'Fit your toile', go: () => setStep('fitting') },
+                      ]
+              )}
+              how={<HowLabel chapter={CHAPTER_PAGE[cover].how} onPlay={() => setHow(CHAPTER_PAGE[cover].how)} />}
             />
           )}
           <Suspense fallback={null}>
@@ -1141,6 +1397,7 @@ export default function App() {
           )}
           {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
           {onWall && <EasierReading />}
+          {showWall && <WallWordBlur />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (
             <p className="msg error" role="status">
@@ -1208,18 +1465,12 @@ export default function App() {
           )}
           {step === 'welcome' && (
             <WelcomeScreen
+              straightIn={comingBack}
               formStart={formStart}
               form={form}
               onLegal={openLegal}
               waitlist={gated ? { onCode: letIn, founding: cloud.usable && earlyOpen ? { cloud, founding, retry: retryFounding } : cloud.usable && signinAsked ? { cloud, founding, retry: retryOwner, forOwner: true, owner: ownerAnswer } : undefined, checking: linkCheck.checking, linkMessage: linkCheck.message, onRetry: linkCode.current && linkCheck.message === CODE_MESSAGE.failed ? () => void checkLink(linkCode.current!) : undefined } : undefined}
-              onFinish={() => {
-                setAccount({ ...account, onboarded: true, mode });
-                // What are you sewing? first, when there's more than womenswear to pick (Cat's E Big type, Dec 5), and only
-                // before anything is measured: a pick changes the form, which mustn't flip under measurements already taken.
-                // The welcome's form carries on into the next page's picture (Cat's M3, Dec 5).
-                carryForm(formAnchor());
-                setStep(pickerShown(categories) && !Object.keys(measured).length ? 'category' : 'steps');
-              }}
+              onFinish={() => (welcomeJourneyPlays() ? setJourney(true) : finishWelcome())}
               tester={!!account.testerCode && !account.onboarded}
               onBringLink={async (link) => {
                 // The link may come with words around it (a message pasted whole): take the #move= part wherever it is.
@@ -1234,30 +1485,33 @@ export default function App() {
               }}
               resume={
                 account.onboarded && canLeaveMeasure
-                  ? // Called by its look's name, and opened on the look, as when it was made: "Carry on with your skirt" led to
-                    // the first question, not the Black Pleated Skirt (pretend tester, Nov 18).
+                  ? // Opened on the look, as when it was made: "Carry on with your skirt" led to the first question, not the
+                    // Black Pleated Skirt (pretend tester, Nov 18). Called by its kind, not the look's name: a long name ran
+                    // to three lines on the tape, and the kind is enough to know it by (Cat, Dec 9: "carry on with your top").
                     {
-                      garment: lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment]),
+                      garment: vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment],
                       onResume: () => {
                         // A saved pattern (printing keeps one too) is finished, so it opens on Print, ready to download:
                         // reopening the tester link after printing led back to the look (pretend tester DI walk, Nov 19).
-                        if (isSaved) return setStep(lastChapter(`${person.id}:${garment}`));
-                        if (lookName) openLookNext();
+                        // A pattern taken on to Print or Sew opens there again even when it isn't kept in Saved patterns
+                        // (drafted to the example body, or never downloaded on this device): carrying on after sewing
+                        // led back to the look, not the step you stopped at (Dec 9 clarity walk).
+                        const chapter = lastChapter(`${person.id}:${garment}`);
+                        // Straight there, with no walk through the house (Cat's 4A, Dec 10).
+                        if (chapter) return setStep(chapter);
+                        if (isSaved) return setStep('export');
+                        // A look opens on itself, unless it was left partway through changing a detail (FQ walk, Dec 9).
+                        if (lookName) carryOnStyle();
                         setStep('style');
                       },
-                      onSaved: () => setStep('account'),
-                      onNew: startNew,
                     }
                   : partwayPiece
                     ? // Closed partway through a piece's own measurements: the landing page carries on with it, as Begin
                       // only led to a list of the first five, without the piece's ones already given (EJ walk, Nov 27).
                       {
-                        // A look picked from the collection is called by its name here too, as once it's measured
-                        // ("Carry on with your top" for the Ice Peplum, EL walk, Nov 27).
-                        garment: (partwayPiece === garment && lookName) || (vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece]),
+                        // Called by its kind, as once it's measured (Cat, Dec 9).
+                        garment: vestOf(partwayPiece, saved) ? 'vest' : GARMENT_NAME[partwayPiece],
                         onResume: () => openSteps({ kind: 'resume' }),
-                        onSaved: () => setStep('account'),
-                        onNew: startNew,
                       }
                     : undefined
               }
@@ -1359,6 +1613,20 @@ export default function App() {
           {step === 'brands' && <BrandsScreen onPrivacy={() => openLegal('privacy')} />}
           {step === 'nights' && <NightsScreen onPrivacy={() => openLegal('privacy')} />}
           {step === 'made' && <MadeScreen onPrivacy={() => openLegal('privacy')} />}
+          {step === 'maison' && (
+            <Maison
+              here={maisonHere}
+              name={account.name.trim() ? owner : undefined}
+              onDoor={(to) => {
+                openStep(to);
+                // Its door's film, played through the house as you go in (Cat, Dec 10).
+                if (!eyeClosedNow() && chapterFilmPlays()) setFilm(to);
+              }}
+              onWing={ownerViewOn ? setWing : undefined}
+              onHelp={() => setStep('help')}
+              onAccount={() => setStep('account')}
+            />
+          )}
           {step === 'help' && <HelpScreen from={noteFrom} tester={!!account.testerCode} onDone={back} />}
           {step === 'photo' && plansShown() && <PhotoAllowance account={account} onPlans={openPlans} />}
           {step === 'photo' && canPhotoDraft(account) && (
@@ -1449,6 +1717,7 @@ export default function App() {
               garment={garment}
               onChooseGarment={chooseGarment}
               onPhoto={() => setStep('photo')}
+              onStyle={() => openStep('style')}
               unit={saved.unit}
               values={measured}
               checks={checks}
@@ -1467,7 +1736,7 @@ export default function App() {
                 // Back to a tester's own look's page, ready to print, not its questions from the start: after Edit
                 // measurements, a tester read "Style your top" as starting over (testers, Nov 18).
                 if (onOwnLook) openLookNext();
-                setStep('style');
+                nextChapter('style');
               }}
             />
             </GarmentPick.Provider>
@@ -1717,10 +1986,11 @@ export default function App() {
           {step === 'export' && hasGarment(account, garment) && (
             <DiagramColour.Provider value={drawingColour(fabric)}>
             <ExportScreen
+              open={printAt}
               example={!!person.example?.length}
               onNextSew={() => {
                 openCutNext();
-                setStep('sew');
+                nextChapter('sew');
               }}
               onMeasureMe={measureMe}
               onEditMeasurements={() => setStep('measure')}
@@ -1740,6 +2010,7 @@ export default function App() {
               profile={profile}
               title={title}
               lookName={lookName}
+              design={design}
               fit={'fit' in current ? current.fit : 'close'}
               finish={finish}
               onFinish={setFinish}
@@ -1755,7 +2026,7 @@ export default function App() {
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
             <DiagramColour.Provider value={drawingColour(fabric)}>
-            <SewScreen made={printable} title={title} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} onPrint={() => setStep('export')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
+            <SewScreen open={sewAt} made={printable} title={title} fabric={fabric} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
                 garment,
                 finish,
                 onFinish: setFinish,

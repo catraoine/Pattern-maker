@@ -21,6 +21,7 @@ import { OpenDetail } from './FabricHeadsUp';
 import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
+import { RoomLight } from './RoomLight';
 
 /** Whether the style window has lit up yet in this visit. */
 let litOnce = false;
@@ -69,9 +70,19 @@ function introDetails(name: string): string {
   return 'the fit, the neckline and the sleeves';
 }
 
-/** How styling works, on a screen of its own the first time Style's questions open, then never again (Cat's A, Nov 14:
- *  "it should be very clear"). One line a step, in the order they happen, with no numbers (Cat). */
+/** How styling works, the first time Style's questions open, then never again (Cat's A, Nov 14: "it should be very
+ *  clear"). One line a step, in the order they happen, with no numbers (Cat). A cream card over the styling window, like
+ *  the house's other notes, not a black page of its own; Start styling fades it away into the window behind (Cat, Dec 10). */
 function StyleIntro({ name, onStart }: { name: string; onStart: () => void }) {
+  const [leaving, setLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const start = () => {
+    if (leaving) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return onStart();
+    setLeaving(true);
+    timer.current = setTimeout(onStart, 450);
+  };
   // Each step opens with its words in bold, so the four read at a glance (Cat, Nov 14).
   // Only words that are on the screens themselves, and details this garment has (clarity review A3, Nov 22: it named a
   // "styling window" and "option cards", and offered necklines and sleeves on a skirt).
@@ -82,22 +93,22 @@ function StyleIntro({ name, onStart }: { name: string; onStart: () => void }) {
     ['To go back', ' a step, tap ‹.'],
   ];
   return (
-    <div className="style-intro">
-      <h1 className="review-title">
-        <span className="eyebrow">Style your {name}</span>
-        How styling works
-      </h1>
-      <p className="style-intro-lead">The next screens take you through styling your {name}, one choice at a time.</p>
-      <ul className="style-intro-steps">
-        {steps.map(([lead, rest]) => (
-          <li key={lead}>
-            <strong>{lead}</strong>
-            {rest}
-          </li>
-        ))}
-      </ul>
-      <div className="review-print-bar">
-        <button type="button" className="primary review-print" onClick={onStart}>
+    <div className={leaving ? 'style-intro room-note leaving' : 'style-intro room-note'}>
+      <div className="room-note-card style-intro-card" role="dialog" aria-modal="true" aria-labelledby="style-intro-title">
+        <h2 id="style-intro-title">
+          <span className="eyebrow">Style your {name}</span>
+          How styling works
+        </h2>
+        <p className="style-intro-lead">The next screens take you through styling your {name}, one choice at a time.</p>
+        <ul className="style-intro-steps">
+          {steps.map(([lead, rest]) => (
+            <li key={lead}>
+              <strong>{lead}</strong>
+              {rest}
+            </li>
+          ))}
+        </ul>
+        <button type="button" className="primary style-intro-go" autoFocus onClick={start}>
           Start styling <span aria-hidden="true">›</span>
         </button>
       </div>
@@ -111,8 +122,35 @@ let lookNext = false;
 export const openLookNext = (open = true) => {
   lookNext = open;
 };
-/** The step last open on a garment's style screen, so coming back to it (from Review, Print or anywhere) opens there. */
-let leftOn: { name: string; tab: string; q?: string } | undefined;
+/** The step last open on a garment's style screen, so coming back to it (from Review, Print or anywhere) opens there.
+ *  Kept past the tab too: Carry on after leaving partway through styling landed on Your look, four taps from the step
+ *  that was open (FQ walk, Dec 9). `editing` says the questions were open, not Your look. */
+type Place = { name: string; tab: string; q?: string; editing?: boolean };
+// Under the app's own prefix, so a ?fresh link or Delete everything clears it with the rest.
+const PLACE_KEY = 'pattern-maker:style-place';
+let leftOn: Place | undefined = (() => {
+  try {
+    return (JSON.parse(localStorage.getItem(PLACE_KEY) ?? 'null') as Place | null) ?? undefined;
+  } catch {
+    return undefined;
+  }
+})();
+const storePlace = (p: Place | undefined) => {
+  leftOn = p;
+  try {
+    if (p) localStorage.setItem(PLACE_KEY, JSON.stringify(p));
+    else localStorage.removeItem(PLACE_KEY);
+  } catch {
+    // Storage off: the place is kept for this visit only.
+  }
+};
+/** A new start forgets where the last piece's styling was left. */
+export const forgetStylePlace = () => storePlace(undefined);
+/** Carry on into a collection look: it opens on Your look, unless the questions were open when it was left. */
+let carrying = false;
+export const carryOnStyle = () => {
+  carrying = true;
+};
 
 
 // The choices sit on a few tabs (Cat, 2026-10-18), so the whole row fits on a phone and the tailor's words
@@ -656,7 +694,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // through its measurements, or from Style in the top bar, the intro read as restyling from scratch, though the look was
   // set (pretend tester EJ walk, Nov 27). The intro still shows the first time Change a detail opens the questions.
   useLayoutEffect(() => {
-    if (lookNext || (look && intro)) lookReview();
+    const leftEditing = carrying && mine && leftOn!.editing;
+    if (lookNext || (look && intro) || (carrying && look && !leftEditing)) lookReview();
+    carrying = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only on opening
   }, []);
   // The open question on each step. Every question starts folded (Cat, 2026-11-06: the first one stood open, so
@@ -664,8 +704,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // The question open on that step too (Cat's K, Nov 8: on a phone each question is its own screen).
   const [folds, setFolds] = useState<Record<string, string>>(() => (!nextTab && mine && leftOn!.q ? { [leftOn!.tab]: leftOn!.q } : {}));
   useEffect(() => {
-    if (active) leftOn = { name, tab: active, q: folds[active] };
-  }, [name, active, folds]);
+    if (active) storePlace({ name, tab: active, q: folds[active], editing: page === 'edit' });
+  }, [name, active, folds, page]);
   const [steady] = useState(steadyNow);
   // On a computer a question opened below an open one leaves that one open (kept): shut, it pulled the question clicked
   // up from under the pointer by as much as its answer was tall, 100 to 420 px (pretend tester walk EQ, Nov 29).
@@ -1108,21 +1148,19 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         </div>
       </div>
     );
-  if (intro)
-    return (
-      <StyleIntro
-        name={label.replace(/^your /i, '')}
-        onStart={() => {
-          try {
-            localStorage.setItem(INTRO_KEY, '1');
-          } catch {
-            // Private browsing: it shows again next visit, which does no harm.
-          }
-          setIntro(false);
-          window.scrollTo(0, 0);
-        }}
-      />
-    );
+  const introCard = intro && (
+    <StyleIntro
+      name={label.replace(/^your /i, '')}
+      onStart={() => {
+        try {
+          localStorage.setItem(INTRO_KEY, '1');
+        } catch {
+          // Private browsing: it shows again next visit, which does no harm.
+        }
+        setIntro(false);
+      }}
+    />
+  );
   // The length hint shows once, where the length is asked: the Length & hem step, or the first step for a garment that
   // has none (trousers, T-shirt); on a phone only on that step's first question. Over every question it repeated the
   // dot's own label (Cat's E, declutter, Nov 21).
@@ -1210,7 +1248,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className={!wide && split(active) ? 'style-panel one-q' : 'style-panel'}
+          className={!wide && split(active) ? 'style-panel one-q lit-host' : 'style-panel lit-host'}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1234,6 +1272,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {active === steps[0] && (wide || qAt <= 0) && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
           {!asking && lengthOn && (hintHere || pointLength) && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
+          {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
+          {active === steps[0] && (wide || qAt <= 0) && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}
@@ -1407,7 +1447,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               </button>
             )}
             {!lastPrint && saveSlot}
-            <p className="eyebrow">{name}</p>
+            <p className="eyebrow">{Name}</p>
             <SaveSlot.Provider value={saveAt}>
               <details className="review-fold">
                 <summary>Finished measurements, pieces and fabric</summary>
@@ -1473,6 +1513,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           </div>
         )}
       </div>
+      {introCard}
     </div>
   );
 }

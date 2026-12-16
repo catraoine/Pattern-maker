@@ -610,6 +610,13 @@ const SHORT: Record<string, string> = {
   'flare.flared': 'Cinched, then flaring over the hips.',
 };
 
+/** A sleeveless jacket's hem, in place of the jacket's "hems at the bottom and the cuffs": the Black Vest's help said
+ *  "plain cuffs if any" on a vest with none (pretend tester FP walk, Dec 9). Its first sentence is the phone's line. */
+export function outerSay(c: { sleeve?: string }, group: string, pick: unknown): string | undefined {
+  if (group !== 'trim' || c.sleeve !== 'none') return undefined;
+  return pick === 'rib' ? 'A rib-knit band at the hem. The body blouses a little above it.' : pick === 'none' ? 'A plain turned-up hem.' : undefined;
+}
+
 /** The phone's one short line for a choice: its own short line, or the full line's first sentence when that is short. */
 export function shortLine(set: ExplainSet, group: string, id: string, text: string) {
   const own = SHORT[`${set}.${group}.${id}`] ?? SHORT[`${group}.${id}`];

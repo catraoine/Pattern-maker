@@ -19,8 +19,20 @@ const ctx = await b.newContext(WIDE ? { viewport: { width: 1440, height: 810 }, 
 // The waitlist front page only lets testers in; the recording browser is one.
 await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-access', 'tester'); } catch {} });
 // The tape Begin pulls across the first measuring page is the film's alone (Cat, Nov 14; src/ui/filmTape.ts).
-await ctx.addInitScript(() => { window.__filmTape = true; });
+await ctx.addInitScript(() => { window.__filmTape = true; window.__filmTapeFront = true; });
+// The film never shows the Easier reading eye (Cat, Dec 8: "take out eye"), and the number typed on the waist page is
+// set brighter on the wall so it reads at film size (Cat, Dec 8: "62 is way too dim").
+// The chapter covers (Style's room and its rows) are passed, as the app's own test fixtures do: the film goes straight into each
+// chapter's work.
+await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-no-covers', '1'); } catch { /* storage off: the cover shows */ } });
+await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.eye-dim, .testing-why, .testing-tag { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
 const p = await ctx.newPage();
+// The partner shops' cards for polyester cloth (polyester and poly-cotton) are left out of the film (Cat, Dec 8: "don't show polyester fabrics"):
+// the launch pieces are made in natural cloth. Hidden as they appear, so the cards after them close up.
+await p.addInitScript(() => {
+  const hide = () => document.querySelectorAll('.shopfab').forEach((b) => { if (/poly/i.test(b.textContent ?? '')) b.style.display = 'none'; });
+  addEventListener('DOMContentLoaded', () => { hide(); new MutationObserver(hide).observe(document.body, { childList: true, subtree: true }); });
+});
 const main = p.getByRole('main');
 const wait = (ms) => p.waitForTimeout(ms);
 
@@ -51,19 +63,34 @@ await ctx.route('**/.netlify/functions/analyze-photo', async (route) => {
 });
 // Something else: the words typed in the film and the answer the live app gave for them (Nov 21), pinned so the
 // take never waits on the AI or gets a different reply.
-const IDEA_TEXT = 'A midi dress with long sleeves and a round neck';
+// TOUR_SLEEVE=none: the film's dress sleeveless (Cat, Dec 9: the long sleeves looked lumpy in 3D).
+const SLEEVELESS = process.env.TOUR_SLEEVE === 'none';
+// TOUR_DRESS=flutter: Cat's pick of Dec 9 (sheet 1E, "Flutter swing"): flutter sleeves, a round neck with a scoop back
+// (the cloth rode up the back neck), a half-circle midi joined at a dropped waist (TOUR_WAIST=low for the hip), in a
+// plain butter viscose (TOUR_COLOUR), as her leopard print and the long sleeves drew badly in 3D.
+const FLUTTER = process.env.TOUR_DRESS === 'flutter';
+// TOUR_DRESS=ivory: Cat's Dec 10 dress, the November drop waist redone in ivory so the form fades into it: crew neck, long
+// fitted sleeves, a softly gathered maxi joined at a dropped waist (Cat, Dec 11: front-on and longer; TOUR_WAIST=low for the old one), in plain ivory silk.
+const IVORY = process.env.TOUR_DRESS === 'ivory';
+// Either plain-cloth dress: its waist dropped on camera, no neck question, its colour from the dots, no photo of a print.
+const PLAIN_DRESS = FLUTTER || IVORY;
+const WAIST_AT = process.env.TOUR_WAIST ?? 'dropped';
+const WAIST_WORD = WAIST_AT === 'low' ? 'low' : 'dropped';
+const IDEA_TEXT = IVORY ? `An ivory maxi dress with long sleeves and a ${WAIST_WORD} waist` : FLUTTER ? `A midi dress with flutter sleeves and a ${WAIST_WORD} waist` : SLEEVELESS ? 'A sleeveless midi dress with a round neck' : 'A midi dress with long sleeves and a round neck';
+const IDEA_NAME = IVORY ? 'long-sleeved maxi dress' : FLUTTER ? 'flutter-sleeved midi dress' : SLEEVELESS ? 'sleeveless midi dress' : 'long-sleeved midi dress';
+const IDEA_NOTE = IVORY ? `maxi dress with long sleeves and a round neck, using a bodice joined to a gathered skirt at a ${WAIST_WORD} waist and a back zip` : FLUTTER ? `midi dress with flutter sleeves and a round neck, using a bodice joined to a half-circle skirt at a ${WAIST_WORD} waist and a back zip` : `${SLEEVELESS ? 'sleeveless midi dress with a round neck' : 'midi dress with long sleeves and a round neck'}, using a bodice joined to an A-line skirt at the waist and a back zip`;
 const IDEA_READING = {
   ...PHOTO_READING,
-  details: 'A midi dress with long sleeves and a round neck.',
-  silhouette: { value: 'a_line', confidence: 'high' },
-  length: { value: 'midi', confidence: 'high' },
+  details: `${IDEA_TEXT}.`,
+  silhouette: { value: IVORY ? 'gathered' : FLUTTER ? 'half_circle' : 'a_line', confidence: 'high' },
+  length: { value: IVORY ? 'maxi' : 'midi', confidence: 'high' },
   shape: { hemAt: 0.8, hemFullness: 1.3, flareAt: null, confidence: 'medium' },
-  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' },
+  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: PLAIN_DRESS ? WAIST_AT : 'natural', dressCut: 'seam', ...(FLUTTER ? { sleeve: 'short', sleeveShape: 'flutter' } : IVORY ? { sleeve: 'long', sleeveShape: 'fitted' } : {}) },
   fabric: { ...PHOTO_READING.fabric, print: 'none' },
 };
 await ctx.route('**/.netlify/functions/describe-idea', async (route) => {
   await new Promise((r) => setTimeout(r, 1800));
-  await route.fulfill({ json: { ok: true, idea: { verdict: 'make', name: 'long-sleeved midi dress', note: "I've set up a midi dress with long sleeves and a round neck, using a bodice joined to an A-line skirt at the waist and a back zip. You can change the skirt shape or the fit if you like.", start: 'dress', bias: false, reading: IDEA_READING } } });
+  await route.fulfill({ json: { ok: true, idea: { verdict: 'make', name: IDEA_NAME, note: "I've set up a " + IDEA_NOTE + ". You can change the skirt shape or the fit if you like.", start: 'dress', bias: false, reading: IDEA_READING } } });
 });
 // photo and shop: the two moments the film used to draw itself (a framed photo, a strip of swatch cards), filmed from
 // the app's own screens instead (Cat, Nov 14: "all literal matches"). Taken last, from Style, so nothing after them
@@ -103,7 +130,7 @@ async function extras() {
   await p.evaluate(() => window.scrollTo(0, 0));
   await wait(800);
   await main.getByRole('group', { name: 'Garment' }).locator('.drop-button').click();
-  await main.getByRole('menuitemradio', { name: /Start from a photo/ }).click();
+  await main.getByRole('menuitemradio', { name: /(Start from|From) a photo/ }).click();
   await wait(1200);
   await start();
   await wait(1000);
@@ -388,7 +415,7 @@ let noTop, onlyNumber;
     writeFileSync(join(OUT, 'tape-marks.json'), JSON.stringify(tapeMarks));
   };
   await wait(300);
-  await main.getByRole('button', { name: 'Begin' }).click();
+  await main.getByRole('button', { name: 'Begin' }).click({ timeout: 30000 }).catch(async (e) => { await p.screenshot({ path: '/tmp/film/begin-fail.png' }); writeFileSync('/tmp/film/begin-fail.txt', await main.innerText().catch(() => '')); throw e; });
   await main.getByRole('heading', { name: /Your waist/i, includeHidden: true }).waitFor({ state: 'attached' });
   await wait(250);
   await dip(0, 30);
@@ -442,15 +469,16 @@ await main.getByRole('heading', { name: 'What would you like to make?' }).waitFo
 const captionRoom = 'main .testing-tag, main .testing-note, .topbar { display: none !important; } main { padding-top: ' + (WIDE ? 110 : 96) + 'px !important; }';
 // The page's own question left out too, so the grid sits right under the film's line, and the buttons' outlines a
 // little heavier to read on film (Cat, Nov 18: the page looked empty under the line).
-// The picked garment fills champagne, with no box round the tile (Cat, Dec 3: "fill the garment with champagne (no
-// box) - in real app and for film"). Laid over the app until the app's own tile does the same, then it changes nothing.
-const FILL_PICK = ' main .make-grid button.on { background: none !important; border-color: transparent !important; box-shadow: none !important; color: var(--gild-glow) !important; } main .make-grid button.on .make-name { color: var(--gild-glow) !important; } main .make-grid button.on .make-pic .pic-edge { fill: var(--gild) !important; stroke: var(--gild-glow) !important; stroke-dasharray: none !important; } main .make-grid button.on .make-pic path:not(.pic-edge) { stroke: var(--paper) !important; }';
-const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' + FILL_PICK });
+const chooseOnly = await p.addStyleTag({ content: captionRoom + ' main #stitle, main .measure-step .eyebrow { display: none !important; } main .make-grid button { border-width: 2px !important; }' });
 await wait(900);
-// Design your own garment, as the app really does it (Cat picked it, Nov 22: "Something else"): the grid, a tap on
-// Something else, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
+// Design your own look, as the app really does it (Cat picked it, Nov 22; since Dec 6 the Something else tile is the
+// Describe your vision door at the top of the page): the page, a tap on Describe your vision, the idea typed in, and the app's answer, "We can make that", held long enough to read. The answer is
 // pinned to the one the live app gave for these words, so the film never depends on the AI's reply on the night.
 // TOUR_GRID=1 takes the old shot instead, the grid with Dress tapped. Each moment's time goes in choose-marks.json.
+// Until the app has it, the page as Cat asked for it (Dec 9, "in real app too"; built by UX/UI: Colour drawing style
+// across the app): no small words beside each door, and Or, design from a block: larger and brighter. TOUR_MAKE_MOCK=0
+// records the page as the app has it.
+if (process.env.TOUR_MAKE_MOCK !== '0') await p.addStyleTag({ content: `main .make-start-what { display: none !important; } main .make-start { align-items: center !important; } main .make-or { font-family: var(--display) !important; font-stretch: var(--display-width) !important; font-weight: 600 !important; text-transform: uppercase !important; letter-spacing: var(--head-tracking) !important; line-height: 1 !important; color: var(--ink) !important; font-size: ${WIDE ? 34 : 28}px !important; margin: ${WIDE ? '44px 0 12px' : '34px 0 12px'} !important; }` }); // as built in the app (PR 812, Dec 9)
 if (process.env.TOUR_GRID) {
   await start();
   await wait(900);
@@ -464,9 +492,33 @@ if (process.env.TOUR_GRID) {
   await start();
   const ct0 = Date.now();
   const cmark = (what) => { chooseMarks[what] = Number(((Date.now() - ct0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'choose-marks.json'), JSON.stringify(chooseMarks)); };
-  await wait(1100);
+  await wait(900);
+  // The page glides up to show the blocks under the doors before the tap (Cat, Dec 8: "The screen with the
+  // choose selections should scroll up to see garment blocks a bit"). By a transform, so the glide is smooth.
+  if (process.env.TOUR_CHOOSE_GLIDE !== '0') {
+    const glideMain = (by, ms) => p.evaluate(([by, ms]) => new Promise((done) => {
+      const el = document.querySelector('main');
+      el.style.willChange = 'transform';
+      const from = Number(el.dataset.glideY ?? 0);
+      const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+      let t0;
+      const step = (now) => {
+        t0 ??= now;
+        const x = Math.max(0, Math.min(1, (now - t0) / ms));
+        const y = from + (by - from) * ease(x);
+        el.style.transform = `translateY(${(-y).toFixed(3)}px)`;
+        if (x < 1) requestAnimationFrame(step); else { el.dataset.glideY = String(by); done(); }
+      };
+      requestAnimationFrame(step);
+    }), [by, ms]);
+    cmark('glide');
+    // One gentle glide down to the blocks, and it stays there: no glide back up (Cat, Dec 9).
+    await glideMain(await p.evaluate(() => Math.round(innerHeight * (innerWidth > 900 ? 0.2 : 0.3))), 2400);
+    await wait(700);
+  }
   cmark('tap');
-  await press(main.getByRole('group', { name: 'What would you like to make?' }).getByRole('button', { name: /^Something else/ }), 0);
+  await press(main.getByRole('button', { name: /^Describe your vision/ }), 0);
+  await main.evaluate((el) => { el.style.transform = ''; el.style.willChange = ''; delete el.dataset.glideY; });
   // The describe and answer pages keep their own titles: only the grid's question is left out.
   await chooseOnly.evaluate((el) => el.remove());
   const describeOnly = await p.addStyleTag({ content: captionRoom });
@@ -718,23 +770,30 @@ if (process.env.TOUR_OPENER) {
 // long sleeves, as the shift looked bad on the form; Nov 17 a python dress of her own is the film's dress): it opens
 // in calico as a shift with long sleeves, the cut (a waist seam), darts and neckline (crew) are answered one question
 // at a time on camera, then her own cloth drops in from her photo, and the hem is drawn down from the knee to mid-calf.
-await p.evaluate(([H, LEN]) => {
+await p.evaluate(([H, LEN, HLEN, SLEEVELESS, FLUTTER, IVORY]) => {
   const k = 'pattern-maker:skirt';
   const saved = JSON.parse(localStorage.getItem(k) ?? '{}');
   saved.dress = {
     // Her dress's long sleeves and round neck on the A-line of Nov 15: drawn on the form, a shift of any fit read as
     // a coat (probes, Nov 17), as Cat found on Nov 15. TOUR_LOOK=shift keeps the fitted shift.
-    garment: 'dress', fit: H ? 'regular' : 'fitted',
-    bodice: { garment: 'bodice', fit: H ? 'regular' : 'fitted', neckline: 'crew', length: 'waist', darts: H ? 'bust' : 'bust_waist', bustDart: 'french', sleeve: 'long', sleeveShape: 'straight', closure: 'back_zip' },
+    garment: 'dress', fit: H && !IVORY ? 'regular' : 'fitted',
+    bodice: { garment: 'bodice', fit: H && !IVORY ? 'regular' : 'fitted', neckline: 'crew', length: 'waist', darts: H ? 'bust' : 'bust_waist', bustDart: 'french', sleeve: SLEEVELESS ? 'none' : FLUTTER ? 'short' : 'long', sleeveShape: FLUTTER ? 'flutter' : IVORY ? 'fitted' : 'straight', closure: 'back_zip', ...(FLUTTER ? { back: 'scoop' } : {}) },
     // Crew from the first frame on either dress: the scoop it began with drew as an odd notched neck on the long-sleeved
     // A-line (Cat, Dec 1: "This neckline looks weird").
     // The calico starts as the shift her photo reads as (on the fitted shift with her crew neck already, so no frame shows another neck), and the questions on camera answer Waist seam,
     // Bust and waist, Crew (her dress's round neck). TOUR_LEN sets the fitted shift's length.
-    skirt: H ? { fit: 'regular', silhouette: 'a_line', length: 'knee', flareCm: 6, noSeam: 'shift' } : { fit: 'fitted', silhouette: 'straight', length: LEN },
+    skirt: H ? (IVORY ? { fit: 'regular', silhouette: 'gathered', length: 'maxi', lengthCm: 98, gathers: 'soft', noSeam: 'shift' } : { fit: 'regular', silhouette: FLUTTER ? 'half_circle' : 'a_line', length: FLUTTER ? 'midi' : HLEN, flareCm: 6, noSeam: 'shift' }) : { fit: 'fitted', silhouette: 'straight', length: LEN },
   };
+  if (FLUTTER || IVORY) {
+    // The film's pretend body with its bust a little higher (Cat, Dec 9: the bust sat low and made the dress look
+    // frumpy): her shoulder-to-bust length, 25 cm as estimated, set to 20.5. Only this film's body; no one else's form.
+    const a = JSON.parse(localStorage.getItem('pattern-maker:account') ?? 'null');
+    const me = a?.people?.find((x) => x.id === a.active) ?? a?.people?.[0];
+    if (me?.values) { me.values.bust_depth = 20.5; localStorage.setItem('pattern-maker:account', JSON.stringify(a)); }
+  }
   if (saved.finish) { delete saved.finish.fabric; delete saved.finish.cloth; }
   localStorage.setItem(k, JSON.stringify(saved));
-}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini']);
+}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini', process.env.TOUR_HLEN ?? 'knee', SLEEVELESS, FLUTTER, IVORY]);
 await p.reload();
 await wait(1500);
 {
@@ -757,7 +816,8 @@ const next = () => main.locator('button.primary', { hasText: /^Next/ }).first();
 const PHONE_QS = !WIDE && (await next().count()) > 0;
 const H = process.env.TOUR_LOOK !== 'shift';
 const JADE = process.env.TOUR_CLOTH === 'jade'; // the jade python print of Nov 15, in place of her own cloth
-const [CUT, DARTS, NECK] = H ? ['Waist seam', 'Bust and waist', 'Crew'] : ['Shift', 'Bust only', 'Crew'];
+// The neckline goes to a V so the change is seen on the dress (Fable's review, Dec 9: "Pick every detail" showed no visible change).
+const [CUT, DARTS, NECK] = H ? ['Waist seam', 'Bust and waist', process.env.TOUR_NECK ?? 'V-neck'] : ['Shift', 'Bust only', process.env.TOUR_NECK ?? 'V-neck'];
 // The window's own buttons (Enlarge, Draw, Demo, the Garment and Pattern boxes, the Front / Flat / All round switch) are
 // left out of the film, so the choices under the window come up into view; the step bar under them goes clear but
 // stays there to be pressed (Cat, Nov 21: hide the buttons, show more of what's below the window).
@@ -774,10 +834,10 @@ if (PHONE_QS) {
   await press(chip(CUT), 1300);
   // Waist height is held a full 2 s, long enough to read (Fable's review, Nov 15).
   const asked = () => main.locator('main h2, h2').filter({ visible: true }).allTextContents().then((t) => t.join('|'));
-  for (let i = 0; i < 3 && !/Darts/.test(await asked()); i++) { await press(next(), 600); if (/Waist height/.test(await asked())) await wait(1400); }
+  // The flutter dress drops its waist on camera, the change seen on the dress (Cat, Dec 9), and keeps its round neck.
+  for (let i = 0; i < 3 && !/Darts/.test(await asked()); i++) { await press(next(), 600); if (/Waist height/.test(await asked())) { if (PLAIN_DRESS) await press(chip(WAIST_AT === 'low' ? 'Low' : 'Dropped'), 1600); else await wait(1400); } }
   await press(chip(DARTS), 1200);
-  await press(next(), 700);
-  await press(chip(NECK), 1500);
+  if (!PLAIN_DRESS) { await press(next(), 700); await press(chip(NECK), 1500); }
   mark('questions done');
   // On to the fabric through a short dip to black: the questions between (collar, back, sleeves, skirt) stay as
   // they are, and stepping through them would only be app text.
@@ -794,13 +854,17 @@ if (PHONE_QS) {
   // Shape: the cut, then the darts; Next on to Neck & sleeves for the neckline; then the Fabric step.
   const row = (name) => main.locator('button').filter({ hasText: new RegExp(`^\\s*${name}`) }).filter({ visible: true }).first();
   await wait(600);
-  await press(row('Cut'), 700);
+  // The Cut row is called Silhouette since the Dec 8 build.
+  await press(row('(Cut|Silhouette)'), 700);
   await press(chip(CUT), 1300);
+  if (PLAIN_DRESS) { await press(row('Waist height'), 700); await press(chip(WAIST_AT === 'low' ? 'Low' : 'Dropped'), 1600); }
   await press(row('Darts'), 700);
   await press(chip(DARTS), 1200);
-  await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
-  await press(row('Neckline'), 700);
-  await press(chip(NECK), 1500);
+  if (!PLAIN_DRESS) {
+    await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
+    await press(row('Neckline'), 700);
+    await press(chip(NECK), 1500);
+  }
   mark('questions done');
   await press(main.getByRole('tab', { name: /Fabric/ }).first(), 900);
 }
@@ -811,14 +875,20 @@ mark('cloth');
 await wait(900);
 const swatch = (label, name) => p.evaluateHandle(([label, name]) => [...document.querySelectorAll(`[role=radiogroup][aria-label="${label}"] [role=radio], [role=radiogroup][aria-label="${label}"] button[aria-pressed]`)].find((el) => (el.getAttribute('aria-label') || el.textContent.trim()).startsWith(name)), [label, name]).then((h) => h.asElement());
 // Her leopard and snake cloth is a cotton, so it is picked as Cotton (Dec 1).
-const FIBRE = process.env.TOUR_FIBRE ?? (process.env.TOUR_FABRIC === 'leopard' ? 'Cotton' : 'Silk');
-for (const [label, name, ms] of [['Fabric for the sketch', FIBRE, 900], ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
+const FIBRE = process.env.TOUR_FIBRE ?? (FLUTTER ? 'Viscose' : IVORY ? 'Silk' : process.env.TOUR_FABRIC === 'leopard' ? 'Cotton' : 'Silk');
+// The flutter dress is a plain cloth: its fibre, then its colour from the dots (no photo of a print).
+// TOUR_COLOURS=Burgundy,Blush,Ivory: the cloth seen changing colour before it settles (Cat, Dec 15: "if we are showing
+// that we should show the fabric changing"); the last colour is held.
+const COLOURS_SEEN = (process.env.TOUR_COLOURS ?? '').split(',').filter(Boolean);
+const PLAIN = PLAIN_DRESS ? (COLOURS_SEEN.length ? COLOURS_SEEN.map((c, i) => ['Colour', c, i === COLOURS_SEEN.length - 1 ? 2400 : 1250]) : [['Colour', process.env.TOUR_COLOUR ?? (IVORY ? 'Ivory' : 'Butter'), 2400]]) : [];
+// (The flutter dress's colour follows its fibre quickly: viscose first draws in its own default olive.)
+for (const [label, name, ms] of [['Fabric for the sketch', FIBRE, PLAIN_DRESS ? 350 : 900], ...PLAIN, ...(JADE ? [["What's printed on your fabric", 'One-way', 2600]] : [])]) {
   const el = await swatch(label, name);
   if (el) await press(el, ms);
   else console.log(`  no ${name} in ${label}`);
 }
 // Her own cloth, through Your photo: the pen presses the tile, and the photo goes in as if picked from the phone.
-if (!JADE) {
+if (!JADE && !PLAIN_DRESS) {
   const yours = main.getByRole('button', { name: /^Your photo/ }).filter({ visible: true }).first();
   // No tile (the Fabric step changed): say so and carry on in silk, as the swatches above do, not stop the take.
   if (!(await yours.count())) console.log('  no Your photo tile');
@@ -834,6 +904,20 @@ if (!JADE) {
 }
 console.log('  dress', await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pattern-maker:skirt')); return JSON.stringify({ dress: d.dress, fabric: d.finish?.fabric }); }));
 if (process.env.TOUR_PROBE_STYLE) {
+  // TOUR_PROBE_STYLE=big: the dress enlarged, for the film's closing picture of it (Cat, Dec 8).
+  // The drawing alone, as big as the screen, on magenta to be keyed out.
+  if (process.env.TOUR_PROBE_STYLE === 'big') {
+    await p.evaluate(() => {
+      const svg = document.querySelector('main svg.form-still') ?? document.querySelector('main svg.sketch');
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#ff00ff;display:flex;align-items:center;justify-content:center';
+      const c = svg.cloneNode(true); c.querySelectorAll('.hem-marks').forEach((e) => e.remove()); c.style.cssText = 'width:100vw;height:100vh;max-width:none;max-height:none;background:none';
+      c.removeAttribute('width'); c.removeAttribute('height');
+      box.appendChild(c); document.body.appendChild(box);
+      const pen = document.getElementById('pen'); if (pen) pen.style.display = 'none';
+    });
+    await wait(800);
+  }
   await p.screenshot({ path: `${OUT}/probe-style.png` });
   console.log('LS', await p.evaluate(() => localStorage.getItem('pattern-maker:skirt')));
   process.exit(0);
@@ -963,6 +1047,21 @@ if (DRAW) {
 } else {
   await tap(patternView, 0);
   await main.getByRole('button', { name: 'Move points' }).waitFor({ timeout: 20000 });
+  // draft: the app's own Draft it playing, the pattern drafting itself line by line on the wall (Cat, Dec 8: "Do we
+  // have watch it draft in there? Add for sure"). Paused before Move points.
+  const draftIt = main.locator('.watch-draft .watch-play').filter({ visible: true }).first();
+  if (await draftIt.count()) {
+    const draftTop = await p.addStyleTag({ content: captionRoom });
+    await wait(900);
+    await start();
+    await wait(700);
+    await press(draftIt, 0);
+    await wait(Number(process.env.TOUR_DRAFT_MS ?? 15000));
+    await stop('draft');
+    if (await draftIt.count()) await draftIt.evaluate((el) => el.click());
+    await draftTop.evaluate((el) => el.remove());
+    await wait(800);
+  } else console.log('  no Draft it button');
   await tap(main.getByRole('button', { name: 'Move points' }), 1200);
   await p.locator('main svg.point-svg').waitFor({ timeout: 20000 });
   // The paper behind the pieces, as the app draws it.
@@ -990,10 +1089,12 @@ if (DRAW) {
   const pt0 = Date.now();
   const pmark = (what) => { pm[what] = Number(((Date.now() - pt0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'pattern-marks.json'), JSON.stringify(pm)); };
   const box = (name) => p.locator(`path.pe-piece[data-piece="${name}"]`).boundingBox();
-  const line = async (a, z, steps = 26) => {
+  // Drawn slowly and evenly, so the line reads as a hand drawing it rather than a flick (Cat, Dec 3: "smooth and super
+  // duper slick").
+  const line = async (a, z, steps = 48) => {
     await p.mouse.move(a.x, a.y);
     await p.mouse.down();
-    for (let k = 1; k <= steps; k++) { const t = k / steps; const e = t * t * (3 - 2 * t); await p.mouse.move(a.x + (z.x - a.x) * e, a.y + (z.y - a.y) * e); await wait(30); }
+    for (let k = 1; k <= steps; k++) { const t = k / steps; const e = t * t * (3 - 2 * t); await p.mouse.move(a.x + (z.x - a.x) * e, a.y + (z.y - a.y) * e); await wait(34); }
     await p.mouse.up();
   };
   const hidden = (loc, ms) => loc.evaluate((el) => el.click()).then(() => wait(ms));
@@ -1280,6 +1381,22 @@ await wait(600);
   await wait(1300);
   await press(p.locator('.sewmode').getByRole('button', { name: /^Next step/ }), 0);
   await wait(2400);
+  // More steps, each with its picture stitching in, so the film can show the sewing demos playing one after another
+  // (Cat, Dec 8: "show off sewing section more, have sewing demos playing"). Each step's start is kept in sew-marks.json.
+  const sm = [];
+  for (let i = 0; i < Number(process.env.TOUR_SEW_MORE ?? 4); i++) {
+    const next = p.locator('.sewmode').getByRole('button', { name: /^Next step/ });
+    if (!(await next.count())) break;
+    sm.push(Number((Date.now() / 1000 - skipped - frames[0].t).toFixed(2)));
+    await press(next, 0);
+    // Each step's first line ticked once its picture has stitched in, so the film shows the steps being done (Fable's
+    // review, Dec 9: Sew read as text going by).
+    await wait(1500);
+    const tick = p.locator('.sewmode .sew-lines li:not(.note) label').first();
+    if (await tick.count()) await press(tick, 0);
+    await wait(1500);
+  }
+  writeFileSync(join(OUT, 'sew-marks.json'), JSON.stringify(sm));
   await stop('sew');
   await p.locator('.sewmode .sewmode-close').click();
   await sewTop.evaluate((el) => el.remove());

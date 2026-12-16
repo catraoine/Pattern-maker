@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { partFile, reloadForNewRelease } from './load';
+import { orNothing, partFile, reloadForNewRelease } from './load';
 
 // The label sheet on the Print screen crashed for a tester (Nov 23): a release went out while the page was open, the
 // reload started, and the label sheet's file came back empty.
@@ -23,5 +23,27 @@ describe('a file loaded for part of a screen', () => {
     partFile(Promise.resolve(undefined)).then(settled, settled);
     await new Promise((r) => setTimeout(r, 20));
     expect(settled).not.toHaveBeenCalled();
+  });
+});
+
+// A tester's iPhone showed the error screen when Hold to leave a note's file was gone after a release and the page had
+// reloaded for one in the minute before (crash report, Dec 8). The notes are an extra: without their file, they're left out.
+describe('an extra on top of a screen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('is the extra itself when its file arrives', async () => {
+    const Notes = () => null;
+    await expect(orNothing(Promise.resolve(Notes))).resolves.toBe(Notes);
+  });
+
+  it('is left out, with no error, when its file is gone and the page already reloaded', async () => {
+    const store = new Map<string, string>([['pattern-maker-reloaded', String(Date.now())]]);
+    vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+    // A page fresh from its reload: nothing under way in this module yet.
+    vi.resetModules();
+    const { orNothing: fromFresh } = await import('./load');
+    const Shown = await fromFresh(Promise.reject(new TypeError("'text/html' is not a valid JavaScript MIME type.")));
+    expect(typeof Shown).toBe('function');
+    expect((Shown as () => unknown)()).toBeNull();
   });
 });

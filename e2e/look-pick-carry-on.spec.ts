@@ -20,10 +20,10 @@ test('a look picked and left before its first measurement is carried on with', a
   await page.waitForLoadState('load');
   await expect(main.getByText(/^Top, 1 of \d+$/)).toBeVisible();
 
-  // Opened again on a new visit: the landing page carries on with it, by the look's name (EL walk, Nov 27).
+  // Opened again on a new visit: the landing page carries on with it, called by its kind (Cat, Dec 9: "carry on with your top").
   await page.goto('/');
   await skipLoading(page);
-  await main.getByRole('button', { name: 'Carry on with your Ice Peplum Top' }).click();
+  await main.getByRole('button', { name: 'Carry on with your top' }).click();
   await expect(main.getByText(/^Top, 1 of \d+$/)).toBeVisible();
 
   // And the look is still the Ice Peplum once its measurements are in.
@@ -33,5 +33,5 @@ test('a look picked and left before its first measurement is carried on with', a
   // Measured, it's carried on with as the look itself, as any finished piece is.
   await page.goto('/');
   await skipLoading(page);
-  await expect(main.getByRole('button', { name: 'Carry on with your Ice Peplum Top' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Carry on with your top' })).toBeVisible();
 });

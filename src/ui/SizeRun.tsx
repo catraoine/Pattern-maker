@@ -3,7 +3,7 @@ import type { Piece } from '../engine/piece';
 import type { P } from '../engine/geometry';
 import { GradeStep, allSizes, gradeRun, gradedNest, rulesFor } from '../engine/grading';
 import { FIELDS, Garment, MeasurementValues } from '../measurements';
-import { FabricWidth, layPlan } from '../engine/layplan';
+import { FabricWidth, layPlan, widthWords } from '../engine/layplan';
 import { TestingTag } from './TestingTag';
 
 interface Props {
@@ -111,13 +111,13 @@ export function SizeRun({ garment, values, draftAt, title, fileBase, width, nap,
           Graded pattern (DXF)
         </button>
         <button type="button" className="secondary" onClick={markerPdf} disabled={busy}>
-          {busy ? 'Laying the marker…' : `Marker, ${width} cm (plotter PDF)`}
+          {busy ? 'Laying the marker…' : `Marker, ${widthWords(width)} (plotter PDF)`}
         </button>
         <button type="button" className="secondary" onClick={markerDxf}>
           Marker (DXF)
         </button>
       </div>
-      <p className="muted small">The marker lays one of every size on {width} cm fabric at full scale, in panels up to 4.8 m long.</p>
+      <p className="muted small">The marker lays one of every size on {widthWords(width)} fabric at full scale, in panels up to 4.8 m long.</p>
     </section>
   );
 }

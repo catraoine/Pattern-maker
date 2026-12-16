@@ -15,12 +15,12 @@ test('legal pages open from the welcome fine print; header back and browser back
   await headerBack(page).click();
   await expect(h1(page, 'Privacy Policy')).toBeVisible();
   await page.goBack();
-  await expect(h1(page, /sewing patterns for the piece/i)).toBeVisible();
+  await expect(h1(page, /design your piece/i)).toBeVisible();
 
   await main.getByRole('button', { name: 'Terms', exact: true }).click();
   await expect(h1(page, 'Terms of Use')).toBeVisible();
   await headerBack(page).click();
-  await expect(h1(page, /sewing patterns for the piece/i)).toBeVisible();
+  await expect(h1(page, /design your piece/i)).toBeVisible();
 });
 
 test('legal pages open from Your account mid-pattern, and back returns there', async ({ page }) => {
@@ -41,6 +41,9 @@ test('legal pages open from Your account mid-pattern, and back returns there', a
   await expect(h1(page, 'Privacy Policy')).toBeVisible();
   await headerBack(page).click();
   await expect(main.getByRole('heading', { name: 'Saved patterns' })).toBeVisible();
+  // Your account opens from the house (Dec 9): back steps to the house, then to the pattern.
+  await headerBack(page).click();
+  await expect(main.getByRole('heading', { name: 'The Maison' })).toBeVisible();
   await headerBack(page).click();
   await expect(h1(page, 'Style your skirt')).toBeVisible();
 });
@@ -50,7 +53,7 @@ test('"Be a fit tester" in Your account opens the sign-up form', async ({ page }
   const main = page.getByRole('main');
   await openAccount(page);
 
-  await main.getByRole('button', { name: 'Be a fit tester' }).click();
+  await main.getByRole('button', { name: 'Be a fit tester', exact: true }).click();
   await expect(h1(page, 'Be a fit tester')).toBeVisible();
   for (const box of ['Name', 'Email', 'What would you sew?']) {
     const input = main.getByRole('textbox', { name: box, exact: true });
@@ -91,10 +94,12 @@ test('"Be a fit tester" is not offered once a tester code is on (pretend-tester 
   await startWithExample(page);
   const main = page.getByRole('main');
   await openAccount(page);
-  await expect(main.getByRole('button', { name: 'Be a fit tester' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Be a fit tester', exact: true })).toBeVisible();
+  // The call-out at the top is the owner's own until Cat lets it show to everyone.
+  await expect(main.getByRole('button', { name: 'Apply to be a fit tester' })).toHaveCount(0);
   const fold = await openFold(page, 'Tester');
   await fold.getByLabel('Tester code').fill('example-code');
   await fold.getByRole('button', { name: 'Use code' }).click();
   await expect(fold).toContainText('Tester code on');
-  await expect(main.getByRole('button', { name: 'Be a fit tester' })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: 'Be a fit tester', exact: true })).toHaveCount(0);
 });

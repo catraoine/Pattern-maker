@@ -14,7 +14,7 @@ test('a stranger gets the waitlist where Begin was, and joining counts against t
   await expect(main.getByRole('button', { name: 'Begin' })).toHaveCount(0);
   await expect(main.getByRole('button', { name: /how it works/i })).toBeVisible();
   // Nothing in the header leads into the app.
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
 
   await main.getByLabel('Your email').fill('ada@example.com');
   await main.getByRole('button', { name: 'Join the waitlist' }).click();
@@ -44,7 +44,7 @@ test('a stranger gets the waitlist where Begin was, and joining counts against t
   await expect(main.getByRole('button', { name: "How it's made" })).toHaveCount(0);
   await main.getByRole('button', { name: 'Privacy', exact: true }).click();
   await expect(main.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
   await page.getByRole('banner').getByRole('button', { name: 'Back' }).click();
   await expect(main.getByRole('heading', { level: 1, name: /You're on the list/ })).toBeVisible();
 });
@@ -89,13 +89,14 @@ test('back from the confirm email, the waitlist says you are on the list', async
   expect(new URL(page.url()).search).toBe('');
 });
 
-test('on a phone the waitlist sits over the form drawn at full size from the start, and the language is a tag on the email line', async ({ page }, info) => {
+test('on a phone the waitlist slides up over the form drawn at full size, and the language is one flag in the corner', async ({ page }, info) => {
   await page.goto('/?fresh');
   await skipLoading(page);
   const main = page.getByRole('main');
   const hero = page.locator('.welcome-hero');
-  // A stranger can join at once: no loading screen and nothing to wait for (the waitlist review, Cat's A, 2026-11-10).
-  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: 1500 });
+  // On a phone the form opens at the welcome's full size and the waitlist slides up over it once its lines are drawn
+  // (Cat's D, Dec 9: "the forms shouldn't start so tiny"); on a computer it sits beside the form from the start.
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: info.project.use.isMobile ? 6000 : 1500 });
   await expect(main).toContainText('The first 250 lock in 30% off Premium.');
   if (info.project.name === 'phone') {
     // Curtain Up (Cat's O2, 2026-10-25): the form keeps Begin's full height, cropped from the bottom by the waitlist.
@@ -103,10 +104,16 @@ test('on a phone the waitlist sits over the form drawn at full size from the sta
     const canvas = (await hero.locator('canvas').boundingBox())!.height;
     expect(canvas).toBeGreaterThan(shown + 60);
   }
-  // L1 (2026-10-25): the language is picked from the tag at the end of the email line.
-  await expect(main.getByText('EN', { exact: true })).toBeVisible();
-  await main.getByLabel('I sew in').selectOption('de');
-  await expect(main.getByText('DE', { exact: true })).toBeVisible();
+  // The language is one colour flag in the page's top right corner, the others opening from it (Cat, Dec 9), English to start.
+  const pick = page.getByRole('button', { name: 'I sew in English' });
+  await expect(pick).toHaveAttribute('aria-expanded', 'false');
+  await pick.click();
+  const flags = page.getByRole('radiogroup', { name: 'I sew in' });
+  await expect(flags.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+  await flags.getByRole('radio', { name: 'Deutsch' }).click();
+  // Picking closes the flags, and the one in the corner is the new language.
+  await expect(flags).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'I sew in Deutsch' })).toHaveAttribute('aria-expanded', 'false');
   await expect(main).toContainText('We\'ll tell you when Maison Tracé speaks it.');
 });
 
@@ -115,11 +122,11 @@ test('maisontrace.co/privacy and /terms open those pages for a stranger, and lea
   await page.goto('/privacy');
   await skipLoading(page);
   await expect(main.getByRole('heading', { level: 1, name: 'Privacy Policy' })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
   await page.goto('/terms/');
   await skipLoading(page);
   await expect(main.getByRole('heading', { level: 1, name: /Terms/ })).toBeVisible();
-  await expect(page.getByRole('banner').getByRole('button', { name: /account/i })).toHaveCount(0);
+  await expect(page.getByRole('banner').getByRole('button', { name: /account|house/i })).toHaveCount(0);
 });
 
 test('a friend from a shared link is counted for whoever shared it', async ({ page }) => {
@@ -167,4 +174,22 @@ test('a move link with a code that isn\'t a tester code leaves the waitlist in p
   await page.goto('/');
   await skipLoading(page);
   await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeVisible();
+});
+
+test('the waitlist links to every Maison Tracé account, each in a new tab (Cat, Dec 11: for grant panels)', async ({ page }) => {
+  await page.goto('/?fresh');
+  await skipLoading(page);
+  const main = page.getByRole('main');
+  for (const [name, href] of [
+    ['Instagram', /instagram\.com\/maisontrace\.co/],
+    ['TikTok', /tiktok\.com\/@maisontrace\.co/],
+    ['YouTube', /youtube\.com\/@maisontraceco/],
+    ['Pinterest', /pinterest\.com\/maisontraceco/],
+    ['Facebook', /facebook\.com\/maisontrace$/],
+    ['Threads', /threads\.net\/@maisontrace\.co/],
+  ] as const) {
+    const link = main.getByRole('link', { name: `Maison Tracé on ${name}` });
+    await expect(link).toHaveAttribute('href', href);
+    await expect(link).toHaveAttribute('target', '_blank');
+  }
 });

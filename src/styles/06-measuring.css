@@ -307,13 +307,14 @@ button.link.how-link {
   overflow-y: auto;
 }
 
-/* The measuring clip on the 3D form, in its own chalk window. */
+/* The measuring clip on the drawn model, in its own chalk window: the same chalk as the clips' own ground (Dec 15),
+   so there is no flash of a different colour while a clip loads or the string hands over to the waist. */
 .how-clip {
   display: block;
   align-self: center;
   height: min(38dvh, 400px);
   aspect-ratio: 9 / 16;
-  background: #dcd5c7;
+  background: #e9e4da;
 }
 
 .how-panel .eyebrow {

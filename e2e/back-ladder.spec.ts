@@ -97,7 +97,7 @@ test('after a reload mid-measuring, back climbs to the welcome and then leaves',
   // The reload opens on the page still to take (tester journey, Nov 11), not the welcome.
   await expect(h1(page, 'Your bust')).toBeVisible();
   await page.goBack();
-  await expect(h1(page, /sewing patterns for the piece/i)).toBeVisible();
+  await expect(h1(page, /design your piece/i)).toBeVisible();
   await page.goBack();
   await expect.poll(() => page.url()).not.toContain('localhost');
 });

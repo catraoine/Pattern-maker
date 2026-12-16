@@ -1,0 +1,75 @@
+/* The waitlist on the cement wall (Cat picked D Grand stamp, Dec 9): the app welcome's calico form, play button and
+   tape, the words centred, How it works written by hand on the form, and the language in colour flags. The stamp went
+   back to the welcome's small one in the corner (Cat, Dec 9, 76-welcome-pair.css). */
+
+/* The words centred on a phone. */
+@media not all and (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card h1,
+  html[data-welcome='wall'] .waitlist-page .waitlist-line,
+  html[data-welcome='wall'] .waitlist-page .waitlist-tester,
+  html[data-welcome='wall'] .waitlist-page .fineprint {
+    text-align: center;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card h1 .t-label {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  html[data-welcome='wall'] .waitlist-page .lang-flags {
+    justify-content: center;
+  }
+}
+
+/* A phone keeps more of the form in view once the waitlist has risen (Cat: "cover a bit"), with the gaps between the
+   words a touch closer to make the room. */
+@media not all and (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card {
+    gap: 14px;
+  }
+}
+/* As much form as keeps Join in view: up to 290px, less on a shorter screen (an iPhone 13 in Safari shows 664px),
+   where the tester line and Privacy sit just below the fold instead. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero {
+    min-height: min(290px, calc(100svh - 490px));
+  }
+}
+
+/* How it works is the welcome's own handwritten label (67-welcome-screen.css), the same on both pages, so the film's
+   opening lifts it off the form the same way (Cat, Dec 9). */
+
+/* The flags: drawn small in full colour, the chosen one underlined in champagne. */
+.lang-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 2px;
+}
+.lang-flag {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 3px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.lang-flag svg {
+  display: block;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
+}
+.lang-flag.on::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: 6px;
+  height: 2px;
+  background: #e3cf9f;
+  box-shadow: 0 0 1px rgba(0, 0, 0, 0.6);
+}
+.lang-flag:focus-visible {
+  outline: 1px solid var(--gild);
+  outline-offset: -2px;
+}

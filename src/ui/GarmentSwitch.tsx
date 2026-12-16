@@ -28,7 +28,8 @@ export const TesterLook = createContext<{ name: string; open: () => boolean; len
  *  collection left it in the declutter (Nov 21) and came back on Nov 22: Cat went to this menu to find it, and the open
  *  menu covers its own link under the name, so it is in both places. Without the app's context, a new garment opens
  *  the full list with pictures. */
-export function GarmentDrop({ label, onChoose, onPhoto, garment }: { label?: string; onChoose: () => void; onPhoto?: () => void; garment?: Garment }) {
+/** `onPic`: the garment's picture opens its Style room (on Measure), the way the house goes, rather than this menu. */
+export function GarmentDrop({ label, onChoose, onPhoto, garment, onPic }: { label?: string; onChoose: () => void; onPhoto?: () => void; garment?: Garment; onPic?: () => void }) {
   const pick = useContext(GarmentPick);
   const openCollection = useContext(CollectionLink);
   const drawn = garment ?? pick?.garment;
@@ -39,6 +40,8 @@ export function GarmentDrop({ label, onChoose, onPhoto, garment }: { label?: str
       className="garment-drop cards"
       value={label}
       lead={drawn && <GarmentCard garment={drawn} />}
+      onLead={onPic}
+      leadName={onPic ? 'Style this piece' : undefined}
       items={[
         { id: 'new', text: 'A new garment', pic: WAY_PICS.new },
         ...(openCollection ? [{ id: 'collection', text: 'The collection', pic: WAY_PICS.collection }] : []),

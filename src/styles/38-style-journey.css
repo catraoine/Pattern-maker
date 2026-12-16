@@ -37,7 +37,7 @@
 
   /* A look's Review (and the style intro): Print, or Start styling, in the gold bar at the foot of the screen, as Next is on every question, until the page
      scrolls down to where it sits. */
-  :is(.style-review, .style-intro, .review-left, .review-right) > .review-print-bar {
+  :is(.style-review, .review-left, .review-right) > .review-print-bar {
     position: sticky;
     bottom: 0;
     z-index: 6;
@@ -47,7 +47,7 @@
     background: var(--paper);
   }
   /* The same champagne button as Next on the questions. */
-  :is(.style-review, .style-intro, .review-left, .review-right) > .review-print-bar > .review-print {
+  :is(.style-review, .review-left, .review-right) > .review-print-bar > .review-print {
     width: 100%;
     min-height: 58px;
     background: var(--gild);
@@ -148,21 +148,31 @@ section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true
   }
 }
 
-/* How styling works, on its own screen the first time: the four steps in a column, unnumbered. */
-.style-intro {
-  max-width: 640px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
+/* How styling works the first time (Cat, Dec 10): a cream card over the styling window, like the house's notes (the
+   .room-note card), the four steps in a column, unnumbered; Start styling fades it into the window behind. */
+.style-intro.room-note {
+  background: rgba(0, 0, 0, 0.32);
+  animation: style-intro-in 0.45s ease-out both;
+}
+.style-intro.room-note.leaving {
+  animation: style-intro-out 0.45s ease-in both;
+}
+.style-intro-card h2 {
+  margin-right: 0;
+}
+.style-intro-card h2 .eyebrow {
+  display: block;
+  margin-bottom: 8px;
+  font: 400 12px/1.2 var(--sans);
+  letter-spacing: var(--track);
+  text-transform: uppercase;
+  color: #6b5f48;
 }
 .style-intro-lead {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.4;
+  margin: 0 0 6px;
 }
 .style-intro-steps {
-  margin: 0;
+  margin: 0 0 16px;
   padding: 0;
   list-style: none;
   font-size: 16px;
@@ -170,38 +180,30 @@ section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true
 }
 /* A thin line between the steps, so each reads as its own point (Cat, Nov 14). */
 .style-intro-steps > li {
-  padding: 12px 0;
+  padding: 10px 0;
 }
 .style-intro-steps > li + li {
-  border-top: 1px solid var(--guide);
+  border-top: 1px solid rgba(29, 25, 18, 0.18);
 }
 .style-intro-steps strong {
-  font-weight: 600;
+  font-weight: 700;
 }
-/* On a phone, Start styling sits at the foot of the screen, where Next will be. */
-@media (max-width: 760px) {
-  .style-intro {
-    min-height: calc(100dvh - 104px);
+.style-intro-card .style-intro-go {
+  width: 100%;
+  min-height: 52px;
+  background: #1d1912;
+  border-color: #1d1912;
+  color: #f3ead8;
+}
+@keyframes style-intro-in {
+  from {
+    opacity: 0;
   }
-  .style-intro > .review-print-bar {
-    margin-top: auto;
+}
+@keyframes style-intro-out {
+  to {
+    opacity: 0;
   }
-}
-/* The style intro's title takes the Review title's look. */
-.style-intro .review-title {
-  font-size: 30px;
-  line-height: 0.98;
-  text-transform: uppercase;
-  font-family: var(--display);
-  font-stretch: var(--display-width);
-  font-weight: 600;
-}
-.style-intro .review-title .eyebrow {
-  display: block;
-  font-weight: 400;
-  letter-spacing: var(--track);
-  margin-bottom: 10px;
-  font-stretch: 100%;
 }
 
 /* A fabric heads up on Style's Fabric step, under the fabric cards, in the fabric notes' heads-up colour, with a

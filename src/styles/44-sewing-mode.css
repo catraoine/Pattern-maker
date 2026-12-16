@@ -647,6 +647,9 @@ details.sew:not([open]) > .sew-summary > .sew-list-head::after {
     position: sticky;
     bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
     margin-inline: calc(-1 * max(18px, env(safe-area-inset-left)));
+    /* Down to the screen's foot on a short step too, where it sits as it does stuck under a long one: they stood 18 px
+       higher on a short step, so Back and Next moved from step to step (pretend tester FQ walk, Dec 9). */
+    margin-bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
     padding: 12px max(18px, env(safe-area-inset-left)) max(18px, env(safe-area-inset-bottom));
     background: var(--paper);
     border-top: 1px solid #2b2720;

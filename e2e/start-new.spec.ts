@@ -6,10 +6,17 @@ import { expect, expectStyle, openAccount, openGroup, pickToMake, skipLoading, s
 const skirtNow = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:skirt')!).choices);
 const savedRows = (page: Page) => page.getByRole('main').getByRole('region', { name: 'Saved patterns' }).getByRole('listitem');
 
+// Coming back, Carry on and then the garment drop-down's "A new garment": the quiet "Start something new" link under
+// Carry on came out (Cat, Dec 11), as the drop-down already does it.
 async function startNew(page: Page) {
   await page.goto('/');
   await skipLoading(page);
-  await page.getByRole('main').getByRole('button', { name: 'Start something new' }).click();
+  const main = page.getByRole('main');
+  await main.getByRole('button', { name: /^Carry on with your/ }).click();
+  const drop = main.getByRole('group', { name: 'Garment' });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await drop.locator('.drop-button').click();
+  await drop.getByRole('menuitemradio', { name: 'A new garment' }).click();
 }
 
 test('Start something new keeps the skirt so far in Saved patterns and opens a fresh one', async ({ page }) => {

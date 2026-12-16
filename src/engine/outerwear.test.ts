@@ -109,6 +109,15 @@ describe('jackets and coats', () => {
     expect(draftOuter(m, { kind: 'coat', vent: 'none' }).pieces.find((pc) => pc.name === 'Coat centre back')!.fold).toBeDefined();
   });
 
+  // The vest's You will need read "1.8 m of 115 cm wide fabric", naming no cloth, and "1.4 m of lining" with no width
+  // (FR walk, Dec 9).
+  it('names the cloth and gives the lining its width', () => {
+    const d = draftOuter(m, { kind: 'jacket' });
+    const notions = outerGuide(d, 1.8, { width: 115, liningM: 1.4 }).notions;
+    expect(notions).toContain('1.8 m of woven fabric, 115 cm wide');
+    expect(notions).toContain('1.4 m of lining, 115 cm wide');
+  });
+
   it('makes welt pockets with their welt, facing and bags', () => {
     const d = draftOuter(m, { kind: 'jacket', pockets: 'welt' });
     const names = d.pieces.map((pc) => pc.name);

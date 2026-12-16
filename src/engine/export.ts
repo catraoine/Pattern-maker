@@ -646,6 +646,8 @@ export const TEST_SQUARE_X = MARGIN + SQUARE_AT;
 const TITLE_AT = 35.4; // cm from the margin: x 38.4 to 53.9, inside page 3 (A4 37 to 54, Letter 38.18 to 55.77)
 // The block keeps the 56 cm it always took, so every piece prints exactly where it did and on as many pages.
 const TITLE_BLOCK = { w: 56, h: 10 };
+/** Where the title block ends across the sheet, in cm: the big page names on the pages it crosses go below it. */
+export const TITLE_BLOCK_RIGHT = MARGIN + TITLE_BLOCK.w;
 
 /** The vertical span of an outline in each column across it, from its box's top left. */
 interface ColumnSpans {
@@ -1036,7 +1038,12 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const tries: [number, number][] = [...new Set([free, Math.max(nameW0, Math.min(free, 8)), Math.max(nameW0, Math.min(free, 6))])].map((w) => [w, nameSize0]);
         for (const w of [Math.min(free, 8), Math.min(free, 6)])
           if (nameLines0.length === 1 && nameW0 > w) tries.push([w, Math.max(0.6, (nameSize0 * w) / nameW0)]);
-        for (const [wrapTo, startSize] of tries) {
+        // A block that pokes out of the piece whichever way it is wrapped (a curved waistband: a straight block across
+        // its curve ran over the stitching line, FR walk, Dec 9) is tried last as one row, the name and its cutting on
+        // one baseline, which is shallow enough to sit inside the curve.
+        const normal = tries.length;
+        for (let k = 0; k < tries.length; k++) {
+          const [wrapTo, startSize, oneRow] = tries[k] as [number, number, boolean?];
           nameSize = startSize;
           nameLines = nameLines0;
           row = '';
@@ -1055,7 +1062,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
             return { topN, botN };
           };
           // A band too shallow for the stacked block takes the name and its cutting as one row.
-          if (stacked().botN - stacked().topN + 0.3 > room) {
+          if (oneRow || stacked().botN - stacked().topN + 0.3 > room) {
             nameLines = [name];
             const fit = (avail: number) => fitRow(infoLine, size, 0.12, avail);
             row = fit(free - width(nameLines, nameSize) - 0.8);
@@ -1081,8 +1088,11 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           const bx0 = block;
           const score = (d: P) => {
             const bx = shifted(bx0, d);
+            const inner = { ...bx, hw: bx.hw - 0.15, hh: bx.hh - 0.15 };
+            // Inside the piece with no stitching line across it: a block with its corners inside a curved band still ran
+            // over the band's inner curve (the skirt's waistband, FR walk, Dec 9).
             return (
-              (within({ ...bx, hw: bx.hw - 0.15, hh: bx.hh - 0.15 }, stitch) ? 0 : 1e4) +
+              (within(inner, stitch) && !crossesLine(inner, stitch) ? 0 : 1e4) +
               obstacles.filter((o) => overlaps(o, bx)).length * 100 +
               blockMarks.filter((ln) => crossesLine(bx, ln)).length * 50 +
               [...cuts, ...footers].filter((o) => overlaps(o, bx)).length * 20
@@ -1110,6 +1120,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           }
           if (!kept || bestS < kept.bestS) kept = { bestS, shift, lines, row, nameAt, block, nameLines, nameSize };
           if (bestS < 50 || row) break;
+          if (k === normal - 1 && kept.bestS >= 1e4) tries.push([free, nameSize0, true] as never);
         }
         ({ shift, lines, row, nameAt, block, nameLines, nameSize } = kept!);
         const lead = nameSize * 1.15;

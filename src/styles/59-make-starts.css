@@ -31,32 +31,20 @@ main button.make-start:hover {
   font-weight: 600;
   color: var(--gild-glow);
 }
-.make-start-what {
-  color: var(--muted);
-  font-size: 15px;
-}
 .make-start-go {
   color: var(--gild);
 }
-/* On a narrow phone the line under the name drops below it, so neither wraps mid-phrase. */
-@media (max-width: 420px) {
-  main button.make-start {
-    grid-template-columns: minmax(0, 1fr) auto;
-    row-gap: 2px;
-  }
-  .make-start-what {
-    grid-row: 2;
-  }
-  .make-start-go {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    align-self: center;
-  }
-}
-.make-starts .make-or {
-  margin: 26px 0 6px;
-  font-size: 19px;
-  font-weight: 500;
-  color: var(--gild-glow);
+/* Designing your own from a block is the heart of the page (Cat, Dec 9: "make or design from a block more prominent"):
+   its line is set as a heading, in the page title's own type, well clear of the buttons above. */
+.main .make-starts p.make-or {
+  margin: 34px 0 12px;
+  font-family: var(--display);
+  font-stretch: var(--display-width);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: var(--head-tracking);
+  text-transform: uppercase;
+  color: var(--ink);
   text-align: left;
 }

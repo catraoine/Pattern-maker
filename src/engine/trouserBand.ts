@@ -74,6 +74,6 @@ export function curvedTrouserBand(L: number, waist: number, top: number, underla
     fabric: 'Self + interfacing',
     seamAllowance: sa,
     allowances: {},
-    meta: { finishedWidth: W, lengthCm: Math.round(L * 10) / 10, topCm: Math.round(T * 10) / 10, curved: true },
+    meta: { finishedWidth: W, lengthCm: Math.round(L * 10) / 10, topCm: Math.round(T * 10) / 10, curved: true, extensionCm: underlap },
   };
 }

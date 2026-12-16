@@ -17,5 +17,8 @@ describe('a step as one action per line', () => {
     expect(isNote('Do not wash it.')).toBe(true);
     expect(isNote('Fold the fabric in half.')).toBe(false);
     expect(isNote('If it puckers, steam it flat.')).toBe(false);
+    // Why a step is done this way is a note too (Dec 9 clarity walk), but not a line about how to lay the pieces.
+    expect(isNote('Every seam shows through a sheer, so none is overlocked: each one is sewn as a French seam.')).toBe(true);
+    expect(isNote('Every piece laid the same way up, so it takes a little more fabric.')).toBe(false);
   });
 });

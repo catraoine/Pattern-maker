@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { bestVoice, spoken } from '../readAloud';
-import { TestingTag } from './TestingTag';
 
 // Read this step aloud (Cat, Dec 5, "Devices voice"): a quiet control at the top of Sewing mode that reads the step's
 // title and then each line, so hands can stay on the cloth. It uses the device's own voice: free, nothing sent
@@ -106,7 +105,8 @@ export function ReadAloud({ title, lines, onLine }: Props) {
         )}
         <span>{state === 'playing' ? 'Pause' : state === 'paused' ? 'Carry on' : 'Read this step'}</span>
       </button>
-      <TestingTag tool="read_aloud" />
+      {/* No In testing tag here (Cat, Dec 8): a first-time tester read it on every step as jargon. Read aloud stays on
+          the testing list in launch.ts and Your account until its proof is in. */}
     </span>
   );
 }

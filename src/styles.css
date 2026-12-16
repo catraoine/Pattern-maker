@@ -85,3 +85,17 @@
 @import './styles/67-wall-dark-lines.css'; /* Dark lines on the measuring pages, the check and Your account, as on the category list (Cat, Dec 6, picks 17a-d). */
 @import './styles/71-laptop-spread.css'; /* Laptop: What to make and Your account spread across the screen (Cat picked 23B, Dec 8). */
 @import './styles/72-wall-check-values.css'; /* The check list numbers readable on the wall (release FN walk, Dec 8). */
+@import './styles/73-saved-closet.css'; /* Saved patterns hang in a closet of your own (Cat's 25A with B, Dec 8). */
+@import './styles/73-waitlist-wall.css'; /* The waitlist on the wall: handwritten How it works, colour flags (Cat picked D, Dec 9). */
+@import './styles/74-how-it-works.css'; /* How it works for each chapter: a handwritten label and a walkthrough in a phone on the wall (Cat's 1C 2A, Dec 9). */
+@import './styles/75-room-secrets.css'; /* Hidden things in the house rooms that move or appear when tapped (Cat's picks, Dec 9). */
+@import './styles/76-maison.css'; /* The Maison: the whole house, its doors tagged, the app's directory (Cat's 1A 2A, Dec 9). */
+@import './styles/76-welcome-pair.css'; /* The welcome and the waitlist as a pair: pink handwriting, centred, words on a dark panel (Cat's 27A 28A, Dec 9). */
+@import './styles/78-welcome-journey.css'; /* The welcome journey after the first Begin (Cat's 5A 7A, Dec 10). */
+@import './styles/79-waitlist-socials.css'; /* Maison Tracé's social accounts at the foot of the waitlist (Cat, Dec 11). */
+@import './styles/79-attic-film.css'; /* The attic projector in the owner's house (Cat, Dec 11). */
+@import './styles/80-account-cards.css'; /* Your account sections as chalk cards that pop open (Cat, Dec 11). */
+@import './styles/81-welcome-label.css'; /* Begin and Carry on as the woven label (Cat, Dec 15). */
+@import './styles/82-welcome-match.css'; /* The welcome and welcome back laid out like the waitlist (Cat, Dec 10). */
+@import './styles/83-waitlist-swap.css'; /* The line in plain type and Your email in red handwriting (Cat, Dec 15). */
+@import './styles/84-wall-blur.css'; /* The wall blurred tight behind its words (Cat's 10A, Dec 15). */

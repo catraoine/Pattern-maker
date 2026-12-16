@@ -1,7 +1,7 @@
 // The printed pattern for the Garment range (2026-11-07): the knit dress and hoodie print like the T-shirt (knit
 // allowances and a knit lay whatever the allowance style), the jumpsuit like the trousers (the maker's allowances).
 // Kept beside printable.ts so the launch garments' printing stays as it is.
-import { type FabricWidth, layPlan, layPlans } from './engine/layplan';
+import { type FabricWidth, layPlan, layPlans, widthsLike } from './engine/layplan';
 import { withKnitFabric } from './engine/knits';
 import { withFabric, type MyFabric } from './engine/fabrics';
 import { teeSpec, bodiceSpec, trousersSpec } from './engine/spec';
@@ -81,7 +81,8 @@ export function rangePrintable(d: { knitDress?: KnitDressDraft; hoodie?: HoodieD
   // A knee-length skater skirt can be wider than a 140 cm knit folded: then it is laid on 150 cm, the usual knit width.
   const lay = (pieces: Piece[], knit: boolean) => {
     const own = layPlans(pieces, c.width, c.nap, c.hide, knit, c.border);
-    return own.length || !knit || c.width === 150 ? own : layPlans(pieces, 150, c.nap, c.hide, knit, c.border);
+    const wide = Math.max(...widthsLike(c.width)) as FabricWidth;
+    return own.length || !knit || c.width === wide ? own : layPlans(pieces, wide, c.nap, c.hide, knit, c.border);
   };
   const selfM = (lays: ReturnType<typeof layPlans>, or: number) => lays.find((l) => l.fabric === 'self')?.metres ?? or;
   if (d.knitDress) {

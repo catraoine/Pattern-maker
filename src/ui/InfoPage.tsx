@@ -54,9 +54,10 @@ function FitGuide() {
         label="Fit map on an A-line skirt in the All round window, turned to the back and closed again."
         steps={[
           [0, 'Tap Fit map.'],
-          [4.9, 'Yellow at the waistband: snug. Green over the hip: easy. Blue where it flares: loose.'],
-          [9.1, 'Drag to turn it, and check the back.'],
-          [21.7, 'Tap Fit map again to see the cloth.'],
+          [4.5, 'Yellow at the waistband: snug. Green over the hip: easy. Blue where it flares: loose.'],
+          [8.7, 'Drag to turn it, and check the back.'],
+          [18.9, 'Tap Fit map again to see the cloth.'],
+          [22.7, 'Stuck? Help & feedback is just below.'],
         ]}
       />
       <p>
@@ -120,9 +121,10 @@ function FeelGuide() {
         label="Feel on a full circle skirt in the All round window: two taps stiffer, then two taps softer, then Reset."
         steps={[
           [0, 'Tap Feel.'],
-          [3.8, 'Stiffer: the cloth stands away from you, like denim.'],
-          [11.5, 'Softer: it falls into folds, like viscose.'],
-          [19.9, 'Reset takes you back to your fabric.'],
+          [3.4, 'Stiffer: the cloth stands away from you, like denim.'],
+          [10.3, 'Softer: it falls into folds, like viscose.'],
+          [18, 'Reset takes you back to your fabric.'],
+          [23, 'Stuck? Help & feedback is just below.'],
         ]}
       />
       <p>
@@ -165,8 +167,9 @@ function MoveGuide() {
         steps={[
           [0, 'Tap Move points.'],
           [2.5, 'Drag a point. Here, the front hem corner, out for more flare.'],
-          [5.7, 'The side seam moves with it. The dashed line is the pattern as drafted.'],
-          [8.8, 'Done keeps it.'],
+          [5.9, 'The side seam moves with it. The dashed line is the pattern as drafted.'],
+          [8.9, 'Done keeps it.'],
+          [11.7, 'Stuck? Help & feedback is just below.'],
         ]}
       />
       <p>This is how pattern cutters work at the table: changing the flat pieces until they make the shape they want. Move points lets you do it on your own pattern.</p>
@@ -215,9 +218,10 @@ function DrawGuide({ lines }: { lines: [string, string][] }) {
         label="Draw on a skirt: a hem line drawn across the front, then a lower one on the back for a high-low hem."
         steps={[
           [0, 'On a skirt, Hem is picked. Draw across where you want the hem.'],
-          [5.6, 'The skirt follows your line.'],
-          [7.2, 'Tap Back, and draw it lower for a high-low hem.'],
+          [5.8, 'The skirt follows your line.'],
+          [7.4, 'Tap Back, and draw it lower for a high-low hem.'],
           [13.3, 'Done keeps your lines.'],
+          [15.7, 'Stuck? Help & feedback is just below.'],
         ]}
       />
       <p>
@@ -265,17 +269,28 @@ function Steps({ eyebrow, title, intro, steps, after }: { eyebrow: string; title
 // The views' and later tools' pages. Their steps are the words their old Demo clips said, which were checked against
 // the app when the clips were made; each gets a clip of the real screen when it is recorded again (Cat, Nov 30).
 const PAGES: Record<Exclude<InfoPage, 'fit' | 'feel' | 'move' | 'draw'>, () => ReactNode> = {
+  // Not "drag the hem": on the Ice Peplum the dot moves the peplum seam, and the Black Vest has set lengths only (FP walk,
+  // Dec 8). Its clip is the example skirt, where the dot is the hem.
   style: () => (
-    <Steps
-      eyebrow="Style"
-      title="Styling your pattern"
-      intro="Every choice here redraws your pattern to fit your measurements. The window shows the garment as you change it."
-      steps={[
-        'Pick a shape, and your pattern redraws to fit you.',
-        'Drag the hem up or down to set the length.',
-        'Front shows the garment on your form, Flat shows it laid flat, All round turns it in its cloth, and Pattern shows the pieces you will cut.',
-      ]}
-    />
+    <>
+      <p className="eyebrow">Style</p>
+      <Title>Styling your pattern</Title>
+      {/* The clip's skirt is the example's, at its own length: a tester whose skirt was shorter read it as hers changed,
+          and on the Black Vest, which has no dot, as an instruction (FQ walk, Dec 9). */}
+      <p>Shown here on an example skirt. Your own garment keeps its length until you change it.</p>
+      <InfoClip
+        name="style"
+        label="The example skirt on Front: its hem dragged shorter, then shown on Flat and Pattern."
+        steps={[
+          [0, 'Where the window has a dot, drag it to set the length.'],
+          [5, 'Flat shows it laid flat.'],
+          [7.6, 'Pattern shows the pieces you will cut.'],
+          [11.6, 'Stuck? Help & feedback is just below.'],
+        ]}
+      />
+      <p>Every choice here redraws your pattern to fit your measurements. Pick a shape, then choose a length, or drag the dot in the window where there is one.</p>
+      <p>Front shows the garment on your form, and All round turns it in its cloth.</p>
+    </>
   ),
   allround: () => (
     <Steps

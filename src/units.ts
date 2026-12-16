@@ -93,6 +93,18 @@ const SQUARE = /10 cm test square|(?:exactly|not) 10 cm(?! \()/g;
 const SQUARE_LABEL = /^10 CM$/;
 
 const num = (s: string) => parseFloat(s.replace(',', '.'));
+// Zips are sold in whole inches in inch shops, so a 55 cm zip read "21⅝ in invisible zip", a size no shop has (FR walk,
+// Dec 9). The zip to buy is the nearest inch size, or the next one up (shortened, as the steps say) when the nearest
+// would stop more than half an inch short of the ZIP ENDS notch.
+const ZIP_CM = new RegExp(`${NUM}\\s*cm( (?:invisible|trouser|fly|regular|closed-end|open-ended|separating))? zip\\b`, 'g');
+const INCH_ZIPS = [4, 5, 6, 7, 9, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 36];
+const FLY_ZIPS = [4, 5, 6, 7, 8, 9, 10, 11];
+function zipInches(cm: number, kind = ''): number {
+  const inches = cm / 2.54;
+  const sizes = / (trouser|fly)/.test(kind) ? FLY_ZIPS : INCH_ZIPS;
+  const near = sizes.reduce((a, b) => (Math.abs(b - inches) < Math.abs(a - inches) ? b : a));
+  return near < inches - 0.5 ? (sizes.find((z) => z > inches) ?? near) : near;
+}
 // An iron's heat, "about 150°C": an inch sewist reads Fahrenheit, to the nearest 10 like the dial (pretend tester, Nov 18).
 // Written with the degree sign: "about 300 F" read oddly (pretend tester, Nov 18).
 const IRON_C = /\b(about) (\d+) ?°?C\b/gi;
@@ -137,6 +149,7 @@ function lengthsInInches(text: string): string {
   return text
     .replace(IRON_C, (_, about, c) => `${about} ${Math.round((Number(c) * 9) / 5 / 10 + 3.2) * 10}°F`)
     .replace(SQUARE, (m) => (m.startsWith('10') ? '10 cm (3.94 in) test square' : `${m} (3.94 in)`))
+    .replace(ZIP_CM, (_, a, kind = '') => `${zipInches(num(a), kind)} in${kind} zip`)
     .replace(PAIR_CM, (_, a, sep, b) => `${toInches(num(a)).replace(/ in$/, '')} ${sep} ${toInches(num(b))}`)
     .replace(ONE_CM, (_, a) => toInches(num(a)))
     .replace(ONE_CM_CAPS, (_, a) => toInches(num(a)).replace(/ in$/, ' IN'))

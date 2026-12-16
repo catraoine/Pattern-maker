@@ -8,7 +8,26 @@ import { LEATHER_LAY, hideSqFt } from './specialFabrics';
 export { hideSqFt };
 
 export const FABRIC_WIDTHS = [115, 140, 150] as const;
-export type FabricWidth = (typeof FABRIC_WIDTHS)[number];
+/** The widths inch shops sell, 45, 54 and 60 in, in cm. The cm widths read back as 45¼, 55⅛ and 59⅛ in, which no shop
+ *  sells; a 54 in cloth is 3 cm narrower than 140 cm, so inch layouts are worked out on these (FQ walk, Dec 9, Cat's pick). */
+export const INCH_FABRIC_WIDTHS = [114.3, 137.16, 152.4] as const;
+export type FabricWidth = (typeof FABRIC_WIDTHS)[number] | (typeof INCH_FABRIC_WIDTHS)[number];
+
+/** The widths offered beside `width`: the inch ones for an inch width, otherwise the cm ones. */
+export const widthsLike = (width: number): readonly FabricWidth[] => ((INCH_FABRIC_WIDTHS as readonly number[]).includes(width) ? INCH_FABRIC_WIDTHS : FABRIC_WIDTHS);
+
+/** A saved width in the sewist's unit: the narrow, middle or wide cloth stays the same choice when the unit changes,
+ *  and saved work from before the inch widths (always cm) opens on the matching inch width. */
+export function widthFor(width: number, unit: 'cm' | 'in'): FabricWidth {
+  const from = widthsLike(width);
+  const to = unit === 'in' ? INCH_FABRIC_WIDTHS : FABRIC_WIDTHS;
+  const at = from.indexOf(width as FabricWidth);
+  if (at >= 0) return to[at];
+  return to.reduce((a, b) => (Math.abs(b - width) < Math.abs(a - width) ? b : a));
+}
+
+/** A width as it is sold: "140 cm" or "54 in". */
+export const widthWords = (width: number): string => ((INCH_FABRIC_WIDTHS as readonly number[]).includes(width) ? `${Math.round(width / 2.54)} in` : `${width} cm`);
 
 /** Which fabric a lay is cut from. */
 /** Which fabric a lay is cut from: the garment's own, its lining, or a coutil interlining (a boned bodice). */

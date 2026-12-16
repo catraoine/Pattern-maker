@@ -437,13 +437,16 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     return Math.max(from * k, length === 'long' ? hand + 2 : 0);
   };
 
+  // Where a trumpet starts to flare: at the elbow, or higher to leave room to flare, but always below the underarm
+  // (weekly review, Dec 14: the length slider goes to 3 cm below it, and a flare starting above it folded the sleeve back).
+  const flareFrom = (L: number, under: number) => Math.max(under + 1, Math.min(elbowY, L - TRUMPET_FLARE_MIN));
   let { h, cx } = fitCrown();
   // Second pass, with the underseams as they really run.
   {
     const L0 = lengthFor(h);
     const hw = hemWidth(h);
     // A trumpet's underseams run in to the elbow first, so its crown meets them square there.
-    const [toY, toW] = trumpet ? [Math.min(elbowY, L0 - TRUMPET_FLARE_MIN), w * TRUMPET_ELBOW] : [L0, hw];
+    const [toY, toW] = trumpet ? [flareFrom(L0, h), w * TRUMPET_ELBOW] : [L0, hw];
     dirs = [unit(sub(p(toW / 2, toY), p(w / 2, h))), unit(sub(p(-toW / 2, toY), p(-w / 2, h)))];
     ({ h, cx } = fitCrown());
   }
@@ -469,7 +472,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   let Eb: P | undefined;
   let trumpetHem: P[] | undefined;
   if (trumpet) {
-    const at = Math.min(elbowY, L - TRUMPET_FLARE_MIN);
+    const at = flareFrom(L, h);
     const elbow = w * TRUMPET_ELBOW;
     Ef = p(elbow / 2, at);
     Eb = p(-elbow / 2, at);

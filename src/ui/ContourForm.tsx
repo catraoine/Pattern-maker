@@ -4,6 +4,7 @@ import { eyeClosedNow, useEyeClosed } from './EasierReading';
 import { CALICO_FORM, DARK, FORM_SEAM, INK, WALL_INK, type Tone } from './palette';
 import { LEG, LEG_FLOOR, LEG_KNEE, LEG_X } from '../engine/form';
 import { lightOf } from './allRoundCloth';
+import { filmTapeFront } from './filmTape';
 
 // The dress form, drawn in contour lines on black: one figure for every screen (Cat, 2026-10-18: the body must
 // stay the same everywhere). It has a faceless head like an artist's wooden mannequin, about 8 cm of neck, and
@@ -82,6 +83,7 @@ const curvier = (base: (y: number) => number) => (y: number) => {
   const shoulders = y < -0.9 ? Math.max(0.4, 1 - ((-0.9 - y) / 0.4) * 0.6) : 1;
   return base(y) * (1 + WELCOME_FULLER * Math.min(1, away / 0.45) * shoulders);
 };
+const curvierBy = (base: (y: number) => number, by: number) => (y: number) => base(y) + (curvier(base)(y) - base(y)) * by;
 const R_WOMENSWEAR_WELCOME = curvier(R_WOMENSWEAR);
 const pickForm = (kind: FormKind = 'womenswear', welcome = false) => {
   R = kind === 'menswear' ? R_MENSWEAR : welcome ? R_WOMENSWEAR_WELCOME : R_WOMENSWEAR;
@@ -371,6 +373,8 @@ function drawPlain(g: CanvasRenderingContext2D, w: number, h: number, t: number,
   fadeBottom(g, w, h);
 }
 
+/** Each welcome canvas's form as it was last drawn: its scale and waist height, at the canvas size it was drawn for. */
+const drawnAs = new WeakMap<HTMLElement, { S: number; wy: number; w: number; h: number }>();
 /** Whether all of the welcome's picture is in view: false where its frame crops it from below (a phone). */
 const showsWholeIn = (canvas: HTMLElement, h: number) => {
   const frame = canvas.parentElement;
@@ -382,6 +386,11 @@ const heightInView = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefi
 /** The welcome form's scale and waist height on its own canvas as it stands on the page, for the film's opening, whose
  *  form starts exactly on it. */
 export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
+  // As it was last drawn, where that was at this size: the waitlist's frame shrinks over its form as the words rise, with
+  // the canvas itself unchanged, so it isn't redrawn, and the frame's height now would frame a smaller form than the one
+  // on screen. The film's opening then started from that smaller form, a jump on the tap (Cat, Dec 9).
+  const d = drawnAs.get(canvas);
+  if (d && Math.abs(d.w - w) < 1 && Math.abs(d.h - h) < 1) return { S: d.S, wy: d.wy };
   const whole = showsWholeIn(canvas, h);
   const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : canvas.parentElement?.clientHeight);
   return { S, wy };
@@ -392,8 +401,9 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
-  const { S, cx, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
+  const { S, cx, wy, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
   anchor = { canvas: g.canvas, S, x: cx, y: Y(0.1) };
+  drawnAs.set(g.canvas, { S, wy, w, h });
   g.lineCap = 'round';
   g.lineJoin = 'round';
   if (lineForm()) {
@@ -463,6 +473,27 @@ export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: numb
   }
 }
 
+/** The welcome's calico form at any scale and place, turned by `spin`: the How it works film's opening carries it from
+ *  the welcome to the waist page on the wall (filmOpening.ts), the same form the page and the measuring pages draw.
+ *  `fuller` runs from 1, the welcome's own curvier form, to 0, the measuring pages' true one: the opening eases between
+ *  them as one form, so no line fades out on the way (Cat, Dec 8: lines disappeared in the cross-fade). */
+export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number, wy: number, spin: number, fuller: number) {
+  pickForm(undefined);
+  if (fuller > 0) R = fuller >= 1 ? R_WOMENSWEAR_WELCOME : curvierBy(R_WOMENSWEAR, fuller);
+  const was = ink;
+  ink = CALICO_FORM;
+  turning = true;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  try {
+    paintCalicoFigure(g, S, cx, (y) => wy + (y - 0.1) * S, lineFor(S), spin);
+  } finally {
+    ink = was;
+    turning = false;
+    pickForm(undefined);
+  }
+}
+
 // When the app opens on the welcome screen, the loading screen reshapes its bodice into this form's outline.
 // 'wait' draws nothing until then; 'drawn' starts with the outline already in place; 'fresh' plays it all.
 export type FormStart = 'wait' | 'drawn' | 'fresh';
@@ -484,7 +515,9 @@ function useCanvas(paintAt: (g: CanvasRenderingContext2D, w: number, h: number, 
       // (Cat, Dec 5: "Did the tie at the waist screen get shorter?"). The fractional box when nothing is scaling it.
       const b = canvas.getBoundingClientRect();
       const r = Math.abs(b.width - canvas.offsetWidth) > 1 || Math.abs(b.height - canvas.offsetHeight) > 1 ? { width: canvas.offsetWidth, height: canvas.offsetHeight } : b;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Up to an iPhone's own 3 pixels a point: at 2 the tape's fine marks went soft on a phone (Cat, Dec 10: "make the tape
+      // measure look crisper").
+      const dpr = Math.min(3, window.devicePixelRatio || 1);
       size = { w: r.width, h: r.height };
       canvas.width = Math.round(r.width * dpr);
       canvas.height = Math.round(r.height * dpr);
@@ -879,7 +912,7 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
   g.strokeStyle = '#000';
   g.lineWidth = Math.max(0.35, tw * 0.02);
   for (let k = -6; k <= 6; k++) {
-    g.globalAlpha = alpha * (k % 2 ? 0.03 : 0.055);
+    g.globalAlpha = alpha * (k % 2 ? 0.015 : 0.03);
     along((k / 13) * tw);
   }
   const top = Math.min(...pts.map((q) => q[1])) - tw, bottom = Math.max(...pts.map((q) => q[1])) + tw;
@@ -891,6 +924,12 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
   g.fillStyle = light;
   g.fillRect(-1e4, top, 2e4, bottom - top);
   g.restore();
+  // A fine darker hem along both edges, so the tape reads as a crisp woven strip and not a soft blur (Cat, Dec 10).
+  g.strokeStyle = TAPE_INK;
+  g.lineWidth = Math.max(0.5, tw * 0.035);
+  g.globalAlpha = alpha * 0.45;
+  along(-tw / 2);
+  along(tw / 2);
   if (marks) {
     // As on Cat's own tape: a fine line right across at each centimetre, the millimetres as short ticks on the top
     // edge and the inches as short ticks on the bottom edge, counted from the metal end at pts[0]. No numbers
@@ -918,10 +957,10 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
     g.lineWidth = Math.max(0.35, u * 0.55);
     along1(cm / 5, (x, y, k, nx, ny) => {
       const at = k % 5 === 0;
-      g.globalAlpha = alpha * (at ? 0.75 : 0.5);
+      g.globalAlpha = alpha * (at ? 0.95 : 0.8);
       across(x, y, nx, ny, -tw / 2, at ? tw / 2 : -tw / 2 + 3 * u);
     });
-    g.globalAlpha = alpha * 0.55;
+    g.globalAlpha = alpha * 0.8;
     along1(cm * 2.54, (x, y, _k, nx, ny) => across(x, y, nx, ny, tw / 2 - 3.5 * u, tw / 2));
     // The metal end, fine and silver like the tip of Cat's tape (Cat, Dec 5: "refined and delicate"): a narrow cap
     // flush with the cloth, brushed light across its width, a hairline of shine along the top and the crimp where it
@@ -1293,6 +1332,16 @@ function paintWaistString(g: CanvasRenderingContext2D, S: number, cx: number, Y:
  *  seams of a real dress form's cover, and a line near each side to show it is round. */
 const SEAM_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.62, Math.PI / 2 + 0.62, 0.12, Math.PI - 0.12];
 
+/** The film's turning form (paintCalicoAt) has ten lines all the way round, evenly spaced while it turns, so they
+ *  sweep past at one steady spacing and keep their own kind of line (Cat, Dec 8: "the lines on the form are
+ *  inconsistent when it spins"). Facing front they settle on the app's own lines (SEAM_ANGLES; the rest are behind),
+ *  so the film hands over to the app without a jump. The app's own back and side views are unchanged. */
+let turning = false;
+const TURN_SEAMS: { even: number; rest: number; kind: 'centre' | 'princess' | 'side' }[] = [
+  [Math.PI / 2, 'centre'], [Math.PI / 2 + 0.62, 'princess'], [Math.PI - 0.12, 'side'], [Math.PI + 0.12, 'side'], [(3 * Math.PI) / 2 - 0.62, 'princess'],
+  [(3 * Math.PI) / 2, 'centre'], [(3 * Math.PI) / 2 + 0.62, 'princess'], [2 * Math.PI - 0.12, 'side'], [2 * Math.PI + 0.12, 'side'], [(5 * Math.PI) / 2 - 0.62, 'princess'],
+].map(([rest, kind], k) => ({ even: Math.PI / 2 + (k * 2 * Math.PI) / 10, rest: rest as number, kind: kind as 'centre' | 'princess' | 'side' }));
+
 /** The form in calico from the neck to the floor: one filled shape for the body and both legs, the ink outline round it,
  *  and its seams following the body as it turns. The head and arms are painted after, in the same calico.
  *  The legs grow out of the hips rather than hang from them (Cat, Dec 5: "must they be so disjointed?"): the outer line
@@ -1346,42 +1395,59 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   }
   g.strokeStyle = FORM_SEAM;
   g.lineWidth = 0.75;
-  for (const a of SEAM_ANGLES) {
+  // Turning, the lines move from the app's places to even spacing in the first part of the turn and back in the last.
+  // The ten lines repeat every half turn (the back's are the front's turned round), so they settle at a half turn too.
+  const off = Math.abs(spin - Math.round(spin / Math.PI) * Math.PI);
+  const rest = 1 - smooth(off / 0.7);
+  const seams = turning
+    ? TURN_SEAMS.map((sm) => ({ a: sm.even + (sm.rest - sm.even) * rest, kind: sm.kind as string | undefined }))
+    : SEAM_ANGLES.map((a) => ({ a, kind: undefined as string | undefined }));
+  for (const { a, kind } of seams) {
     const th = a - spin;
     if (Math.sin(th) <= 1e-6) continue;
     const u = Math.cos(th);
-    const onBody = (y: number): Pt => [cx + u * R(y) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH];
-    const centre = Math.abs(u) < 0.05;
-    const princess = !centre && Math.abs(u) < 0.75;
+    // A line turning round to the edge fades as it goes, and never sits outside the outline (the turning form drew it
+    // just past its edge, as a second outline).
+    const edge = smooth((0.999 - Math.abs(u)) / 0.006);
+    if (edge <= 0) continue;
+    const onBody = (y: number): Pt => [cx + u * Math.min(R(y), outer(y) * 0.985) * S, Y(y) + Math.sin(th) * R(y) * S * DEPTH];
+    const centre = kind ? kind === 'centre' : Math.abs(u) < 0.05;
+    const princess = kind ? kind === 'princess' : !centre && Math.abs(u) < 0.75;
     if (princess) {
       // The princess seam leaves the hip for the middle of its thigh and fades out there, so the leg reads as part of
       // the same cover.
       const sx = Math.sign(u);
+      // A line passing across the front keeps to the body while it turns, rather than jumping to the other leg.
+      const toLeg = kind ? rest : 1;
       const legMid = (y: number) => (outer(y) + gap(y)) / 2;
-      const pts = [...ys, ...down.filter((y) => y < 2.1)].map((y): Pt => {
+      // Turning, every line runs the same length (to the top of the legs), easing back to its own as it settles.
+      const r = kind ? rest : 1;
+      const maxY = 2.1 * r + (CROTCH - 0.02) * (1 - r), fadeY = 1.5 * r + 1.1 * (1 - r);
+      const pts = [...ys, ...down.filter((y) => y < maxY)].map((y): Pt => {
         const [x0, y0] = onBody(Math.min(y, 1.3));
-        const q = smooth((y - 0.7) / 0.8);
+        const q = smooth((y - 0.7) / 0.8) * toLeg;
         // The seam's drop for the body's round eases away by 1.3, where the leg takes over, rather than stopping there: a
         // sudden stop jumped the line up and drew a short second stroke beside it (release FK walk, laptop hips page).
         const drop = (y0 - Y(Math.min(y, 1.3))) * (1 - smooth((y - 1.0) / 0.3));
         return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
-      const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= 1.5);
-      g.globalAlpha = 0.7;
+      const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= fadeY);
+      g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom + 1));
       for (let i = fadeFrom; i < pts.length - 1; i++) {
-        g.globalAlpha = 0.7 * (1 - (i - fadeFrom) / (pts.length - 1 - fadeFrom));
+        g.globalAlpha = 0.7 * edge * (1 - (i - fadeFrom) / (pts.length - 1 - fadeFrom));
         stroke(g, pts[i], pts[i + 1]);
       }
     } else {
       // The centre front ends at the crotch; the lines at the sides fade out over the hip.
-      const to = centre ? CROTCH - 0.02 : 1.15;
+      const r = kind ? rest : 1;
+      const to = centre ? CROTCH - 0.02 : 1.15 * r + (CROTCH - 0.02) * (1 - r);
       const pts = ys.concat(down).filter((y) => y < to).map(onBody);
-      const fadeFrom = centre ? pts.length : Math.floor(pts.length * 0.8);
-      g.globalAlpha = 0.7;
+      const fadeFrom = Math.floor(pts.length * (centre ? 0.8 + 0.2 * r : 0.8));
+      g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom));
       for (let i = fadeFrom; i < pts.length - 1; i++) {
-        g.globalAlpha = 0.7 * (1 - (i - fadeFrom) / (pts.length - fadeFrom));
+        g.globalAlpha = 0.7 * edge * (1 - (i - fadeFrom) / (pts.length - fadeFrom));
         stroke(g, pts[i], pts[i + 1]);
       }
     }
@@ -1602,7 +1668,7 @@ function wrap(g: CanvasRenderingContext2D, cx: number, y: number, r: number, dep
     const B: Pt = [cx + r * Math.cos(a), y + Math.sin(a) * r * depth];
     pts.push([A[0] + (B[0] - A[0]) * m, A[1] + (B[1] - A[1]) * m]);
   }
-  if (m > 0.9) {
+  if (m > 0.9 && !filmTapeFront()) {
     const back = Array.from({ length: N + 1 }, (_, i): Pt => {
       const a = Math.PI * (1 + i / N);
       return [cx + r * Math.cos(a), y + Math.sin(a) * r * depth];

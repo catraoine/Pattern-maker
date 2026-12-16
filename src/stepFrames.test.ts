@@ -29,7 +29,7 @@ function steps(id: string) {
 
 // The pieces testers are sewing now, and the steps in each that have drawings.
 const DRAWN: Record<string, string[]> = {
-  'chocolate-barrel': ['Make the back welt pockets', 'Make the slant pockets', 'Put in the fly zip'],
+  'chocolate-barrel': ['Fold the front pleat', 'Make the back welt pockets', 'Make the slant pockets', 'Sew the crotch seam', 'Put in the fly zip', 'Make the belt loops', 'Attach the waistband', 'Finish the waistband', 'Hem'],
   'blush-shift': ['Sew the bust and waist darts', 'Put in the zip', 'Line the neck and armholes', 'Finish the lining at the zip', 'Hem the dress', 'Hem the lining'],
   'black-pleated-skirt': ['Put in the zip', 'Fold and press the pleats', 'Stitch the pleats down'],
   'ice-peplum': ['Sew French seams', 'Make the rouleau loops', 'Close the back with buttons and loops'],
@@ -43,13 +43,13 @@ describe('close-up drawings follow the words', () => {
         const st = all.find((s) => s.title === title);
         expect(st, `${id} has a step "${title}"`).toBeDefined();
         const lines = stepLines(st!.text);
-        const shown = stepFrames(title, lines);
+        const shown = stepFrames(st!.title, lines);
         // A title with more than one set (one more sentence on some garments) shows one of them whole.
-        const set = FRAME_SETS.filter((s) => s.title.test(title)).find((s) => s.frames.length === shown.length && s.frames.every((f) => shown.includes(f.dg)));
+        const set = FRAME_SETS.filter((s) => s.title.test(st!.title)).find((s) => s.frames.length === shown.length && s.frames.every((f) => shown.includes(f.dg)));
         expect(set, `${id}: ${title} shows a whole set of drawings`).toBeDefined();
         expect(shown.map((d) => d.caption), `${id}: ${title}`).toEqual(set!.frames.map((f) => f.dg.caption));
         // A drawing never goes back as you tick down the step.
-        const each = framesFor(title, lines)!.map((d) => set!.frames.findIndex((f) => f.dg === d));
+        const each = framesFor(st!.title, lines)!.map((d) => set!.frames.findIndex((f) => f.dg === d));
         expect(each).toEqual([...each].sort((a, b) => a - b));
       }
     });
@@ -72,6 +72,27 @@ describe('close-up drawings follow the words', () => {
     const shown = framesFor('Finish the lining at the zip', lines)!;
     expect(shown).toHaveLength(2);
     expect(shown[1].caption).toMatch(/waist edge/);
+  });
+
+  // Darts come and go with the body (this one's barrel trousers have none), so their drawings are checked on the words
+  // trousers, skirts and dresses share.
+  it('a dart step reaches its three drawings, whatever the count in its name', () => {
+    const lines = stepLines('Fold each dart with right sides together so the dart lines meet. Stitch from the waist to the point, running off the fold, and knot the threads. Press front darts toward the centre front and back darts toward the centre back.');
+    for (const title of ['Sew the 4 darts', 'Sew the 2 darts', 'Sew the 1 dart']) expect(stepFrames(title, lines), title).toHaveLength(3);
+  });
+
+  // Other trousers word these steps a little differently (code review, Dec 5): each still gets drawings that fit it.
+  it('trousers closed at the side, with other seam allowances or without belt loops get drawings that fit', () => {
+    const side = stepLines('Turn one leg right side out and slip it inside the other, so they are right sides together. Match the inside leg seams and pin the crotch seam from the centre front waist, round under, and up to the centre back waist. Sew it 1 cm from the edge. Then sew the curve a second time, just inside the first row, so the seam is strong where it takes the strain. Clip the curve below the hip and press the upper parts open.');
+    const crotch = stepFrames('Sew the crotch seam', side);
+    expect(crotch).toHaveLength(5);
+    expect(crotch.map((d) => d.notes?.map((n) => n.text).join(' ')).join(' ')).not.toMatch(/ZIP ENDS/);
+    const industry = stepLines("Pin the outer band's longer, lower edge to the trousers waist, right sides together, matching the notches to the side seams and the centre back seam. Sew 1 cm from the edge and press the seam up into the band.");
+    expect(stepFrames('Attach the waistband', industry)).toHaveLength(2);
+    const noLoops = stepLines("Pin the facing to the outer band along their shorter, top edges, right sides together, and sew 1 cm from the edge, then across each end 1 cm in. Trim, clip the curve and the corners, and turn it right side out. Understitch the facing to the seam allowance so it rolls to the inside, and press over a ham to keep the curve. Press under 1 cm on the facing's lower edge, then hand-stitch it over the seam inside.");
+    expect(stepFrames('Finish the waistband', noLoops)).toHaveLength(3);
+    const two = stepLines('On each front, fold along the chalked fold lines with wrong sides together and bring the fold over to its placement notch, so the fold points toward the centre front, the pleat nearer the crease first. Pin, then stitch each pleat down just inside the fold, for the first 4 cm below the waist edge, and baste across the top inside the seam allowance so it stays put under the waistband. Press the folded part flat toward the centre front; below the stitching the pleat hangs free.');
+    expect(stepFrames('Fold the front pleats', two)).toHaveLength(3);
   });
 
   it('a step with no drawings keeps its usual picture', () => {

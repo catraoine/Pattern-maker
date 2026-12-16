@@ -8,8 +8,10 @@
 }
 .welcome.full-form .welcome-hero {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
-  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  /* Clear well before the foot: iPhone Safari let the form's last row of pixels through the fade as a white line
+     under it (Cat, Dec 10). */
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 97%);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent 97%);
 }
 .welcome.full-form .welcome-hero canvas {
   /* A plain length: Safari doesn't resolve percentages inside the flexed hero (see .welcome-hero canvas) */

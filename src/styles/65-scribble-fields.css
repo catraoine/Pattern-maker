@@ -32,3 +32,11 @@
     height: 48px;
   }
 }
+/* Numbers in plain type (Cat, Dec 10: "Numbers not formatted properly"): the hand's 5 and full stop came from the plain
+   type, so a number like 65 mixed two hands. Number boxes are written wholly in the plain type; words keep the hand. */
+.main :is(input[inputmode='decimal'], input[inputmode='numeric'], input[type='number']),
+.main .ft-in-size::after {
+  font-family: var(--sans);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}

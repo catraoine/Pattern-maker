@@ -1,8 +1,37 @@
-/* Help & feedback (Cat's H3, Nov 6, 2026): the first of the account page's small links, a touch brighter, opening a
-   page of short answers and a plain note to us. */
-.fineprint.plain .inline-link.help-link {
-  color: var(--ink);
-  font-weight: var(--w-strong);
+/* Help & feedback (Cat's H3, Nov 6, 2026): a page of short answers and a plain note to us. Since Dec 9 (Cat's 1A) it
+   opens from a row in Your account's main list, under Your data, laid out like the folds around it but ending in an
+   arrow, as it opens a page rather than unfolding. */
+.fold-go > button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  /* A row, not a button to look at: the folds' own words, without the buttons' mono capitals. */
+  font-family: var(--sans);
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-go > button h2 {
+  font-size: 20px;
+}
+.fold-go > button::after {
+  content: '›';
+  font-family: var(--mono);
+  color: var(--gild);
+  width: 16px;
+  text-align: center;
+  flex: none;
+}
+.fold-go > button:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .help-answers details {

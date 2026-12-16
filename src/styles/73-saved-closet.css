@@ -1,0 +1,162 @@
+/* Your saved patterns hang in a closet of your own (Cat picked 25A with B in it, Dec 8): the closet of The collection's
+   opening, drawn small inside the Saved patterns card, each pattern's front on the rail. Tap one to open it. */
+.saved-closet {
+  position: relative;
+  margin: 0 0 16px;
+  padding: 34px 14px 64px;
+  border: 6px solid #111;
+  border-top-width: 14px;
+  background: linear-gradient(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.05)), #7a7774 url('/wall/cement-tall.jpg') center / 260%;
+  overflow: hidden;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+}
+.saved-closet-rail {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 30px;
+  height: 5px;
+  background: #111;
+  border-radius: 3px;
+}
+/* The terrazzo floor of the house drawings, as in the collection's closet. */
+.saved-closet-floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 56px;
+  border-top: 2px solid #111;
+  background:
+    radial-gradient(circle at 23% 37%, rgba(244, 239, 230, 0.7) 0.8px, transparent 1.4px) 0 0 / 17px 13px,
+    radial-gradient(circle at 71% 64%, rgba(90, 86, 80, 0.6) 0.7px, transparent 1.3px) 3px 5px / 23px 19px,
+    radial-gradient(circle at 40% 80%, rgba(244, 239, 230, 0.5) 0.7px, transparent 1.3px) 7px 2px / 29px 31px,
+    #b5afa7;
+}
+.saved-closet-pieces {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 2px;
+}
+.saved-closet-piece {
+  flex: 0 1 auto;
+  transform-origin: 50% 0;
+  animation: closet-sway 2.6s linear both;
+}
+.saved-closet-pieces button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.saved-closet-pieces .techflat {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+/* No FRONT under each piece: on the rail it is plainly the front. */
+.saved-closet-pieces .flat-label {
+  display: none;
+}
+@media (hover: hover) {
+  .saved-closet-pieces button:hover {
+    filter: brightness(1.08);
+  }
+}
+.saved-closet-pieces button:focus-visible {
+  outline: 2px solid #cfb98e;
+  outline-offset: 2px;
+}
+.saved-closet-hook {
+  display: block;
+  width: 20px;
+  height: 24px;
+  margin: -14px auto 0;
+  transform: translateX(2px); /* its stem, 40% across, over the middle of the drawing */
+}
+/* The hanger's stem and wooden bar are drawn over the garment, in its own centimetres (Hanger.tsx). */
+.saved-closet-hang {
+  display: block;
+  position: relative;
+}
+.saved-closet-hanger {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+/* The hanger is always under the clothes (Cat, Dec 9): only its hook and the bow above the shoulders show. */
+.saved-closet-hang .techflat {
+  position: relative;
+  z-index: 1;
+}
+.saved-closet-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 3;
+  background: #0d0c0b;
+  border: 1.5px solid #1d1b19;
+  box-sizing: border-box;
+  animation: 1.5s cubic-bezier(0.65, 0, 0.35, 1) 0.4s both;
+  pointer-events: none;
+}
+.saved-closet-door::after {
+  content: '';
+  position: absolute;
+  top: 44%;
+  width: 3px;
+  height: 36px;
+  background: #cfb98e;
+  border-radius: 2px;
+}
+.saved-closet-door.left {
+  left: 0;
+  animation-name: closet-slide-left;
+}
+.saved-closet-door.left::after {
+  right: 10px;
+}
+.saved-closet-door.right {
+  right: 0;
+  animation-name: closet-slide-right;
+}
+.saved-closet-door.right::after {
+  left: 10px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .saved-closet-piece,
+  .saved-closet-door {
+    animation: none;
+  }
+  .saved-closet-door {
+    display: none;
+  }
+}
+/* Drawn as the closet's own pieces are: calico for a pattern of your own, a house look in its cloth (GarmentFabric sets
+   --garment then), each outlined in fine black ink, not the app's champagne lines on black. */
+.saved-closet-pieces button {
+  --garment: #ece3cf;
+}
+.saved-closet .techflat .flat-shape {
+  stroke: #1d1a17;
+  stroke-width: 0.5;
+}
+.saved-closet .techflat :is(.flat-seam, .flat-dart, .flat-stitch, .flat-zip) {
+  stroke: rgba(29, 26, 23, 0.7);
+}
+/* On a dark cloth (the Black Vest) black ink would vanish: its seams and buttons stay in faint calico lines. */
+.saved-closet .garment-fabric.dark-cloth .techflat :is(.flat-seam, .flat-dart, .flat-stitch, .flat-zip) {
+  stroke: rgba(236, 227, 207, 0.55);
+}

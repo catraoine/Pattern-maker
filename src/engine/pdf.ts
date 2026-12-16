@@ -26,7 +26,7 @@ import { STITCH, shadeOf, sideFills } from './diagramColour';
 import { guideDrawings, stepFrames } from './stepFrames';
 import { stepLines } from './stepLines';
 import { P } from './geometry';
-import { CODE_CARD_BOTTOM, Face, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, grownWords, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
+import { CODE_CARD_BOTTOM, Face, TITLE_BLOCK_RIGHT, OVERLAP, PAGE_MARGIN, Paper, type Prim, STYLES, Sheet, grownWords, joinMarks, madeForWords, pageName, pageSize, textCorners, tileGrid, usedTiles } from './export';
 
 // The page footer sits inside the 1 cm margin: closer to the edge most home printers cannot print, and some
 // drivers then offer to shrink the page, which breaks the scale.
@@ -529,7 +529,10 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
       // named a sheet the sewist couldn't find, and the labels read as not matching (barrel trouser tester, Dec 4).
       const nameSize = big ? 280 : 90;
       const below = PAGE_MARGIN + CODE_CARD_BOTTOM - oy;
-      const middle = r === 0 && c === 0 && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
+      // Every page the title block crosses, not page 1 alone: on Letter in inches, page A2's name sat across the foot of
+      // the test square (pretend tester FP walk, Dec 9).
+      const underBlock = r === 0 && ox < TITLE_BLOCK_RIGHT;
+      const middle = underBlock && below > ph / 2 - 2 ? ph - (below + ph - PAGE_MARGIN) / 2 : ph / 2;
       drawText(page, name, { x: (pw / 2) * CM, y: middle * CM - nameSize / 3, size: nameSize, font: fonts.label, grey: 0.92, centre: true, tracking: 0.05 });
 
       // The strips cut away on the left and top are tinted pale grey under the pattern, so the cut line reads as the edge
@@ -634,7 +637,9 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
     }
   }
   if (!book) return doc.save();
-  if (extras?.summary) addSummaryPage(doc, fonts, sheet, paper === 'a0' ? 'a4' : paper, used, total, extras.title, extras.summary, [stepX, stepY], extras.name);
+  // The fabric lines are printed once, on the sewing page where they are used: every booklet had the whole paragraph twice
+  // (pretend tester FN and FP walks, Dec 8 and 9).
+  if (extras?.summary) addSummaryPage(doc, fonts, sheet, paper === 'a0' ? 'a4' : paper, used, total, extras.title, extras.guide?.fabric?.length ? { ...extras.summary, fabric: undefined } : extras.summary, [stepX, stepY], extras.name);
   if (extras?.summary?.lays?.length) addLayPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.summary.lays);
   if (extras?.summary?.byHand?.length) addHandPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.byHand);
   if (extras?.summary?.drafting?.length) addDraftingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.drafting);
@@ -809,7 +814,7 @@ function addSummaryPage(
     const eighth = 2.54 / 8;
     const toEighth = (cm: number) => Math.round(cm / eighth);
     const ease = inchMode && typeof row.finished === 'number' && row.body !== undefined && row.ease !== undefined ? (toEighth(row.finished) - toEighth(row.body)) * eighth : row.ease;
-    const cells = [row.label, row.body !== undefined ? `${fmt(row.body)} cm` : '', ease !== undefined ? `${ease < 0 ? '' : '+'}${fmt(ease)} cm` : '', typeof row.finished === 'number' ? `${fmt(row.finished)} cm` : row.finished];
+    const cells = [row.label, row.body !== undefined ? `${fmt(row.body)} cm` : '', ease !== undefined ? `${ease < 0 || Math.abs(ease) < 1e-9 ? '' : '+'}${fmt(ease)} cm` : '', typeof row.finished === 'number' ? `${fmt(row.finished)} cm` : row.finished];
     cells.forEach((t, i) => drawText(st.page, t, { x: colX[i], y: st.y, size: 10, font: i === 3 ? fonts.bodyMedium : fonts.body }));
     st.y -= 16;
   }
@@ -1204,7 +1209,10 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
   write(`How to sew your ${/^[A-Z][a-z-]*(?=[ ,][a-z]|$)/.test(title) ? title[0].toLowerCase() + title.slice(1) : title}`, 20, fonts.bodyMedium, 0, 18);
   if (guide.fabric?.length) {
     label('YOUR FABRIC');
-    guide.fabric.forEach((l) => write(l, 10, fonts.body, 0, 1));
+    // A note the steps below repeat word for word is left to the steps: "Before cutting" was also step 1 in every
+    // booklet, and a sheer's cutting paragraph was also its own step (pretend tester FQ walk, Dec 9).
+    const inSteps = (l: string) => guide.steps.some((s) => s.text.includes(l.slice(l.indexOf(': ') + 2)));
+    guide.fabric.filter((l) => !/^(Before cutting|Cut): /.test(l) || !inSteps(l)).forEach((l) => write(l, 10, fonts.body, 0, 1));
     st.y -= 14;
   }
   label('YOU WILL NEED');

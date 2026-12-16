@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { BODICE_GROUPS, DRESS_CUTS, DRESS_FIT_GROUP, TEE_GROUPS, TROUSER_GROUPS, WAIST_SEAM_GROUP, outerGroups } from './garments';
+import { BODICE_GROUPS, DRESS_CUTS, DRESS_FIT_GROUP, TEE_GROUPS, TROUSER_GROUPS, WAIST_SEAM_GROUP, outerGroups, type OuterChoices } from './garments';
 import { DETAIL_GROUPS, FRONT_GROUP, GATHERS_GROUP, GROUPS, RISE_GROUP, TIERS_GROUP } from './skirtChoices';
 import { DETAIL_OPTIONS } from './engine/skirtVolume';
 import { SLIT_PLACES } from './engine/slit';
 import { BELTS } from './engine/belt';
-import { ExplainSet, explainGroups, explainLine, shortLine, shortLines } from './explain';
+import { ExplainSet, explainGroups, explainLine, outerSay, shortLine, shortLines } from './explain';
 import { detailGroups, detailPic } from './ui/detailPics';
 import { hasPics } from './ui/ChoicePic';
+import { COLLECTION } from './collection';
 
 const sets: [ExplainSet, { id: string; options: readonly (readonly [unknown, string])[] }[]][] = [
   ['skirt', [...GROUPS, ...DETAIL_GROUPS, GATHERS_GROUP, TIERS_GROUP, RISE_GROUP, FRONT_GROUP, { id: 'volume', options: DETAIL_OPTIONS }, { id: 'noSeam', options: DRESS_CUTS }, { id: 'slit', options: SLIT_PLACES }, { id: 'belt', options: BELTS }]],
@@ -75,5 +76,21 @@ describe('the phone line', () => {
           const owner = kinds.find((k) => explainLine(k, group, id)?.[0].startsWith(shared.replace(/\.$/, '')));
           if (owner && owner !== set && !text.startsWith(shared.replace(/\.$/, ''))) expect.fail(`${set} ${group} ${id} shows "${shared}" but says "${text}"`);
         }
+  });
+});
+
+// FP walk (Dec 9): the Black Vest's hem help said "A plain hem, and plain cuffs if any." on a vest with no sleeves.
+describe("a sleeveless jacket's hem", () => {
+  const vest = COLLECTION.find((l) => l.id === 'black-vest')!.choices as OuterChoices;
+  it('says nothing of cuffs, on a phone or a computer', () => {
+    for (const [id] of outerGroups('jacket', vest).find((g) => g.id === 'trim')!.options) {
+      const said = outerSay(vest, 'trim', id);
+      expect(said, id).toBeDefined();
+      expect(said!, id).not.toMatch(/cuff/i);
+      expect(said!.split(/(?<=\.)\s/)[0].length, id).toBeLessThanOrEqual(40);
+    }
+  });
+  it('leaves a sleeved jacket its own words', () => {
+    expect(outerSay({ sleeve: 'tailored' }, 'trim', 'none')).toBeUndefined();
   });
 });

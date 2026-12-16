@@ -13,14 +13,15 @@ import { deletePhoto } from '../photoStore';
 import { garmentKind } from '../fit';
 import { Account, ME, Person, SavedPattern, activePerson, formOf, personName } from '../account';
 import { withEstimates } from '../estimate';
-import { choicesFlat } from '../collection';
+import { COLLECTION, choicesFlat, lookFabric, lookNameOf } from '../collection';
 import { Envelope } from '../ui/Envelope';
+import { SavedCloset } from '../ui/SavedCloset';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { BODICE_FIELDS, SKIRT_FIELDS, TROUSERS_FIELDS, Unit, type FormKind } from '../measurements';
 import { describePattern } from './describe';
 import { FitForm } from '../ui/FitForm';
 import { FitFeedback, fitReport, fitSummary, sendFitReport } from '../fit';
-import type { MeasurementId, MeasurementValues } from '../measurements';
+import type { Garment, MeasurementId, MeasurementValues } from '../measurements';
 import { Mode, shows } from '../mode';
 import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
@@ -121,6 +122,22 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
   // Sent fit notes carry the measurements of whoever the pattern was saved for.
   const personFor = (p: SavedPattern) => account.people.find((x) => x.id === (p.personId ?? ME)) ?? person;
   const valuesFor = (p: SavedPattern) => personFor(p).values;
+  // Each saved pattern's drawing, for the closet's rail: drawn from the same numbers as its row's envelope.
+  const closetPieces = useMemo(
+    () => account.patterns.map((p) => {
+        // A house look keeps its cloth on the rail. It is found by its design, as Print's title card finds it, so a renamed
+        // one or a second "Blush Shift 2" still hangs in blush (Cat, Dec 8); failing that, by the name it was saved under,
+        // less any number. Anything else hangs in calico.
+        const values = valuesFor(p);
+        const base = p.name.replace(/ \d+$/, '');
+        // (Only a look of the pattern's own garment: a skirt's choices say nothing of being a skirt.)
+        const garment = (p.choices as { garment?: Garment }).garment ?? 'skirt';
+        const look = COLLECTION.find((l) => l.garment === garment && lookNameOf(garment, p.choices, values) === l.name) ?? COLLECTION.find((l) => l.name === base);
+        return { id: p.id, name: p.name, flat: choicesFlat(p.choices, withEstimates(values, formOf(personFor(p)))), fabric: look && lookFabric(look.fabric) };
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- valuesFor and personFor read only account and person
+    [account, person],
+  );
   const whoFor = (p: SavedPattern) => {
     const who = p.personId && p.personId !== ME ? account.people.find((x) => x.id === p.personId) : undefined;
     return who ? personName(account, who) : undefined;
@@ -156,6 +173,19 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
         )}
       </div>
 
+      {/* The fit tester call-out (Cat, Dec 11). Wording agreed with the fit testers' lead: an interest list for the next
+          round, no dates or rewards promised. Not shown to someone who already tests. Only in the owner's own account
+          until Cat says it can show to everyone (applications aren't open as a round yet). */}
+      {ownerViewOn && !account.testerCode && (
+        <aside className="tester-callout" aria-labelledby="tcalltitle">
+          <h2 id="tcalltitle">Help shape the patterns</h2>
+          <p>Sign up and I'll be in touch when the next fit test round opens.</p>
+          <button type="button" className="tester-callout-go" onClick={() => onLegal('tester')}>
+            Apply to be a fit tester
+          </button>
+        </aside>
+      )}
+
       <div className="folds">
         <Fold id="stitle" title="Saved patterns" summary={limit === Infinity ? `${saved} saved` : `${saved} of ${limit}`} open>
           {saved === 0 ? (
@@ -168,11 +198,14 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
               <p className="muted">Nothing saved yet. Patterns you print are saved here.</p>
             </div>
           ) : (
+            <>
+            <SavedCloset pieces={closetPieces} onOpen={(id) => { const p = account.patterns.find((x) => x.id === id); if (p) onOpen(p); }} />
             <ul className="saved">
               {account.patterns.map((p) => (
                 <PatternRow key={p.id} pattern={p} values={valuesFor(p)} form={formOf(personFor(p))} helped={personFor(p).helped} whoFor={whoFor(p)} startFitting={openFit === p.id} tester={!!account.testerCode} onOpen={() => onOpen(p)} onRename={(n) => onRename(p.id, n)} onRemove={() => onRemove(p.id)} onFit={(f) => onFit(p.id, f)} />
               ))}
             </ul>
+            </>
           )}
           {saved > 0 && cloud?.usable && !cloud.user && (
             <p className="small keep-safe">
@@ -340,6 +373,16 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
           )}
         </Fold>
 
+        {/* Help & feedback in the main list, under Your data (Cat's 1A, Dec 9): open to everyone, not only testers, and
+            no longer the last small link at the foot of the page, where few found it. A row that opens its own page,
+            so it ends in an arrow rather than the folds' plus. */}
+        <section className="fold fold-go" aria-labelledby="helprow">
+          <button type="button" onClick={() => onLegal('help')}>
+            <h2 id="helprow">Help &amp; feedback</h2>
+            <span className="fold-sum">Questions, ideas, something broken</span>
+          </button>
+        </section>
+
         {/* "Tester" for the testers' own things, "In testing" only for options not yet sewn: the two read as one (cold read EE, Nov 24). */}
         <Fold id="testtitle" title="Tester" summary={account.testerCode ? 'Tester code on' : 'For testers'}>
           <TesterCode code={account.testerCode} unit={unit} onCode={onTesterCode} bustDart={bustDart} />
@@ -419,10 +462,6 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
       </div>
 
       <p className="fineprint plain">
-        {/* First and a touch brighter (Cat's H3, Nov 6, 2026): where the best apps keep help, without a box. */}
-        <button type="button" className="inline-link help-link" onClick={() => onLegal('help')}>
-          Help &amp; feedback
-        </button>
         <button type="button" className="inline-link" onClick={() => onLegal('made')}>
           How your pattern is made
         </button>

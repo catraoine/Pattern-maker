@@ -72,7 +72,8 @@ export async function alertCrashes(
   send: (mail: ReturnType<typeof crashAlertFor>) => Promise<void>,
   to: string,
 ): Promise<number | undefined> {
-  const real = crashes.filter((c) => !isNoise(c));
+  // A pattern check's report isn't a crash: the nightly bug hunt reads those, and nobody is woken for one.
+  const real = crashes.filter((c) => !isNoise(c) && c.where !== 'pattern');
   if (!real.length) return undefined;
   // One take for each crash: a report carries at most five.
   for (let i = 0; i < real.length; i++) await alerts.take(`${day}/real`, Infinity);
