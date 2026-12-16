@@ -739,11 +739,31 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     if (!active || !next.includes(active)) setActive(next[0]);
   });
 
-  // The sketch pins under the app's header, whatever height the header is.
+  // The sketch pins under the app's header, whatever height the header is, and follows it when the header changes
+  // height on its own with no new render here: its words settling once their font had loaded left the computer's box a
+  // few pixels off until the first view switch, so Front stood 1 to 3 px taller or shorter than Flat, All round and
+  // Pattern (screen check, Dec 15). The header can be drawn anew, so the one watched is checked on every render.
+  const watchedBar = useRef<{ bar: HTMLElement; watch: ResizeObserver } | undefined>(undefined);
   useLayoutEffect(() => {
     const bar = document.querySelector<HTMLElement>('.topbar');
-    root.current?.style.setProperty('--pin-top', `${bar?.offsetHeight ?? 0}px`);
+    const pinTop = () => root.current?.style.setProperty('--pin-top', `${bar?.offsetHeight ?? 0}px`);
+    pinTop();
+    if (watchedBar.current?.bar === bar) return;
+    watchedBar.current?.watch.disconnect();
+    watchedBar.current = undefined;
+    if (!bar || typeof ResizeObserver === 'undefined') return;
+    const watch = new ResizeObserver(pinTop);
+    // Its whole height, padding and border too, as offsetHeight reads it.
+    watch.observe(bar, { box: 'border-box' });
+    watchedBar.current = { bar, watch };
   });
+  useEffect(
+    () => () => {
+      watchedBar.current?.watch.disconnect();
+      watchedBar.current = undefined;
+    },
+    [],
+  );
 
   // A preview too tall to leave room for the choices (the turning form with its notes) scrolls with the page instead.
   const pin = useRef<HTMLDivElement>(null);
