@@ -97,10 +97,22 @@ after and come back for the next pattern.
   consent level they picked; people Cat hasn't met get a soft, optional photo ask.
 - **The group as a whole:** the six hip bands and a range of skills are kept in the tester mix, and a gap is named
   early with a plan to fill it.
+- **Writing that needs no second email:** every email, DM and comment reply to testers, applicants, the waitlist and
+  the community follows the email and community writing playbook (`playbooks/email-and-community-writing.md` in
+  project files, Dec 16): the answer or ask in the first two or three lines, a subject that says what's inside, one
+  job per email, short sentences and numbered steps checked on the live app, specific thanks, mistakes owned with
+  the fix, Cat's house rules (warm, "I" not "we", no colons, no defending the design, never describing a body,
+  never claiming something untrue), and its pre-send check run on every draft before Cat sees it. Group emails
+  are judged by replies and clicks, not opens, and every commercial email meets CASL (consent, sender details,
+  working unsubscribe).
 
 Reference works: Rob Fitzpatrick, *The Mom Test* (asking about what people did, not what they would do); Bailey
 Richardson, Kevin Huynh and Kai Elmer Sotto, *Get Together* (building a group people want to stay in); Jono Bacon,
 *People Powered* (running a community with measurable goals); the tester calls and tester terms that established
-indie pattern companies publish, as examples of norms (read, never copied).
+indie pattern companies publish, as examples of norms (read, never copied). For writing: GOV.UK content design
+guidance (user needs, plain English, most important first); Nielsen Norman Group's email newsletter and subject line
+studies; the Plain English Campaign and *Oxford Guide to Plain English* (sentence length); Mailchimp's content style
+guide (voice and tone); Lewicki, Polin and Lount's 2016 apology study (own it and offer repair); Richard Millington's
+FeverBee community guidance; CRTC's CASL guidance and Google's email sender guidelines.
 
 Human review: not needed. A few testers asked at the end of the round what would have made it easier is the review.
