@@ -34,7 +34,8 @@ async function record(b, id) {
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   const p = await b.newPage({ viewport: { width: W, height: H } });
-  const whole = id === 'arm_length' ? 'poisedbent' : 'poised';
+  // Crotch depth is taken sitting on a hard chair (its steps say so), so its clip shows her seated on one.
+  const whole = id === 'arm_length' ? 'poisedbent' : id === 'crotch_depth' ? 'seated' : 'poised';
   await p.goto(`${APP}/measure3d.html?id=${id}&w=${W}&h=${H}&whole=${whole}&${LOOK}`);
   await p.waitForFunction(() => window.__ready, null, { timeout: 180000 });
   const v = await p.evaluate(() => window.__view);
