@@ -835,6 +835,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
     ...(centreX.size ? { centreX: Float64Array.from(centre.map((_, k) => centreX.get(k) ?? 0)) } : {}),
     thick: thickA,
     side: sideA,
+    ...(o.pinFront?.length && (o.buttons?.x?.length ?? 0) > 1 && !knob('__noLap') ? { lap: Uint8Array.from(B.panels.flatMap((p) => p.mesh.pts.map((q, i) => (p.role === 'front' && q.x < -0.5 && !p.turned[i] ? 1 : 0)))) } : {}),
     onArm: armA,
     pressed: Uint8Array.from(B.panels.flatMap((p) => p.turned.map((t) => (t ? 1 : 0)))),
     chain: (() => {

@@ -21,6 +21,10 @@ export interface SimInput {
   thick: Float64Array;
   /** Points stopped from coming in past the body's centre line (x below 0). */
   side: Uint8Array;
+  /** Points of a double-breasted front's overlap, cut past the centre line: stopped from coming back to their own
+   *  side of it (x above 0). Buttoned across, the overlap stays across; left free, a coat's with a stand collar and
+   *  structured pads swung back and lay folded on its own front, the coat drawn open (weekly eye check 2026-12-16). */
+  lap?: Uint8Array;
   /** Points of a sleeve: held by the arm, not the body. */
   onArm: Uint8Array;
   /** How stiff each bend is, as a share of bendK (a lapel or collar is interfaced: stiffer). */
@@ -387,6 +391,7 @@ export function simulate(s: Space, inp: SimInput, steps = knob("__steps") ?? 260
       if (repel && (iters - 1 - it) % SELF_EVERY === 0) repel();
       for (let i = 0; i < n; i++) {
         if (inp.side[i] && x[i * 3] < 0) x[i * 3] = 0;
+        if (inp.lap?.[i] && x[i * 3] > 0) x[i * 3] = 0;
         collide(i, it === iters - 1 ? fric : 0);
       }
     }
