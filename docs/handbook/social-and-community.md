@@ -77,13 +77,21 @@ can say which post brought which sign-up.
   before it runs, and the result read only once there's enough of it (a rough rule of at least a few hundred views per
   version; that number is a guess, not a statistical rule). A test too small to read is reported as "too small to
   tell", not as a win.
+- **Short-form posts work as scroll content, not as films** (Cat, Dec 16: the posts read as "an amateur mess"). Every
+  social post follows the short-form playbook (`playbooks/social-short-form.md` in project files): the hook is on
+  screen by 0.3 s, a stranger watching muted knows by 1 s that this is sewing patterns drafted to your body, there is
+  never a logo, title card or empty frame first, the length fits the job, and posts run as series. A post can't reach
+  Cat until it passes the playbook's 12-point pre-post scorecard and its blind cold-reader hook test (Stop 7 or more,
+  Clear 7 or more). Any film made for the waitlist page or the app gets a separate social cut. Each week, the
+  department saves five top sewing and fashion posts to a swipe file and studies their hooks.
 - **Every claim true in the live app** (Cat, Nov 17), every partner or gifted post disclosed, every email CASL-sound.
 - **Press:** a pitch names why this outlet's readers care now, is under about 150 words, and offers something only we
   have (the fit test results, Cat's story, a look turning in 3D); one follow-up at most.
 
 Reference works: Byron Sharp, *How Brands Grow* (reaching new buyers, being easy to notice and find); Les Binet and
 Peter Field, *The Long and the Short of It* (IPA; brand building next to short-term sign-up pushes); April Dunford,
-*Obviously Awesome* (positioning); each platform's own creator help pages for formats and specs; CRTC's CASL guidance
+*Obviously Awesome* (positioning); the short-form playbook's sources list (Mosseri's ranking statements, TikTok
+creative guidance, YouTube's engaged views); each platform's own creator help pages for formats and specs; CRTC's CASL guidance
 and Ad Standards Canada's disclosure guidelines.
 
 Human review: not worth paying for before launch. Revisit a paid growth adviser only if the waitlist is under the
