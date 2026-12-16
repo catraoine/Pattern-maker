@@ -1,7 +1,7 @@
 """Poses MakeHuman's body (CC0) with its default skeleton and weights, then exports the legs and arms in the form's
 units for the measuring tutorial. python3 -I pose.py <mh dir> <pose> <out.json>"""
 import sys, json, math, numpy as np
-sys.path.insert(0, '/home/user/app/scripts/body-table')
+sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 from slice_body import read_obj, apply_target
 D, POSE, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 v, f = read_obj(f'{D}/base.obj')
@@ -91,9 +91,14 @@ POSES = {
     # forward.
     'shift': {**arms(-40, -34, 6, 30, 0, 10, curl=14), 'upperleg01.R': (X, -24), 'upperleg02.R': (Z, -6 * S), 'lowerleg01.R': (X, 44), 'foot.R': (X, -30), 'upperleg01.L': (Z, -2 * S)},
     # P3 Editorial: feet set apart, arms held a little out with the elbows bent, hands by the thighs.
+    # Seated upright on a hard chair, for the crotch depth clip (taken sitting): poised, with the thighs level forward
+    # and the shins straight down. The file keeps the standing body (so the app fits it to the form as always) and
+    # carries, in 'seat', how each leg point moves from standing to sitting.
+    'seated': {**arms(-32, -32, 55, 55, -28, -28, curl=10), 'upperleg01.L': rot(Z, -2.5 * S) @ rot(X, -90), 'upperleg01.R': rot(Z, 2.5 * S) @ rot(X, -90), 'lowerleg01.L': (X, 90), 'lowerleg01.R': (X, 90)},
     'step': {**arms(-26, -26, 28, 28, -6, -6, curl=14), 'upperleg01.L': (Z, 7 * S), 'upperleg01.R': (Z, -7 * S), 'foot.L': (Y, -10 * S), 'foot.R': (Y, 10 * S)},
 }
-pose = POSES[POSE]
+# Seated: the file's body stands, with the seated arms (hands on the thighs come out right once the legs sit).
+pose = {**POSES['seated'], 'upperleg01.L': (Z, -2.5 * S), 'upperleg01.R': (Z, 2.5 * S), 'lowerleg01.L': np.eye(3), 'lowerleg01.R': np.eye(3)} if POSE == 'seated' else POSES[POSE]
 
 G = {}
 def glob(b):
@@ -158,5 +163,43 @@ def joint(b):
     M = glob(b); q = M[:3, :3] @ head[b] + M[:3, 3]
     return [round(float(q[0] * SX), 4), round(float(form_y(q[1])), 4), round(float((q[2] - ZC) * SX), 4)]
 joints = {f'{name}{side}': joint(f'{bone}.{side}') for side in ('L', 'R') for name, bone in (('shoulder', 'upperarm01'), ('elbow', 'lowerarm01'), ('wrist', 'wrist'), ('knee', 'lowerleg01'), ('ankle', 'foot'))}
-json.dump({'pos': pos, 'idx': [idx[int(k)] for fc in faces for k in fc], 'arm': [round(float(armw[k]), 3) for k in ids], 'limb': [round(float(limbw[k]), 3) for k in ids], 'joints': joints}, open(OUT, 'w'))
+extra = {}
+if POSE == 'seated':
+    # Each leg point's move from standing to sitting, as one blended transform in the form's units: the bones' own
+    # turns from their standing place, weighted by the skin weights. Kept only where a point moves.
+    stand = {b: glob(b) for b in bones}
+    pose = POSES['seated']; G.clear()
+    A = np.diag([SX, -SY, SX]); Ai = np.linalg.inv(A)
+    # Moved as solid legs in the form's own units, each side anchored at its hip joint (where the form's heights
+    # and the body's agree), so a leg turns about its hip without stretching.
+    def anchor(side):
+        h = stand[f'upperleg01.{side}'][:3, :3] @ head[f'upperleg01.{side}'] + stand[f'upperleg01.{side}'][:3, 3]
+        return np.array([h[0] * SX, form_y(h[1]), (h[2] - ZC) * SX]) - A @ h
+    T = {}
+    for b in bones:
+        M = glob(b) @ np.linalg.inv(stand[b])
+        if np.abs(M - np.eye(4)).max() < 1e-9: continue
+        c = anchor('L' if b.endswith('.L') else 'R')
+        R = A @ M[:3, :3] @ Ai
+        T[b] = (R, A @ M[:3, 3] + c - R @ c)
+    acc = np.zeros((len(v), 3, 4)); tot = np.zeros(len(v))
+    for b, lst in W.items():
+        if b not in bones: continue
+        R, t = T.get(b, (np.eye(3), np.zeros(3)))
+        for i, w in lst:
+            acc[i, :, :3] += w * R; acc[i, :, 3] += w * t; tot[i] += w
+    seat = []
+    for k in ids:
+        if tot[k] <= 0: continue
+        m = acc[k] / tot[k]
+        if np.abs(m[:, :3] - np.eye(3)).max() < 1e-4 and np.abs(m[:, 3]).max() < 1e-4: continue
+        seat += [idx[int(k)]] + [round(float(x), 4) for x in m.flatten()]
+    extra['seat'] = seat
+    # The knees and ankles where they sit.
+    for side in ('L', 'R'):
+        for name, bone in (('knee', 'lowerleg01'), ('ankle', 'foot')):
+            R, t = T[f'upperleg01.{side}'] if name == 'knee' else T[f'lowerleg01.{side}']
+            joints[f'{name}{side}'] = [round(float(x), 4) for x in R @ np.array(joints[f'{name}{side}']) + t]
+    print('seat', len(seat) // 13, 'points move')
+json.dump({**extra, 'pos': pos, 'idx': [idx[int(k)] for fc in faces for k in fc], 'arm': [round(float(armw[k]), 3) for k in ids], 'limb': [round(float(limbw[k]), 3) for k in ids], 'joints': joints}, open(OUT, 'w'))
 print(POSE, 'ok', len(ids), 'verts')

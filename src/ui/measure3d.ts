@@ -189,6 +189,8 @@ export interface MeasureShot {
   string?: boolean;
   /** The string's own path on the form, where it has been worked out there. */
   stringPath?: TapePt[];
+  /** A ruler held still against the body for the whole clip (front waist to hip's, level across the front). */
+  bar?: TapePt[];
   /** Where the camera reads it from: the form's turn, the height looked at, and how close. */
   view?: { turn: number; lookY: number; dist: number; rise?: number; aim?: V3 };
 }
@@ -233,7 +235,7 @@ const ARMPIT_Y = -0.9;
  *  The landmarks are found on the form itself: the centre front and back and the sides by looking in from outside at
  *  each height, the shoulder points by looking down onto the shoulders above the shoulder joints, the bust points
  *  where the bust stands furthest forward. */
-export function formShot(id: string, surf: Surface, joints: Record<string, V3>, tapeW: number): MeasureShot | undefined {
+export function formShot(id: string, surf: Surface, joints: Record<string, V3>, tapeW: number, seatY?: number): MeasureShot | undefined {
   const L = bodyLandmarks();
   const lift = LIFT;
   const w = tapeW;
@@ -340,11 +342,13 @@ export function formShot(id: string, surf: Surface, joints: Record<string, V3>, 
     case 'full_hip':
       return make(girth(hip), 0);
     case 'full_bust':
-      return make(girth(L.full_bust), 0);
+      // Across the bust points themselves, the fullest part (a cold read, Dec 15: it sat so near the high bust that
+      // the two clips looked alike).
+      return make(girth(apex(1)[1]), 0);
     case 'high_bust':
-      // Snug up under the armpits, above the bust: where the chest is narrowest between the two (Cat, Nov 11: it sat
-      // too high).
-      return make(girth(extreme(-0.9, -0.72, -1)), 0);
+      // Snug up under the armpits, well above the bust points (Cat, Nov 11: not up in the armpits; a cold read,
+      // Dec 15: it must read as plainly higher than the full bust).
+      return make(girth(Math.min(ARMPIT_Y + 0.05, apex(1)[1] - 0.2)), 0);
     case 'neck': {
       // Round the base of the neck, over the bump at the back, dipping a little to the front: read from the neck
       // only (not the shoulders below it).
@@ -358,8 +362,15 @@ export function formShot(id: string, surf: Surface, joints: Record<string, V3>, 
     }
     case 'waist_to_hip':
       return make(len(waistS(), side(hip), [1, 0, 0]), SIDE_TURN, { string: true });
-    case 'front_waist_to_hip':
-      return make(len(waistF(), front(hip), [0, 0, 1]), -0.5, { string: true });
+    case 'front_waist_to_hip': {
+      // Down the centre front to a ruler held level across the front at hip height (the steps' own way: the tape
+      // alone looked like a stub ending in mid air, a cold read, Dec 15). The ruler touches the front where it stands
+      // furthest forward at that height, and the tape runs down to its top edge.
+      let z = -Infinity;
+      for (let x = -0.55; x <= 0.55; x += 0.02) z = Math.max(z, along([x, hip, 5], [0, 0, -1])?.[2] ?? -Infinity);
+      const bar = Array.from({ length: 41 }, (_, i): TapePt => ({ p: [-0.62 + (1.24 * i) / 40, hip, z + lift], n: [0, 0, 1] }));
+      return make(len(waistF(), front(hip - w / 2), [0, 0, 1]), -0.5, { string: true, bar });
+    }
     case 'back_waist_to_hip':
       return make(len(waistB(), back(hip), [0, 0, -1]), Math.PI - 0.5, { string: true });
     case 'waist_to_knee': {
@@ -376,11 +387,13 @@ export function formShot(id: string, surf: Surface, joints: Record<string, V3>, 
     case 'crotch_depth': {
       // Straight down, as a ruler held upright against the hip, not round the hip's curve (Fable's check, Nov 11): level
       // with the string at the top, down to the crotch's level, just clear of the widest point of the hip.
-      const c = along([0, 5, mid(1.2)], [0, -1, 0])!;
+      // Seated on a hard chair (the steps' own way, which the clip must match): down to the seat itself.
+      const c: V3 = seatY !== undefined ? [0, seatY - 0.004, 0] : along([0, 5, mid(1.2)], [0, -1, 0])!;
       // Held a little behind the side seam, where the hanging arm doesn't hide it.
       const z = waistS()[2] - 0.2;
       let x = 0;
-      for (let y = WY; y <= c[1]; y += 0.02) x = Math.max(x, along([5, y, z], [-1, 0, 0], 'body')?.[0] ?? 0);
+      // Clear of the body across the ruler's whole width, not only its middle (seated, the hip bulged through its edge).
+      for (let y = WY; y <= c[1]; y += 0.02) for (const dz of [-w, -w / 2, 0, w / 2, w]) x = Math.max(x, along([5, y, z + dz], [-1, 0, 0], 'body')?.[0] ?? 0);
       const steps = Math.ceil((c[1] - WY) / 0.006);
       const straight = Array.from({ length: steps + 1 }, (_, i): TapePt => ({ p: [x + lift, WY + ((c[1] - WY) * i) / steps, z], n: [1, 0, 0] }));
       return make(straight, SIDE_TURN, { string: true }, undefined, true);
@@ -393,7 +406,9 @@ export function formShot(id: string, surf: Surface, joints: Record<string, V3>, 
       return make(len(nape, waistB(), [0, 0, -1]), Math.PI, { string: true });
     case 'front_hps_to_waist': {
       const a = apex(1);
-      return make(join(len(hps(1), a, norm([0, -0.4, 1])), len(a, front(WY, a[0]), [0, 0, 1])), -0.35, { string: true });
+      // Seen nearly from the front, so the path over the bust point reads (at three quarters it looked like a side
+      // seam, a cold read, Dec 15).
+      return make(join(len(hps(1), a, norm([0, -0.4, 1])), len(a, front(WY, a[0]), [0, 0, 1])), -0.12, { string: true });
     }
     case 'bust_depth':
       return make(len(hps(1), apex(1), norm([0, -0.4, 1])), -0.35);
@@ -563,7 +578,7 @@ function applyFinish(m: THREE.MeshStandardMaterial, finish: Finish) {
  *  drawn out or in, angle by angle round the body, to lie on the form's own ring there (the rings the tapes are laid
  *  on and the app drafts from); below the torso the legs ease back to their own shape by mid-thigh. The arms are
  *  carried out with the shoulders, by how much each point moves with an arm. */
-export interface WholeBody { pos: number[]; idx: number[]; arm: number[]; limb?: number[]; joints?: Record<string, V3> }
+export interface WholeBody { pos: number[]; idx: number[]; arm: number[]; limb?: number[]; joints?: Record<string, V3>; seat?: number[] }
 const SHOULDER_Y = -1.34;
 function fitBody(body: WholeBody) {
   const { pos, arm } = body;
@@ -619,6 +634,13 @@ function fitBody(body: WholeBody) {
   };
   const out = new Float32Array(pos.length);
   for (let i = 0; i < n; i++) out.set(place(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2], arm[i]), i * 3);
+  // Seated (scripts/body-table/pose.py 'seated'): the body is fitted standing, as always, then each leg point is
+  // carried to where it sits by its own blended move (point index, then a 3 x 4 transform, row by row).
+  const s = body.seat ?? [];
+  for (let k = 0; k < s.length; k += 13) {
+    const i = s[k], x = out[i * 3], y = out[i * 3 + 1], z = out[i * 3 + 2];
+    for (let r = 0; r < 3; r++) out[i * 3 + r] = s[k + 1 + r * 4] * x + s[k + 2 + r * 4] * y + s[k + 3 + r * 4] * z + s[k + 4 + r * 4];
+  }
   // The joints: the arm's carried out with the arm, the legs' with the legs (a joint is inside the body, so it is
   // moved, not laid on the surface as a torso point is).
   const joints: Record<string, V3> = {};
@@ -627,6 +649,39 @@ function fitBody(body: WholeBody) {
     joints[k] = isArm ? [q[0] + shift * Math.sign(q[0] || 1), q[1], q[2]] : [q[0] * (q[1] < MID_THIGH ? sideFac : 1), q[1], q[2]];
   }
   return { pos: out, joints };
+}
+
+/** A plain hard chair under the seated body (crotch depth is taken sitting on one): seat level with the underside
+ *  of the seat, legs down to the soles, a straight back behind her clear of the body. Plain dark wood, so in the
+ *  drawn look it comes out as one flat tone inked round its edges. Returns the seat's top. */
+function addChair(group: THREE.Group, pos: Float32Array, arm: number[], joints: Record<string, V3>): number | undefined {
+  const knee = joints.kneeL ?? [0, 0, 1];
+  let seat = -Infinity, sole = -Infinity, back = Infinity, wide = 0;
+  for (let i = 0; i < pos.length / 3; i++) {
+    if (arm[i] > 0.3) continue;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    sole = Math.max(sole, y);
+    if (y > 0.6 && y < 2) back = Math.min(back, z);
+    // The underside of the seat: the lowest point under the thighs, behind the knees (not the shins below them).
+    if (z < knee[2] - 0.25 && y < knee[1] + 0.45) seat = Math.max(seat, y);
+    if (y > 0.8 && y < 1.6) wide = Math.max(wide, Math.abs(x));
+  }
+  // No body found where she sits (another pose): no chair, and the tape keeps its standing way.
+  if (!Number.isFinite(seat) || !Number.isFinite(back) || !Number.isFinite(sole)) return undefined;
+  const mat = new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 0.8 });
+  const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    group.add(m);
+  };
+  const T = 0.06, half = wide + 0.08, z0 = back - 0.06, z1 = knee[2] - 0.12, leg = 0.07;
+  box(half * 2, T, z1 - z0, 0, seat + T / 2, (z0 + z1) / 2);
+  for (const sx of [-1, 1]) for (const z of [z0 + leg / 2, z1 - leg / 2]) box(leg, sole - seat - T, leg, sx * (half - leg / 2), (seat + T + sole) / 2, z);
+  // The back: its two posts carried on up from the back legs, and a plain rail across between them.
+  const top = seat - 1.75;
+  for (const sx of [-1, 1]) box(leg, seat - top, leg, sx * (half - leg / 2), (seat + top) / 2, z0 - leg / 2);
+  box(half * 2, 0.32, 0.04, 0, top + 0.18, z0 - leg / 2);
+  return seat;
 }
 
 export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot, lift: Lift = 'none', limbs = true, finish: Finish = 'satin', limbData: typeof LIMBS = LIMBS, darkTape = false, shade?: string, tapeColours?: { face: string; ink: string }, tapeShadow = false, whole?: WholeBody, tapeCm = 1.6, id?: string, knotFront = false, drawn?: DrawnLook) {
@@ -677,8 +732,9 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
     const mesh = new THREE.Mesh(g, m);
     formMeshes.push(mesh);
     turning.add(mesh);
+    const seatY = whole.seat ? addChair(turning, fitted, whole.arm, fit.joints) : undefined;
     // Laid on the fitted form itself, where the measurement has been worked out there.
-    const onForm = id ? formShot(id, { pos: fitted, idx: whole.idx, arm: whole.limb ?? whole.arm }, fit.joints, tapeCm / CM) : undefined;
+    const onForm = id ? formShot(id, { pos: fitted, idx: whole.idx, arm: whole.limb ?? whole.arm }, fit.joints, tapeCm / CM, seatY) : undefined;
     if (onForm) shot = onForm;
     // Otherwise a girth lies on whichever stands further out at each angle: the ring, or the body itself.
     const gy = shot.girthY;
@@ -865,6 +921,8 @@ export function createMeasureScene(canvas: HTMLCanvasElement, shot: MeasureShot,
     m.position.set(...add(p[j].p, add(scale(n, 0.002), scale(t, (dir * 0.45) / CM))));
   };
 
+  // A ruler held still for the whole clip (a level one across the front), drawn with the tape's own marks.
+  if (shot.bar) turning.add(new THREE.Mesh(ribbon(shot.bar, tapeCm / CM).geo, tapeMat));
   const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 50);
   camera.up.set(0, -1, 0);
   // The drawn look (calico, ink line, a head with a face) redraws everything built above; see measure3dDrawn.ts.

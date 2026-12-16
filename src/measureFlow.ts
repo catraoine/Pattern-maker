@@ -153,8 +153,8 @@ export function tipOf(id: MeasurementId, helper: boolean, form?: FormKind) {
 const STEPS: Partial<Record<MeasurementId, [string[], string[]]>> = {
   // Its own helper words: the tip turned for a helper told them to bow their own head (tailor review, Nov 11).
   nape_to_waist: [
-    ['Bow your head and find the bone at the back of your neck.', 'Look straight ahead again.', 'Measure straight down your spine to the string at your waist.', 'Keep the tape straight, then read the number.'],
-    ['Ask them to bow their head, and find the bone at the back of their neck.', 'Ask them to look straight ahead again.', 'Measure straight down their spine to the string at their waist.', 'Keep the tape straight, then read the number.'],
+    ['Bow your head and find the bone at the back of your neck.', 'Look straight ahead again.', 'Measure straight down your spine to the string at your waist, or to your waist if you have no string.', 'Keep the tape straight, then read the number.'],
+    ['Ask them to bow their head, and find the bone at the back of their neck.', 'Ask them to look straight ahead again.', 'Measure straight down their spine to the string at their waist, or to their waist if there is no string.', 'Keep the tape straight, then read the number.'],
   ],
   height: [
     ['Take off your shoes and stand against a wall, heels touching it.', 'Look straight ahead, standing tall.', 'Rest something flat (a book) on your head, level against the wall.', 'Mark where it meets the wall and measure down to the floor.'],

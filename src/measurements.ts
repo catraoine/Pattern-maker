@@ -78,7 +78,7 @@ const FRONT_WAIST_TO_HIP: MeasurementField = {
   typical: [14, 28],
   optional: CLOSER,
   fit: true,
-  tip: 'Down the centre front, from your waist to the level of your full hip. Hold a ruler level across your front at hip height and measure to it. Longer than your side means a rounder tummy, and the skirt is raised at the front to hang level.',
+  tip: 'Down the centre front, from your waist to the level of your full hip. Hold a ruler level across your front at hip height and measure down to the ruler. Longer than your side means a rounder tummy, and the skirt is raised at the front to hang level.',
 };
 
 const BACK_WAIST_TO_HIP: MeasurementField = {
@@ -123,7 +123,7 @@ export const TROUSERS_FIELDS: MeasurementField[] = [
     label: 'Crotch depth',
     hard: [15, 45],
     typical: [21, 36],
-    tip: 'Sit up straight on a hard, flat chair. Measure down your side from your waist to the seat of the chair, holding a ruler upright against your hip.',
+    tip: 'Sit up straight on a hard, flat chair. Hold a ruler upright against your hip, touching the chair seat. Measure down your side from your waist to where it meets the seat.',
   },
   {
     id: 'crotch_length',
@@ -131,7 +131,7 @@ export const TROUSERS_FIELDS: MeasurementField[] = [
     hard: [45, 115],
     typical: [56, 95],
     helper: true,
-    tip: 'From your centre front waist, down between your legs, and up to your centre back waist. Hold the tape snug but not tight, as you would want the seam to sit. Ask someone to hold the end at the back: alone, it often comes out a few cm off.',
+    tip: 'From your centre front waist, down between your legs, and up to your centre back waist. Hold the tape snug but not tight, as you would want the seam to sit. Ask someone to hold the end at the back: alone, it often comes out a few cm (an inch or so) off.',
   },
   ...SKIRT_FIELDS.filter((f) => f.fit),
 ];
@@ -184,14 +184,14 @@ const BODICE_ALL: MeasurementField[] = [
     hard: [25, 55],
     typical: [30, 45],
     helper: true,
-    tip: 'Across your back between the creases where your arms meet your body, about 12 cm below the bone at the back of your neck.',
+    tip: 'Across your back between the creases where your arms meet your body, about 12 cm (5 in) below the bone at the back of your neck.',
   },
   {
     id: 'across_front',
     label: 'Across front',
     hard: [24, 55],
     typical: [28, 43],
-    tip: 'Across your chest between the creases where your arms meet your body, about 8 cm below the base of your neck, above the bust.',
+    tip: 'Across your chest between the creases where your arms meet your body, about 8 cm (3 in) below the base of your neck, above the bust.',
   },
   {
     id: 'nape_to_waist',
@@ -263,7 +263,7 @@ const BODICE_ALL: MeasurementField[] = [
     typical: [35, 58],
     optional: CLOSER,
     fit: true,
-    tip: 'From the middle of your waist at the front, diagonally up over your chest to your shoulder point. Square shoulders give a longer measurement, sloping shoulders a shorter one; the shoulder seam is angled to match.',
+    tip: 'From your centre front waist, diagonally up over your chest to your shoulder point. Square shoulders give a longer measurement, sloping shoulders a shorter one; the shoulder seam is angled to match.',
   },
   {
     id: 'back_shoulder_slope',
@@ -273,7 +273,7 @@ const BODICE_ALL: MeasurementField[] = [
     optional: CLOSER,
     fit: true,
     helper: true,
-    tip: 'From the middle of your waist at the back, diagonally up across your back to your shoulder point.',
+    tip: 'From your centre back waist, diagonally up across your back to your shoulder point.',
   },
 ];
 /**
