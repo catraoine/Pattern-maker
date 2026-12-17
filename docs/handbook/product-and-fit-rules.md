@@ -430,6 +430,11 @@ Two freezes, not one (labelled Nov 22, rules review):
    cloth under it following, as boning and the grip in the edge hold it there on a real one. Before, the sim held the
    edge at its height but not in to the body, and the side front's corners stood off it as points at the side seam
    (`src/engine/drape/bonedEdge.ts`).
+62. **A double-breasted front stays buttoned across** (Dec 16, weekly eye check; 3D view only, no pattern changes):
+   the overlap of a double-breasted jacket or coat, the part cut past the centre front, is kept across the centre line
+   while the cloth settles. Left free, a coat with a stand collar and structured shoulder pads swung its overlap back
+   onto its own front, and the coat drew open with torn-looking patches down the front (`lap` in
+   `src/engine/drape/sim.ts`).
 
 ## Menswear fit (fit audit, Nov 22)
 
