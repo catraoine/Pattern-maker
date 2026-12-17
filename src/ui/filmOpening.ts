@@ -148,6 +148,16 @@ export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: Fo
   l.clip();
   // The welcome's curvier form eases into the waist page's true one as it moves: one form, its lines never fading.
   paintCalicoAt(l, S, x, y, spin, 1 - sine((k - 0.2) / 0.6));
+  if ((window as unknown as { __formLook?: string }).__formLook?.includes('top')) {
+    // A crop at the top fades into the wall, rather than cutting the form off flat.
+    const f = l.createLinearGradient(0, box.y, 0, box.y + box.h * 0.06);
+    f.addColorStop(0, 'rgba(0,0,0,1)');
+    f.addColorStop(1, 'rgba(0,0,0,0)');
+    l.globalCompositeOperation = 'destination-out';
+    l.fillStyle = f;
+    l.fillRect(box.x, box.y, box.w, box.h * 0.06);
+    l.globalCompositeOperation = 'source-over';
+  }
   if (fade > 0) {
     const top = box.y + box.h * (1 - fade);
     const f = l.createLinearGradient(0, top, 0, box.y + box.h);

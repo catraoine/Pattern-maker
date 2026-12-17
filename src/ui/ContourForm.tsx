@@ -34,6 +34,9 @@ const TAPE_CLOTH = '#d8c59c';
 /** The tape's marks and numbers are laid out on an 18px strip and scale with the tape's width (TAPE_PX). */
 const STRIP_PX = 18;
 
+// TRIAL knobs for Cat's look pick (Dec 17), not for shipping: 'top' frames the neck and shoulders and softens any crop,
+// 'light' gives the calico a soft side light.
+const formLook = () => (typeof window === 'undefined' ? '' : (window as unknown as { __formLook?: string }).__formLook ?? '');
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -283,6 +286,13 @@ function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
+  if (!plain && formLook().includes('top')) {
+    // The whole top in view: the neck's cap a little under the top of the picture, the hips near its foot.
+    const span = fill ? h : room;
+    const S2 = Math.min(w * (fill ? 0.68 : 0.6), span * (fill ? 0.36 : 0.37));
+    const wy2 = span * 0.05 + 1.76 * S2 + S2 * 0.05;
+    return { S: S2, cx, wy: wy2, lw: lineFor(S2), Y: (y: number) => wy2 + (y - 0.1) * S2 };
+  }
   const wy = plain ? h * 0.5 : fill ? 1.38 * S : Math.min(h * 0.47, room * 0.625);
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
@@ -1384,6 +1394,49 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
   g.fill();
+  if (formLook().includes('light')) {
+    // A soft light from the upper left: each row shaded across its own width, so the cloth reads round.
+    g.save();
+    g.beginPath();
+    outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip();
+    // Row by row, one CSS pixel at a time and edge to edge, so the rows never overlap into stripes.
+    const top = Math.floor(Y(ys[0])), foot = Math.ceil(Y(FLOOR));
+    for (let py = top; py < foot; py++) {
+      const y = 0.1 + (py + 0.5 - Y(0.1)) / S;
+      const half = (y < 0.82 ? R(Math.max(y, ys[0])) : outer(y)) * S;
+      const x0 = cx - half, x1 = cx + half;
+      const gr = g.createLinearGradient(x0, 0, x1, 0);
+      gr.addColorStop(0, 'rgba(60,48,32,0.12)');
+      gr.addColorStop(0.14, 'rgba(255,252,244,0.10)');
+      gr.addColorStop(0.32, 'rgba(255,252,244,0.20)');
+      gr.addColorStop(0.55, 'rgba(255,252,244,0)');
+      gr.addColorStop(0.82, 'rgba(60,48,32,0.08)');
+      gr.addColorStop(1, 'rgba(60,48,32,0.24)');
+      g.fillStyle = gr;
+      g.fillRect(x0 - 2, py, x1 - x0 + 4, 1);
+    }
+    // A little shade under the bust and at the waist, where the body turns away from the light.
+    const sh = g.createLinearGradient(0, Y(-0.7), 0, Y(0.5));
+    sh.addColorStop(0, 'rgba(60,48,32,0)');
+    sh.addColorStop(0.45, 'rgba(60,48,32,0.07)');
+    sh.addColorStop(1, 'rgba(60,48,32,0)');
+    g.fillStyle = sh;
+    g.fillRect(cx - S, Y(-0.7), 2 * S, Y(0.5) - Y(-0.7));
+    g.restore();
+  }
+  if (formLook().includes('top')) {
+    // The neck's flat top, as on a real dress form: an oval cap, a shade darker than the cloth.
+    const nr = R(ys[0]) * S;
+    g.fillStyle = '#ddd2ba';
+    g.strokeStyle = ink.gild;
+    g.lineWidth = Math.max(1, lw * 0.8);
+    g.beginPath();
+    g.ellipse(cx, Y(ys[0]), nr, nr * DEPTH * 2.2, 0, 0, 2 * Math.PI);
+    g.fill();
+    g.stroke();
+  }
   g.strokeStyle = ink.gild;
   g.lineWidth = Math.max(1.1, lw * 0.95);
   for (const sx of [-1, 1]) {
@@ -1473,6 +1526,16 @@ function paintTape(g: CanvasRenderingContext2D, w: number, h: number, from: Cam,
   noteInk = zl ? '' : WALL_INK;
   try {
     paintTapeOn(g, w, h, from, to, turn, z, p, t);
+    if (!zl && formLook().includes('top')) {
+      const f = g.createLinearGradient(0, 0, 0, h * 0.07);
+      f.addColorStop(0, 'rgba(0,0,0,1)');
+      f.addColorStop(1, 'rgba(0,0,0,0)');
+      g.save();
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = f;
+      g.fillRect(0, 0, w, h * 0.07);
+      g.restore();
+    }
   } finally {
     ink = was;
     tapeFill = TAPE;
