@@ -13,15 +13,19 @@ const body = (seed: number, cup: number) => {
   const high = m.high_bust ?? m.full_bust - 5;
   return { ...m, high_bust: high, full_bust: high + cup };
 };
-/** Each piece's half width at the hip: the side seam's point nearest the hip level. */
+/** Each piece's half width at the hip, where the two are sewn together: the back's side seam at the back's hip level, and
+ *  the front's the same height above the hem end of its seam. (Not the front's own hip level: a front made longer over a
+ *  very full cup, fullCupLength.ts, has its waist lower on the page than the place its seam meets the back's hip.) */
 function hipWidths(d: ReturnType<typeof shift>, waistToHip: number) {
-  return (['front', 'back'] as const).map((side) => {
+  const [front, back] = (['front', 'back'] as const).map((side) => {
     const pc = d.pieces.find((x) => x.name === `Dress ${side}`)!;
     const { pts, tags } = pc.outline.taggedPoints(16);
-    const hipY = d.bodice[side].waistCentre.y + waistToHip;
-    const seam = pts.filter((_, i) => tags[i] === 'side' || tags[i - 1] === 'side');
-    return seam.reduce((best, q) => (Math.abs(q.y - hipY) < Math.abs(best.y - hipY) ? q : best)).x;
+    return pts.filter((_, i) => tags[i] === 'side' || tags[i - 1] === 'side');
   });
+  const nearest = (seam: typeof back, y: number) => seam.reduce((best, q) => (Math.abs(q.y - y) < Math.abs(best.y - y) ? q : best)).x;
+  const hemEnd = (seam: typeof back) => Math.max(...seam.map((q) => q.y));
+  const hipY = d.bodice.back.waistCentre.y + waistToHip;
+  return [nearest(front, hemEnd(front) - (hemEnd(back) - hipY)), nearest(back, hipY)];
 }
 
 describe("a shift's side seam at the hip", () => {
@@ -30,9 +34,9 @@ describe("a shift's side seam at the hip", () => {
       for (const cup of [2, 6, 10, 16]) {
         const m = body(s, cup);
         const [front, back] = hipWidths(shift(m), m.waist_to_hip);
-        // (To within 4 mm: the front's hip sits a little above or below the back's, where its seam is made the same length.)
-        expect(front - back).toBeGreaterThan(0.6);
-        expect(front - back).toBeLessThan(1.4);
+        // (To within 2 mm, which is the spacing of the points the seam is read at.)
+        expect(front - back).toBeGreaterThan(0.8);
+        expect(front - back).toBeLessThan(1.2);
       }
     }
   });

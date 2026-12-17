@@ -14,6 +14,7 @@ import { slipRise } from './slipRise';
 import { hipToHem, levelSideHem, squareHem } from './dressHem';
 import { aLineFlare, aLineShare, straighter } from './aLineSide';
 import { SHIFT_HIP_FORWARD } from './evenHip';
+import { fullCupFront } from './fullCupLength';
 import { Piece, withAlternate } from './piece';
 import { DraftError, Side, cm } from './skirt';
 import type { DartPlace, PrincessLine } from './manipulate';
@@ -793,7 +794,14 @@ function finish(d: BodiceDraft, s: BodiceStyle, m: BodiceMeasurements & { arm_le
   return { ...d, pullOn: pullOn || undefined, ...(pullOn ? { zipCm: 0 } : {}), pieces, block, closure, collar, buttons, ...(buttons && s.fitting?.flatFront ? { lapsLeft: true } : {}) };
 }
 
+// A shift on a very full cup is drafted with a longer front, taken up in a bigger bust dart (see fullCupLength.ts).
 function draftBlock(m: BodiceMeasurements, style: BodiceStyle): BodiceDraft {
+  const longer = (more: number) => (more ? { ...m, front_hps_to_waist: m.front_hps_to_waist + more } : m);
+  const more = fullCupFront(m, { ...DEFAULT_BODICE_STYLE, ...style }, (by) => draftBlockAt(longer(by), style).bustDart);
+  return draftBlockAt(longer(more), style);
+}
+
+function draftBlockAt(m: BodiceMeasurements, style: BodiceStyle): BodiceDraft {
   const given = { ...DEFAULT_BODICE_STYLE, ...style };
   // A boxy cut squares the shoulder the way a pad would, but in the cut: the underarm stays put.
   const s = given.fit === 'boxy' ? { ...given, shoulderPad: (given.shoulderPad ?? 0) + BOXY.square } : given;
