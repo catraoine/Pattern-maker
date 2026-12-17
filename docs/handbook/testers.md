@@ -44,8 +44,8 @@ paid sewists as the backstop if fewer than 16 good applicants by Nov 8.
 - Replies often come by text, not email: ask Cat before calling someone unconfirmed.
 - Show Cat every draft before sending. Any email with a link stays a draft for Cat, who pastes the
   clean link herself (see [Working with Cat](working-with-cat.md), "Links in emails").
-- A paid pattern-cutter review (a Vancouver studio) checks the drafting itself; due first week of
-  November, balance paid after.
+- A paid pattern-cutter review (a Vancouver studio) checked the bodice and skirt drafting (Nov 9); its three fixes
+  are rule 58 in [Product and fit rules](product-and-fit-rules.md).
 
 ## Fewer, better tester emails (Nov 18)
 

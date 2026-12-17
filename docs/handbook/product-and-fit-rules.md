@@ -574,8 +574,19 @@ Shaeffer, *Fabric Sewing Guide* and *Couture Sewing Techniques*; ISO 8559-1 (bod
 D5585 (adult female misses body measurements, a cross-check for the sizing grid); ASTM D6193 (stitches and seams,
 for the seams table).
 
-Human review, worth paying for: (1) an independent industry pattern cutter or technical designer checks the six
-launch pieces on two or three bodies before the Jan 18 gate (the paid studio review booked for early November
-covered drafting; this handbook doesn't hold its result, so its notes should be found or it should be rebooked);
-(2) a sewing pattern tech editor reads each launch piece's printed steps before launch. Both are listed, with
-guessed costs, in the private paid-review list.
+**Pre-check before Cat sees any pattern or fit change** (Dec 16, Cat: "Train all three"). Ten checks, each pass or
+fail, written in the PR text and named in one line to Cat ("Pre-check passed (P1 to P10)"): P1 cause shown, with the
+evidence ranked (toile, then three or more testers in one body group, then CLO cross-checked against the engine's own
+numbers); P2 smallest fix, in cm, method named; P3 knock-on, every look sharing the changed code dumped before and
+after, only the intended ones change; P4 pieces true (seams walk, notches on the cutting line, grain, allowances);
+P5 finished measurements and ease, before and after, inside the fit's own range; P6 seen whole on the three CLO
+bodies and the unusual-body tests, arms down, phone and laptop; P7 sews first time (pieces and steps read together);
+P8 code checks plus the pattern tests, never loosened; P9 allowed now (testers, freezes, In testing, CLO queue);
+P10 honest report of what still looks wrong. The full method, a fit-by-cause table and worked examples from the
+launch pieces are in the project files playbook `playbooks/pattern-and-fit-expert.md`.
+
+Human review, worth paying for: (1) an independent industry pattern cutter or technical designer checks the launch
+pieces that sit under the gate, on real toile photos; (2) a sewing pattern tech editor reads each launch piece's
+printed steps before launch. The early-November studio review did happen (the pattern cutter's review of the bodice
+and skirt drafting, Nov 9, rule 58 above); it covered two blocks, not the launch pieces on bodies. Timing and guessed
+costs are in the private paid-review list.
