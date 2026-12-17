@@ -4,10 +4,10 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GS** (Dec 15, Cat's 7:12 pm "Ship"): measuring clips and steps match the written steps (seated crotch
-depth, bust lines apart, inches beside cm); the press page plays the How it works film; an owner-only hidden gift key in
-the house; the Style drawing box stays one height on computers; dependency warnings cleared; coding rule 4 and paying
-members notes in the handbook. On top of GR. Rollback = release GR. Releases CW to GS went out Nov 17 to Dec 15;
+Live: **release GT** (Dec 16, Cat's 5:06 pm "Ship"): the scorecard no longer counts Cat's own devices; a double-breasted
+front stays buttoned across in All round; handbook training for social, press pitching, Community Lead and the Head
+Pattern Cutter, plus the paid pattern-cutter review week. On top of GS. Rollback = release GS. Releases CW to GT went out
+Nov 17 to Dec 16;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
