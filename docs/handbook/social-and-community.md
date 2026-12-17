@@ -88,8 +88,16 @@ can say which post brought which sign-up.
   cold read catches faults only: Cat chooses between the versions that pass. Any film made for the waitlist page or the app gets a separate social cut. Each week, the
   department saves five top sewing and fashion posts to a swipe file and studies their hooks.
 - **Every claim true in the live app** (Cat, Nov 17), every partner or gifted post disclosed, every email CASL-sound.
-- **Press:** a pitch names why this outlet's readers care now, is under about 150 words, and offers something only we
-  have (the fit test results, Cat's story, a look turning in 3D); one follow-up at most.
+- **Press and creators:** every pitch follows the press pitching playbook (`playbooks/press-pitching.md` in project
+  files, Dec 16, 2026), built from Cision's and Muck Rack's journalist surveys, Ad Standards Canada's Oct 2025
+  disclosure guidelines and the CRTC's CASL guidance. In short: one writer, one email, under about 150 words; a 6 to 10
+  word subject line about the reader, not us; one angle that fits the outlet (the how-it-is-run angle only for startup
+  and business press); something only we have (the grouped tester result after the Jan 18 re-pull, never under 5
+  testers, a look turning in 3D, early access once it is on the promises list); one ask; no attachments, the press page
+  instead; one follow-up at most, 3 to 7 days later, and only if it adds something new. Creators hear the deal and the
+  disclosure ask in the first email, and are never told what to say. Each pitch scores 10 of 12 on the playbook's
+  scorecard and passes its pre-send check (masthead and published work address checked, facts pass, promises, live app,
+  cold read) before Cat sees it.
 
 Reference works: Byron Sharp, *How Brands Grow* (reaching new buyers, being easy to notice and find); Les Binet and
 Peter Field, *The Long and the Short of It* (IPA; brand building next to short-term sign-up pushes); April Dunford,
