@@ -27,6 +27,9 @@ Last full rebuild: Oct 30, 2026, from project memory, the department threads and
 
 ## Rules for this handbook
 
+- **Reads can be writes** (Cat, Dec 15). Looking can leave a mark: a "Seen", a used-up sign-in link, a read email,
+  a visit counted in the scorecard. Every department follows the quiet way for each tool in the reads-that-write
+  playbook (project files, playbooks/reads-that-write.md), and asks Cat first when there is no quiet way.
 - **This repo is public.** No home address, bank details, tester names or contact details, tester
   codes, API keys or personal money figures here. Point to the private Claude Doc instead.
 - Latest dated decision wins. When you change a rule, change it here and add one line to the
