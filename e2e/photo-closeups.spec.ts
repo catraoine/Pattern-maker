@@ -57,8 +57,8 @@ test('a close-up is read with the front photo, up to two', async ({ page }, info
   await expect(main.getByText('Another close-up')).toHaveCount(0);
   await expect(main.getByText('Your 2 close-ups are in, the most for one photo.')).toBeVisible();
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-3-two.png`, fullPage: true });
-  // Not right? opens its row in view, even when it lands below the fold on a laptop.
+  // Not quite opens its row in view, even when it lands below the fold on a laptop.
   await main.getByRole('button', { name: 'Not quite' }).click();
-  await expect(main.getByRole('group', { name: 'What is it?' })).toBeInViewport({ ratio: 1 });
+  await expect(main.getByRole('group', { name: 'What was off?' })).toBeInViewport({ ratio: 1 });
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-4-not-right.png` });
 });

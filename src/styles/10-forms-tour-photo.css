@@ -688,6 +688,8 @@ html[data-ground='wall'] .tour-video {
 .photofix {
   display: grid;
   gap: 12px;
+  /* Opened by Not quite and scrolled into view: keep its last link clear of the screen's edge. */
+  scroll-margin-bottom: 24px;
 }
 .photonote {
   display: grid;

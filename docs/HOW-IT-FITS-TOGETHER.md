@@ -75,5 +75,6 @@ If the Claude API or Blobs is down, drafting and printing still work; only photo
 
 - Measurements are always cm inside; inches are converted at the edges (`src/measurements.ts`).
 - Nothing personal leaves the device unless the person taps send: sign-ups, fit notes and photo readings
-  are the only outbound data, and photos are never stored on the server.
+  are the only outbound data, and photos are never stored on the server, except one the person ticks Share for
+  with a "Not quite" answer to "Did we read it right?" (`netlify/functions/read-feedback.mts`, deleted after 90 days).
 - Billing is not wired yet (`BILLING_ON` in `src/plans.ts`); the `paid` count is defined but nothing sends it.
