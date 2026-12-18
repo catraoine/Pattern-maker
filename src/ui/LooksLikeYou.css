@@ -1,0 +1,137 @@
+/* "Does this look like you?" on measuring's check (Dec 18): the shape beside the question in one framed box, small
+   enough that the page's own button stays near on a phone. */
+.looks-like {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  max-width: 640px;
+  gap: 12px 16px;
+  align-items: center;
+  margin: 16px 0;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  text-align: left;
+}
+
+/* Drawn in the page's cream, not its champagne: on the measuring wall the champagne lines all but vanished (Dec 18
+   stills at 1366). The drawing reads its colour from --gild, so it is set here for this box alone. */
+.looks-pic {
+  --gild: var(--ink);
+}
+
+.looks-pic svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 180px;
+}
+
+.looks-ask {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.looks-q {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+/* Above the measuring page's own larger paragraph size, so the help line sits under the question, not over it. */
+.looks-like .looks-ask p.small,
+.looks-like .looks-which p.small {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.looks-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.looks-answers button,
+.looks-tiles button {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.looks-answers button.on {
+  border-color: var(--gild);
+  background: var(--gild);
+  color: var(--paper);
+}
+
+.looks-answers button:focus-visible,
+.looks-tiles button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.looks-which {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+
+.looks-tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.looks-tiles button {
+  font-size: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.looks-value {
+  white-space: nowrap;
+  font-family: var(--mono);
+}
+
+.looks-thanks {
+  margin: 12px 0 0;
+}
+
+/* On a computer the drawing is drawn larger, so there is a shape to judge (cold read, Dec 18). */
+@media (min-width: 760px) {
+  .looks-like {
+    grid-template-columns: 128px 1fr;
+  }
+  .looks-pic svg {
+    max-height: 240px;
+  }
+}
+
+/* A small phone: a narrower drawing, so "Not quite" stays on one line at 360 wide. */
+@media (max-width: 400px) {
+  .looks-like {
+    grid-template-columns: 72px 1fr;
+    gap: 10px 12px;
+    padding: 12px;
+  }
+  .looks-answers button {
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+}
