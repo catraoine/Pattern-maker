@@ -1130,7 +1130,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
         for (let x = x0; x <= x1; x += 3) g.lineTo(x, back(x));
         for (let x = x1; x >= x0; x -= 3) g.lineTo(x, mid(x) - half(x));
         g.closePath();
-        if (TB) { g.globalAlpha = Number(${JSON.stringify(process.env.TAPE_BACK_A ?? '0.62')}) * Math.min(1, snap); g.fillStyle = '#c9b68c'; g.fill(); g.globalAlpha = 0.7 * Math.min(1, snap); g.strokeStyle = INK; g.lineWidth = Math.max(1.2, th * 0.04); g.beginPath(); for (let x = x0; x <= x1; x += 3) x === x0 ? g.moveTo(x, back(x)) : g.lineTo(x, back(x)); g.stroke(); g.globalAlpha = 1; }
+        if (TB) { g.globalAlpha = Number(${JSON.stringify(process.env.TAPE_BACK_A ?? '0.62')}) * Math.min(1, snap); g.fillStyle = '#c9b68c'; g.fill(); g.globalAlpha = ${Number(process.env.TAPE_BACK_LINE ?? 0.28)} * Math.min(1, snap) /* fainter than the front (Cat, Dec 18) */; g.strokeStyle = INK; g.lineWidth = Math.max(1, th * 0.03); g.beginPath(); for (let x = x0; x <= x1; x += 3) x === x0 ? g.moveTo(x, back(x)) : g.lineTo(x, back(x)); g.stroke(); g.globalAlpha = 1; }
         else { g.fillStyle = '#d9cba4'; g.fill(); g.strokeStyle = 'rgba(70,58,38,.45)'; g.lineWidth = 1.1; g.stroke(); }
       }
       g.beginPath(); g.moveTo(left, mid(left) - half(left));
