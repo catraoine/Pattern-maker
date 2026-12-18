@@ -128,7 +128,11 @@ export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: Fo
   // The turn eases in and out over a fifth of the glide at each end and turns at one even speed between, so its
   // fastest is as slow as the time allows (Cat, Dec 8: "make spin a bit slower and smooth"; Dec 9: "spin slower").
   const u = Math.max(0, Math.min(1, (t - O.glideAt) / O.glideS)), r = 0.22;
-  const turned = u < r ? (u * u) / (2 * r * (1 - r)) : u > 1 - r ? 1 - ((1 - u) * (1 - u)) / (2 * r * (1 - r)) : (u - r / 2) / (1 - r);
+  // Since the stand form (Cat, Dec 18: "just keep seeing it spinning and things are happening around it") the turn never
+  // eases out: once up to speed it keeps turning at that one even speed through the measuring that follows, so the
+  // film's measure part (drawn past the opening's end) carries the same spin on.
+  const v = (t - O.glideAt) / O.glideS;
+  const turned = u < r ? (u * u) / (2 * r * (1 - r)) : (v - r / 2) / (1 - r);
   const spin = O.turn * turned;
   const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
   const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
@@ -235,19 +239,19 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
 export const TITLE_PX = { tall: 60, wide: 135 } as const;
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
   // The form on its stand (Cat's 1I, Dec 17), measured from the welcome as it draws it now: its cap and its stand in
-  // view from the first frame, so neither box cuts it and the stand fades into the wall by itself (fade 0). It comes a
-  // little closer, its cap kept clear of the film's words at the top on a phone, and always in the frame (no crop, Cat
-  // Dec 11). The film's tape part is recorded to land on `to` (the measuring pages draw the stand form for it with
-  // maison-trace-film-stand = 1).
+  // view from the first frame, so neither box cuts it and the stand fades into the wall by itself (fade 0), always in
+  // the frame (no crop, Cat Dec 11). It stays where and as big as the welcome draws it all through the opening and the
+  // measuring, only turning on its stand (Cat, Dec 18: "everything has to stay at the same size as the form", no zoom,
+  // no jump), so `to` is `from`. (It used to come closer, to S 160 y 507 on a phone, S 230 x 468.41 y 495 wide.)
   tall: {
     from: { S: 153.1, x: 216, y: 410.3, box: { x: -40, y: -40, w: 512, h: 848 }, fade: 0 },
-    to: { S: 160, x: 216, y: 507, box: { x: -40, y: -40, w: 512, h: 848 }, fade: 0 },
+    to: { S: 153.1, x: 216, y: 410.3, box: { x: -40, y: -40, w: 512, h: 848 }, fade: 0 },
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
     label: { x: 216, y: 255, size: 34 },
   },
   wide: {
     from: { S: 188.9, x: 443.1, y: 467.5, box: { x: -40, y: -40, w: 1520, h: 890 }, fade: 0 },
-    to: { S: 230, x: 468.41, y: 495, box: { x: -40, y: -40, w: 1520, h: 890 }, fade: 0 },
+    to: { S: 188.9, x: 443.1, y: 467.5, box: { x: -40, y: -40, w: 1520, h: 890 }, fade: 0 },
     label: { x: 443.1, y: 274.8, size: 34 },
   },
 };

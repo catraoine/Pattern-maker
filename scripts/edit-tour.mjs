@@ -772,14 +772,17 @@ const hands = {};
 const BESIDE_ROOM = VW - 780 - 48;
 // where 'beside': on a computer, written on the bare wall right of the form, not over its top (Fable's cold read,
 // Dec 8: the words ran across the form's shoulders).
+const CAP_NOTE = Number(process.env.CAP_NOTE ?? 0.7), CAP_TOP = Number(process.env.CAP_TOP ?? 8);
 async function note(line0, where) {
   const line = line0.replace(/<br>/g, ' ');
   // where 'big': the closing line alone, larger, in the middle of the wall (Cat, Dec 8, 3B).
-  const beside = WIDE && where === 'beside', big = where === 'big';
-  const key = beside ? `beside:${line}` : big ? `big:${line}` : line;
+  // where 'cap' (a phone, the measuring): the stand form stays at the welcome's size and place (Cat, Dec 18), its cap
+  // higher than the old pushed-in form's, so the two measuring lines are written a little smaller and higher, clear of it.
+  const beside = WIDE && where === 'beside', big = where === 'big', cap = !WIDE && where === 'cap';
+  const key = beside ? `beside:${line}` : big ? `big:${line}` : cap ? `cap:${line}` : line;
   if (hands[key]) return hands[key];
   const pos = beside ? `left:780px;top:401px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
-  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
+  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
@@ -817,7 +820,8 @@ async function note(line0, where) {
   await page.evaluate(([room]) => { const ss = [...document.querySelectorAll('.hw span')], w = Math.max(...ss.map((x) => x.getBoundingClientRect().width)); if (w > room) for (const x of ss) x.style.fontSize = `${(parseFloat(getComputedStyle(x).fontSize) * room) / w}px`; }, [beside ? BESIDE_ROOM : max]);
   // On a phone a line that fits on one sits half a line lower, in the middle of the room kept for two, so it isn't
   // far above what it is about (Cat, Dec 8: "if narration is one line it can be lowered slightly").
-  if (!WIDE && !big && !split) await page.evaluate((dy) => { document.querySelector('.hw').style.top = `${30 + dy}px`; }, Math.round(size * 0.525));
+  if (!WIDE && !big && !split) await page.evaluate((dy) => { document.querySelector('.hw').style.top = `${dy}px`; }, (cap ? CAP_TOP : 30) + Math.round(size * 0.525));
+  else if (cap) await page.evaluate((y) => { document.querySelector('.hw').style.top = `${y}px`; }, CAP_TOP);
   const letters = line.length;
   const frames = Math.ceil((letters / 12) * FPS) + 3;
   for (let f = 0; f <= frames; f++) {
@@ -1032,7 +1036,8 @@ const piecesPic = async (ink, width) => {
 };
 // Measure: the numbers written in pencil on the calico form, each along a dotted tape line round it (Cat, Dec 8: the
 // list of measurements on black was dull and "the black bar is not needed"; the plan she said yes to).
-const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', 0.1, 0.43], ['hip', '90', 0.55, 0.61]];
+// TAPE_WAIST_Y: the tape's level (Cat, Dec 18: raised to the narrowest line it sat "too high", so back at the waist).
+const TAPE_NUMBERS = [['bust', '82', -0.55, 0.61], ['waist', '62', Number(process.env.TAPE_WAIST_Y ?? 0.04), 0.43], ['hip', '90', 0.55, 0.61]];
 // TAPE_LATE: how much later than before the tape slides in and the numbers follow, so the snap lands on the beat drop.
 const TAPE_LATE = Number(process.env.TAPE_LATE ?? 1.1);
 // The longer measure line held on once written, so it is read whole before it goes (Cat, Dec 15: it faded before "fit you" finished).
@@ -1043,7 +1048,10 @@ const numbersMoment = (dur) => canvasMoment(dur, `
   // never down to the legs (Cat, Dec 10: "I just want the size of the form to stay the same from the welcome screen and
   // it just comes closer, we never see legs"): drawn without the opening's box, then faded softly in above the shoulders
   // and out below the hip.
-  const T0 = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to, push = 1 + 0.07 * ease(t / ${dur});
+  // Since the stand form (Cat, Dec 18) it neither comes closer nor stops: the welcome's size throughout, still turning
+  // on its stand at the opening's speed, the clock carried on from the opening (this piece starts under the opening's
+  // last half second, its dissolve). NUM_PUSH=0.07 brings back the slow push in.
+  const T0 = a.op.WALL_POSES[${WIDE} ? 'wide' : 'tall'].to, push = 1 + ${Number(process.env.NUM_PUSH ?? 0)} * ease(t / ${dur});
   // Cat, Dec 11 ("just keep the form as is and do the movement"): the welcome's own form, its flat top and soft foot,
   // only coming closer, so it is drawn in the opening's box, grown about the form's middle with it.
   const grow = (v, c) => c + (v - c) * push;
@@ -1053,7 +1061,7 @@ const numbersMoment = (dur) => canvasMoment(dur, `
   const o = a.off.getContext('2d');
   o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-over'; o.clearRect(0, 0, W, H);
   o.setTransform(a.k, 0, 0, a.k, 0, 0);
-  a.op.paintWallOpening(o, P, P, a.op.WALL_OPENING_END);
+  a.op.paintWallOpening(o, P, P, ${process.env.NUM_PUSH ? 'a.op.WALL_OPENING_END' : 'a.op.WALL_OPENING_END - 0.5 + t'});
   o.setTransform(1, 0, 0, 1, 0, 0);
   const S = P.S * a.k, cx = P.x * a.k, wy = (P.y + down) * a.k;
   g.drawImage(a.off, 0, 0);
@@ -1097,6 +1105,9 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       // As the app's waist page does it (Cat, Dec 15: "a fitted clean snap on the beat", black marks on champagne): the
       // tape slides in straight from the right, its tip running to the form's left edge, then snaps tight round the
       // waist, fitted edge to edge with a touch of give, and settles.
+      // TB: Cat's 2B (Dec 17), the app's drawn tape: flat cloth, the form's ink along both edges, an ink tick each centimetre
+      // from the top edge (every fifth longer), a flat black end with a pen stroke of shine, like the stand.
+      const TB = ${process.env.TAPE_2B !== '0'}, INK = '#1d1a17';
       const old = ${process.env.TAPE_OLD !== '0'}, th = S * (old ? 0.13 : 0.075), bow = S * 0.07, x0 = cx - hw, x1 = cx + hw, run = W + 20;
       const wrap = ${process.env.TAPE_WRAP !== '0'}, snapS = wrap ? 0.16 : 0.22;
       const sl = ease((t - at) / 0.7), kk = Math.max(0, Math.min(1, (t - at - 0.75) / snapS));
@@ -1110,25 +1121,45 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       g.save();
       // Old style, wrapped (Cat, Dec 15: "sit around waist like the old one did"): the tape's inner side seen above its
       // front, going round behind the form, so it reads as a ring round the waist, not a strip laid on it.
-      if (${process.env.TAPE_BACK === '1'} && old && wrap && snap > 0) { // off: the form is solid, so the tape's back is hidden behind it (Cat, Dec 15)
-        const back = (x) => { const u = (x - x0) / (x1 - x0); return mid(x) - half(x) - Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * bow * 0.55 * Math.min(1, snap); };
+      // On again with the stand form (Cat, Dec 18: "that 3D view of the tape measure so you can kind of see the see-through
+      // of it"): the inside of the ring shows above the front, a little see-through, so the tape reads as wrapped round.
+      // TAPE_BACK=0 hides it (Dec 15: the form is solid, the back hidden behind it).
+      if (${process.env.TAPE_BACK !== '0'} && old && wrap && snap > 0) {
+        const back = (x) => { const u = (x - x0) / (x1 - x0); return mid(x) - half(x) - Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)) * bow * ${Number(process.env.TAPE_BACK_D ?? 1.0)} * Math.min(1, snap); };
         g.beginPath(); g.moveTo(x0, mid(x0) - half(x0));
         for (let x = x0; x <= x1; x += 3) g.lineTo(x, back(x));
         for (let x = x1; x >= x0; x -= 3) g.lineTo(x, mid(x) - half(x));
-        g.closePath(); g.fillStyle = '#d9cba4'; g.fill(); g.strokeStyle = 'rgba(70,58,38,.45)'; g.lineWidth = 1.1; g.stroke();
+        g.closePath();
+        if (TB) { g.globalAlpha = Number(${JSON.stringify(process.env.TAPE_BACK_A ?? '0.62')}) * Math.min(1, snap); g.fillStyle = '#c9b68c'; g.fill(); g.globalAlpha = 0.7 * Math.min(1, snap); g.strokeStyle = INK; g.lineWidth = Math.max(1.2, th * 0.04); g.beginPath(); for (let x = x0; x <= x1; x += 3) x === x0 ? g.moveTo(x, back(x)) : g.lineTo(x, back(x)); g.stroke(); g.globalAlpha = 1; }
+        else { g.fillStyle = '#d9cba4'; g.fill(); g.strokeStyle = 'rgba(70,58,38,.45)'; g.lineWidth = 1.1; g.stroke(); }
       }
       g.beginPath(); g.moveTo(left, mid(left) - half(left));
       for (let x = left; x <= right; x += 3) g.lineTo(x, mid(x) - half(x));
       g.lineTo(right, mid(right) - half(right)); g.lineTo(right, mid(right) + half(right));
       for (let x = right; x >= left; x -= 3) g.lineTo(x, mid(x) + half(x));
       g.closePath();
-      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); if (old) { gr.addColorStop(0, '#ece0bd'); gr.addColorStop(1, '#ece0bd'); } // one flat cream, never goldening as it wraps (Cat, Dec 15) else { gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273'); }
-      g.fillStyle = gr; g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
+      const gr = g.createLinearGradient(0, yy - th, 0, yy + th + bow); if (TB) { gr.addColorStop(0, '#d8c59c'); gr.addColorStop(1, '#d8c59c'); } else if (old) { gr.addColorStop(0, '#ece0bd'); gr.addColorStop(1, '#ece0bd'); } // one flat cream, never goldening as it wraps (Cat, Dec 15) else { gr.addColorStop(0, '#e2d2a8'); gr.addColorStop(0.5, '#cfb98e'); gr.addColorStop(1, '#b9a273'); }
+      g.fillStyle = gr; if (!TB) { g.shadowColor = 'rgba(0,0,0,.28)'; g.shadowBlur = 3; g.shadowOffsetY = 1.5; } g.fill(); g.shadowColor = 'rgba(0,0,0,0)';
       if (wrap && snap > 0 && !old) {
         // The turn away at each side, shaded, and a soft light across the front.
         const sh = g.createLinearGradient(x0, 0, x1, 0), a2 = Math.min(1, snap);
         sh.addColorStop(0, 'rgba(60,44,22,' + (0.42 * a2) + ')'); sh.addColorStop(0.22, 'rgba(60,44,22,0)'); sh.addColorStop(0.5, 'rgba(255,250,235,' + (0.16 * a2) + ')'); sh.addColorStop(0.78, 'rgba(60,44,22,0)'); sh.addColorStop(1, 'rgba(60,44,22,' + (0.42 * a2) + ')');
         g.save(); g.clip(); g.fillStyle = sh; g.fillRect(x0 - 4, yy - th * 2, x1 - x0 + 8, th * 4 + bow * 2); g.restore();
+      }
+      if (TB) {
+        // The form's ink along both edges, as the app draws it, and the ticks hung from the top edge, one per centimetre.
+        const u = th / 18, lw = Math.max(1.5, th * 0.05);
+        g.strokeStyle = INK; g.lineCap = 'round'; g.lineWidth = lw;
+        for (const sd of [-1, 1]) { g.beginPath(); for (let x = left; x <= right; x += 3) { const y = mid(x) + sd * half(x); x === left ? g.moveTo(x, y) : g.lineTo(x, y); } g.lineTo(right, mid(right) + sd * half(right)); g.stroke(); }
+        const cm = 3.9 * u * 5;
+        let k = 0;
+        for (let x = left + 4.5 * u + cm * 0.5; x < right - u; x += cm, k++) { const tp = mid(x) - half(x), five = k % 5 === 0; g.lineWidth = Math.max(1, u * (five ? 0.85 : 0.65)); g.beginPath(); g.moveTo(x, tp); g.lineTo(x, tp + th * (five ? 0.62 : 0.4)); g.stroke(); }
+        // The end that leads in: flat black, the ink line, a short stroke of shine (the stand's knob).
+        const L = 4.5 * u, ey = mid(left) - half(left) - 0.3 * u, eh = 2 * half(left) + 0.6 * u;
+        g.fillStyle = '#1d1912'; g.fillRect(left, ey, L, eh); g.lineWidth = lw; g.strokeRect(left, ey, L, eh);
+        g.strokeStyle = '#a89f8c'; g.lineWidth = Math.max(1, u * 0.5); g.beginPath(); g.moveTo(left + 1.4 * u, ey + 1.5 * u); g.lineTo(left + L - 1 * u, ey + 1.5 * u); g.stroke();
+        g.restore();
+        return snap;
       }
       g.strokeStyle = 'rgba(70,58,38,.55)'; g.lineWidth = 1.2; g.stroke();
       // Its black marks along the foot, a longer one every fifth, as the app's tape has them; they ride with the tape.
@@ -1536,11 +1567,11 @@ const CUTS = {
     // number in the take itself, so there is no slowed hold to cut to (Cat, Nov 18: a jarring skip as it went in).
     // From the moment the form has landed on the waist page (the app's own carry is done under the take's dip).
     const WAIST = span(T.waist + 0.32 + Number(process.env.SNAP_SHIFT ?? 0.19), T['next-0'] - 0.15, 1); // SNAP_SHIFT: the tape snaps shut just before the music's beat (Cat, Dec 8: "not quite hitting it"; Dec 9: "doesn't snap early enough"); check each new take
-    const said = await note('Measure once.', 'beside');
+    const said = await note('Measure once.', WIDE ? 'beside' : 'cap');
     const shaping = await piece({ shot: 'tape', ...WAIST, ...WAIST_IN, notes: [[said, 0.15, WAIST.dur + 1]] });
     const CHECK_IN = WIDE ? { zoom: [1.6, 1.63], at: [0.5, 0.5], frame: [0.17, 0.7, 0.18, 0.82, 0.03, 0.02] } : { zoom: [1.12, 1.14], at: [0.5, 0.5], frame: [0.3, 0.705, -1, 2, 0.03, 0.02] };
     const CHECK = { from: (T.check ?? T.end - 2.6) + 0.9, dur: 3.4, speed: 0.6 };
-    const drafted = await note(process.env.DRAFTED_LINE ?? 'Every pattern is drafted to fit you.', 'beside'); // the story told whole, Measure once. then this (Cat, Dec 15 12:15 pm)
+    const drafted = await note(process.env.DRAFTED_LINE ?? 'Every pattern is drafted to fit you.', WIDE ? 'beside' : 'cap'); // the story told whole, Measure once. then this (Cat, Dec 15 12:15 pm)
     // Every measurement the dress is drafted from, the app's Your measurements page gliding down (Cat, Nov 18: show
     // more than the first five); the Do these look right? page when the take has no list.
     const LIST = join(SHOTS, 'list.mp4');
