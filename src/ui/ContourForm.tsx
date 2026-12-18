@@ -37,6 +37,8 @@ const STRIP_PX = 18;
 // TRIAL knobs for Cat's look pick (Dec 17), not for shipping: 'top' frames the neck and shoulders and softens any crop,
 // 'light' gives the calico a soft side light.
 const HEAD_UP = 1.0;
+/** TRIAL (ink): the drawn stand's flat colours, silver or black ('inkblack'). */
+const standInk = () => (formLook().includes('inkblack') ? { main: '#1d1912', light: '#4a4339', shine: '#a89f8c' } : { main: '#c9c8c3', light: '#e4e3de', shine: ink.gild });
 /** TRIAL (pole): how far the stand and the neck's metal cap have faded in, 0 to 1 (they come in just after the form). */
 let poleIn = 1;
 const formLook = () => (typeof window === 'undefined' ? '' : (window as unknown as { __formLook?: string }).__formLook ?? '');
@@ -1463,7 +1465,10 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     if (pole || formLook().includes('cap')) {
       // TRIAL: the metal neck cap of a real form: a brushed steel plate, a short post and a round knob.
       const y0 = Y(ys[0]), ry = nr * DEPTH * 2.2;
-      const steel = (x0: number, x1: number) => {
+      // TRIAL (ink): drawn in the house's hand: flat champagne with the form's own ink line, no metal shading.
+      const inked = formLook().includes('ink');
+      const steel = (x0: number, x1: number): CanvasGradient | string => {
+        if (inked) return standInk().main;
         const m = g.createLinearGradient(x0, 0, x1, 0);
         m.addColorStop(0, '#5c5a56');
         m.addColorStop(0.3, '#d9d7d2');
@@ -1475,8 +1480,8 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       g.save();
       g.globalAlpha = poleIn;
       const pr = nr * 0.86, band = nr * 0.16;
-      g.lineWidth = Math.max(0.8, lw * 0.6);
-      g.strokeStyle = '#2b2620';
+      g.lineWidth = inked ? Math.max(1, lw * 0.85) : Math.max(0.8, lw * 0.6);
+      g.strokeStyle = inked ? ink.gild : '#2b2620';
       g.fillStyle = steel(cx - pr, cx + pr);
       g.beginPath();
       g.ellipse(cx, y0, pr, ry * 0.86, 0, 0, Math.PI);
@@ -1485,7 +1490,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       g.closePath();
       g.fill();
       g.stroke();
-      g.fillStyle = '#e6e4df';
+      g.fillStyle = inked ? standInk().light : '#e6e4df';
       g.beginPath();
       g.ellipse(cx, y0 - band, pr, ry * 0.86, 0, 0, 2 * Math.PI);
       g.fill();
@@ -1499,11 +1504,19 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       ball.addColorStop(0, '#ffffff');
       ball.addColorStop(0.4, '#cfcdc8');
       ball.addColorStop(1, '#55534f');
-      g.fillStyle = ball;
+      g.fillStyle = inked ? standInk().main : ball;
       g.beginPath();
       g.arc(cx, by, br, 0, 2 * Math.PI);
       g.fill();
       g.stroke();
+      if (inked) {
+        // A short ink stroke for its shine, as a pen would draw it.
+        g.lineWidth = Math.max(0.8, lw * 0.6);
+        g.strokeStyle = standInk().shine;
+        g.beginPath();
+        g.arc(cx, by, br * 0.6, Math.PI * 1.1, Math.PI * 1.45);
+        g.stroke();
+      }
       g.restore();
     }
   }
@@ -1601,9 +1614,16 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     g.save();
     // The stand fades into the wall below, and in as a whole once the form has arrived.
     const len = 3.4 * S;
-    g.fillStyle = pg;
+    const inked = formLook().includes('ink');
+    g.fillStyle = inked ? standInk().main : pg;
     g.globalAlpha = poleIn;
     g.fillRect(cx - pw, yb, 2 * pw, len);
+    if (inked) {
+      g.strokeStyle = ink.gild;
+      g.lineWidth = Math.max(1, lw * 0.85);
+      stroke(g, [cx - pw, yb], [cx - pw, yb + len]);
+      stroke(g, [cx + pw, yb], [cx + pw, yb + len]);
+    }
     const out = g.createLinearGradient(0, yb + len * 0.5, 0, yb + len);
     out.addColorStop(0, 'rgba(0,0,0,0)');
     out.addColorStop(1, 'rgba(0,0,0,1)');
@@ -1618,8 +1638,13 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     fg.addColorStop(0, '#6a6864');
     fg.addColorStop(0.45, '#e2e0db');
     fg.addColorStop(1, '#5a5854');
-    g.fillStyle = fg;
+    g.fillStyle = inked ? standInk().light : fg;
     g.fillRect(cx - fw, yb + ry * 0.6, 2 * fw, fh);
+    if (inked) {
+      g.strokeStyle = ink.gild;
+      g.lineWidth = Math.max(1, lw * 0.85);
+      g.strokeRect(cx - fw, yb + ry * 0.6, 2 * fw, fh);
+    }
     g.globalAlpha = poleIn;
     g.fillStyle = ink.ground;
     g.beginPath();
