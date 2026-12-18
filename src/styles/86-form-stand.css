@@ -1,12 +1,12 @@
 /* The welcome's form stands as a dress form on its stand (Cat's 1I, Dec 17), framed from its cap down, so "How it works"
-   and the play button move with it onto its chest (ContourForm sets --form-chest where it draws the form). The waitlist
-   keeps its own place for them (76-welcome-pair.css). */
-html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+   and the play button move with it onto its chest (ContourForm sets --form-chest where it draws the form), on the
+   waitlist too, which draws the same form. */
+html[data-welcome='wall'] .welcome .welcome-card:not(.measure-step) .welcome-hero .tour-play {
   top: var(--form-chest, 30%);
 }
 /* On a computer the words as on a phone: at the computer's 44px they ran wider than the standing form's shoulders. */
 @media (min-width: 900px) {
-  html[data-welcome='wall'][data-ground='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measure-step) .tour-play-label {
+  html[data-welcome='wall'][data-ground='wall'] .welcome .welcome-card:not(.measure-step) .tour-play-label {
     font-size: 34px;
   }
 }
@@ -23,8 +23,11 @@ html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measur
   }
   html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step):not(:has(.resume-go)) > .fineprint {
     top: -44px;
+    /* The space it took above its words kept below them, so the form's room above Begin stays what it was (the measuring
+       pages draw the form at the welcome's height; begin-form-size.spec.ts). */
     margin-top: 0;
     padding-top: 0;
+    margin-bottom: 20px;
   }
   html[data-welcome='wall'] .welcome:not(.leaving, .pulling, .waitlist-page, .form-room) .welcome-card:not(.measure-step):not(:has(.resume-go))::before {
     bottom: auto;
@@ -33,9 +36,10 @@ html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measur
 }
 
 /* On a computer the standing form takes the window's height, from just under the stamp to near its foot, so it is drawn
-   bigger (Cat, Dec 17: "on laptop is it going to be bigger"). The words beside it keep their place. */
+   bigger (Cat, Dec 17: "on laptop is it going to be bigger"), on the welcome and the waitlist alike. The words beside it
+   keep their place. */
 @media (min-width: 960px) and (min-aspect-ratio: 1/1) {
-  html[data-welcome='wall'] .welcome:not(.waitlist-page) .welcome-card:not(.measure-step) > .welcome-hero {
+  html[data-welcome='wall'] .welcome .welcome-card:not(.measure-step) > .welcome-hero {
     margin-top: -88px;
     margin-bottom: -40px;
   }

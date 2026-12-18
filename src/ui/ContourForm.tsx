@@ -39,6 +39,8 @@ const STRIP_PX = 18;
  *  house's hand, flat black with the ink line. Only where the form stands on its own (the welcome, the loading screen's
  *  hand-over, the film's opening); the measuring pages keep the whole figure, legs and all. Set for one painting. */
 let onStand = false;
+/** Set while the welcome repaints its form for the carry into measuring (formAnchor): drawn without the stand. */
+let carrying = false;
 /** How far the cap and stand have come in, 0 to 1: the paper becomes the form first, then the legs melt away and the
  *  stand fades in, about a second (Cat, Dec 17: "fade in slowly ... smoothly ... not crazy slow"). */
 let standIn = 1;
@@ -455,10 +457,10 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
     if (l) {
       const was = ink;
       ink = CALICO_FORM;
-      onStand = true;
+      onStand = !carrying;
       // The stand comes in once the form has arrived, from the paper or from its own drawing.
       const from = drawn ? 150 : t0 + DOWN;
-      standIn = standFirst() ? 1 : inOut(seg(t, from, from + STAND_IN));
+      standIn = inOut(seg(t, from, from + STAND_IN));
       try {
         paintCalicoFigure(l, S, cx, Y, lw, 0);
       } finally {
@@ -481,10 +483,11 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
       } finally {
         ink = was;
       }
+      // The outline's legs fade into the wall on its own layer: the stand form has none below its cut and its stand fades
+      // itself (faded on the canvas, the form's hips came up brighter the frame the outline was gone).
+      fadeToWall(l, w, h);
       layOn(g, 1 - k);
     }
-    // The outline's legs still fade into the wall; the stand form has none below its cut, and its stand fades itself.
-    fadeToWall(g, w, h);
   }
 }
 
@@ -512,7 +515,7 @@ export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: numb
   ink = CALICO_FORM;
   // The paper becomes the form, cut at the thighs; the welcome brings the cap and stand in after.
   onStand = true;
-  standIn = standFirst() ? 1 : 0;
+  standIn = 0;
   try {
     paintCalicoFigure(g, S, cx, Y, lw, 0);
   } finally {
@@ -618,7 +621,17 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
       // For the carry into measuring: the welcome's own form repainted as the true form, so the still matches the form it
       // lands on (the welcome draws it a little fuller at bust and hip, which showed as a second outline, FJ walk).
-      if (!plain && anchor?.canvas === g.canvas) anchor.trueForm = () => { pickForm(kind); draw(g, w, h, end, true); };
+      // Without the stand: the measuring pages draw the whole figure, so the still carried onto them is that figure too.
+      if (!plain && anchor?.canvas === g.canvas)
+        anchor.trueForm = () => {
+          pickForm(kind);
+          carrying = true;
+          try {
+            draw(g, w, h, end, true);
+          } finally {
+            carrying = false;
+          }
+        };
       // Back to the true form: the film's opening and the 3D body read the form without picking it.
       pickForm(kind);
       return t < end;
@@ -948,7 +961,9 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
   for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
   g.closePath();
   g.fill();
-  g.strokeStyle = ink.gild;
+  // The calico form's ink on the cloth tape; with the eye closed (line form) the champagne line would vanish on the ivory
+  // tape, so the tape's own dark ink.
+  g.strokeStyle = tapeFill === TAPE_CLOTH ? ink.gild : TAPE_INK;
   g.lineWidth = Math.max(1, tw * 0.05);
   g.lineCap = 'round';
   path(g, top);
@@ -1392,7 +1407,8 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     g.closePath();
     g.clip();
     // Row by row, one CSS pixel at a time and edge to edge, so the rows never overlap into stripes.
-    const top = Math.floor(Y(ys[0])), foot = Math.ceil(Y(FLOOR));
+    // Down to the cut only: paintStand clears everything below it.
+    const top = Math.floor(Y(ys[0])), foot = Math.ceil(Y(STAND_CUT) + 1);
     for (let py = top; py < foot; py++) {
       const y = 0.1 + (py + 0.5 - Y(0.1)) / S;
       const half = (y < 0.82 ? R(Math.max(y, ys[0])) : outer(y)) * S;
@@ -1591,27 +1607,6 @@ function paintPole(g: CanvasRenderingContext2D, S: number, cx: number, yb: numbe
   g.lineWidth = Math.max(1, lw * 0.85);
   g.strokeRect(cx - fw, yb + ry * 0.6, 2 * fw, fh);
   g.restore();
-}
-
-/** Where the stand comes in first (the trial of Cat's question, Dec 17: "does it start visible and the paper unfolds on
- *  top, or does it fade in after?"): the welcome's pole and fitting alone, at `alpha`, for the loading screen to draw on
- *  the wall before the paper; the form then lands on it. localStorage maison-trace-stand-first = 1. */
-export const standFirst = () => {
-  try {
-    return typeof localStorage !== 'undefined' && localStorage.getItem('maison-trace-stand-first') === '1';
-  } catch {
-    return false;
-  }
-};
-export function paintWelcomeStand(g: CanvasRenderingContext2D, w: number, h: number, kind: FormKind | undefined, whole: boolean, seen: number | undefined, alpha: number) {
-  pickForm(kind, true);
-  try {
-    const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole, seen);
-    const rx = calicoSide(STAND_CUT) * S;
-    paintPole(g, S, cx, Y(STAND_CUT), rx * DEPTH, lw, alpha);
-  } finally {
-    pickForm(kind);
-  }
 }
 
 /** The form's cut edge: the front half of its round, the cloth a little in shade underneath. */

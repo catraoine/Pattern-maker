@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { paintWelcomeForm, paintWelcomeStand, standFirst, welcomeCut, welcomeForm } from './ContourForm';
+import { paintWelcomeForm, welcomeCut, welcomeForm } from './ContourForm';
 import { paintPaper, rowsOf, type Stage } from './paperToForm';
 import type { FormKind } from '../measurements';
 import { CALICO_FORM, GLOW as PALE, INK, WALL_INK } from './palette';
@@ -177,17 +177,12 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
           g.globalAlpha = q;
           g.drawImage(formLayer, box.x, box.y, box.w, box.h);
           g.globalAlpha = 1;
+          // On a phone the welcome's frame crops its picture above the words (box.cut): the form ends there too, so
+          // nothing shows under the frame's edge that the welcome then cuts off.
+          if (box.cut) g.clearRect(0, box.cut, w, h - box.cut);
         }
       }
     }
-  }
-  if (standFirst()) {
-    // Trial: the stand is on the wall first, coming in with the name, and the paper becomes the form on it. Drawn last,
-    // so clearing the paper below the form's cut leaves it.
-    g.save();
-    g.translate(box.x, box.y);
-    paintWelcomeStand(g, box.w, box.h, box.kind, !box.cut, box.cut ? box.cut - box.y : undefined, inOut(seg(t, 300, 1100)));
-    g.restore();
   }
   g.restore();
 }
