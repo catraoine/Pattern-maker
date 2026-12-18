@@ -37,6 +37,8 @@ const STRIP_PX = 18;
 // TRIAL knobs for Cat's look pick (Dec 17), not for shipping: 'top' frames the neck and shoulders and softens any crop,
 // 'light' gives the calico a soft side light.
 const HEAD_UP = 1.0;
+/** TRIAL (pole): how far the stand and the neck's metal cap have faded in, 0 to 1 (they come in just after the form). */
+let poleIn = 1;
 const formLook = () => (typeof window === 'undefined' ? '' : (window as unknown as { __formLook?: string }).__formLook ?? '');
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
@@ -287,6 +289,13 @@ function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
+  if (!plain && formLook().includes('pole')) {
+    // TRIAL: the whole half-length form in view, its cap near the top and a length of its stand below.
+    const span = fill ? h : room;
+    const S4 = Math.min(w * (fill ? 0.5 : 0.48), span * (fill ? 0.245 : 0.245));
+    const wy4 = span * 0.05 + (0.1 + 1.66 + 0.42) * S4;
+    return { S: S4, cx, wy: wy4, lw: lineFor(S4), Y: (y: number) => wy4 + (y - 0.1) * S4 };
+  }
   if (!plain && formLook().includes('head')) {
     // TRIAL: room above the neck for the model's head.
     const span = fill ? h : room;
@@ -417,6 +426,8 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
   const t0 = drawn ? 0 : OUTLINE;
   // From the loading screen the calico form arrives whole: its paper piece has just become it (paperToForm.ts).
   const k = drawn ? 1 : inOut(seg(t, t0, t0 + DOWN));
+  // TRIAL (pole): the stand and the cap fade in smoothly once the form has arrived, about a second.
+  poleIn = inOut(seg(t, drawn ? 150 : t0 + DOWN, (drawn ? 150 : t0 + DOWN) + 1000));
   g.globalAlpha = 1;
   g.clearRect(0, 0, w, h);
   const { S, cx, wy, lw, Y } = welcomeLayout(w, h, false, showsWhole(g.canvas), heightInView(g.canvas));
@@ -457,7 +468,7 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
       layOn(g, 1 - k);
     }
   }
-  fadeToWall(g, w, h);
+  if (!formLook().includes('pole')) fadeToWall(g, w, h);
 }
 
 /** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
@@ -479,6 +490,7 @@ export function welcomeForm(w: number, h: number, kind: FormKind | undefined, wh
  *  own paper as the two become one, so the hand-over to the welcome changes nothing on screen. */
 export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: number, kind: FormKind | undefined, whole: boolean, seen?: number) {
   pickForm(kind, true);
+  poleIn = 0;
   const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole, seen);
   const was = ink;
   ink = CALICO_FORM;
@@ -501,6 +513,7 @@ export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number
   const was = ink;
   ink = CALICO_FORM;
   turning = true;
+  poleIn = 1;
   g.lineCap = 'round';
   g.lineJoin = 'round';
   try {
@@ -575,7 +588,7 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
     (g, w, h, now) => {
       const drawn = from === 'drawn';
       // From the loading screen the form arrives finished: one paint, nothing to play.
-      const end = drawn ? 0 : OUTLINE + DOWN + 300;
+      const end = (drawn ? 0 : OUTLINE + DOWN + 300) + (formLook().includes('pole') ? 1400 : 0);
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
       pickForm(kind, !plain);
@@ -1396,6 +1409,9 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     ...inner.map((y): Pt => [innerX(1, y), Y(y)]),
     ...[...ys, ...down].reverse().map((y): Pt => [sideX(1, y), Y(y)]),
   ];
+  // TRIAL (pole): a half-length form, cut at the top of the thighs, on a thin black stand, as a real dress form.
+  const pole = formLook().includes('pole');
+  const CUT = CROTCH - 0.06;
   g.globalAlpha = 1;
   g.fillStyle = ink.ground;
   g.beginPath();
@@ -1444,6 +1460,52 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     g.ellipse(cx, Y(ys[0]), nr, nr * DEPTH * 2.2, 0, 0, 2 * Math.PI);
     g.fill();
     g.stroke();
+    if (pole || formLook().includes('cap')) {
+      // TRIAL: the metal neck cap of a real form: a brushed steel plate, a short post and a round knob.
+      const y0 = Y(ys[0]), ry = nr * DEPTH * 2.2;
+      const steel = (x0: number, x1: number) => {
+        const m = g.createLinearGradient(x0, 0, x1, 0);
+        m.addColorStop(0, '#5c5a56');
+        m.addColorStop(0.3, '#d9d7d2');
+        m.addColorStop(0.45, '#f4f3ef');
+        m.addColorStop(0.7, '#9a9893');
+        m.addColorStop(1, '#4a4844');
+        return m;
+      };
+      g.save();
+      g.globalAlpha = poleIn;
+      const pr = nr * 0.86, band = nr * 0.16;
+      g.lineWidth = Math.max(0.8, lw * 0.6);
+      g.strokeStyle = '#2b2620';
+      g.fillStyle = steel(cx - pr, cx + pr);
+      g.beginPath();
+      g.ellipse(cx, y0, pr, ry * 0.86, 0, 0, Math.PI);
+      g.lineTo(cx - pr, y0 - band);
+      g.ellipse(cx, y0 - band, pr, ry * 0.86, 0, Math.PI, 2 * Math.PI);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#e6e4df';
+      g.beginPath();
+      g.ellipse(cx, y0 - band, pr, ry * 0.86, 0, 0, 2 * Math.PI);
+      g.fill();
+      g.stroke();
+      const pw = nr * 0.16, ph = nr * 0.5;
+      g.fillStyle = steel(cx - pw, cx + pw);
+      g.fillRect(cx - pw, y0 - band - ph, 2 * pw, ph);
+      g.strokeRect(cx - pw, y0 - band - ph, 2 * pw, ph);
+      const br = nr * 0.3, by = y0 - band - ph - br * 0.85;
+      const ball = g.createRadialGradient(cx - br * 0.35, by - br * 0.35, br * 0.1, cx, by, br);
+      ball.addColorStop(0, '#ffffff');
+      ball.addColorStop(0.4, '#cfcdc8');
+      ball.addColorStop(1, '#55534f');
+      g.fillStyle = ball;
+      g.beginPath();
+      g.arc(cx, by, br, 0, 2 * Math.PI);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
   }
   g.strokeStyle = ink.gild;
   g.lineWidth = Math.max(1.1, lw * 0.95);
@@ -1521,6 +1583,58 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   g.ellipse(cx, Y(-1.47), R(-1.47) * S, R(-1.47) * S * DEPTH, 0, 0, Math.PI);
   g.stroke();
   g.globalAlpha = 1;
+  if (pole) {
+    // The legs dissolve below the cut as the stand fades in, so the paper's form turns into the stand's without a jump.
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    g.globalAlpha = poleIn;
+    g.fillStyle = '#000';
+    g.fillRect(cx - 4 * S, Y(CUT), 8 * S, 6 * S);
+    g.restore();
+    const rx = (CUT <= 0.82 ? R(CUT) : outer(CUT)) * S, ry = rx * DEPTH, yb = Y(CUT);
+    // The pole first, so the form's foot sits over its top.
+    const pw = 0.032 * S;
+    const pg = g.createLinearGradient(cx - pw, 0, cx + pw, 0);
+    pg.addColorStop(0, '#0d0b09');
+    pg.addColorStop(0.4, '#4a453e');
+    pg.addColorStop(1, '#0d0b09');
+    g.save();
+    // The stand fades into the wall below, and in as a whole once the form has arrived.
+    const len = 3.4 * S;
+    g.fillStyle = pg;
+    g.globalAlpha = poleIn;
+    g.fillRect(cx - pw, yb, 2 * pw, len);
+    const out = g.createLinearGradient(0, yb + len * 0.5, 0, yb + len);
+    out.addColorStop(0, 'rgba(0,0,0,0)');
+    out.addColorStop(1, 'rgba(0,0,0,1)');
+    g.globalCompositeOperation = 'destination-out';
+    g.globalAlpha = 1;
+    g.fillStyle = out;
+    g.fillRect(cx - pw - 1, yb + len * 0.5, 2 * pw + 2, len * 0.5 + 1);
+    g.restore();
+    g.globalAlpha = poleIn;
+    const fw = 0.055 * S, fh = 0.07 * S;
+    const fg = g.createLinearGradient(cx - fw, 0, cx + fw, 0);
+    fg.addColorStop(0, '#6a6864');
+    fg.addColorStop(0.45, '#e2e0db');
+    fg.addColorStop(1, '#5a5854');
+    g.fillStyle = fg;
+    g.fillRect(cx - fw, yb + ry * 0.6, 2 * fw, fh);
+    g.globalAlpha = poleIn;
+    g.fillStyle = ink.ground;
+    g.beginPath();
+    g.ellipse(cx, yb, rx, ry, 0, 0, Math.PI);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(60,48,32,0.10)';
+    g.fill();
+    g.strokeStyle = ink.gild;
+    g.lineWidth = Math.max(1.1, lw * 0.95);
+    g.beginPath();
+    g.ellipse(cx, yb, rx, ry, 0, 0, Math.PI);
+    g.stroke();
+    g.globalAlpha = 1;
+  }
   if (formLook().includes('head') && HEAD.complete && HEAD.naturalWidth) {
     // TRIAL: the measuring model's own head (36 turns rendered from measure3d.html) set on the form's neck, turning
     // with it. The model turns the other way to this drawing's spin.

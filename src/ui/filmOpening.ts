@@ -132,14 +132,16 @@ export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: Fo
   // TRIAL (spot): no glide in; one whole turn in place under a spotlight, ending face on.
   const spot = (window as unknown as { __formLook?: string }).__formLook?.includes('spot');
   const spin = (spot ? 2 * Math.PI : O.turn) * turned;
-  const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
+  const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = (window as unknown as { __formLook?: string }).__formLook?.includes('pole') ? 0 : lerp(a.fade, b.fade, k);
   const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
   const look = (window as unknown as { __formLook?: string }).__formLook ?? '';
   if (look.includes('head') || look.includes('top')) {
     // TRIAL: the box opens upward so the whole neck (or her head) stays in view all through the glide: never cropped.
-    const up = Math.max(0, box.y - (y - (look.includes('head') ? 3.3 : 2.0) * S));
+    const up = Math.max(0, box.y - (y - (look.includes('head') ? 3.3 : look.includes('pole') ? 2.5 : 2.0) * S));
     box.y -= up;
     box.h += up;
+    // TRIAL (pole): and downward, so the stand is never cut by the box.
+    if (look.includes('pole')) box.h += 3.5 * S;
   }
   // On a layer the size of g's canvas, in the same units, so the foot can fade to see-through, showing the wall.
   const c = g.canvas;
