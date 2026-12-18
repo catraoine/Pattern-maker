@@ -1463,6 +1463,8 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   const seams = turning
     ? TURN_SEAMS.map((sm) => ({ a: sm.even + (sm.rest - sm.even) * rest, kind: sm.kind as string | undefined }))
     : SEAM_ANGLES.map((a) => ({ a, kind: undefined as string | undefined }));
+  // TRIAL (top): the neck stays smooth, the seams start at the cover's neckline rather than running up to the cap.
+  const sys = formLook().includes('top') ? ys.filter((y) => y >= -1.49) : ys;
   for (const { a, kind } of seams) {
     const th = a - spin;
     if (Math.sin(th) <= 1e-6) continue;
@@ -1484,7 +1486,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       // Turning, every line runs the same length (to the top of the legs), easing back to its own as it settles.
       const r = kind ? rest : 1;
       const maxY = 2.1 * r + (CROTCH - 0.02) * (1 - r), fadeY = 1.5 * r + 1.1 * (1 - r);
-      const pts = [...ys, ...down.filter((y) => y < maxY)].map((y): Pt => {
+      const pts = [...sys, ...down.filter((y) => y < maxY)].map((y): Pt => {
         const [x0, y0] = onBody(Math.min(y, 1.3));
         const q = smooth((y - 0.7) / 0.8) * toLeg;
         // The seam's drop for the body's round eases away by 1.3, where the leg takes over, rather than stopping there: a
@@ -1492,7 +1494,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
         const drop = (y0 - Y(Math.min(y, 1.3))) * (1 - smooth((y - 1.0) / 0.3));
         return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
-      const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= fadeY);
+      const fadeFrom = pts.findIndex((_, i) => [...sys, ...down][i] >= fadeY);
       g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom + 1));
       for (let i = fadeFrom; i < pts.length - 1; i++) {
@@ -1503,7 +1505,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       // The centre front ends at the crotch; the lines at the sides fade out over the hip.
       const r = kind ? rest : 1;
       const to = centre ? CROTCH - 0.02 : 1.15 * r + (CROTCH - 0.02) * (1 - r);
-      const pts = ys.concat(down).filter((y) => y < to).map(onBody);
+      const pts = sys.concat(down).filter((y) => y < to).map(onBody);
       const fadeFrom = Math.floor(pts.length * (centre ? 0.8 + 0.2 * r : 0.8));
       g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom));
