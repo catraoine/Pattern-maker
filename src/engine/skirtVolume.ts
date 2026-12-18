@@ -237,6 +237,21 @@ function shapeOf(pc: Piece): Shape {
   return { waist, side, hem: hem.reverse() };
 }
 
+/** The point `d` cm along a run of points from point `i`: forward (down the run) when `d` is positive, back when
+ *  negative. Stops at the run's ends. */
+function walkSide(run: P[], i: number, d: number): P {
+  const step = d < 0 ? -1 : 1;
+  let left = Math.abs(d);
+  let at = run[i];
+  for (let j = i + step; j >= 0 && j < run.length; j += step) {
+    const l = len(sub(run[j], at));
+    if (l >= left) return add(at, mul(sub(run[j], at), left / l));
+    left -= l;
+    at = run[j];
+  }
+  return at;
+}
+
 /** y at x along a run with x rising; past the centre it mirrors, past the end it carries on level. */
 function yAt(run: P[], x: number): number {
   const xx = Math.abs(x);
@@ -583,12 +598,15 @@ function pleatPieces(block: Piece, sp: Spread, L: Layout, e: number, intake: num
   }
   for (const [a, b] of sp2.arrows) lines.push(arrow(a, b));
 
-  // Hip notches on the hidden side seam: single on the front, double on the back.
-  const sideHip = sp.side.reduce((best, q) => (Math.abs(q.y - hipY) < Math.abs(best.y - hipY) ? q : best), sp.side[0]);
+  // Hip notches on the hidden side seam: single on the front, double on the back. The back's two are walked 5 mm
+  // along the seam each way: the seam can turn at the hip (curved above, straight out to the flare below), and set
+  // along the line below, the upper one sat off the seam above (Dec 17 bug hunt, Print's pattern check).
+  const hipAt = sp.side.reduce((best, q, i) => (Math.abs(q.y - hipY) < Math.abs(sp.side[best].y - hipY) ? i : best), 0);
+  const sideHip = sp.side[hipAt];
   const out = unit(sub(sp.side[sp.side.length - 1], sp.side[sp.side.length - 2]));
   const n = p(out.y, -out.x);
   if (isFront) notches.push([sideHip, n]);
-  else notches.push([add(sideHip, mul(out, -0.5)), n], [add(sideHip, mul(out, 0.5)), n]);
+  else notches.push([walkSide(sp.side, hipAt, -0.5), n], [walkSide(sp.side, hipAt, 0.5), n]);
 
   const how =
     L.kind === 'knife'
