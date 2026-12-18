@@ -119,7 +119,7 @@ const smoother = (x: number) => {
   const u = Math.max(0, Math.min(1, x));
   return u * u * u * (u * (6 * u - 15) + 10);
 };
-export const wallGlide = (t: number) => smoother((t - WALL_OPENING.glideAt) / WALL_OPENING.glideS);
+export const wallGlide = (t: number) => ((window as unknown as { __formLook?: string }).__formLook?.includes('spot') ? 0 : smoother((t - WALL_OPENING.glideAt) / WALL_OPENING.glideS));
 
 /** The wall opening's form at t on g, in the film's pixels: from pose a (the welcome) to pose b (the waist page). */
 export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: FormPose, t: number) {
@@ -129,7 +129,9 @@ export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: Fo
   // fastest is as slow as the time allows (Cat, Dec 8: "make spin a bit slower and smooth"; Dec 9: "spin slower").
   const u = Math.max(0, Math.min(1, (t - O.glideAt) / O.glideS)), r = 0.22;
   const turned = u < r ? (u * u) / (2 * r * (1 - r)) : u > 1 - r ? 1 - ((1 - u) * (1 - u)) / (2 * r * (1 - r)) : (u - r / 2) / (1 - r);
-  const spin = O.turn * turned;
+  // TRIAL (spot): no glide in; one whole turn in place under a spotlight, ending face on.
+  const spot = (window as unknown as { __formLook?: string }).__formLook?.includes('spot');
+  const spin = (spot ? 2 * Math.PI : O.turn) * turned;
   const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
   const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
   const look = (window as unknown as { __formLook?: string }).__formLook ?? '';

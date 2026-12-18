@@ -152,6 +152,15 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     };
     v.style.transformOrigin = origin;
     Object.assign(c.style, { left: `${box.left - host.left}px`, top: `${box.top - host.top}px`, width: `${box.width}px`, height: `${box.height}px`, transformOrigin: origin });
+    // TRIAL (spot): the room dims round the form and a soft pool of light falls on it, over the whole screen.
+    let spotEl: HTMLDivElement | undefined;
+    if (onWall && (window as unknown as { __formLook?: string }).__formLook?.includes('spot')) {
+      spotEl = document.createElement('div');
+      const [sx, sy] = [px, py - 0.75 * s0];
+      spotEl.style.cssText = `position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s ease;background:radial-gradient(ellipse ${1.7 * s0}px ${2.9 * s0}px at ${sx}px ${sy}px, rgba(255,244,222,0.16) 0%, rgba(255,244,222,0.06) 42%, rgba(0,0,0,0) 60%, rgba(0,0,0,0.6) 100%)`;
+      c.parentElement?.insertBefore(spotEl, c);
+      requestAnimationFrame(() => { if (spotEl) spotEl.style.opacity = '1'; });
+    }
     // Drawn at the page's own pixels, not the screen's (Cat, Nov 21: the start was still choppy on her phone). At an
     // iPhone's 3x the phone repainted nine times the pixels every frame and dropped most of them when busy or in Low
     // Power Mode (55 dropped frames in the four seconds at phone speed; 2 at 1x). A soft moving line drawing that
@@ -178,6 +187,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
       const late = v.currentTime > 0.2 && v.currentTime < END - 0.1 && t < END + 2;
       if (!handed.current && t >= END && !late) {
         handed.current = true;
+        if (spotEl) spotEl.style.opacity = '0';
         gone = now() + 0.5;
         if (v.currentTime < END - 0.1 || v.currentTime > END + 0.5) v.currentTime = END;
         if (v.paused || v.readyState < 3) setWaiting(true);
@@ -202,6 +212,7 @@ export function TourPlayer({ onClose, from }: { onClose: () => void; from?: HTML
     };
     step();
     return () => {
+      spotEl?.remove();
       cancelAnimationFrame(raf);
       v.style.transform = '';
       v.style.maskImage = '';
