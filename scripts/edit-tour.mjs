@@ -772,6 +772,7 @@ const hands = {};
 const BESIDE_ROOM = VW - 780 - 48;
 // where 'beside': on a computer, written on the bare wall right of the form, not over its top (Fable's cold read,
 // Dec 8: the words ran across the form's shoulders).
+const BESIDE_TOP = Number(process.env.BESIDE_TOP ?? 280);
 const CAP_NOTE = Number(process.env.CAP_NOTE ?? 0.7), CAP_TOP = Number(process.env.CAP_TOP ?? 8);
 async function note(line0, where) {
   const line = line0.replace(/<br>/g, ' ');
@@ -781,7 +782,9 @@ async function note(line0, where) {
   const beside = WIDE && where === 'beside', big = where === 'big', cap = !WIDE && where === 'cap';
   const key = beside ? `beside:${line}` : big ? `big:${line}` : cap ? `cap:${line}` : line;
   if (hands[key]) return hands[key];
-  const pos = beside ? `left:780px;top:401px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  // Beside lines a little higher than before (Dec 18): with the stand form at the welcome's size the tape slides in at
+  // its waist, under "Measure once." rather than through it (BESIDE_TOP=401 was where they sat).
+  const pos = beside ? `left:780px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
   const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
