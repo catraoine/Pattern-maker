@@ -209,6 +209,37 @@ function dressChoices(r: PhotoReading, body?: PhotoBody): DressChoices {
   return { garment: 'dress', fit: bodice.fit, bodice, skirt, ...waistSeam };
 }
 
+/**
+ * Whether the reader was unsure about the waist seam: its three answers (a seam at the waist, where the seam sits, how
+ * the dress is cut) didn't agree. The photo screen then marks the seam as a best guess, to change with one tap (Cat, Dec 18).
+ */
+export function seamUnsure(r: PhotoReading): boolean {
+  const t = r.top;
+  if (r.garment !== 'dress' || !t) return false;
+  const at = t.waistSeamAt ?? 'natural';
+  const cutInOne = !!t.dressCut && t.dressCut !== 'seam';
+  const noneAt = at === 'none';
+  // A seam where the seam's place says none, or a dress cut in one with a seam somewhere: the answers disagree.
+  if (t.waistSeam && (noneAt || cutInOne)) return true;
+  if (!t.waistSeam && at === 'natural') return true;
+  return noneAt !== cutInOne && !(noneAt && t.dressCut === undefined);
+}
+
+/** Whether this dress can be drafted without a waist seam, so the photo screen offers the choice. */
+export const canCutInOne = (c: DressChoices) => noSeamAllowed(c.bodice) && c.bodice.closure === 'back_zip';
+
+/** The dress with its waist seam, or cut in one: a shift when it hangs loose, a sheath when it is shaped close. */
+export function withWaistSeam(c: DressChoices, seam: boolean): DressChoices {
+  if (seam) {
+    if (!c.skirt.noSeam) return c;
+    const { noSeam: _cut, ...skirt } = c.skirt; // the cut comes off, the rest of the skirt stays
+    return { ...c, skirt };
+  }
+  if (c.skirt.noSeam || !canCutInOne(c)) return c;
+  const { waistSeam: _at, ...rest } = c; // no seam, so no seam height either
+  return { ...rest, skirt: { ...c.skirt, noSeam: c.bodice.fit === 'relaxed' || c.bodice.fit === 'boxy' ? 'shift' : 'sheath' } };
+}
+
 /** The maker's fabric as a photo read it: the app's own cloths by name, the rest by their nearest fibre, with the colour and print. */
 export function fabricFor(r: PhotoReading): MyFabric | undefined {
   const f = r.fabric;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HouseLook, lookFlat } from '../collection';
 import { isBodice, isDress, isOuter, isTee, isTrousers } from '../garments';
 import { EXAMPLE_VALUES } from '../measurements';
-import { PIECE_KINDS, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
+import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
 import type { PhotoReading, TopReading } from './types';
 
 const top: TopReading = {
@@ -121,6 +121,24 @@ describe('a photo read as any garment', () => {
     const dropped = choicesFor({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'dropped' } }, 'dress');
     expect(isDress(dropped) && dropped.skirt.noSeam).toBeFalsy();
     expect(isDress(dropped) && dropped.waistSeam).toBe('dropped');
+  });
+});
+
+describe('an unsure waist seam (Dec 18)', () => {
+  it('is unsure only when the three seam answers disagree', () => {
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' } })).toBe(false);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'none', dressCut: 'shift' } })).toBe(false);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'dropped', dressCut: 'seam' } })).toBe(false);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'natural', dressCut: 'seam' } })).toBe(true);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'none' } })).toBe(true);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'none', dressCut: 'seam' } })).toBe(true);
+  });
+  it('puts the seam back, or takes it off, in one tap', () => {
+    const c = choicesFor({ ...dress, top: { ...top, opening: 'back', waistSeam: true, waistSeamAt: 'natural' } }, 'dress');
+    if (!isDress(c)) throw new Error('a dress');
+    const inOne = withWaistSeam(c, false);
+    expect(inOne.skirt.noSeam).toBe('sheath');
+    expect(withWaistSeam(inOne, true).skirt.noSeam).toBeUndefined();
   });
 });
 

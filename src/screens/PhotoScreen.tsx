@@ -6,7 +6,7 @@ import { photoToJpeg } from '../photo/image';
 import type { BackReading, BackResponse, PhotoError, PhotoReading, PhotoResponse, PieceKind, TopReading, TrousersReading, UnsureGroup } from '../photo/types';
 import { MAX_CLOSEUPS } from '../photo/types';
 import { GROUPS } from '../skirtChoices';
-import { PIECE_KINDS, PIECE_WORDS, aPiece, backMissing, backWords, choicesFor, withBack, fabricFor, pieceName, mainPiece, pieceNote, piecesToPick, proportionWords, skirtChoices, type PhotoBody } from '../photo/garments';
+import { PIECE_KINDS, PIECE_WORDS, aPiece, canCutInOne, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, withBack, fabricFor, pieceName, mainPiece, pieceNote, piecesToPick, proportionWords, skirtChoices, type PhotoBody } from '../photo/garments';
 import type { MyFabric } from '../engine/fabrics';
 import { isBodice, isDress, type PatternChoices } from '../garments';
 import { describePattern } from './describe';
@@ -194,6 +194,8 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   const [more, setMore] = useState<'none' | 'add' | 'fix'>('none');
   const choosing = more === 'fix';
   const [editing, setEditing] = useState(false);
+  // The sewist's own answer on the dress's waist seam, over the photo's (undefined: as the photo reads).
+  const [seamPick, setSeamPick] = useState<boolean>();
   const [stage, setStage] = useState(0);
   const [tape, setTape] = useState('');
   // The one question an unsure reading asks, once answered, stays answered for this photo.
@@ -267,6 +269,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       setReading(r);
       const g = mainPiece(r) ?? 'skirt';
       setPiece(g);
+      setSeamPick(undefined);
       setChoices(skirtChoices(r, g === 'dress' ? 'dress' : 'skirt'));
       setAnswered(false);
       setBack(undefined);
@@ -309,6 +312,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       setCloseBefore(JSON.stringify(final()));
       setCloseups(close);
       setReading(data.reading);
+      setSeamPick(undefined);
       setChoices(skirtChoices(data.reading, piece === 'dress' ? 'dress' : 'skirt'));
       setAnswered(false);
       setCloseState('done');
@@ -431,6 +435,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     setPiece(g);
     setMore('none');
     setEditing(false);
+    setSeamPick(undefined);
     setChoices(skirtChoices(reading, g === 'dress' ? 'dress' : 'skirt'));
     setPhase('result');
   };
@@ -442,7 +447,9 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     // The skirt's shape, length and fit come from here, where they can change; how the dress is cut (in one, with no
     // waist seam) and its belt come from the photo. The cut was dropped here, so a shift drew with a seam (Dec 18).
     const { noSeam, belt } = isDress(c) ? c.skirt : {};
-    return isDress(c) ? { ...c, skirt: { ...skirt, fit: skirtFitOf(c.fit), ...(noSeam ? { noSeam } : {}), ...(belt ? { belt } : {}) } } : c;
+    if (!isDress(c)) return c;
+    const dress = { ...c, skirt: { ...skirt, fit: skirtFitOf(c.fit), ...(noSeam ? { noSeam } : {}), ...(belt ? { belt } : {}) } };
+    return seamPick === undefined ? dress : withWaistSeam(dress, seamPick);
   };
   /**
    * What the self-check needs, unless the sewist changed the shape, length or fit here: then the pattern is theirs,
@@ -547,6 +554,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     if (!torn) return;
     const r = torn.set(v);
     setReading(r);
+    setSeamPick(undefined);
     setChoices(skirtChoices(r, piece === 'dress' ? 'dress' : 'skirt'));
     setAnswered(true);
   };
@@ -596,6 +604,9 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   // Everything read, on one line: what changes here, a guess marked as one, the neckline's depth.
   const summary = [
     ...(hasSkirt(piece) ? groups.map((g) => (conf[g.id] === 'low' ? `${label(g.id)} (best guess)` : label(g.id))) : []),
+    // The waist seam, only when the reader was unsure about it, marked as a guess to change here (Cat, Dec 18). The name
+    // already says a sure one ("shift dress").
+    ...(isDress(named) && seamPick === undefined && seamUnsure(reading) ? [`${named.skirt.noSeam ? 'No waist seam' : 'Waist seam'} (best guess)`] : []),
     ...(needsLength ? ['length up to you'] : []),
     ...(depth ? [depth] : []),
     // The proportions measured off the photo (In testing), on the sewist's own body.
@@ -642,6 +653,18 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
               </div>
             </fieldset>
           ))}
+          {isDress(named) && canCutInOne(withWaistSeam(named, true)) && (
+            <fieldset className="group photorow">
+              <legend className="eyebrow">Waist</legend>
+              <div className="chips">
+                {([[true, 'Waist seam'], [false, 'No waist seam']] as const).map(([seam, text]) => (
+                  <button key={text} type="button" className={!named.skirt.noSeam === seam ? 'chip on' : 'chip'} aria-pressed={!named.skirt.noSeam === seam} onClick={() => setSeamPick(seam)}>
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </div>
       )}
       {missing.length > 0 && <p className="muted small">{`Not in the app yet: ${listWords(missing)}.`}</p>}

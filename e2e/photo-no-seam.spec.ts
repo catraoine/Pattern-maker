@@ -33,8 +33,17 @@ test('a dress with no waist seam is drafted in one', async ({ page }, info) => {
   await openPhoto(page);
   await main.locator('input[type=file]').first().setInputFiles({ name: 'dress.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await expect(main.getByRole('heading', { name: /shift dress with a crew neck and long sleeves/i })).toBeVisible();
+  // The reader's three seam answers disagreed, so the seam is marked as a guess, and one tap puts a seam back.
+  await expect(main.getByText(/No waist seam \(best guess\)/)).toBeVisible();
   const dir = process.env.STILLS;
-  if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-no-seam.png`, fullPage: true });
+  if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-best-guess.png`, fullPage: true });
+  await main.getByRole('button', { name: 'Change' }).click();
+  await main.getByRole('group', { name: 'Waist' }).getByRole('button', { name: 'Waist seam', exact: true }).click();
+  await expect(main.getByRole('heading', { name: /straight dress with a crew neck/i })).toBeVisible();
+  if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-seam-picked.png`, fullPage: true });
+  await main.getByRole('group', { name: 'Waist' }).getByRole('button', { name: 'No waist seam', exact: true }).click();
+  await expect(main.getByRole('heading', { name: /shift dress with a crew neck/i })).toBeVisible();
+  await main.getByRole('button', { name: 'Done' }).click();
   await main.getByRole('button', { name: /^Next: where it ends|^Draft my dress/ }).first().click();
   if (await main.getByRole('heading', { name: 'Where should it end on you?' }).isVisible().catch(() => false)) await main.getByRole('button', { name: /Draft my dress|Next/ }).first().click();
   await expect(main.getByRole('heading', { name: 'Style your dress' })).toBeVisible();
