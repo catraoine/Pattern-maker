@@ -439,7 +439,10 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   const front = (skirt: Choices = choices): PatternChoices => {
     if (piece === 'skirt') return skirt;
     const c = choicesFor(reading, piece, body);
-    return isDress(c) ? { ...c, skirt: { ...skirt, fit: skirtFitOf(c.fit) } } : c;
+    // The skirt's shape, length and fit come from here, where they can change; how the dress is cut (in one, with no
+    // waist seam) and its belt come from the photo. The cut was dropped here, so a shift drew with a seam (Dec 18).
+    const { noSeam, belt } = isDress(c) ? c.skirt : {};
+    return isDress(c) ? { ...c, skirt: { ...skirt, fit: skirtFitOf(c.fit), ...(noSeam ? { noSeam } : {}), ...(belt ? { belt } : {}) } } : c;
   };
   /**
    * What the self-check needs, unless the sewist changed the shape, length or fit here: then the pattern is theirs,
