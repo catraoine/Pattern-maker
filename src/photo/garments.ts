@@ -215,7 +215,9 @@ function dressChoices(r: PhotoReading, body?: PhotoBody): DressChoices {
  */
 export function seamUnsure(r: PhotoReading): boolean {
   const t = r.top;
-  if (r.garment !== 'dress' || !t) return false;
+  // Not only a photo read as a dress: one read as a long top and drafted as a dress from "Not right?" keeps the
+  // answers the reader gives for anything that isn't a dress, which say no seam at the natural waist (Dec 18).
+  if (!t) return false;
   const at = t.waistSeamAt ?? 'natural';
   const cutInOne = !!t.dressCut && t.dressCut !== 'seam';
   const noneAt = at === 'none';

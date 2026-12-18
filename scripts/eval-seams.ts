@@ -68,7 +68,7 @@ async function main() {
     const r = saved[c.id];
     const got = r?.ok ? drafted(r.reading) : r ? `error: ${(r as { error: string }).error}` : 'not read';
     const scored = !!r?.ok && (c.seam === 'seam' || c.seam === 'none');
-    return { id: c.id, photo: c.photo, answer: c.seam, answeredBy: c.answeredBy, why: c.why ?? '', got, unsure: r?.ok ? seamUnsure(r.reading) : false, scored, right: scored && got === c.seam };
+    return { id: c.id, photo: c.photo, readAs: r?.ok ? r.reading.garment : '', answer: c.seam, answeredBy: c.answeredBy, why: c.why ?? '', got, unsure: r?.ok ? seamUnsure(r.reading) : false, scored, right: scored && got === c.seam };
   });
   const scored = rows.filter((x) => x.scored);
   const right = scored.filter((x) => x.right).length;
@@ -77,11 +77,11 @@ async function main() {
   const report = [
     '# Waist seam check',
     '',
-    `**${right} of ${scored.length} right.** Wrong ones first. A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
+    `**${right} of ${scored.length} right.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not right?". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
     '',
-    '| Photo | Right answer | By | The app drafts | Best guess | Right? |',
-    '| --- | --- | --- | --- | --- | --- |',
-    ...[...rows].sort((a, b) => Number(a.right) - Number(b.right) || Number(b.scored) - Number(a.scored)).map((x) => `| ${x.id} | ${word(x.answer)} | ${x.answeredBy} | ${word(x.got)} | ${x.unsure ? 'yes' : ''} | ${x.scored ? (x.right ? 'yes' : '**no**') : 'not scored'} |`),
+    '| Photo | Right answer | By | Read as | Drafted as a dress | Best guess | Right? |',
+    '| --- | --- | --- | --- | --- | --- | --- |',
+    ...[...rows].sort((a, b) => Number(a.right) - Number(b.right) || Number(b.scored) - Number(a.scored)).map((x) => `| ${x.id} | ${word(x.answer)} | ${x.answeredBy} | ${x.readAs} | ${word(x.got)} | ${x.unsure ? 'yes' : ''} | ${x.scored ? (x.right ? 'yes' : '**no**') : 'not scored'} |`),
     '',
   ].join('\n');
   writeFileSync(join(DIR, 'results', 'report.md'), report);
