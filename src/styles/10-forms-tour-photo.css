@@ -678,12 +678,62 @@ html[data-ground='wall'] .tour-video {
 }
 
 /* Did we read it right? One quiet line above the main button, and what was off below (Cat, Dec 18; mock). */
-.photoask {
+/* "Did we read it right?": one framed question with square outline answers, the picked one filled, as "How did it
+   fit?" and "Does this look like you?" (Cat, Dec 18: all three alike). */
+.photoread {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 20px;
-  margin: 4px 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  text-align: left;
+}
+.photoread > .link {
+  align-self: flex-start;
+}
+.photoread-q {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 400;
+}
+.photoread-verdicts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.photoread-verdicts button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+.photoread-verdicts button.on {
+  border-color: var(--gild);
+  background: var(--gild);
+  color: var(--paper);
+}
+.photoread-verdicts button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+.photoread-done {
+  margin: 0;
+}
+/* Answered or put off, the box folds to one line, as the other two do. */
+.photoread-folded {
+  padding: 0;
+  border: 0;
 }
 .photofix {
   display: grid;

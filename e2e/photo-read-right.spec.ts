@@ -86,13 +86,25 @@ test('a "Yes" sends a thank you and no photo', async ({ page }) => {
   await openPhoto(page);
   await main.locator('input[type=file]').first().setInputFiles({ name: 'dress.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await main.getByRole('button', { name: 'Yes', exact: true }).click();
-  await expect(main.getByText('Thank you.', { exact: true })).toBeVisible();
+  await expect(main.getByText('Read right. Thank you.')).toBeVisible();
   await expect.poll(() => sentAnswers.length).toBe(1);
   expect(sentAnswers[0]).toMatchObject({ verdict: 'yes', off: [], note: '' });
   expect(sentAnswers[0].photo).toBeUndefined();
   // Answered, the garment can still be changed, and nothing more is sent.
-  await main.getByRole('button', { name: 'Change something' }).click();
+  await main.getByRole('region', { name: 'Did we read it right?' }).getByRole('button', { name: 'Change' }).click();
   await main.getByRole('group', { name: 'What is it?' }).getByRole('button', { name: 'Top' }).click();
   await expect(main.getByRole('button', { name: 'Send' })).toHaveCount(0);
   expect(sentAnswers.length).toBe(1);
+});
+
+test('"Not now" folds the question to one link that opens it again', async ({ page }) => {
+  await startWithExample(page);
+  await page.route('**/.netlify/functions/analyze-photo', (route) => route.fulfill({ json: { ok: true, reading } }));
+  const main = page.getByRole('main');
+  await openPhoto(page);
+  await main.locator('input[type=file]').first().setInputFiles({ name: 'dress.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
+  await main.getByRole('button', { name: 'Not now' }).click();
+  await expect(main.getByRole('button', { name: 'Yes', exact: true })).toHaveCount(0);
+  await main.getByRole('button', { name: 'Did we read it right?' }).click();
+  await expect(main.getByRole('button', { name: 'Yes', exact: true })).toBeVisible();
 });
