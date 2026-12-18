@@ -36,6 +36,7 @@ const STRIP_PX = 18;
 
 // TRIAL knobs for Cat's look pick (Dec 17), not for shipping: 'top' frames the neck and shoulders and softens any crop,
 // 'light' gives the calico a soft side light.
+const HEAD_UP = 1.0;
 const formLook = () => (typeof window === 'undefined' ? '' : (window as unknown as { __formLook?: string }).__formLook ?? '');
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
@@ -286,6 +287,13 @@ function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
+  if (!plain && formLook().includes('head')) {
+    // TRIAL: room above the neck for the model's head.
+    const span = fill ? h : room;
+    const S3 = Math.min(w * (fill ? 0.6 : 0.55), span * (fill ? 0.3 : 0.31));
+    const wy3 = span * 0.04 + (1.81 + HEAD_UP) * S3;
+    return { S: S3, cx, wy: wy3, lw: lineFor(S3), Y: (y: number) => wy3 + (y - 0.1) * S3 };
+  }
   if (!plain && formLook().includes('top')) {
     // The whole top in view: the neck's cap a little under the top of the picture, the hips near its foot.
     const span = fill ? h : room;
@@ -1511,6 +1519,19 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   g.ellipse(cx, Y(-1.47), R(-1.47) * S, R(-1.47) * S * DEPTH, 0, 0, Math.PI);
   g.stroke();
   g.globalAlpha = 1;
+  if (formLook().includes('head') && HEAD.complete && HEAD.naturalWidth) {
+    // TRIAL: the measuring model's own head (36 turns rendered from measure3d.html) set on the form's neck, turning
+    // with it. The model turns the other way to this drawing's spin.
+    const turn = (((-spin % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI));
+    const k = Math.round((turn / (2 * Math.PI)) * 36) % 36;
+    const sc = (2 * R(ys[0]) * S) / 128;
+    g.drawImage(HEAD, (k % 6) * 360, Math.floor(k / 6) * 380, 360, 380, cx - 180 * sc, Y(ys[0]) + 2 - 315 * sc, 360 * sc, 380 * sc);
+  }
+}
+const HEAD = typeof Image === 'undefined' ? ({} as HTMLImageElement) : new Image();
+if (formLook().includes('head')) {
+  HEAD.onload = () => window.dispatchEvent(new Event('resize'));
+  HEAD.src = '/head-trial.png';
 }
 
 /** One frame of a measuring page: `z` is how far the camera has come (0 to 1), `p` how far the tape has played. The
@@ -1579,7 +1600,7 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
     paintCalicoFigure(g, S, cx, Y, lw, spin);
     if (arms) paintArms(g, S, cx, lw, Y);
     // The head plain calico with its outline: no lines across it, as the body has none.
-    paintHead(g, S, cx, Y, lw, () => 0, spin);
+    if (!formLook().includes('head')) paintHead(g, S, cx, Y, lw, () => 0, spin);
   }
   if (t && startsAtWaist(t)) paintWaistString(g, S, cx, Y, lw);
   // The floor, faint and dashed, when the measure goes down to it.

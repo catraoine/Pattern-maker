@@ -132,6 +132,12 @@ export function paintWallOpening(g: CanvasRenderingContext2D, a: FormPose, b: Fo
   const spin = O.turn * turned;
   const S = lerp(a.S, b.S, k), x = lerp(a.x, b.x, k), y = lerp(a.y, b.y, k), fade = lerp(a.fade, b.fade, k);
   const box = { x: lerp(a.box.x, b.box.x, k), y: lerp(a.box.y, b.box.y, k), w: lerp(a.box.w, b.box.w, k), h: lerp(a.box.h, b.box.h, k) };
+  if ((window as unknown as { __formLook?: string }).__formLook?.includes('head')) {
+    // TRIAL: the box opens upward so her head stays in view all through the glide.
+    const up = Math.max(0, box.y - (y - 3.3 * S));
+    box.y -= up;
+    box.h += up;
+  }
   // On a layer the size of g's canvas, in the same units, so the foot can fade to see-through, showing the wall.
   const c = g.canvas;
   if (!c.width || !c.height) return;
