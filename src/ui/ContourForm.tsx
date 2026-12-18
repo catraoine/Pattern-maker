@@ -915,6 +915,8 @@ function tape(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1) {
  *  top edge; `marks` off draws a plain band, for the back. */
 function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, marks = true) {
   if (pts.length < 2 || alpha <= 0) return;
+  const drawnTape = formLook().match(/tape([ABC])/)?.[1];
+  if (drawnTape) return drawnBand(g, pts, tw, alpha, marks, drawnTape);
   const outline = (dy: number) => {
     g.beginPath();
     pts.forEach(([x, y], i) => (i ? g.lineTo(x, y - tw / 2 + dy) : g.moveTo(x, y - tw / 2 + dy)));
@@ -1017,6 +1019,72 @@ function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, mar
     stroke(g, [hx - (L - 0.4) * u, hy - tw / 2 + 0.3 * u], [hx - 0.9 * u, hy - tw / 2 + 0.3 * u]);
     g.lineCap = 'round';
   }
+  g.globalAlpha = 1;
+}
+
+/** TRIAL (Cat, Dec 17): the tape drawn in the house's hand, like the stand: flat cloth, the form's ink line along both
+ *  edges, ink marks, and a flat black end with a pen stroke of shine. A: every mark as today; B: centimetres only,
+ *  from the top edge; C: as B, with a pen's slight waver in its edges and marks. */
+function drawnBand(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha: number, marks: boolean, style: string) {
+  const u = tw / STRIP_PX;
+  const pen = style === 'C';
+  // A slow waver, the same every frame for a given spot along the tape, so it never shimmers.
+  const wob = (x: number, k: number) => (pen ? Math.sin(x * 0.045 + k) * tw * 0.02 + Math.sin(x * 0.13 + 2 * k) * tw * 0.008 : 0);
+  const edge = (side: number) => pts.map(([x, y]): Pt => [x, y + (side * tw) / 2 + wob(x, side > 0 ? 1.3 : 0)]);
+  const top = edge(-1), bot = edge(1);
+  g.globalAlpha = alpha;
+  g.fillStyle = tapeFill;
+  g.beginPath();
+  top.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1, tw * 0.05);
+  g.lineCap = 'round';
+  path(g, top);
+  path(g, bot);
+  if (!marks) {
+    g.globalAlpha = 1;
+    return;
+  }
+  const cm = 3.9 * u * 5;
+  const step = style === 'A' ? cm / 5 : cm;
+  g.lineCap = 'round';
+  let acc = 0, k = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+    const d = Math.hypot(x1 - x0, y1 - y0);
+    if (!d) continue;
+    while (acc + d >= k * step) {
+      const f = (k * step - acc) / d, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+      const yTop = y - tw / 2 + wob(x, 0);
+      if (style === 'A') {
+        const at = k % 5 === 0;
+        g.lineWidth = Math.max(0.6, u * (at ? 0.75 : 0.55));
+        stroke(g, [x, yTop], [x, at ? y + tw / 2 + wob(x, 1.3) : yTop + 3 * u]);
+      } else {
+        // Centimetres only, from the top edge: every fifth a little longer, as a ruler drawn by hand.
+        const five = k % 5 === 0;
+        const len = tw * (five ? 0.62 : 0.4) * (pen ? 0.9 + 0.2 * Math.abs(Math.sin(k * 1.7)) : 1);
+        g.lineWidth = Math.max(0.7, u * (five ? 0.85 : 0.65));
+        stroke(g, [x, yTop], [x + (pen ? Math.sin(k * 2.3) * u * 0.6 : 0), yTop + len]);
+      }
+      k++;
+    }
+    acc += d;
+  }
+  // The end: flat black with the ink line and a short stroke of shine, like the stand's knob.
+  const [hx, hy] = pts[0];
+  const L = 4.5;
+  g.fillStyle = '#1d1912';
+  g.fillRect(hx - L * u, hy - tw / 2 - 0.3 * u, L * u, tw + 0.6 * u);
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1, tw * 0.05);
+  g.strokeRect(hx - L * u, hy - tw / 2 - 0.3 * u, L * u, tw + 0.6 * u);
+  g.strokeStyle = '#a89f8c';
+  g.lineWidth = Math.max(0.7, u * 0.5);
+  stroke(g, [hx - (L - 1) * u, hy - tw / 2 + 1.2 * u], [hx - 1.4 * u, hy - tw / 2 + 1.2 * u]);
   g.globalAlpha = 1;
 }
 
