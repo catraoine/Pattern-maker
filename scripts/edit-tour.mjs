@@ -769,10 +769,13 @@ async function pencilHem(secs = 0.7) {
 }
 const hands = {};
 // The wall right of the form on a computer, where 'beside' lines are written (from 780px to a margin at the right).
-const BESIDE_ROOM = VW - 780 - 48;
+// Beside the form on a computer: close to it and level with its middle (Cat, Dec 18: "a bit closer to form and a bit
+// lower so it fits neatly in the screen"; was left 780, top 401, then 280).
+const BESIDE_LEFT = Number(process.env.BESIDE_LEFT ?? 640);
+const BESIDE_ROOM = VW - BESIDE_LEFT - 48;
 // where 'beside': on a computer, written on the bare wall right of the form, not over its top (Fable's cold read,
 // Dec 8: the words ran across the form's shoulders).
-const BESIDE_TOP = Number(process.env.BESIDE_TOP ?? 280);
+const BESIDE_TOP = Number(process.env.BESIDE_TOP ?? 430);
 const CAP_NOTE = Number(process.env.CAP_NOTE ?? 0.7), CAP_TOP = Number(process.env.CAP_TOP ?? 8);
 async function note(line0, where) {
   const line = line0.replace(/<br>/g, ' ');
@@ -784,7 +787,7 @@ async function note(line0, where) {
   if (hands[key]) return hands[key];
   // Beside lines a little higher than before (Dec 18): with the stand form at the welcome's size the tape slides in at
   // its waist, under "Measure once." rather than through it (BESIDE_TOP=401 was where they sat).
-  const pos = beside ? `left:780px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  const pos = beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
   const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
@@ -798,7 +801,9 @@ async function note(line0, where) {
   // Too wide for one line: split at the space nearest the middle, one line under the other.
   // Beside the form on a computer, wrapped word by word into as many lines as the wall's room needs, at full size
   // (Cat, Dec 15: laptop words big; "Every pattern is drafted to fit you." is long).
-  if (beside) await page.evaluate(([max]) => {
+  // (Dec 18: closer to the form the room is narrower, and word by word left "you" alone on a third line, so the line is
+  // split in two at its middle instead, and written a touch smaller if it must be; BESIDE_WRAP=1 wraps word by word.)
+  if (beside && process.env.BESIDE_WRAP === '1') await page.evaluate(([max]) => {
     const el = document.querySelector('.hw span');
     if (el.getBoundingClientRect().width <= max) return;
     const words = el.textContent.split(' '), lines = [];
@@ -1181,7 +1186,11 @@ const numbersMoment = (dur) => canvasMoment(dur, `
       // instead of sticking out past it (Cat, Dec 15: "fix so it sits behind back properly").
       a.tc ??= Object.assign(document.createElement('canvas'), { width: W, height: H });
       const tg = a.tc.getContext('2d'); tg.setTransform(1, 0, 0, 1, 0, 0); tg.globalCompositeOperation = 'source-over'; tg.clearRect(0, 0, W, H);
+      // On a computer the words sit level with the waist right of the form, so the tape comes in from the left, the
+      // wall's other side, never through them (Dec 18).
+      if (${WIDE}) { tg.save(); tg.translate(2 * cx, 0); tg.scale(-1, 1); }
       const sn = drawTape(tg);
+      if (${WIDE}) tg.restore();
       if (${process.env.TAPE_OLD !== '0'} && sn > 0) { tg.globalCompositeOperation = 'destination-in'; tg.drawImage(a.off, 0, 0); tg.globalCompositeOperation = 'source-over'; }
       g.drawImage(a.tc, 0, 0);
     } else {
