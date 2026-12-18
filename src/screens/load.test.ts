@@ -47,3 +47,28 @@ describe('an extra on top of a screen', () => {
     expect((Shown as () => unknown)()).toBeNull();
   });
 });
+
+// Offline in the first seconds after opening the app, before its screens had loaded in the background, a tap on Print
+// asked for the PDF maker's file, which failed, and the page reloaded for a "new release": with no connection the
+// browser showed its own offline page and the app was gone (bug hunt journey 12, Dec 18). Offline, a missing file is
+// no new release: the page waits for the connection and reloads then, keeping its place.
+describe('a file that fails to load while offline', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('waits for the connection before reloading', async () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal('sessionStorage', { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) });
+    const reload = vi.fn();
+    const heard = new Map<string, () => void>();
+    vi.stubGlobal('window', { location: { reload }, addEventListener: (type: string, f: () => void) => heard.set(type, f) });
+    vi.stubGlobal('navigator', { onLine: false });
+    vi.resetModules();
+    const { reloadForNewRelease: fresh, reloadPending } = await import('./load');
+    expect(fresh()).toBe(true);
+    expect(reload).not.toHaveBeenCalled();
+    expect(reloadPending()).toBe(true);
+    vi.stubGlobal('navigator', { onLine: true });
+    heard.get('online')!();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
