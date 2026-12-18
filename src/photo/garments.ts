@@ -185,6 +185,13 @@ function bodiceChoices(t: TopReading | null | undefined, garment: 'bodice' | 'dr
   return r ? measuredBodice(shaped, r, body, garment) : shaped;
 }
 
+/**
+ * The photo shows no seam between bodice and skirt. Read as "none", or as "no seam at the natural waist" while the seam's
+ * place is left at "natural", the answer the reader gives for anything that isn't a dress: Cat's python shift came back
+ * that way and was drafted with a waist seam it doesn't have (Dec 18). An empire, raised or dropped seam is still a seam.
+ */
+const noWaistSeam = (t: PhotoReading['top']) => !!t && (t.waistSeamAt === 'none' || (t.waistSeam === false && (t.waistSeamAt ?? 'natural') === 'natural'));
+
 function dressChoices(r: PhotoReading, body?: PhotoBody): DressChoices {
   const bodice = bodiceChoices(r.top, 'dress', r, body);
   let skirt = skirtChoices(r, 'dress');
@@ -194,7 +201,9 @@ function dressChoices(r: PhotoReading, body?: PhotoBody): DressChoices {
   if (belt && bodice.closure !== 'wrap') skirt = { ...skirt, belt };
   // Where the seam sits, when the reading says; a dress cut in one is a sheath where the skirt shape allows it.
   const at = t?.waistSeamAt;
-  const cut = t?.dressCut && t.dressCut !== 'seam' ? t.dressCut : at === 'none' ? 'sheath' : undefined;
+  // Cut in one with no shape in at the waist hangs as a shift; shaped close, a sheath.
+  const loose = bodice.fit === 'relaxed' || bodice.fit === 'boxy';
+  const cut = t?.dressCut && t.dressCut !== 'seam' ? t.dressCut : at === 'none' ? 'sheath' : noWaistSeam(t) ? (loose ? 'shift' : 'sheath') : undefined;
   if (cut && noSeamAllowed(bodice) && bodice.closure === 'back_zip') return { garment: 'dress', fit: bodice.fit, bodice, skirt: { ...skirt, noSeam: cut } };
   const waistSeam = at && at !== 'none' && at !== 'natural' ? { waistSeam: at } : {};
   return { garment: 'dress', fit: bodice.fit, bodice, skirt, ...waistSeam };
@@ -404,7 +413,7 @@ export function pieceNote(r: PhotoReading, garment: PieceKind): string {
   const t = r.top;
   // Only when the photo has no seam and the dress still has to be drafted with one: a dropped or raised seam is drafted
   // where it is, and a sheath, shift or slip is drafted in one (the note said otherwise under a drop-waist name, Nov 16).
-  if (garment === 'dress' && t && t.waistSeamAt === 'none') {
+  if (garment === 'dress' && noWaistSeam(t)) {
     const c = dressChoices(r);
     if (!c.skirt.noSeam) return 'This dress has no waist seam. We draft this one with a seam, so the pattern joins bodice and skirt at your waist.';
   }

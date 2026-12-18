@@ -106,6 +106,22 @@ describe('a photo read as any garment', () => {
     expect(pieceNote({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'none', opening: 'front_buttons' } }, 'dress')).toMatch(/no waist seam/);
     expect(pieceNote(dress, 'dress')).toBe('');
   });
+
+  it('drafts no waist seam when the reading says there is none at the natural waist (Dec 18)', () => {
+    // The film's python shift came back as no seam at the waist, its place left at "natural" and its cut "seam": the
+    // three disagreed, and the dress was drafted with a seam it doesn't have.
+    const shift: PhotoReading = { ...dress, silhouette: { value: 'straight', confidence: 'low' }, fit: { value: 'relaxed', confidence: 'low' }, top: { ...top, fit: { value: 'relaxed', confidence: 'medium' }, seams: 'none', sleeve: 'long', sleeveShape: 'straight', waistSeam: false, waistSeamAt: 'natural', dressCut: 'seam' } };
+    const c = choicesFor(shift, 'dress');
+    expect(isDress(c) && c.skirt.noSeam).toBe('shift');
+    expect(isDress(c) && c.waistSeam).toBeFalsy();
+    expect(drafts(shift, 'dress')).toBe(true);
+    // A seam that is seen stays: at the waist, and a dropped one where it is.
+    const seamed = choicesFor({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'natural' } }, 'dress');
+    expect(isDress(seamed) && seamed.skirt.noSeam).toBeFalsy();
+    const dropped = choicesFor({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'dropped' } }, 'dress');
+    expect(isDress(dropped) && dropped.skirt.noSeam).toBeFalsy();
+    expect(isDress(dropped) && dropped.waistSeam).toBe('dropped');
+  });
 });
 
 describe('skirt details from a photo', () => {
