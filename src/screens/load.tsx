@@ -18,6 +18,14 @@ export const reloadPending = () => reloading;
  */
 export function reloadForNewRelease(): boolean {
   if (reloading) return true;
+  // Offline, the file failed for want of a connection, not because a release went out. Reloading now showed the
+  // browser's own offline page in place of the app (bug hunt journey 12, Dec 18): wait for the connection instead,
+  // with the screen left as it is, then reload, which keeps your place.
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    reloading = true;
+    window.addEventListener('online', () => window.location.reload(), { once: true });
+    return true;
+  }
   try {
     const last = Number(sessionStorage.getItem(KEY));
     if (last && Date.now() - last < 60_000) return false;

@@ -44,3 +44,26 @@ html[data-welcome='wall'] .welcome .welcome-card:not(.measure-step) .welcome-her
     margin-bottom: -40px;
   }
 }
+
+/* The waitlist on a phone opens with the whole stand form in view, its neck cap above and its stand below the cut, before
+   the words slide up over it (Cat, Dec 18: "neck and pole in view as card slides up"). The picture reaches down past
+   its frame into the empty wall under it, so the form keeps the welcome's size; then it keeps that height as the frame
+   shrinks over it. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-hero {
+    overflow: visible;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-hero canvas {
+    height: calc(100svh - 60px);
+    bottom: auto;
+  }
+  /* A narrower picture draws the form at the waitlist's size before today, a little smaller than the welcome's, so once the words are up How it works and its
+     play button still sit on the chest above them. */
+  html[data-welcome='wall'] .waitlist-page .welcome-hero canvas {
+    width: min(100%, 300px);
+    left: calc(50% - min(50%, 150px));
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero canvas {
+    height: var(--curtain-canvas-h, var(--curtain-h, 100%));
+  }
+}

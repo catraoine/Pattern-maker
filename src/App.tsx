@@ -441,14 +441,14 @@ export default function App() {
   }, [step]);
   // The loading screen plays when someone first opens the app, on the way into the welcome. People coming
   // back to their work go straight to it.
-  // Strangers on the waitlist skip the loading screen: the Join box is there from the first second, not after about nine
-  // (the waitlist review, Cat's A + B1, 2026-11-10). Testers and Cat still get the full opening.
+  // Strangers on the waitlist get it too: the paper turning into the form opens every landing page, and a tap skips it
+  // (Cat, Dec 18). From Nov 10 (Cat's A + B1) they skipped it so the Join box was there from the first second.
   const canLeaveMeasure = ready(measured, saved.unit, garment, form, skipFor(garment, saved));
-  // Someone back within a week with a piece to carry on meets Welcome back at once: the opening played in full on every
-  // visit, about five seconds before anything could be tapped (Dec 9 clarity walk). First visits, and anyone away a
-  // week or more, keep it.
+  // Someone back within a week with a piece to carry on lands on Welcome back with its card already up. The opening
+  // plays for them too (Cat, Dec 17: it had gone for her, "return it but allow it to skip on tap"); a tap or key skips
+  // it, and from a skip their form is there at once, not drawn again (Dec 9 clarity walk: no long wait to carry on).
   const comingBack = !gated && lastVisitRecent && account.onboarded && canLeaveMeasure;
-  const [opening, setOpening] = useState(step === 'welcome' && !gated && !restore && !comingBack);
+  const [opening, setOpening] = useState(step === 'welcome' && (gated || !restore));
   useEffect(() => {
     if (restore && !gated) setStep(restore);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: back to the screen this tab was on
@@ -1206,7 +1206,7 @@ export default function App() {
         <LoadingScreen
           onDone={() => setOpening(false)}
           findForm={step === 'welcome' ? findForm : undefined}
-          onHandoff={(drawn) => setFormStart(drawn ? 'drawn' : 'fresh')}
+          onHandoff={(drawn) => setFormStart(drawn || comingBack ? 'drawn' : 'fresh')}
         />
       )}
       <FabricStyleOf.Provider value={fabricStyle}>

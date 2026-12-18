@@ -266,7 +266,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
   // Down, the waitlist is out of the way and the form takes Begin's room. Up, the form's canvas keeps that full height
   // and the hero shrinks over it, cropping the form from the bottom while the waitlist rises into the room.
   const curtainFrom = useRef(0);
-  // No loading screen on the waitlist: the words are there from the start too, so nothing may move once shown.
+  // Shown at once when the waitlist opens without the loading screen (a reload into it): nothing may move once shown.
   const waitlistNow = useRef(!!waitlist && formStart !== 'wait').current;
   // Strangers get the curtain too: the form opens at the welcome's full size, then the waitlist slides up over its
   // lower part (Cat, Dec 9: "the forms shouldn't start so tiny ... the waitlist stuff slides up to cover a bit"). Until
@@ -278,6 +278,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
       if (!el) return setCurtain('off');
       curtainFrom.current = el.clientHeight;
       el.style.setProperty('--curtain-h', `${el.clientHeight}px`);
+      // The canvas keeps its own height as the frame shrinks over it: on a phone it reaches below the frame, for the stand.
+      const c = el.querySelector('canvas');
+      if (c) el.style.setProperty('--curtain-canvas-h', `${c.clientHeight}px`);
       setCurtain('up');
     }, CURTAIN_AT[formStart === 'drawn' ? 'drawn' : 'fresh']);
     return () => window.clearTimeout(t);
