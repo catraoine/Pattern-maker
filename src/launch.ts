@@ -90,6 +90,9 @@ export type TestingTool =
   | 'read_aloud'
   | 'menswear'
   | 'read_right';
+  | 'sewn_fit'
+  | 'look_like_you'
+  | 'menswear';
 
 export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; proof: string }> = {
   draw_lines: { name: 'Draw your lines', where: 'Style, Draw on your form', proof: 'fit testers draw a hem, a neckline and a side and the pattern follows' },
@@ -173,6 +176,9 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   describe_fit: { name: 'Describe your toile', where: 'Cut it, I’ve tried on my toile, the box at the top of What do you see?; for fit testers, a name-only box under Tester on Your account', proof: 'five testers describe their toile in their own words and the problems it ticks are the ones a pattern cutter would pick' },
   // Cat, Dec 5: "Yes" to voiceovers on the sewing steps, then "Devices voice".
   read_aloud: { name: 'Read this step aloud', where: 'Sewing mode, top left', proof: 'five testers sew a step with it read aloud and say the voice is clear and reads the step as written' },
+  // Cat, Dec 18: "Build both", two feedback loops in the app (the Fit department's plan, feedback-loops in project files).
+  sewn_fit: { name: 'How did it fit? after sewing', where: 'Sew it, once every step is sewn (not for fit testers, who have their tester form)', proof: 'twenty sewists answer it and the fit department reads every sent answer against the measurements, with no answer found muddled or misread' },
+  look_like_you: { name: 'Does this look like you?', where: 'Measure, Do these look right?, under the numbers (not for fit testers)', proof: 'twenty people answer it and those who tap Not quite go back to the number they picked and measure it again' },
   belt_loops: { name: 'Belt loops on trousers', where: 'the Belt loops chips on trousers', proof: 'two testers sew the five loops and a belt sits level in them, the loops clear of the pockets and the fly' },
   // And for the flared lilac blazer from Cat's plaid-blazer picture (2026-10-31).
   flared_jacket: { name: 'Flared jacket and coat hem', where: 'the Flared chip below the waist on a jacket or coat', proof: 'two testers sew a flared jacket and it stays close at the waist, kicking out evenly over the hips with a level hem' },

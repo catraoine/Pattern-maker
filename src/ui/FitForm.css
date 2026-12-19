@@ -128,3 +128,110 @@
 .fitphoto .link {
   cursor: pointer;
 }
+
+/* "How did it fit?" once every step is sewn (Dec 18): one framed question under the finished piece, answers in square
+   outlines, the chosen one filled, as the mock Cat OK'd. */
+.sewnfit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  text-align: left;
+}
+
+.sewnfit-q {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: normal;
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.sewnfit-verdicts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.sewnfit-verdicts button,
+.sewnfit-place button {
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: pointer;
+}
+
+.sewnfit-verdicts button.on,
+.sewnfit-place button.on {
+  border-color: var(--gild);
+  background: var(--gild);
+  color: var(--paper);
+}
+
+.sewnfit-verdicts button:focus-visible,
+.sewnfit-place button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+
+/* On a phone the third answer takes the row below, as wide as the two above. */
+@media (max-width: 480px) {
+  .sewnfit-verdicts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sewnfit-verdicts button:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.sewnfit-where,
+.sewnfit-hint {
+  margin: 0;
+}
+
+.sewnfit-places {
+  display: grid;
+}
+
+.sewnfit-place {
+  display: grid;
+  grid-template-columns: 1fr minmax(84px, auto) minmax(84px, auto);
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--guide);
+}
+
+.sewnfit-place-name {
+  font-size: 13px;
+}
+
+.sewnfit-place button {
+  min-height: 40px;
+  font-size: 12px;
+}
+
+.sewnfit-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sewnfit-go .primary:only-child {
+  grid-column: 1 / -1;
+}
+
+.sewnfit-done {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}

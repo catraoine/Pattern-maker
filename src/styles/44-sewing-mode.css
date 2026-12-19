@@ -536,6 +536,13 @@ details.sew:not([open]) > .sew-summary > .sew-list-head::after {
     align-self: start;
     max-width: 420px;
   }
+
+  /* Sewn to the end, "How did it fit?" beside the piece can be taller than it: the picture keeps its own height rather
+     than stretching into a blank block (cold read, Dec 18). */
+  .sewscreen .sew-done .sewmode-pic,
+  .sewscreen .sew-done .sewnfit {
+    align-self: start;
+  }
 }
 
 /* The step's number and title on one line, in the heading capitals, the number in champagne (Cat's A, Nov 21). */
@@ -670,7 +677,7 @@ details.sew:not([open]) > .sew-summary > .sew-list-head::after {
 }
 
 /* Sewn to the end: a finished state on the Sew tab instead of "You stopped at the last step". */
-.sew-finished {
+.sew-done {
   display: flex;
   flex-direction: column;
   gap: 12px;

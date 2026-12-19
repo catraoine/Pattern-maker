@@ -22,6 +22,7 @@ import { testerHeaders } from '../ui/testerHeaders';
 import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 import { RoomLight } from '../ui/RoomLight';
+import { LooksLikeYou } from '../ui/LooksLikeYou';
 
 interface Props {
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
@@ -407,6 +408,21 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
           )}
         </ul>
         {baseWrong ? null : otherWrong ? <p className="msg error">{otherWrong.check.message}</p> : <DoubleChecks checks={baseChecks.filter((c) => c.level === 'warning')} />}
+        {/* Once the numbers are in range, the shape they make (Cat's "Build both", Dec 18); fit testers check theirs on
+            the tester form. A base number opens its own page, as its row does; any other, a redo of it. */}
+        {!baseWrong && !otherWrong && !testerCode && baseDone(values) && (
+          <LooksLikeYou
+            values={values}
+            unit={unit}
+            form={form}
+            onRedo={(ids) => {
+              const one = ids.length === 1 ? BASE.indexOf(ids[0]) : -1;
+              if (one >= 0) return setPage({ kind: 'base', at: one, back: 'check' });
+              const g = [carryOn, current, ...GARMENTS].find((x): x is Garment => !!x && ids.every((id) => BASE.includes(id) || FIELDS[x].some((f) => f.id === id)));
+              if (g) setPage({ kind: 'extra', garment: g, ids, at: 0, redo: true });
+            }}
+          />
+        )}
         {baseWrong ? (
           <button type="button" className="primary" onClick={() => setPage({ kind: 'base', at: BASE.indexOf(baseWrong.id), back: 'check' })}>
             Check {titleOf(baseWrong.id, false, form).replace(/^Your /, '').toLowerCase()}

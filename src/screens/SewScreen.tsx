@@ -6,6 +6,7 @@ import { TechFlatView } from '../ui/TechFlatView';
 import { hasPlace, readAt, readDone } from '../ui/sewPlace';
 import { TesterReport } from '../ui/TesterReport';
 import { NameFitProblems } from '../ui/NameFitProblems';
+import { SewnFit, type SewnFitProps } from '../ui/SewnFit';
 import type { FitTarget } from '../engine/fitting';
 import { inCm } from '../units';
 import { WrittenSteps } from '../ui/WrittenSteps';
@@ -42,9 +43,11 @@ interface Props {
   /** For a fit tester's name-only "What do you see on your toile?" box: which garment, whether its top has a bust
    *  dart, and the tester code that counts it in the testers' allowance. */
   fit?: { garment: FitTarget; hasBustDart: boolean; testerCode?: string };
+  /** "How did it fit?" once sewn to the end, for everyone but fit testers (Cat's "Build both", Dec 18). */
+  sewnFit?: Omit<SewnFitProps, 'keep' | 'name'>;
 }
 
-export function SewScreen({ made, title, fabric, name = title, keep: owner, cut, onStyle, open: opened, tester, fit }: Props) {
+export function SewScreen({ made, title, fabric, name = title, keep: owner, cut, onStyle, open: opened, tester, fit, sewnFit }: Props) {
   // Sewing mode, open on the kept step (undefined) or on one picked from the list.
   const [open, setOpen] = useState<{ from?: number }>();
   const steps = useMemo(() => made?.guide.steps ?? [], [made]);
@@ -127,8 +130,10 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
             read EJ, Nov 27). */}
         <p className="sew-guide">Your {name}, one step at a time.</p>
         {done ? (
-          // Sewn to the end (DZ pretend-tester walk, Nov 21: it said "You stopped at step 17 of 17").
-          <div className="sew-start sew-finished">
+          // Sewn to the end (DZ pretend-tester walk, Nov 21: it said "You stopped at step 17 of 17"). Its own class name:
+          // "sew-finished" is the full-screen Finished room's (src/ui/SewFinished), and sharing it laid this page under a
+          // see-through cement wall once the room closed (Dec 18 walk).
+          <div className="sew-start sew-done">
             <div className="sewmode-pic">
               <SewPicture picture={{ kind: 'flat' }} pieces={made.pieces} lays={made.lays} flat={flat} />
             </div>
@@ -137,6 +142,7 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
             <p className="small">All {steps.length} steps sewn.</p>
             {tester && <TesterReport lead="Tried it on?" />}
             {tester && fit && <NameFitProblems {...fit} />}
+            {!tester && sewnFit && <SewnFit {...sewnFit} keep={keep} name={name} />}
           </div>
         ) : (
         <div className="sew-start">

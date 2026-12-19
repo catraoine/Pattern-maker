@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { P } from '../engine/geometry';
 import type { Piece } from '../engine/piece';
 import type { Side } from '../engine/skirt';
@@ -6,7 +6,7 @@ import { Carried, FitTarget, FitIssue, Fitting, NO_FITTING, describeFitting, set
 import { PieceChange, changeLabel, changeWords, compareEdges } from '../engine/compare';
 import { InfoButton } from '../ui/InfoPage';
 import { DescribeFit } from '../ui/DescribeFit';
-import { fitIssuesFor } from '../fitWords';
+import { fitIssuesFor, tickMatches, type FitMatch } from '../fitWords';
 
 interface Props {
   /** A dress is fitted as one toile, with the bodice's and the skirt's corrections together. */
@@ -25,15 +25,24 @@ interface Props {
   onSave: (f: Fitting, shown: string[]) => void;
   /** A fit tester's code, so describing a toile counts in the testers' larger allowance. */
   testerCode?: string;
+  /** Opened from "How did it fit?" after sewing: the problems its answers point to, ticked for them to check. */
+  preset?: FitMatch[];
 }
 
 /**
  * After the toile: the person ticks what they see when they try it on, and each correction goes into
  * the pattern the way a pattern cutter would make it. The drawing shows the pattern before and after.
  */
-export function FittingScreen({ garment, fitting, own, carried = [], draftWith, hasBustDart, onSave, testerCode }: Props) {
+export function FittingScreen({ garment, fitting, own, carried = [], draftWith, hasBustDart, onSave, testerCode, preset }: Props) {
   const saved = fitting ?? NO_FITTING;
-  const [f, setF] = useState<Fitting>(saved);
+  const [f, setF] = useState<Fitting>(() => (preset?.length ? tickMatches(saved, preset) : saved));
+  // From "How did it fit?" lower down Sew it: opened at the top, where the line saying what was ticked is (cold read,
+  // Dec 18: it opened part way down the list).
+  useEffect(() => {
+    // After the frame the step change lays out in, or the page's own restore puts it back where Sew it was.
+    if (preset) requestAnimationFrame(() => window.scrollTo(0, 0));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, as the page opens
+  }, []);
   /** The corrections as they were before Clear every correction, to put back (Cat, Nov 12: an undo wherever an edit
    *  can't be taken back). Any other change after clearing lets it go. */
   const [cleared, setCleared] = useState<Fitting>();
@@ -63,6 +72,13 @@ export function FittingScreen({ garment, fitting, own, carried = [], draftWith, 
             see and the pattern is corrected the way a pattern cutter would. Couture seam allowances leave room to let a toile out.
           </p>
         </div>
+        {preset && (
+          <p className="msg small" role="status">
+            {preset.length
+              ? 'Ticked from your answers after sewing. Read each one, untick any that isn\'t what you see, and set how much.'
+              : 'None of your answers after sewing has a correction of its own here, so nothing is ticked. Read the list and tick what you see.'}
+          </p>
+        )}
         {issues.length > 0 && <DescribeFit garment={garment} hasBustDart={hasBustDart} issues={issues} f={f} onChange={change} testerCode={testerCode} />}
         {areas.map((area) => (
           <fieldset key={area} className="group">

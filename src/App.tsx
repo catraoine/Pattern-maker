@@ -68,7 +68,9 @@ import { readLink, type MeasureReply } from './measureLink';
 import { isMoveLink, moveLink, readMoveLink } from './moveLink';
 import { coverGuide, coverMissing, coverPieces, padMap } from './engine/formCover';
 import { labelCode, savedCopy } from './labels';
-import { fitSummary } from './fit';
+import { type FitFeedback, fitReport, fitSummary, sendFitReport } from './fit';
+import { toileMatches } from './fitToToile';
+import type { FitMatch } from './fitWords';
 import { ImportedPattern, importedGuide } from './engine/importDxf';
 import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
 import { archiveCut } from './archive';
@@ -768,6 +770,31 @@ export default function App() {
   };
   useEffect(() => {
     if (step !== 'account') setFitFocus(undefined);
+  }, [step]);
+  // "How did it fit?" once every step is sewn (Cat's "Build both", Dec 18): kept on the saved pattern, as its fit notes
+  // are (the pattern is saved for it if it can be), and sent only when the box is ticked, exactly as from Your account.
+  // Counted once a pattern, even when Saved patterns are full and the answer can't be kept with it.
+  const fitCounted = useRef(new Set<string>());
+  const saveSewnFit = async (fit: FitFeedback, share: boolean): Promise<string> => {
+    const next = saveState === 'can' ? savePattern(account, current, lookName ?? describePattern(current), person.id) : account;
+    const kept = savedNow ?? (saveState === 'can' ? next.patterns[0] : undefined);
+    const withFit = kept ? setPatternFit(next, kept.id, { ...fit, sentAt: kept.fit?.sentAt }) : next;
+    if (withFit !== account) setAccount(withFit);
+    // One of the four weekly numbers: a fit reported, by garment. Only the count goes; the answers stay here.
+    const counting = JSON.stringify(current);
+    if (!kept?.fit && !fitCounted.current.has(counting)) countStep('fit_reported', garment);
+    fitCounted.current.add(counting);
+    const noRoom = kept ? '' : ' Your saved patterns are full, so it isn\'t kept with this one.';
+    if (!share) return kept ? 'Saved with your pattern. Thank you.' : `Thank you.${noRoom}`;
+    const sent = await sendFitReport(fitReport(fit, current, measured, person.helped));
+    // On the account as it is by then, so anything saved while the send was on its way is kept (code review, Dec 18).
+    if (sent && kept) setAccount(setPatternFit(latestAccount.current, kept.id, { ...fit, sentAt: new Date().toISOString() }));
+    return sent ? `Sent to Maison Tracé. Thank you.${noRoom}` : `Couldn't send just now. Try again later from Saved patterns on Your account.${noRoom}`;
+  };
+  // Fix my pattern from this: the toile fix page with the places that were off ticked, for them to check and set.
+  const [fitPreset, setFitPreset] = useState<FitMatch[]>();
+  useEffect(() => {
+    if (step !== 'fitting') setFitPreset(undefined);
   }, [step]);
 
   // Where the guided measuring opens: the list of what to make, the next measurement a garment needs, or one to redo.
@@ -2030,7 +2057,17 @@ export default function App() {
           {step === 'sew' && !hasGarment(account, garment) && <UnlockGarment garment={garment} onPlans={openPlans} onBack={() => setStep('style')} />}
           {step === 'sew' && hasGarment(account, garment) && (
             <DiagramColour.Provider value={drawingColour(fabric)}>
-            <SewScreen open={sewAt} made={printable} title={title} fabric={fabric} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} cut={{
+            <SewScreen open={sewAt} made={printable} title={title} fabric={fabric} name={lookName ?? (vestOf(garment, saved) ? 'vest' : GARMENT_NAME[garment])} keep={`${person.id}:${garment}`} onStyle={() => setStep('style')} tester={!!account.testerCode} fit={{ garment, hasBustDart: bustDarted, testerCode: account.testerCode }} sewnFit={account.testerCode ? undefined : {
+                choices: current,
+                answered: savedNow?.fit,
+                onSave: saveSewnFit,
+                onFix: (f) => {
+                  setFitPreset(toileMatches(f, current, garment, bustDarted));
+                  setStep('fitting');
+                },
+                onMeasure: () => openSteps({ kind: 'check' }),
+                onStyle: () => setStep('style'),
+              }} cut={{
                 garment,
                 finish,
                 onFinish: setFinish,
@@ -2131,7 +2168,7 @@ export default function App() {
           {step === 'scale' && printable && <TrueScaleScreen pieces={printable.pieces} />}
           {step === 'fitting' && (
             <FittingScreen
-              key={`${person.id}-${garment}`}
+              key={`${person.id}-${garment}-${fitPreset ? 'preset' : ''}`}
               garment={garment}
               fitting={fitting}
               own={ownFitting}
@@ -2139,6 +2176,7 @@ export default function App() {
               draftWith={draftWith}
               testerCode={account.testerCode}
               hasBustDart={bustDarted}
+              preset={fitPreset}
               onSave={(f, shown) => {
                 const next = saveVersion(ownFitting, f, new Date().toISOString().slice(0, 10), shown);
                 setAccount(updatePerson(account, person.id, { fittings: { ...person.fittings, [garment]: next } }));
