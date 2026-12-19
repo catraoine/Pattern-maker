@@ -4,10 +4,12 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GU** (Dec 18, Cat's 10:56 am "Ship"): pleated skirt back hip notches both on the side seam; Blush Shift
-front cut longer with a bigger bust dart for a very full cup; returning visitors see the opening again, tap to skip;
-offline, a screen that can't load waits for the connection. On top of GT. Rollback = release GT. Releases CW to GU went out
-Nov 17 to Dec 18;
+Live: **release GV** (Dec 18, Cat's 5:42 pm "Ship"): the welcome and waitlist form stands on a drawn black stand, with
+the How it works film re-cut to match; the waitlist plays the opening for everyone, tap to skip; the founding line reads
+"The first 250 on the waitlist"; photo reading drafts dresses with no waist seam without one and asks "Did we read it
+right?" (shared photos deleted after 90 days, privacy policy dated 18 December 2026); In testing feedback questions after
+sewing and after measuring; handbook training and feedback-loop notes. On top of GU. Rollback = release GU. Releases CW to
+GV went out Nov 17 to Dec 18;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
