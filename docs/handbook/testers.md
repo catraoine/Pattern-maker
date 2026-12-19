@@ -105,6 +105,9 @@ after and come back for the next pattern.
   never claiming something untrue), and its pre-send check run on every draft before Cat sees it. Group emails
   are judged by replies and clicks, not opens, and every commercial email meets CASL (consent, sender details,
   working unsubscribe).
+- **Writing test set (Dec 18):** 22 past tester questions with what a good reply must contain and avoid, scored by a
+  fixed routine (`email-standard/test-set/` in project files). It runs after any change to the writing playbook or
+  the email standard; a lower score means something broke, even if the drafts look fine.
 
 Reference works: Rob Fitzpatrick, *The Mom Test* (asking about what people did, not what they would do); Bailey
 Richardson, Kevin Huynh and Kai Elmer Sotto, *Get Together* (building a group people want to stay in); Jono Bacon,
