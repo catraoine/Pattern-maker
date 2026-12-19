@@ -89,10 +89,9 @@ export type TestingTool =
   | 'describe_fit'
   | 'read_aloud'
   | 'menswear'
-  | 'read_right';
+  | 'read_right'
   | 'sewn_fit'
-  | 'look_like_you'
-  | 'menswear';
+  | 'look_like_you';
 
 export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; proof: string }> = {
   draw_lines: { name: 'Draw your lines', where: 'Style, Draw on your form', proof: 'fit testers draw a hem, a neckline and a side and the pattern follows' },
