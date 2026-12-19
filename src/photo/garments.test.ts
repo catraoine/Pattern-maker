@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HouseLook, lookFlat } from '../collection';
 import { isBodice, isDress, isOuter, isTee, isTrousers } from '../garments';
 import { EXAMPLE_VALUES } from '../measurements';
-import { PIECE_KINDS, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
+import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
 import type { PhotoReading, TopReading } from './types';
 
 const top: TopReading = {
@@ -105,6 +105,40 @@ describe('a photo read as any garment', () => {
     expect(pieceNote({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'dropped' } }, 'dress')).toBe('');
     expect(pieceNote({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'none', opening: 'front_buttons' } }, 'dress')).toMatch(/no waist seam/);
     expect(pieceNote(dress, 'dress')).toBe('');
+  });
+
+  it('drafts no waist seam when the reading says there is none at the natural waist (Dec 18)', () => {
+    // The film's python shift came back as no seam at the waist, its place left at "natural" and its cut "seam": the
+    // three disagreed, and the dress was drafted with a seam it doesn't have.
+    const shift: PhotoReading = { ...dress, silhouette: { value: 'straight', confidence: 'low' }, fit: { value: 'relaxed', confidence: 'low' }, top: { ...top, fit: { value: 'relaxed', confidence: 'medium' }, seams: 'none', sleeve: 'long', sleeveShape: 'straight', waistSeam: false, waistSeamAt: 'natural', dressCut: 'seam' } };
+    const c = choicesFor(shift, 'dress');
+    expect(isDress(c) && c.skirt.noSeam).toBe('shift');
+    expect(isDress(c) && c.waistSeam).toBeFalsy();
+    expect(drafts(shift, 'dress')).toBe(true);
+    // A seam that is seen stays: at the waist, and a dropped one where it is.
+    const seamed = choicesFor({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'natural' } }, 'dress');
+    expect(isDress(seamed) && seamed.skirt.noSeam).toBeFalsy();
+    const dropped = choicesFor({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'dropped' } }, 'dress');
+    expect(isDress(dropped) && dropped.skirt.noSeam).toBeFalsy();
+    expect(isDress(dropped) && dropped.waistSeam).toBe('dropped');
+  });
+});
+
+describe('an unsure waist seam (Dec 18)', () => {
+  it('is unsure only when the three seam answers disagree', () => {
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' } })).toBe(false);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'none', dressCut: 'shift' } })).toBe(false);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'dropped', dressCut: 'seam' } })).toBe(false);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'natural', dressCut: 'seam' } })).toBe(true);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'none' } })).toBe(true);
+    expect(seamUnsure({ ...dress, top: { ...top, waistSeam: false, waistSeamAt: 'none', dressCut: 'seam' } })).toBe(true);
+  });
+  it('puts the seam back, or takes it off, in one tap', () => {
+    const c = choicesFor({ ...dress, top: { ...top, opening: 'back', waistSeam: true, waistSeamAt: 'natural' } }, 'dress');
+    if (!isDress(c)) throw new Error('a dress');
+    const inOne = withWaistSeam(c, false);
+    expect(inOne.skirt.noSeam).toBe('sheath');
+    expect(withWaistSeam(inOne, true).skirt.noSeam).toBeUndefined();
   });
 });
 

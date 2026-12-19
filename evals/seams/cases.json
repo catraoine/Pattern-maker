@@ -1,0 +1,15 @@
+{
+  "note": "Dress photos for the waist seam check (scripts/eval-seams.ts). seam is the right answer: seam, none or cant_tell; blank until someone answers it. answeredBy says who did (cat or claude). Photos live in evals/seams/photos unless the path says otherwise.",
+  "cases": [
+    {
+      "id": "python-shift",
+      "photo": "../../../scripts/tour/photo-python-dress.jpg",
+      "source": "The film's own dress photo (scripts/tour)",
+      "license": "Maison Trace's own photo",
+      "author": "Maison Trace",
+      "seam": "none",
+      "answeredBy": "cat",
+      "why": "The print runs unbroken from shoulder to hem (Dec 18)."
+    }
+  ]
+}

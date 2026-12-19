@@ -1,0 +1,97 @@
+{
+  "python-shift": {
+    "ok": true,
+    "reading": {
+      "garment": "top",
+      "pieces": [
+        {
+          "garment": "top",
+          "x": 0.5,
+          "y": 0.5
+        }
+      ],
+      "silhouette": {
+        "value": "straight",
+        "confidence": "low"
+      },
+      "length": {
+        "value": "mini",
+        "confidence": "low"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "low"
+      },
+      "shape": {
+        "hemAt": 0.2,
+        "hemFullness": 1,
+        "flareAt": null,
+        "confidence": "low"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "medium"
+        },
+        "neckline": "crew",
+        "sleeve": "long",
+        "sleeveShape": "straight",
+        "length": "hip",
+        "seams": "none",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": false,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "other",
+        "print": "animal",
+        "sheer": false
+      },
+      "worn": false,
+      "measures": {
+        "neckDepthCm": 3,
+        "sleeveEndsAt": 1,
+        "topHemAt": 0.2,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": 1,
+        "bustRoom": 1.2,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "neckline",
+        "other": "scoop"
+      },
+      "missing": [],
+      "details": ""
+    }
+  }
+}
