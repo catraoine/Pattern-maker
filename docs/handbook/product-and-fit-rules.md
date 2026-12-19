@@ -581,7 +581,7 @@ numbers); P2 smallest fix, in cm, method named; P3 knock-on, every look sharing 
 after, only the intended ones change; P4 pieces true (seams walk, notches on the cutting line, grain, allowances);
 P5 finished measurements and ease, before and after, inside the fit's own range; P6 seen whole on the three CLO
 bodies and the unusual-body tests, arms down, phone and laptop; P7 sews first time (pieces and steps read together);
-P8 code checks plus the pattern tests, never loosened; P9 allowed now (testers, freezes, In testing, CLO queue);
+P8 code checks plus the pattern tests, never loosened, and the fit test set (21 known-good answers from fit week, the pattern cutter's review and Cat's picks, run from project files `fit-test-set/`, every case passing); P9 allowed now (testers, freezes, In testing, CLO queue);
 P10 honest report of what still looks wrong. The full method, a fit-by-cause table and worked examples from the
 launch pieces are in the project files playbook `playbooks/pattern-and-fit-expert.md`.
 
