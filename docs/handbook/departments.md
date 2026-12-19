@@ -57,6 +57,23 @@ connect rounds and Monday settle, fabric catalogue and tech stack map monthly un
 trend check for the next collection, Jan 18 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
 Sunday "waiting on Cat" digest and the nightly All round sweep read (both replaced in November).
 
+## Build in feedback loops (Cat, Dec 18)
+
+Cat: "always build in feedback loops where you can". Every department sets up its work so that it learns
+from its own results, instead of relying on Cat to spot the same miss twice:
+
+- **A test set per department.** A small fixed set of real cases with the right answer written down first,
+  run before a change is called done and after any change to the playbook, prompt or tool. The score is
+  logged, and wrong ones are listed first. Sets so far (Dec 18): Fit (known-good pattern measurements),
+  Community Lead (past tester questions), How it works film (must-keep list as a frame check), Photo
+  reading (waist seams). Shared format: project file `chief-of-staff/test-sets/README.md`.
+- **Every miss becomes a check.** When Cat, a tester or a check catches something, the department adds a
+  line to its pre-check or a case to its test set, so the same miss is caught next time without her.
+- **Close the loop on results.** Look back at what happened after the work went out (sign-ups by source,
+  tester replies, fit scores, post results) and feed it into the next round.
+- **Monthly rule sweep** (Chief of Staff, 2nd of each month): rules that look duplicated or unused go to Cat
+  on one sheet; none is removed without her pick.
+
 ## Two checks every department runs (Cat, Dec 4)
 
 From the one-person biotech Mithril Medicine, run with Claude (Cat: "apply what is suitable"). In its best week, 3 of 6
