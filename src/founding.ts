@@ -14,8 +14,8 @@ const TESTER_FREE_UNTIL = 'Mar 18, 2028';
 const FOUNDING_PRICE = '$34 a year';
 
 /** The one line a stranger reads about founding places, on the waitlist page, the joined page and the founding card
- *  (Cat's words, Nov 16 2026: "The first 250 lock in 30% off Premium - that's it"). */
-export const FOUNDING_LINE = 'The first 250 lock in 30% off Premium.';
+ *  (Cat's words, Nov 16 2026: "The first 250 lock in 30% off Premium - that's it"; "on the waitlist" added by Cat, Dec 18). */
+export const FOUNDING_LINE = 'The first 250 on the waitlist lock in 30% off Premium.';
 
 /** Whether founding members can come past the waitlist page yet. */
 export const earlyAccessOpen = (now = new Date()) => now.getTime() >= EARLY_ACCESS_FROM.getTime();
