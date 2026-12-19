@@ -234,17 +234,20 @@ export function paintWallTitle(g: CanvasRenderingContext2D, vw: number, t: numbe
 /** How it works at the narration's size: on a computer the bigger narration (Cat, Dec 15: "make how it works text bigger to match"). */
 export const TITLE_PX = { tall: 60, wide: 135 } as const;
 export const WALL_POSES: Record<'tall' | 'wide', { from: FormPose; to: FormPose; label: LabelPose }> = {
+  // The form on its stand (Cat's 1I, Dec 17), measured from the welcome as it draws it now: its cap and its stand in
+  // view from the first frame, so neither box cuts it and the stand fades into the wall by itself (fade 0). It comes a
+  // little closer, its cap kept clear of the film's words at the top on a phone, and always in the frame (no crop, Cat
+  // Dec 11). The film's tape part is recorded to land on `to` (the measuring pages draw the stand form for it with
+  // maison-trace-film-stand = 1).
   tall: {
-    from: { S: 176.8, x: 216, y: 340.45, box: { x: 16, y: 96.05, w: 400, h: 395.89 }, fade: 0.3 },
-    // The whole form, neck to hip, a little closer than the welcome's, never cut across (Cat, Dec 10: "the form shouldn't
-    // get chopped like this, it should just come closer, smoothly"); its box opens past the screen, fading out below the hip.
-    to: { S: 212.16, x: 216, y: 490.6, box: { x: -24, y: 197, w: 480, h: 475.07 }, fade: 0.3 }, // down 24 again so the two-line "Every pattern is drafted to fit you." sits just above it (Cat, Dec 15 12:15 pm)
+    from: { S: 153.1, x: 216, y: 410.3, box: { x: -40, y: -40, w: 512, h: 848 }, fade: 0 },
+    to: { S: 160, x: 216, y: 507, box: { x: -40, y: -40, w: 512, h: 848 }, fade: 0 },
     // The welcome's handwritten How it works (Cat's L2), which rises from here into the film's words.
-    label: { x: 216, y: 169.81, size: 34 },
+    label: { x: 216, y: 255, size: 34 },
   },
   wide: {
-    from: { S: 286.54, x: 468.41, y: 508.25, box: { x: 257.72, y: 112.83, w: 421.19, h: 643.17 }, fade: 0.22 },
-    to: { S: 329.52, x: 468.41, y: 534.7, box: { x: 226.12, y: 80, w: 484.37, h: 739.6 }, fade: 0.22 },
-    label: { x: 468.31, y: 248.77, size: 44 },
+    from: { S: 188.9, x: 443.1, y: 467.5, box: { x: -40, y: -40, w: 1520, h: 890 }, fade: 0 },
+    to: { S: 230, x: 468.41, y: 495, box: { x: -40, y: -40, w: 1520, h: 890 }, fade: 0 },
+    label: { x: 443.1, y: 274.8, size: 34 },
   },
 };

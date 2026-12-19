@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FADE_FROM, paintWelcomeForm, welcomeForm } from './ContourForm';
+import { paintWelcomeForm, welcomeCut, welcomeForm } from './ContourForm';
 import { paintPaper, rowsOf, type Stage } from './paperToForm';
 import type { FormKind } from '../measurements';
 import { CALICO_FORM, GLOW as PALE, INK, WALL_INK } from './palette';
@@ -150,6 +150,16 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
     const q = seg(b, 0.72, 1);
     const st: Stage = { open, dart: seg(t, DART[0], DART[1]), body: b, fill, ink: fill, over: q, marks: fill * (1 - seg(t, OPEN[0] - 150, OPEN[0] + 100)) };
     if (q < 1) paintPaper(g, ROWS_OF, paper, body, st, lw);
+    if (b > 0) {
+      // The welcome's form stands cut at the thighs (Cat's 1I, Dec 17), so as the hips draw down the paper ends on the
+      // same clean edge as the form laid over it (cleared before that form is drawn, so its round edge stays), rather
+      // than fading into the wall (a fading hem read as a pale smear).
+      const cut = box.y + welcomeCut(box.w, box.h, !box.cut, box.cut ? box.cut - box.y : undefined);
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = '#000';
+      g.fillRect(0, cut, w, h - cut);
+      g.globalCompositeOperation = 'source-over';
+    }
     if (q > 0) {
       const dpr = g.getTransform().a;
       formLayer ??= document.createElement('canvas');
@@ -167,23 +177,11 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
           g.globalAlpha = q;
           g.drawImage(formLayer, box.x, box.y, box.w, box.h);
           g.globalAlpha = 1;
+          // On a phone the welcome's frame crops its picture above the words (box.cut): the form ends there too, so
+          // nothing shows under the frame's edge that the welcome then cuts off.
+          if (box.cut) g.clearRect(0, box.cut, w, h - box.cut);
         }
       }
-    }
-    if (b > 0) {
-      // The hem fades into the wall as the hips draw down, the way the welcome shows the form.
-      // The welcome's frame fades the last 18% of its height (50-full-form.css) where it crops the form; elsewhere the
-      // form fades over the foot of its own picture.
-      const fadeEnd = box.cut ?? box.y + box.h;
-      const fadeTop = box.cut ? box.y + (box.cut - box.y) * 0.82 : box.y + box.h * FADE_FROM;
-      const k = clamp(b * 2.4, 0, 1);
-      const fade = g.createLinearGradient(0, fadeTop, 0, fadeEnd);
-      fade.addColorStop(0, 'rgba(0,0,0,0)');
-      fade.addColorStop(1, `rgba(0,0,0,${k})`);
-      g.globalCompositeOperation = 'destination-out';
-      g.fillStyle = fade;
-      g.fillRect(0, fadeTop, w, h - fadeTop);
-      g.globalCompositeOperation = 'source-over';
     }
   }
   g.restore();

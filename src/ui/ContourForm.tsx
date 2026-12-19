@@ -34,6 +34,32 @@ const TAPE_CLOTH = '#d8c59c';
 /** The tape's marks and numbers are laid out on an 18px strip and scale with the tape's width (TAPE_PX). */
 const STRIP_PX = 18;
 
+/** The welcome's form stands as a real dress form (Cat's 1I, Dec 17: "is the spinning form tacky?"): a smooth neck with a
+ *  cap, cut at the top of the thighs, on a thin stand, with a soft light from the left, the cap and stand drawn in the
+ *  house's hand, flat black with the ink line. Only where the form stands on its own (the welcome, the loading screen's
+ *  hand-over, the film's opening); the measuring pages keep the whole figure, legs and all. Set for one painting. */
+let onStand = false;
+/** Set while the welcome repaints its form for the carry into measuring (formAnchor): drawn without the stand. */
+let carrying = false;
+/** How far the cap and stand have come in, 0 to 1: the paper becomes the form first, then the legs melt away and the
+ *  stand fades in, about a second (Cat, Dec 17: "fade in slowly ... smoothly ... not crazy slow"). */
+let standIn = 1;
+/** Where the stand form is cut, a little above the crotch, as a real half-length form is. */
+const STAND_CUT = 1.3;
+/** How long the cap and stand take to fade in, ms. */
+const STAND_IN = 1000;
+/** The cap and stand's flat black, the line round them, and the pen stroke of shine on the knob. */
+const STAND = { main: '#1d1912', light: '#4a4339', shine: '#a89f8c' };
+/** For the film's recording only: the measuring pages draw the stand form too, so the film's tape part matches its
+ *  opening (localStorage maison-trace-film-stand = 1; scripts that record the How it works film set it). */
+const filmStand = () => {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem('maison-trace-film-stand') === '1';
+  } catch {
+    return false;
+  }
+};
+
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a), 0, 1);
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -261,9 +287,8 @@ let pageOneScale: number | undefined;
 /** The welcome's tape is this many pixels wide against the form at the welcome's scale, and the first page's strip
  *  the same; it never grows (Cat, 2026-10-21). 26px from Cat's C (2026-10-27: 18px read as a hairline ruler). */
 const TAPE_PX = 26;
-/** The welcome's own framing: the torso from the neck to the hips, the shoulders well inside the picture and no head
- *  in view. Framed higher than the old close crop (Cat's B, Dec 5): in calico the close crop read as a slab, and
- *  Menswear's straight form lost its shoulders altogether. */
+/** The welcome's own framing. Plain (black) grounds keep the close crop; on the wall the whole stand form shows, from its
+ *  knob to the top of its stand (Cat's 1I, Dec 17; before, the torso from the neck to the hips, Cat's B, Dec 5). */
 function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?: number) {
   // The waitlist keeps its close crop (Cat kept that page as it is, Nov 29).
   // On a phone the welcome's frame crops the picture above Begin, so the form shows from the shoulders to the hips. On
@@ -274,16 +299,29 @@ function welcomeLayout(w: number, h: number, plain = false, whole = false, seen?
   // `seen` is how much of a cropped picture's height is in view. On a short phone the words and Begin take a bigger share
   // of the screen, so less of the picture shows: sized from the whole picture, the form was cut off just under the
   // waist and read as a vase (Cat, Dec 6: "why form so weird there?"). It is sized to what is in view instead, so the
-  // hips are always in the picture; the numbers give a tall phone the same form as before.
-  // A frame not laid out yet measures nothing: then the picture's own height stands in.
-  const room = seen && seen > 0 ? seen : h * 0.752;
-  const S = plain ? Math.min(w * 0.82, h * 0.46) : fill ? Math.min(w * 0.68, h * 0.448) : Math.min(w * 0.6, h * 0.34, room * 0.452);
+  // hips are always in the picture.
   // The measuring pages size their form from the welcome's: they keep the old close crop's scale, so framing the
   // welcome higher doesn't shrink the form under the tape.
   const crop = Math.min(w * 0.82, h * 0.46);
   if (crop > 0) pageOneScale = crop;
   const cx = w / 2;
-  const wy = plain ? h * 0.5 : fill ? 1.38 * S : Math.min(h * 0.47, room * 0.625);
+  if (plain) {
+    const S = crop;
+    const wy = h * 0.5;
+    return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
+  }
+  // On the wall the stand form's knob sits a little under the top of the picture (Cat's 1I, Dec 17). On a computer the
+  // whole form shows, the cut at the thighs and a length of the stand below. On a phone the words cover it from the hips
+  // down, as they covered the old form, so it is drawn as big as it can be with its cap in view: framed whole above the
+  // words, it read as small (Cat, Dec 17: "how come the form looks small on the screen").
+  // A tall phone's frame isn't cropped (no `seen`), and a frame not laid out yet measures nothing: then the whole
+  // picture stands in (three quarters of it, as before, drew the form smaller on a bigger phone).
+  const view = seen && seen > 0 ? seen : h;
+  // The whole stand only where the words sit beside the form; a tall phone's uncropped picture still has the words over
+  // its foot (sized for the whole stand there, the form was smaller than on a smaller phone).
+  const beside = fill && typeof matchMedia === 'function' && matchMedia('(min-width: 960px) and (min-aspect-ratio: 1/1)').matches;
+  const S = beside ? Math.min(w * 0.85, h * 0.245) : Math.min(w * 0.5, view * 0.36);
+  const wy = (beside ? h * 0.04 : view * 0.02) + (0.1 + 1.66 + 0.42) * S;
   return { S, cx, wy, lw: lineFor(S), Y: (y: number) => wy + (y - 0.1) * S };
 }
 
@@ -411,15 +449,24 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
     fadeToWall(g, w, h);
     return;
   }
+  // The play button and its words on the form's chest, wherever the form is framed (Cat's 1I moved the form).
+  const hero = g.canvas.closest<HTMLElement>('.welcome-hero');
+  if (hero) hero.style.setProperty('--form-chest', `${Math.round(Y(-0.62))}px`);
   if (k > 0) {
     const l = onLayer(g);
     if (l) {
       const was = ink;
       ink = CALICO_FORM;
+      onStand = !carrying;
+      // The stand comes in once the form has arrived, from the paper or from its own drawing.
+      const from = drawn ? 150 : t0 + DOWN;
+      standIn = inOut(seg(t, from, from + STAND_IN));
       try {
         paintCalicoFigure(l, S, cx, Y, lw, 0);
       } finally {
         ink = was;
+        onStand = false;
+        standIn = 1;
       }
       layOn(g, k);
     }
@@ -436,10 +483,12 @@ function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, draw
       } finally {
         ink = was;
       }
+      // The outline's legs fade into the wall on its own layer: the stand form has none below its cut and its stand fades
+      // itself (faded on the canvas, the form's hips came up brighter the frame the outline was gone).
+      fadeToWall(l, w, h);
       layOn(g, 1 - k);
     }
   }
-  fadeToWall(g, w, h);
 }
 
 /** Where the welcome's calico form stands in a picture of this size, for the loading screen, whose paper piece becomes
@@ -464,10 +513,15 @@ export function paintWelcomeForm(g: CanvasRenderingContext2D, w: number, h: numb
   const { S, cx, lw, Y } = welcomeLayout(w, h, false, whole, seen);
   const was = ink;
   ink = CALICO_FORM;
+  // The paper becomes the form, cut at the thighs; the welcome brings the cap and stand in after.
+  onStand = true;
+  standIn = 0;
   try {
     paintCalicoFigure(g, S, cx, Y, lw, 0);
   } finally {
     ink = was;
+    onStand = false;
+    standIn = 1;
     // Back to the true form, for anything that reads the form without picking it.
     pickForm(kind);
   }
@@ -483,6 +537,7 @@ export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number
   const was = ink;
   ink = CALICO_FORM;
   turning = true;
+  onStand = true;
   g.lineCap = 'round';
   g.lineJoin = 'round';
   try {
@@ -490,6 +545,7 @@ export function paintCalicoAt(g: CanvasRenderingContext2D, S: number, cx: number
   } finally {
     ink = was;
     turning = false;
+    onStand = false;
     pickForm(undefined);
   }
 }
@@ -557,14 +613,25 @@ export function ContourForm({ start: from = 'fresh', kind, plain = false }: { st
     (g, w, h, now) => {
       const drawn = from === 'drawn';
       // From the loading screen the form arrives finished: one paint, nothing to play.
-      const end = drawn ? 0 : OUTLINE + DOWN + 300;
+      // On past the form's own arrival while the stand fades in.
+      const end = (drawn ? 150 : OUTLINE + DOWN) + STAND_IN + 50;
       if (!begun.current) begun.current = now;
       const t = stillMotion() ? end : Math.min(now - begun.current, end);
       pickForm(kind, !plain);
       (plain ? drawPlain : draw)(g, w, h, t, drawn);
       // For the carry into measuring: the welcome's own form repainted as the true form, so the still matches the form it
       // lands on (the welcome draws it a little fuller at bust and hip, which showed as a second outline, FJ walk).
-      if (!plain && anchor?.canvas === g.canvas) anchor.trueForm = () => { pickForm(kind); draw(g, w, h, end, true); };
+      // Without the stand: the measuring pages draw the whole figure, so the still carried onto them is that figure too.
+      if (!plain && anchor?.canvas === g.canvas)
+        anchor.trueForm = () => {
+          pickForm(kind);
+          carrying = true;
+          try {
+            draw(g, w, h, end, true);
+          } finally {
+            carrying = false;
+          }
+        };
       // Back to the true form: the film's opening and the 3D body read the form without picking it.
       pickForm(kind);
       return t < end;
@@ -878,111 +945,57 @@ function tape(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1) {
 }
 
 /** A tape lying round something: a band of even height `tw` straight up and down at every point, the way a
- *  tape looks wrapped round a body (a stroked line fattens at the sides into a plate). Marks hang from its
- *  top edge; `marks` off draws a plain band, for the back. */
+ *  tape looks wrapped round a body (a stroked line fattens at the sides into a plate). Drawn in the house's hand, like the
+ *  form's stand (Cat's 2B, Dec 17: "more in the drawing style"): flat cloth with the form's ink line along both edges, an
+ *  ink tick at each centimetre hanging from the top edge (every fifth a little longer, as a ruler drawn by hand), and a
+ *  flat black end with a pen stroke of shine. `marks` off draws a plain band, for the back. */
 function band(g: CanvasRenderingContext2D, pts: Pt[], tw: number, alpha = 1, marks = true) {
   if (pts.length < 2 || alpha <= 0) return;
-  const outline = (dy: number) => {
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y - tw / 2 + dy) : g.moveTo(x, y - tw / 2 + dy)));
-    for (let i = pts.length - 1; i >= 0; i--) g.lineTo(pts[i][0], pts[i][1] + tw / 2 + dy);
-    g.closePath();
-  };
-  // A real cloth tape (Cat's T1, Dec 5: "make that tape measure look real, like fabric", like her own in the social
-  // clips): a faint shadow where it lies on the form, champagne cloth with fine threads running along it, a soft light
-  // on its upper half.
-  if (marks) {
-    g.globalAlpha = alpha * 0.16;
-    g.fillStyle = '#1d1a17';
-    outline(tw * 0.09);
-    g.fill();
-  }
+  const u = tw / STRIP_PX;
+  const edge = (side: number) => pts.map(([x, y]): Pt => [x, y + (side * tw) / 2]);
+  const top = edge(-1), bot = edge(1);
   g.globalAlpha = alpha;
   g.fillStyle = tapeFill;
-  outline(0);
+  g.beginPath();
+  top.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+  for (let i = bot.length - 1; i >= 0; i--) g.lineTo(bot[i][0], bot[i][1]);
+  g.closePath();
   g.fill();
-  const along = (off: number) => {
-    g.beginPath();
-    pts.forEach(([x, y], i) => (i ? g.lineTo(x, y + off) : g.moveTo(x, y + off)));
-    g.stroke();
-  };
-  g.save();
-  outline(0);
-  g.clip();
-  g.strokeStyle = '#000';
-  g.lineWidth = Math.max(0.35, tw * 0.02);
-  for (let k = -6; k <= 6; k++) {
-    g.globalAlpha = alpha * (k % 2 ? 0.015 : 0.03);
-    along((k / 13) * tw);
-  }
-  const top = Math.min(...pts.map((q) => q[1])) - tw, bottom = Math.max(...pts.map((q) => q[1])) + tw;
-  const light = g.createLinearGradient(0, pts[0][1] - tw / 2, 0, pts[0][1] + tw / 2);
-  light.addColorStop(0, 'rgba(255,255,255,.26)');
-  light.addColorStop(0.45, 'rgba(255,255,255,0)');
-  light.addColorStop(1, 'rgba(0,0,0,.07)');
-  g.globalAlpha = alpha;
-  g.fillStyle = light;
-  g.fillRect(-1e4, top, 2e4, bottom - top);
-  g.restore();
-  // A fine darker hem along both edges, so the tape reads as a crisp woven strip and not a soft blur (Cat, Dec 10).
-  g.strokeStyle = TAPE_INK;
-  g.lineWidth = Math.max(0.5, tw * 0.035);
-  g.globalAlpha = alpha * 0.45;
-  along(-tw / 2);
-  along(tw / 2);
+  // The calico form's ink on the cloth tape; with the eye closed (line form) the champagne line would vanish on the ivory
+  // tape, so the tape's own dark ink.
+  g.strokeStyle = tapeFill === TAPE_CLOTH ? ink.gild : TAPE_INK;
+  g.lineWidth = Math.max(1, tw * 0.05);
+  g.lineCap = 'round';
+  path(g, top);
+  path(g, bot);
   if (marks) {
-    // As on Cat's own tape: a fine line right across at each centimetre, the millimetres as short ticks on the top
-    // edge and the inches as short ticks on the bottom edge, counted from the metal end at pts[0]. No numbers
-    // (Cat, 2026-10-28): drawn at the screen's scale, not the body's, they read as a tiny waist.
-    const u = tw / STRIP_PX;
+    // No numbers (Cat, 2026-10-28): drawn at the screen's scale, not the body's, they read as a tiny waist. Counted from
+    // the end at pts[0].
     const cm = 3.9 * u * 5;
-    g.strokeStyle = TAPE_INK;
-    g.lineCap = 'butt';
-    const along1 = (step: number, mark: (x: number, y: number, k: number, nx: number, ny: number) => void) => {
-      let acc = 0, k = 0;
-      for (let i = 1; i < pts.length; i++) {
-        const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
-        const d = Math.hypot(x1 - x0, y1 - y0);
-        if (!d) continue;
-        while (acc + d >= k * step) {
-          const f = (k * step - acc) / d;
-          mark(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f, k, 0, 1);
-          k++;
-        }
-        acc += d;
+    let acc = 0, k = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i];
+      const d = Math.hypot(x1 - x0, y1 - y0);
+      if (!d) continue;
+      while (acc + d >= k * cm) {
+        const f = (k * cm - acc) / d, x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f - tw / 2;
+        const five = k % 5 === 0;
+        g.lineWidth = Math.max(0.7, u * (five ? 0.85 : 0.65));
+        stroke(g, [x, y], [x, y + tw * (five ? 0.62 : 0.4)]);
+        k++;
       }
-    };
-    const across = (x: number, y: number, nx: number, ny: number, a: number, b: number) =>
-      stroke(g, [x + nx * a, y + ny * a], [x + nx * b, y + ny * b]);
-    g.lineWidth = Math.max(0.35, u * 0.55);
-    along1(cm / 5, (x, y, k, nx, ny) => {
-      const at = k % 5 === 0;
-      g.globalAlpha = alpha * (at ? 0.95 : 0.8);
-      across(x, y, nx, ny, -tw / 2, at ? tw / 2 : -tw / 2 + 3 * u);
-    });
-    g.globalAlpha = alpha * 0.8;
-    along1(cm * 2.54, (x, y, _k, nx, ny) => across(x, y, nx, ny, tw / 2 - 3.5 * u, tw / 2));
-    // The metal end, fine and silver like the tip of Cat's tape (Cat, Dec 5: "refined and delicate"): a narrow cap
-    // flush with the cloth, brushed light across its width, a hairline of shine along the top and the crimp where it
-    // grips the tape.
+      acc += d;
+    }
+    // The end: flat black with the ink line and a short stroke of shine, like the stand's knob.
     const [hx, hy] = pts[0];
-    const L = 4;
-    const metal = g.createLinearGradient(0, hy - tw / 2, 0, hy + tw / 2);
-    metal.addColorStop(0, '#9aa0a6');
-    metal.addColorStop(0.32, '#f4f5f6');
-    metal.addColorStop(0.58, '#d2d6da');
-    metal.addColorStop(1, '#868b91');
-    g.globalAlpha = alpha;
-    g.fillStyle = metal;
-    g.fillRect(hx - L * u, hy - tw / 2 - 0.2 * u, L * u, tw + 0.4 * u);
-    g.strokeStyle = '#5d6268';
-    g.lineWidth = Math.max(0.3, 0.35 * u);
-    g.globalAlpha = alpha * 0.6;
-    stroke(g, [hx - 0.6 * u, hy - tw / 2], [hx - 0.6 * u, hy + tw / 2]);
-    g.strokeStyle = 'rgba(255,255,255,.75)';
-    g.globalAlpha = alpha;
-    stroke(g, [hx - (L - 0.4) * u, hy - tw / 2 + 0.3 * u], [hx - 0.9 * u, hy - tw / 2 + 0.3 * u]);
-    g.lineCap = 'round';
+    const L = 4.5;
+    g.fillStyle = STAND.main;
+    g.fillRect(hx - L * u, hy - tw / 2 - 0.3 * u, L * u, tw + 0.6 * u);
+    g.lineWidth = Math.max(1, tw * 0.05);
+    g.strokeRect(hx - L * u, hy - tw / 2 - 0.3 * u, L * u, tw + 0.6 * u);
+    g.strokeStyle = STAND.shine;
+    g.lineWidth = Math.max(0.7, u * 0.5);
+    stroke(g, [hx - (L - 1) * u, hy - tw / 2 + 1.2 * u], [hx - 1.4 * u, hy - tw / 2 + 1.2 * u]);
   }
   g.globalAlpha = 1;
 }
@@ -1384,6 +1397,42 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
   g.fill();
+  // Standing as a dress form (Cat's 1I, Dec 17): a soft light, a smooth neck with its cap, the legs giving way to a stand.
+  const stand = onStand || filmStand();
+  if (stand) {
+    // A soft light from the upper left: each row shaded across its own width, so the cloth reads round.
+    g.save();
+    g.beginPath();
+    outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.closePath();
+    g.clip();
+    // Row by row, one CSS pixel at a time and edge to edge, so the rows never overlap into stripes.
+    // Down to the cut only: paintStand clears everything below it.
+    const top = Math.floor(Y(ys[0])), foot = Math.ceil(Y(STAND_CUT) + 1);
+    for (let py = top; py < foot; py++) {
+      const y = 0.1 + (py + 0.5 - Y(0.1)) / S;
+      const half = (y < 0.82 ? R(Math.max(y, ys[0])) : outer(y)) * S;
+      const x0 = cx - half, x1 = cx + half;
+      const gr = g.createLinearGradient(x0, 0, x1, 0);
+      gr.addColorStop(0, 'rgba(60,48,32,0.12)');
+      gr.addColorStop(0.14, 'rgba(255,252,244,0.10)');
+      gr.addColorStop(0.32, 'rgba(255,252,244,0.20)');
+      gr.addColorStop(0.55, 'rgba(255,252,244,0)');
+      gr.addColorStop(0.82, 'rgba(60,48,32,0.08)');
+      gr.addColorStop(1, 'rgba(60,48,32,0.24)');
+      g.fillStyle = gr;
+      g.fillRect(x0 - 2, py, x1 - x0 + 4, 1);
+    }
+    // A little shade under the bust and at the waist, where the body turns away from the light.
+    const sh = g.createLinearGradient(0, Y(-0.7), 0, Y(0.5));
+    sh.addColorStop(0, 'rgba(60,48,32,0)');
+    sh.addColorStop(0.45, 'rgba(60,48,32,0.07)');
+    sh.addColorStop(1, 'rgba(60,48,32,0)');
+    g.fillStyle = sh;
+    g.fillRect(cx - S, Y(-0.7), 2 * S, Y(0.5) - Y(-0.7));
+    g.restore();
+    paintNeckCap(g, cx, Y(ys[0]), R(ys[0]) * S, lw);
+  }
   g.strokeStyle = ink.gild;
   g.lineWidth = Math.max(1.1, lw * 0.95);
   for (const sx of [-1, 1]) {
@@ -1402,6 +1451,9 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   const seams = turning
     ? TURN_SEAMS.map((sm) => ({ a: sm.even + (sm.rest - sm.even) * rest, kind: sm.kind as string | undefined }))
     : SEAM_ANGLES.map((a) => ({ a, kind: undefined as string | undefined }));
+  // On the stand the neck stays smooth: the seams start at the cover's neckline rather than running up to the cap (Cat,
+  // Dec 17: "the form lines stick up too much, make it smooth").
+  const sys = stand ? ys.filter((y) => y >= -1.49) : ys;
   for (const { a, kind } of seams) {
     const th = a - spin;
     if (Math.sin(th) <= 1e-6) continue;
@@ -1423,7 +1475,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       // Turning, every line runs the same length (to the top of the legs), easing back to its own as it settles.
       const r = kind ? rest : 1;
       const maxY = 2.1 * r + (CROTCH - 0.02) * (1 - r), fadeY = 1.5 * r + 1.1 * (1 - r);
-      const pts = [...ys, ...down.filter((y) => y < maxY)].map((y): Pt => {
+      const pts = [...sys, ...down.filter((y) => y < maxY)].map((y): Pt => {
         const [x0, y0] = onBody(Math.min(y, 1.3));
         const q = smooth((y - 0.7) / 0.8) * toLeg;
         // The seam's drop for the body's round eases away by 1.3, where the leg takes over, rather than stopping there: a
@@ -1431,7 +1483,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
         const drop = (y0 - Y(Math.min(y, 1.3))) * (1 - smooth((y - 1.0) / 0.3));
         return [x0 + (cx + sx * legMid(y) * S - x0) * q, Y(y) + drop];
       });
-      const fadeFrom = pts.findIndex((_, i) => [...ys, ...down][i] >= fadeY);
+      const fadeFrom = pts.findIndex((_, i) => [...sys, ...down][i] >= fadeY);
       g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom + 1));
       for (let i = fadeFrom; i < pts.length - 1; i++) {
@@ -1442,7 +1494,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
       // The centre front ends at the crotch; the lines at the sides fade out over the hip.
       const r = kind ? rest : 1;
       const to = centre ? CROTCH - 0.02 : 1.15 * r + (CROTCH - 0.02) * (1 - r);
-      const pts = ys.concat(down).filter((y) => y < to).map(onBody);
+      const pts = sys.concat(down).filter((y) => y < to).map(onBody);
       const fadeFrom = Math.floor(pts.length * (centre ? 0.8 + 0.2 * r : 0.8));
       g.globalAlpha = 0.7 * edge;
       path(g, pts.slice(0, fadeFrom));
@@ -1458,6 +1510,129 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   g.ellipse(cx, Y(-1.47), R(-1.47) * S, R(-1.47) * S * DEPTH, 0, 0, Math.PI);
   g.stroke();
   g.globalAlpha = 1;
+  if (stand) paintStand(g, S, cx, Y(STAND_CUT), outer(STAND_CUT) * S, lw);
+}
+
+/** The neck's flat top, as on a real dress form: an oval of the cloth a shade darker, then (as the stand comes in) the
+ *  cap on it, drawn in the house's hand: a flat black plate, a short post and a round knob with the ink line round them
+ *  and a pen stroke of shine. `nr` is the neck's half width at its top, `y0` where the top sits. */
+function paintNeckCap(g: CanvasRenderingContext2D, cx: number, y0: number, nr: number, lw: number) {
+  const ry = nr * DEPTH * 2.2;
+  g.fillStyle = '#ddd2ba';
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1, lw * 0.8);
+  g.beginPath();
+  g.ellipse(cx, y0, nr, ry, 0, 0, 2 * Math.PI);
+  g.fill();
+  g.stroke();
+  if (standIn <= 0) return;
+  g.save();
+  g.globalAlpha = standIn;
+  const pr = nr * 0.86, band = nr * 0.16;
+  g.lineWidth = Math.max(1, lw * 0.85);
+  g.fillStyle = STAND.main;
+  g.beginPath();
+  g.ellipse(cx, y0, pr, ry * 0.86, 0, 0, Math.PI);
+  g.lineTo(cx - pr, y0 - band);
+  g.ellipse(cx, y0 - band, pr, ry * 0.86, 0, Math.PI, 2 * Math.PI);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  g.fillStyle = STAND.light;
+  g.beginPath();
+  g.ellipse(cx, y0 - band, pr, ry * 0.86, 0, 0, 2 * Math.PI);
+  g.fill();
+  g.stroke();
+  const pw = nr * 0.16, ph = nr * 0.5;
+  g.fillStyle = STAND.main;
+  g.fillRect(cx - pw, y0 - band - ph, 2 * pw, ph);
+  g.strokeRect(cx - pw, y0 - band - ph, 2 * pw, ph);
+  const br = nr * 0.3, by = y0 - band - ph - br * 0.85;
+  g.beginPath();
+  g.arc(cx, by, br, 0, 2 * Math.PI);
+  g.fill();
+  g.stroke();
+  // A short stroke for its shine, as a pen would draw it.
+  g.lineWidth = Math.max(0.8, lw * 0.6);
+  g.strokeStyle = STAND.shine;
+  g.beginPath();
+  g.arc(cx, by, br * 0.6, Math.PI * 1.1, Math.PI * 1.45);
+  g.stroke();
+  g.restore();
+}
+
+/** Below the cut: no legs, the form ends at its cut edge, and the stand (a thin black pole fading into the wall below,
+ *  and its fitting) comes in under it. The paper becomes the form already cut, the loading screen clearing below the cut
+ *  as the hips draw down (a fading hem read as a pale smear, Cat's frame-by-frame check, Dec 17), and the stand fades in
+ *  after. `yb` is the cut's height on the canvas, `rx` the form's half width there. */
+function paintStand(g: CanvasRenderingContext2D, S: number, cx: number, yb: number, rx: number, lw: number) {
+  g.save();
+  g.globalCompositeOperation = 'destination-out';
+  g.fillStyle = '#000';
+  g.fillRect(cx - 4 * S, yb, 8 * S, 6 * S);
+  g.restore();
+  const ry = rx * DEPTH;
+  paintPole(g, S, cx, yb, ry, lw, standIn);
+  paintCutEdge(g, cx, yb, rx, lw);
+}
+
+/** The stand's pole and its fitting at `alpha`: the pole fades into the wall over its lower half. Drawn first, so the
+ *  form's cut edge sits over its top. */
+function paintPole(g: CanvasRenderingContext2D, S: number, cx: number, yb: number, ry: number, lw: number, alpha: number) {
+  if (alpha <= 0) return;
+  // The pole first, so the form's cut edge sits over its top; it fades into the wall over its lower half.
+  const pw = 0.032 * S, len = 3.4 * S;
+  g.save();
+  g.globalAlpha = alpha;
+  g.fillStyle = STAND.main;
+  g.fillRect(cx - pw, yb, 2 * pw, len);
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1, lw * 0.85);
+  stroke(g, [cx - pw, yb], [cx - pw, yb + len]);
+  stroke(g, [cx + pw, yb], [cx + pw, yb + len]);
+  const out = g.createLinearGradient(0, yb + len * 0.5, 0, yb + len);
+  out.addColorStop(0, 'rgba(0,0,0,0)');
+  out.addColorStop(1, 'rgba(0,0,0,1)');
+  g.globalCompositeOperation = 'destination-out';
+  g.globalAlpha = 1;
+  g.fillStyle = out;
+  g.fillRect(cx - pw - 1, yb + len * 0.5, 2 * pw + 2, len * 0.5 + 1);
+  g.restore();
+  g.save();
+  g.globalAlpha = alpha;
+  const fw = 0.055 * S, fh = 0.07 * S;
+  g.fillStyle = STAND.light;
+  g.fillRect(cx - fw, yb + ry * 0.6, 2 * fw, fh);
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1, lw * 0.85);
+  g.strokeRect(cx - fw, yb + ry * 0.6, 2 * fw, fh);
+  g.restore();
+}
+
+/** The form's cut edge: the front half of its round, the cloth a little in shade underneath. */
+function paintCutEdge(g: CanvasRenderingContext2D, cx: number, yb: number, rx: number, lw: number) {
+  const ry = rx * DEPTH;
+  g.save();
+  g.globalAlpha = 1;
+  g.fillStyle = ink.ground;
+  g.beginPath();
+  g.ellipse(cx, yb, rx, ry, 0, 0, Math.PI);
+  g.closePath();
+  g.fill();
+  g.fillStyle = 'rgba(60,48,32,0.10)';
+  g.fill();
+  g.strokeStyle = ink.gild;
+  g.lineWidth = Math.max(1.1, lw * 0.95);
+  g.beginPath();
+  g.ellipse(cx, yb, rx, ry, 0, 0, Math.PI);
+  g.stroke();
+  g.restore();
+}
+
+/** Where the welcome's standing form is cut, on its canvas: the loading screen clears the paper below it as the paper
+ *  becomes the form, so the two end on the same edge. */
+export function welcomeCut(w: number, h: number, whole: boolean, seen?: number) {
+  return welcomeLayout(w, h, false, whole, seen).Y(STAND_CUT);
 }
 
 /** One frame of a measuring page: `z` is how far the camera has come (0 to 1), `p` how far the tape has played. The
@@ -1515,8 +1690,9 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
   } else {
     paintCalicoFigure(g, S, cx, Y, lw, spin);
     if (arms) paintArms(g, S, cx, lw, Y);
-    // The head plain calico with its outline: no lines across it, as the body has none.
-    paintHead(g, S, cx, Y, lw, () => 0, spin);
+    // The head plain calico with its outline: no lines across it, as the body has none. Recording the film, the form
+    // stands as at its opening instead, with its cap.
+    if (!filmStand()) paintHead(g, S, cx, Y, lw, () => 0, spin);
   }
   if (t && startsAtWaist(t)) paintWaistString(g, S, cx, Y, lw);
   // The floor, faint and dashed, when the measure goes down to it.

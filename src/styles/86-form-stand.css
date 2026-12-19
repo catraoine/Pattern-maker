@@ -1,0 +1,69 @@
+/* The welcome's form stands as a dress form on its stand (Cat's 1I, Dec 17), framed from its cap down, so "How it works"
+   and the play button move with it onto its chest (ContourForm sets --form-chest where it draws the form), on the
+   waitlist too, which draws the same form. */
+html[data-welcome='wall'] .welcome .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+  top: var(--form-chest, 30%);
+}
+/* On a computer the words as on a phone: at the computer's 44px they ran wider than the standing form's shoulders. */
+@media (min-width: 900px) {
+  html[data-welcome='wall'][data-ground='wall'] .welcome .welcome-card:not(.measure-step) .tour-play-label {
+    font-size: 34px;
+  }
+}
+
+/* The phone's welcome card a little smaller, its space even all round: as much between the line and Begin, and Begin
+   and the fine print, as above the title and below the fine print (Cat, Dec 17: "make the card slightly smaller with
+   more even padding"; the gaps were 46 and 60px against 23 above, more on a tall phone, where the fine print was pushed
+   to the foot of the screen). Moved, as 82-welcome-match.css moves them, so the form's room is unchanged; the card ends
+   under the fine print, measured by WelcomeScreen (--words-h, title to the foot of the fine print). Welcome back keeps
+   its own even card (Dec 15). */
+@media (max-width: 959.98px) and (min-height: 621px) {
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step):not(:has(.resume-go)) > .stack {
+    top: -54px;
+  }
+  html[data-welcome='wall'] .welcome:not(.waitlist-page, .form-room) .welcome-card:not(.measure-step):not(:has(.resume-go)) > .fineprint {
+    top: -44px;
+    /* The space it took above its words kept below them, so the form's room above Begin stays what it was (the measuring
+       pages draw the form at the welcome's height; begin-form-size.spec.ts). */
+    margin-top: 0;
+    padding-top: 0;
+    margin-bottom: 20px;
+  }
+  html[data-welcome='wall'] .welcome:not(.leaving, .pulling, .waitlist-page, .form-room) .welcome-card:not(.measure-step):not(:has(.resume-go))::before {
+    bottom: auto;
+    height: calc(var(--words-h, 300px) + 22px + 24px);
+  }
+}
+
+/* On a computer the standing form takes the window's height, from just under the stamp to near its foot, so it is drawn
+   bigger (Cat, Dec 17: "on laptop is it going to be bigger"), on the welcome and the waitlist alike. The words beside it
+   keep their place. */
+@media (min-width: 960px) and (min-aspect-ratio: 1/1) {
+  html[data-welcome='wall'] .welcome .welcome-card:not(.measure-step) > .welcome-hero {
+    margin-top: -88px;
+    margin-bottom: -40px;
+  }
+}
+
+/* The waitlist on a phone opens with the whole stand form in view, its neck cap above and its stand below the cut, before
+   the words slide up over it (Cat, Dec 18: "neck and pole in view as card slides up"). The picture reaches down past
+   its frame into the empty wall under it, so the form keeps the welcome's size; then it keeps that height as the frame
+   shrinks over it. */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-hero {
+    overflow: visible;
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-hero canvas {
+    height: calc(100svh - 60px);
+    bottom: auto;
+  }
+  /* A narrower picture draws the form at the waitlist's size before today, a little smaller than the welcome's, so once the words are up How it works and its
+     play button still sit on the chest above them. */
+  html[data-welcome='wall'] .waitlist-page .welcome-hero canvas {
+    width: min(100%, 300px);
+    left: calc(50% - min(50%, 150px));
+  }
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero canvas {
+    height: var(--curtain-canvas-h, var(--curtain-h, 100%));
+  }
+}
