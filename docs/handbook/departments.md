@@ -31,14 +31,15 @@ older one-off threads it used to list are closed and their work sits with the de
 
 - **Company status** is the first tab of the Planning hub (Claude Doc). It shows what is waiting on
   Cat, promises due in the next two weeks, open findings counts, and every department's thread, what
-  it is doing and what it waits on. Chief of Staff refreshes it every morning at 7:37 am Vancouver
-  time.
+  it is doing and what it waits on. Chief of Staff refreshes it every Monday at 7:37 am Vancouver
+  time (daily until Dec 18, 2026; daily asks stay on the Still waiting on you list).
 - **Asking Cat:** departments ask Cat directly, as things come up. Each thread that asks Cat a choice
   also adds one row to the waiting list (`morning-batch/queue.md` in project files) and moves it to
   Answered when she answers.
 - **Still waiting on you:** weekdays just before 6 pm and weekends just before 10 am, Chief of Staff posts one reminder with every
   question still unanswered from the day before or earlier, plus open decision cards and stuck
-  threads, answerable with letters ("1A 2B") or "recs". It never asks anything new. On Mondays the
+  threads, answerable with letters ("1A 2B") or "recs". Since Dec 18 it also carries the day's send batch
+  (the old separate 6 pm send batch nudge), so Cat gets one list. It never asks anything new. On Mondays the
   same list also goes into part 1 of the 8 am review.
 - Before a thread is closed or merged, its scheduled tasks, open cards, findings and promises move
   to their new owner, and nothing may still point at the closed thread.
@@ -47,9 +48,14 @@ older one-off threads it used to list are closed and their work sits with the de
 creates is linked from it. **Cat's to-do list** (Claude Doc) holds everything only she can do;
 add or tick items there.
 
-Scheduled routines: Mon/Wed/Fri email check (routes each email to the owning thread), Wed/Sun fit
-report reader, Sunday "waiting on Cat" digest, Monday social + community actions, weekly SR&ED log,
-Jan 1 + Aug 1 trend check for the next collection, nightly All round sweep read (3:37am), nightly Quality checks read, weekly Fable All round eye check (Wed 11:13am), Monday code review of the week's merges, Jan 18 In testing review, tax reminders.
+Scheduled routines (busy work check, Dec 18): Mon/Wed/Fri email check (routes each email to the owning thread), tester inbox
+check every 2 hours to Jan 27 (it also reads the in-app help box notes; the hourly help box check is retired), Wed/Sun fit
+report reader, nightly bug hunt (3:30 am), CLO nights only when a real check is queued (no idle list), weekly Fable All
+round eye check (Wed 11:13am), Monday code review of the week's merges, Monday social + community actions (one message,
+carrying the social scroll sweep's gaps), weekly SR&ED log, weekly Drive backup and storage archive, Sunday department
+connect rounds and Monday settle, fabric catalogue and tech stack map monthly until early March then weekly, Jan 1 + Aug 1
+trend check for the next collection, Jan 18 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
+Sunday "waiting on Cat" digest and the nightly All round sweep read (both replaced in November).
 
 ## Two checks every department runs (Cat, Dec 4)
 
