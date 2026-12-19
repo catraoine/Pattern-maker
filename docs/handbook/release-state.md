@@ -4,12 +4,8 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GV** (Dec 18, Cat's 5:42 pm "Ship"): the welcome and waitlist form stands on a drawn black stand, with
-the How it works film re-cut to match; the waitlist plays the opening for everyone, tap to skip; the founding line reads
-"The first 250 on the waitlist"; photo reading drafts dresses with no waist seam without one and asks "Did we read it
-right?" (shared photos deleted after 90 days, privacy policy dated 18 December 2026); In testing feedback questions after
-sewing and after measuring; handbook training and feedback-loop notes. On top of GU. Rollback = release GU. Releases CW to
-GV went out Nov 17 to Dec 18;
+Live: **release GW** (Dec 19, Cat's 1:09 pm "Ship"): the link preview picture shows the form on its stand and the
+"first 250 on the waitlist" line. On top of GV. Rollback = release GV. Releases CW to GW went out Nov 17 to Dec 19;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
