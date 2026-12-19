@@ -1451,9 +1451,9 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
   const seams = turning
     ? TURN_SEAMS.map((sm) => ({ a: sm.even + (sm.rest - sm.even) * rest, kind: sm.kind as string | undefined }))
     : SEAM_ANGLES.map((a) => ({ a, kind: undefined as string | undefined }));
-  // On the stand the neck stays smooth: the seams start at the cover's neckline rather than running up to the cap (Cat,
-  // Dec 17: "the form lines stick up too much, make it smooth").
-  const sys = stand ? ys.filter((y) => y >= -1.49) : ys;
+  // The seams run on up the neck to the cap (Cat, Dec 18: "I want the lines to go up the neck on the form"; before, on
+  // the stand they started at the cover's neckline, Dec 17: "the form lines stick up too much, make it smooth").
+  const sys = ys;
   for (const { a, kind } of seams) {
     const th = a - spin;
     if (Math.sin(th) <= 1e-6) continue;
