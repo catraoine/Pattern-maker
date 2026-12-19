@@ -8,7 +8,7 @@ export const OWNER = {
   address: 'Vancouver, British Columbia, Canada',
   email: 'hello@maisontrace.co',
   law: 'British Columbia and the federal laws of Canada that apply there',
-  effective: '12 November 2026',
+  effective: '18 December 2026',
   minimumAge: '16',
   liabilityCap: 'CA$50',
   courts: 'British Columbia, sitting in Vancouver',
@@ -41,7 +41,7 @@ export const PRIVACY: LegalDoc = {
     (ACCOUNTS
       ? 'Your measurements, the people you measure for and your saved patterns stay on your own device, and in your account if you choose to sign in, so they’re there on your other devices. We receive something from you only when you sign in (your email address and the work in your account), when'
       : 'Your measurements, the people you measure for and your saved patterns stay on your own device. We receive something from you only when') +
-    ' you use photo-to-pattern (we don’t keep that photo) or describe an idea in words (we don’t keep those either), choose to send us fit notes, or sign up as a fit tester, for news, or to hear when something new opens. The app also sends us a short report if it crashes, and anonymous counts of visits, with nothing that identifies you.',
+    ' you use photo-to-pattern (we don’t keep that photo unless you choose to share it with an answer) or describe an idea in words (we don’t keep those either), choose to send us fit notes, or sign up as a fit tester, for news, or to hear when something new opens. The app also sends us a short report if it crashes, and anonymous counts of visits, with nothing that identifies you.',
   sections: [
     {
       heading: 'Who we are',
@@ -74,7 +74,13 @@ export const PRIVACY: LegalDoc = {
               'Our server (Netlify)',
               'Only if you tick “Send these notes to Maison Tracé”',
             ],
-            ['Photos you choose for photo-to-pattern, and words you type to describe an idea', 'Sent for reading, then discarded', 'Yes, briefly'],
+            ['Photos you choose for photo-to-pattern, and words you type to describe an idea', 'Sent for reading, then discarded (unless you share a photo with a “Not quite” answer, below)', 'Yes, briefly'],
+            [
+              'Your answer to “Did we read it right?” (yes or not quite, what was off, any note you write, and the style as read and as drafted, with no name)',
+              'Our server (Netlify)',
+              'Only if you tap Yes or Send',
+            ],
+            ['A photo you choose to share with a “Not quite” answer', 'Our server (Netlify), deleted after 90 days', 'Only if you tick “Share this photo with Maison Tracé”'],
             ['Your IP address and basic request details', 'Our hosting provider’s logs', 'Yes, as part of serving the site'],
             [
               'Crash reports (the error, the screen you were on, the app version, your browser’s name and version, and the time; never measurements, names or photos)',
@@ -95,7 +101,7 @@ export const PRIVACY: LegalDoc = {
             ['Your email, and the link you arrived by (such as an Instagram link), if you join the waitlist or sign up for news; on the waitlist, also the language you sew in (kept on our server only)', 'Our server (Netlify) and our newsletter service (Kit)', 'Only if you sign up'],
             ['Your email, what you asked to hear about, and the pattern on screen or the city you picked, if you ask to hear when something opens (such as printing by post, a founding place, Atelier Nights tickets or early access for brands)', 'Our server (Netlify)', 'Only if you sign up'],
             ['Your Founding Atelier number and whether you were a fit tester, filed under a scrambled code made from your email (not the email itself), if you are one of the first 250 members', 'Our server (Netlify)', 'Only if you join the waitlist or test for us'],
-            ['A scrambled code made from your IP address', 'Our photo, fit-note and sign-up and founding-check counters, for one day', 'Yes'],
+            ['A scrambled code made from your IP address', 'Our photo, answer, fit-note and sign-up and founding-check counters, for one day', 'Yes'],
           ],
         },
         ACCOUNTS
@@ -121,9 +127,10 @@ export const PRIVACY: LegalDoc = {
     {
       heading: 'Photo-to-pattern and the companies we work with',
       body: [
-        'How a photo is read.|When you choose a photo, the app shrinks it on your device and sends it to our server. Our server passes it to Claude, an AI model made by Anthropic, which describes the garment’s style (fit, shape, length, fullness, neckline, sleeves and details). We send back the style and the photo is discarded. If you ask the app to check its drawing against your photo, the photo and the app’s drawing are sent once more, in the same way. We don’t store your photo, and we never send your measurements or name with it.',
+        'How a photo is read.|When you choose a photo, the app shrinks it on your device and sends it to our server. Our server passes it to Claude, an AI model made by Anthropic, which describes the garment’s style (fit, shape, length, fullness, neckline, sleeves and details). We send back the style and the photo is discarded. If you ask the app to check its drawing against your photo, the photo and the app’s drawing are sent once more, in the same way. We don’t store your photo unless you choose to share it with a “Not quite” answer (below), and we never send your measurements or name with it.',
         'Describing an idea in words.|If you type what you’d like to make instead of choosing a photo, the words you type are sent to our server and on to Claude in the same way, and aren’t stored. Please don’t put your name or anyone else’s in them.',
         'Describing your toile in words.|If you type what you see when you try on your toile, the words you type and which garment it is are sent to our server and on to Claude in the same way, so it can pick the matching problems from the fitting list. They aren’t stored, and we never send your measurements or name with them.',
+        'Did we read it right?|After a photo is read, the app asks whether it read it right. If you tap Yes, or tap Not quite and Send, we receive your answer, what you said was off, any note you write, and the style as it was read and as you drafted it. We don’t receive your name or measurements, so please leave names out of your note. Your photo is only sent with the answer if you tick “Share this photo with Maison Tracé”; then it’s kept privately on our server, seen only by us, used only to check and improve how photos are read, and deleted after 90 days. We count answers each day under the same scrambled code as photo readings, so the service can’t be flooded, and we don’t store your IP address with them.',
         'Please only use photos you have the right to use. If a person appears in the photo, make sure they’re happy for it to be used this way. A garment laid flat works too.',
         'Daily photo limits.|Each visitor gets a set number of photo readings a day. To count them we turn your IP address into a scrambled code (a one-way hash) and keep a tally for that day. We don’t store the address itself.',
         {
@@ -132,8 +139,8 @@ export const PRIVACY: LegalDoc = {
             ['Anthropic', 'Reads the style from your photo, or from the words you type to describe an idea, and picks the fitting problems that match the words you type about your toile', 'The photo (and, for a drawing check, the app’s drawing), or your typed description'],
             [
               'Netlify',
-              'Hosts the site and runs our server code, including the daily counters, and stores fit notes, Help & feedback notes, crash reports, daily visit totals and sign-ups',
-              'Your IP address, request details, the photo in transit, fit notes, Help & feedback notes and sign-ups you send, and crash reports',
+              'Hosts the site and runs our server code, including the daily counters, and stores fit notes, answers to “Did we read it right?” and photos shared with them, Help & feedback notes, crash reports, daily visit totals and sign-ups',
+              'Your IP address, request details, the photo in transit, fit notes, answers to “Did we read it right?” and any photo you share with one, Help & feedback notes and sign-ups you send, and crash reports',
             ],
             ['Kit', 'Keeps the waitlist and news list and sends those emails', 'Your email, the link you arrived by, and whether you open the emails'],
             ...(ACCOUNTS
@@ -156,7 +163,8 @@ export const PRIVACY: LegalDoc = {
         [
           'On your device: until you delete it. You can remove people and patterns in Your account, or clear everything by clearing your browser data for this site.',
           ...(ACCOUNTS ? ['In your account: until you delete it. Removing a person or pattern removes it from your account too, and Delete my account in Your account removes your email address and everything in the account at once.'] : []),
-          'Photos: not kept by us once the style has been read.',
+          'Photos: not kept by us once the style has been read, unless you share one with a “Not quite” answer; that photo is deleted after 90 days.',
+          'Answers to “Did we read it right?”: kept while we use them to improve how photos are read. They carry no name.',
           'Fit notes you send: kept while we use them to improve our patterns. Because they carry no name, we can’t match them to you later unless you tell us roughly when you sent one and what it said.',
           'Daily counters: one tally per day, keyed by the scrambled code.',
           'Notes from Help & feedback: kept while we work on what they raise, then deleted.',

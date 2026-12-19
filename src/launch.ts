@@ -88,7 +88,8 @@ export type TestingTool =
   | 'pattern_tools'
   | 'describe_fit'
   | 'read_aloud'
-  | 'menswear';
+  | 'menswear'
+  | 'read_right';
 
 export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; proof: string }> = {
   draw_lines: { name: 'Draw your lines', where: 'Style, Draw on your form', proof: 'fit testers draw a hem, a neckline and a side and the pattern follows' },
@@ -178,6 +179,8 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   jacket_collars: { name: 'Peak, shawl and funnel collars, wide and plunging lapels', where: 'the Collar and Lapels chips on a jacket or coat', proof: 'two testers sew a peak or shawl lapel and it rolls cleanly from the break point, the collar sitting flat at the back neck' },
   oversized: { name: 'Oversized and long tops', where: 'the Oversized fit and Long length chips on the top', proof: 'two testers sew an oversized long shirt and it hangs straight, its sleeves lifting without pulling' },
   new_details: { name: 'Ruffles, ruching, cape and balloon hem', where: 'the chips for each on the Style screens', proof: 'three testers sew a ruffled hem, ruched sides and a cape and each hangs as drawn' },
+  // Cat, Dec 18: every photo read asks, so the reader keeps learning; each shared miss can become a seam test case.
+  read_right: { name: 'Did we read it right? after a photo', where: 'Photo-to-pattern, the result screen', proof: 'twenty sewists answer it and every Not quite with a shared photo is checked against the photo, with none misfiled' },
 };
 
 /** What takes a garment's tag off: moving it to LAUNCH_GARMENTS once sewists score it at the fit gate. */

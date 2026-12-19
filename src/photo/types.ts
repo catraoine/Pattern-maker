@@ -215,3 +215,9 @@ export const MAX_IMAGE_BYTES = 4_000_000; // base64 text, well under Netlify's 6
 /** Close-ups a front reading takes with it: two, so the photos together stay under that limit. */
 export const MAX_CLOSEUPS = 2;
 export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+/** What a sewist can say was off in a reading, answering "Did we read it right?" with "Not quite". */
+export const OFF_KEYS = ['garment', 'shape', 'length', 'top', 'seam', 'detail'] as const;
+export type OffKey = (typeof OFF_KEYS)[number];
+/** The longest note sent with a "Not quite". */
+export const FEEDBACK_NOTE_MAX = 500;

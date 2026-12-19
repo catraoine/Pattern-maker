@@ -4,7 +4,7 @@ import { LENGTHS, type Length, type SkirtMeasurements, skirtFitOf } from '../eng
 import type { Unit } from '../measurements';
 import { photoToJpeg } from '../photo/image';
 import type { BackReading, BackResponse, PhotoError, PhotoReading, PhotoResponse, PieceKind, TopReading, TrousersReading, UnsureGroup } from '../photo/types';
-import { MAX_CLOSEUPS } from '../photo/types';
+import { FEEDBACK_NOTE_MAX, MAX_CLOSEUPS, type OffKey } from '../photo/types';
 import { GROUPS } from '../skirtChoices';
 import { PIECE_KINDS, PIECE_WORDS, aPiece, canCutInOne, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, withBack, fabricFor, pieceName, mainPiece, pieceNote, piecesToPick, proportionWords, skirtChoices, type PhotoBody } from '../photo/garments';
 import type { MyFabric } from '../engine/fabrics';
@@ -13,6 +13,7 @@ import { describePattern } from './describe';
 import { bodyOutline } from '../ui/bodyOutline';
 import { testerHeaders } from '../ui/testerHeaders';
 import { InfoButton } from '../ui/InfoPage';
+import { TestingTag } from '../ui/TestingTag';
 import type { PhotoSource } from '../photo/check';
 
 interface Props {
@@ -126,6 +127,15 @@ export const listWords = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.
 const backLine = (words: string, listed: boolean) =>
   words ? `${words[0].toUpperCase()}${words.slice(1)}.` : listed ? 'Its back details are listed below.' : 'A plain back, as drafted.';
 
+const OFF: [OffKey, string][] = [
+  ['garment', 'The garment'],
+  ['shape', 'The shape'],
+  ['length', 'The length'],
+  ['top', 'Neckline or sleeves'],
+  ['seam', 'The waist seam'],
+  ['detail', 'A detail'],
+];
+
 /** Skirts and dresses show the shape, length and fit to change here; the rest change on their style screen. */
 const hasSkirt = (g: PieceKind) => g === 'skirt' || g === 'dress';
 
@@ -196,6 +206,16 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
   const [editing, setEditing] = useState(false);
   // The sewist's own answer on the dress's waist seam, over the photo's (undefined: as the photo reads).
   const [seamPick, setSeamPick] = useState<boolean>();
+  // Did we read it right? (Cat, Dec 18: every read asks, and a "no" asks what was off, so the reader keeps learning).
+  // The answer is sent with the reading as the reader gave it; the photo only when the sewist ticks Share.
+  const [verdict, setVerdict] = useState<'none' | 'yes' | 'no' | 'sending' | 'sent' | 'unsent'>('none');
+  const [off, setOff] = useState<OffKey[]>([]);
+  const [share, setShare] = useState(false);
+  // "Not now" folds the question to one link for this photo; it asks again on the next one.
+  const [putOff, setPutOff] = useState(false);
+  const [fixNote, setFixNote] = useState('');
+  // The reading before the sewist answered any question on it, so the answer says what the reader itself got wrong.
+  const asRead = useRef<PhotoReading>();
   const [stage, setStage] = useState(0);
   const [tape, setTape] = useState('');
   // The one question an unsure reading asks, once answered, stays answered for this photo.
@@ -267,6 +287,12 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       const r = data.reading;
       if (r.garment === 'none') return fail('no_garment');
       setReading(r);
+      asRead.current = r;
+      setVerdict('none');
+      setPutOff(false);
+      setOff([]);
+      setShare(false);
+      setFixNote('');
       const g = mainPiece(r) ?? 'skirt';
       setPiece(g);
       setSeamPick(undefined);
@@ -312,6 +338,13 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       setCloseBefore(JSON.stringify(final()));
       setCloseups(close);
       setReading(data.reading);
+      // The close-up's reading is the reader's own too, and it's the one on screen now: ask about it afresh.
+      asRead.current = data.reading;
+      setVerdict('none');
+      setPutOff(false);
+      setOff([]);
+      setShare(false);
+      setFixNote('');
       setSeamPick(undefined);
       setChoices(skirtChoices(data.reading, piece === 'dress' ? 'dress' : 'skirt'));
       setAnswered(false);
@@ -549,7 +582,41 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     );
   }
 
+  /** Sends the answer to "Did we read it right?". A "Yes" goes quietly; a "Not quite" says if it couldn't be sent. */
+  const sendVerdict = async (v: 'yes' | 'no') => {
+    // One answer for each reading.
+    if (verdict === 'yes' || verdict === 'sending' || verdict === 'sent') return;
+    const askedAbout = asRead.current;
+    const said = v === 'yes' ? { off: [], note: '' } : { off, note: fixNote.trim() };
+    const photo = v === 'no' && share && sent ? { photo: sent } : {};
+    if (v === 'no') setVerdict('sending');
+    try {
+      const res = await fetch('/.netlify/functions/read-feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ verdict: v, ...said, reading: asRead.current ?? reading, piece, drafted: final(), ...photo }),
+      });
+      // A new photo read while this was sending has its own question: leave it be.
+      if (v === 'no' && asRead.current === askedAbout) setVerdict(res.ok ? 'sent' : 'unsent');
+    } catch {
+      if (v === 'no' && asRead.current === askedAbout) setVerdict('unsent');
+    }
+    if (v === 'no' && asRead.current === askedAbout) setMore('none');
+  };
+
   const torn = answered ? undefined : tornBetween(reading, piece);
+  // The panel asks what was off until the reading is answered; after that it only changes the garment.
+  const asking = verdict === 'none' || verdict === 'no' || verdict === 'sending';
+  // While answering, picking the garment keeps the panel open, so Send is still there.
+  const garmentChips = (answering: boolean) => (
+    <div className="chips">
+      {PIECE_KINDS.map((g) => (
+        <button key={g} type="button" className={g === piece ? 'chip on' : 'chip'} aria-pressed={g === piece} onClick={() => (choose(g), answering && setMore('fix'))}>
+          {pieceName(g)}
+        </button>
+      ))}
+    </div>
+  );
   const answer = (v: string) => {
     if (!torn) return;
     const r = torn.set(v);
@@ -710,6 +777,96 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
           {closeState === 'failed' && <p className="muted small">We couldn't read that close-up, so the reading stays as it was.</p>}
         </div>
       )}
+      {/* One framed question, as "How did it fit?" and "Does this look like you?" (Cat, Dec 18: all three alike). */}
+      <section className={asking && !(putOff && !choosing) ? 'photoread' : 'photoread photoread-folded'} aria-label="Did we read it right?">
+        {putOff && asking && !choosing ? (
+          <button type="button" className="link small" onClick={() => setPutOff(false)}>
+            Did we read it right?
+          </button>
+        ) : asking ? (
+          <>
+            <h2 id="photoread-q" className="photoread-q">
+              Did we read it right? <TestingTag tool="read_right" />
+            </h2>
+            <div className="photoread-verdicts" role="group" aria-labelledby="photoread-q">
+              <button type="button" aria-pressed={false} onClick={() => (setVerdict('yes'), setMore('none'), void sendVerdict('yes'))}>
+                Yes
+              </button>
+              <button type="button" aria-pressed={choosing} aria-expanded={choosing} className={choosing ? 'on' : undefined} onClick={() => (setVerdict('no'), setMore(choosing ? 'none' : 'fix'))}>
+                Not quite
+              </button>
+            </div>
+            {!choosing && (
+              <button type="button" className="link quiet small" onClick={() => setPutOff(true)}>
+                Not now
+              </button>
+            )}
+          </>
+        ) : (
+          <p className="small photoread-done" role="status">
+            {verdict === 'yes' ? 'Read right. Thank you.' : verdict === 'sent' ? 'Thank you. That helps the reader learn.' : "We couldn't send that, but your changes are kept."}{' '}
+            {/* Answered, the garment, another piece and a new photo are still one tap away. */}
+            <button type="button" className="link" aria-expanded={choosing} onClick={() => setMore(choosing ? 'none' : 'fix')}>
+              Change
+            </button>
+          </p>
+        )}
+          {choosing && (
+            <fieldset className="group photofix" ref={fixPanel}>
+              <legend className="eyebrow">{asking ? 'What was off? Tap only what was off.' : 'What is it?'}</legend>
+              {asking ? (
+                <>
+                  <div className="chips">
+                    {OFF.map(([id, text]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={off.includes(id) ? 'chip on' : 'chip'}
+                        aria-pressed={off.includes(id)}
+                        onClick={() => {
+                          const next = off.includes(id) ? off.filter((x) => x !== id) : [...off, id];
+                          setOff(next);
+                          // The fix opens beside the question: the shape, length and seam change in the rows above.
+                          if (id !== 'garment' && id !== 'top' && id !== 'detail' && hasSkirt(piece)) setEditing(true);
+                        }}
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </div>
+                  {off.includes('garment') && (
+                    <>
+                      <p className="muted small">What is it?</p>
+                      {garmentChips(true)}
+                    </>
+                  )}
+                  {off.includes('top') && <p className="muted small">The neckline and sleeves change on the next screen.</p>}
+                  <label className="photonote">
+                    <span className="muted small">Anything else? (optional)</span>
+                    <textarea id="photo-feedback-note" rows={2} maxLength={FEEDBACK_NOTE_MAX} value={fixNote} onChange={(e) => setFixNote(e.target.value)} />
+                  </label>
+                  <label className="photoshare small">
+                    <input id="photo-feedback-share" type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} />
+                    <span>Share this photo with Maison Tracé to help the reader learn. It stays private and is deleted after 90 days.</span>
+                  </label>
+                  <button type="button" className="secondary" disabled={!off.length || verdict === 'sending'} onClick={() => void sendVerdict('no')}>
+                    {verdict === 'sending' ? 'Sending…' : 'Send'}
+                  </button>
+                </>
+              ) : (
+                garmentChips(false)
+              )}
+              <div className="photolinks">
+                {others && (
+                  <button type="button" className="link small" onClick={() => setPhase('pick')}>
+                    Another piece
+                  </button>
+                )}
+                {chooser('New photo', 'link')}
+              </div>
+            </fieldset>
+          )}
+      </section>
       {needsLength ? (
         <button type="button" className="primary" onClick={() => setPhase('length')}>
           Next: where it ends
@@ -726,9 +883,6 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
             Add a photo
           </button>
         )}
-        <button type="button" className="link small" aria-expanded={choosing} onClick={() => setMore(choosing ? 'none' : 'fix')}>
-          Not right?
-        </button>
       </div>
       {more === 'add' && (
         <div className="photoadd" ref={panel}>
@@ -754,26 +908,6 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
             )}
           </div>
         </div>
-      )}
-      {choosing && (
-        <fieldset className="group" ref={fixPanel}>
-          <legend className="muted small">What is it?</legend>
-          <div className="chips">
-            {PIECE_KINDS.map((g) => (
-              <button key={g} type="button" className={g === piece ? 'chip on' : 'chip'} aria-pressed={g === piece} onClick={() => choose(g)}>
-                {pieceName(g)}
-              </button>
-            ))}
-          </div>
-          <div className="photolinks">
-            {others && (
-              <button type="button" className="link small" onClick={() => setPhase('pick')}>
-                Another piece
-              </button>
-            )}
-            {chooser('New photo', 'link')}
-          </div>
-        </fieldset>
       )}
     </section>
   );
