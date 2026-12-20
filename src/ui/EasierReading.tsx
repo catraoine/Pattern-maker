@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { fadeInScreen } from './screenFade';
 import { playEyeKlock } from './eyeKlock';
 
 // The eye in the corner of the cement wall (Cat, Dec 6, her G2): tap it and the eye closes and the wall gives way to
@@ -79,9 +80,19 @@ export function EasierReading({ inPicture = false, inCard = false }: { inPicture
       delete root.dataset.dim;
     };
   }, [on, copy]);
+  // The page dips out, the look changes, and it comes back up as the wall eases, rather than the words and the
+  // measuring picture cutting from the wall's look to black's (cold walk, Dec 20).
   const flip = () => {
-    setDim(!on);
     playEyeKlock();
+    const root = document.documentElement;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return setDim(!on);
+    if (root.dataset.dip) return;
+    root.dataset.dip = '1';
+    setTimeout(() => {
+      setDim(!on);
+      fadeInScreen();
+      delete root.dataset.dip;
+    }, 180);
   };
   return (
     <button type="button" className={['eye-dim', on && 'on', tuck && 'tuck', inPicture && 'in-picture', inCard && 'in-card'].filter(Boolean).join(' ')} aria-label="Easier reading" aria-pressed={on} onClick={flip}>

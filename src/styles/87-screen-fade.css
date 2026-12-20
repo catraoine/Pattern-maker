@@ -1,0 +1,83 @@
+/* A screen arriving between the wall and black, the eye's darker view, or out of a doorway's black
+   (src/ui/screenFade.ts): the page comes up over 0.45 s with the wall easing as it does, rather than the page's words and
+   pictures cutting from calico to black, or the wall flashing on the way to a black screen (Cat, Dec 10: "If screen
+   colour is going from grey to black it always must be a gradual fade"; cold walk, Dec 20). */
+@keyframes screen-arrive {
+  from {
+    opacity: 0;
+  }
+}
+html[data-arrive] .main,
+html[data-arrive][data-ground='wall'] body::before,
+html[data-arrive][data-ground='wall'] .topbar.steady::before {
+  animation: screen-arrive 0.45s ease-out;
+}
+/* Arriving at a black screen, the wall that was behind the last one is already gone under the black: it doesn't show
+   again just to fade out. */
+html[data-arrive='black'][data-ground='fading'] body::before,
+html[data-arrive='black'][data-ground='fading'] .topbar.steady::before {
+  opacity: 0;
+}
+/* The eye's darker view, or the wall back: the page dips out, the look changes, and it comes back up (EasierReading),
+   so the measuring picture never cuts from calico to black. */
+html[data-dip] .main {
+  opacity: 0;
+  transition: opacity 0.18s ease-in;
+}
+/* The measuring sheets (How to do it, who it's for) come and go as a fade, not a cut to black. */
+@keyframes sheet-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes panel-in {
+  from {
+    transform: translateY(24px);
+  }
+}
+.how-sheet {
+  animation: sheet-in 0.28s ease-out;
+}
+.how-sheet > .how-panel {
+  animation: panel-in 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.how-sheet.closing {
+  transition: opacity 0.22s ease-in;
+  opacity: 0;
+  pointer-events: none;
+}
+/* Got it stays in reach at the foot of How to do it while its steps scroll above it: it sat ~230 px below a phone's
+   screen with no other way out in sight (cold walk, Dec 20). The panel's own colour runs a little above it, so the
+   steps pass under it cleanly. */
+.how-panel > .how-got {
+  position: sticky;
+  bottom: 0;
+  flex-shrink: 0;
+  background: var(--paper);
+  box-shadow: 0 -16px 0 0 var(--paper), 0 30px 0 0 var(--paper);
+}
+/* A chapter page's room fades in once its picture is in (ChapterCover), not an empty grey box first. */
+.cover-room {
+  transition: opacity 0.45s ease-out;
+}
+.cover-room:not(.in) {
+  opacity: 0;
+}
+/* The loading screen comes up out of the black start card rather than cutting to the wall. */
+.loading {
+  animation: screen-arrive 0.5s ease-out;
+}
+/* A quick skip still leaves with its own fade. */
+.loading.leaving {
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-arrive] .main,
+  html[data-arrive][data-ground='wall'] body::before,
+  html[data-arrive][data-ground='wall'] .topbar.steady::before,
+  .how-sheet,
+  .how-sheet > .how-panel,
+  .loading {
+    animation: none;
+  }
+}
