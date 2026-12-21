@@ -72,3 +72,23 @@ describe('a file that fails to load while offline', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+// A tester's iPhone reported "Cannot destructure property 'toTechPack'" on the Print screen (crash report, Dec 20): the
+// page was reloading for a new release, main.tsx's preload handler had the file come back empty, and the tech pack's
+// load used it as if it had arrived. Every file the app loads on demand goes through one of the guards above.
+describe('the files the app loads on demand', () => {
+  it('each go through a guard that waits for a reload', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const files = (dir: string): string[] => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? files(join(dir, f)) : /\.tsx?$/.test(f) && !/\.test\./.test(f) ? [join(dir, f)] : []));
+    const bare: string[] = [];
+    for (const f of files('src')) {
+      const lines = readFileSync(f, 'utf8').split('\n');
+      lines.forEach((ln, i) => {
+        // A load on its own line counts the line before it, where its guard opens.
+        if (/\bimport\(['"]/.test(ln) && !/(partFile|screen|extra|fresh|orNothing)\(/.test(`${lines[i - 1] ?? ''} ${ln}`) && !f.endsWith('load.tsx')) bare.push(`${f}:${i + 1}`);
+      });
+    }
+    expect(bare).toEqual([]);
+  });
+});

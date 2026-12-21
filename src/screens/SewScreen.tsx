@@ -16,12 +16,13 @@ import { usePageHistory } from '../nav';
 import { stepsMark } from '../sewKeep';
 import { RoomLight } from '../ui/RoomLight';
 import type { MyFabric } from '../engine/fabrics';
+import { partFile } from './load';
 
 // Sew, the fourth step after Print (Cat, Nov 21), in two pages since Nov 28: Cut it first (the fabric, the cutting
 // layout, what you'll need and the toile), then Sew it, with Sewing mode's start, where you left off, and every step as a
 // picture to jump straight to, then the written list.
 
-const SewingMode = lazy(() => import('../ui/SewingMode').then((m) => ({ default: m.SewingMode })));
+const SewingMode = lazy(() => partFile(import('../ui/SewingMode')).then((m) => ({ default: m.SewingMode })));
 
 interface Props {
   made?: Printable;

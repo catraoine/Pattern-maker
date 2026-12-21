@@ -4,6 +4,7 @@
 import type { Backup } from '../account';
 import type { FoundingPlace } from '../founding';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './flag';
+import { partFile } from '../screens/load';
 
 export interface CloudUser {
   id: string;
@@ -60,7 +61,7 @@ export function cloud(): Promise<CloudApi> {
 const asUser = (u: { id: string; email?: string } | null | undefined): CloudUser | null => (u ? { id: u.id, email: u.email ?? '' } : null);
 
 async function supabaseCloud(): Promise<CloudApi> {
-  const { createClient } = await import('@supabase/supabase-js');
+  const { createClient } = await partFile(import('@supabase/supabase-js'));
   // Implicit flow: the link works in whichever browser the email app opens, not only the one that asked for it.
   const sb = createClient(SUPABASE_URL!, SUPABASE_ANON_KEY!, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
   return {

@@ -5,6 +5,7 @@ import { GradeStep, allSizes, gradeRun, gradedNest, rulesFor } from '../engine/g
 import { FIELDS, Garment, MeasurementValues } from '../measurements';
 import { FabricWidth, layPlan, widthWords } from '../engine/layplan';
 import { TestingTag } from './TestingTag';
+import { partFile } from '../screens/load';
 
 interface Props {
   garment: Garment;
@@ -41,7 +42,7 @@ export function SizeRun({ garment, values, draftAt, title, fileBase, width, nap,
     try {
       const lay = marker();
       if (!lay) return;
-      const { markerPdf } = await import('../engine/marker');
+      const { markerPdf } = await partFile(import('../engine/marker'));
       download(await markerPdf(lay, `${title}, sizes ${run[0].label} to ${run[run.length - 1].label}`), 'application/pdf', `${fileBase}-marker.pdf`);
     } finally {
       setBusy(false);
@@ -50,11 +51,11 @@ export function SizeRun({ garment, values, draftAt, title, fileBase, width, nap,
   const markerDxf = async () => {
     const lay = marker();
     if (!lay) return;
-    const { markerDxf } = await import('../engine/marker');
+    const { markerDxf } = await partFile(import('../engine/marker'));
     download(markerDxf(lay, { style: title, date: today() }), 'application/dxf', `${fileBase}-marker.dxf`);
   };
   const nestDxf = async () => {
-    const { toDxf } = await import('../engine/dxf');
+    const { toDxf } = await partFile(import('../engine/dxf'));
     download(toDxf(allSizes(run), { style: title, size: 'graded', date: today() }), 'application/dxf', `${fileBase}-graded.dxf`);
   };
   const count = (n: number, set: (v: number) => void, aria: string) => (

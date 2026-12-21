@@ -37,7 +37,7 @@ import { amazonLink, amazonTagged, kit } from '../engine/projectorKit';
 import { canShareFiles, download } from '../ui/download';
 import { TestingTag } from '../ui/TestingTag';
 import { InfoButton } from '../ui/InfoPage';
-import { reloadPending } from './load';
+import { partFile, reloadPending } from './load';
 import { fieldsFor } from '../measurements';
 import { isWaistRow } from '../engine/spec';
 import { cloud } from '../cloud/api';
@@ -142,7 +142,7 @@ const PAPERS: { id: Paper | 'projector'; label: string }[] = [
 const isProjector = (o: Output): o is 'projector' | 'projectorDark' => o === 'projector' || o === 'projectorDark';
 
 // Projector mode loads only when it is opened.
-const ProjectorMode = lazy(() => import('../ui/ProjectorMode').then((m) => ({ default: m.ProjectorMode })));
+const ProjectorMode = lazy(() => partFile(import('../ui/ProjectorMode')).then((m) => ({ default: m.ProjectorMode })));
 
 /** The date as printed on the pattern, such as 14 Oct 2026. */
 // A piece cut from the fabric and again from the lining (or coutil) is one pattern piece, so the list named it once and
@@ -287,7 +287,7 @@ export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeas
       return;
     }
     setPdfMade(null);
-    import('../engine/pdf')
+    partFile(import('../engine/pdf'))
       .then(async ({ toTiledPdf, toProjectorPdf, pdfPageCount }) => {
         const [bytes, book] = await Promise.all([
           isProjector(paper) ? toProjectorPdf(sheet, { dark: paper === 'projectorDark', title: lookName ?? (unit === 'in' ? inInches(title) : title) }) : toTiledPdf(sheet, paper, { title, name: lookName, unit, part: 'pattern' }),
@@ -867,19 +867,19 @@ export function makerNote(title: string, profile: string, imported = false): str
 
 
 async function saveMeasurements(values: MeasurementValues, profile: string, fileBase: string, kind: 'vit' | 'csv') {
-  const { toVit, toMeasurementsCsv } = await import('../measureExport');
+  const { toVit, toMeasurementsCsv } = await partFile(import('../measureExport'));
   if (kind === 'vit') download(toVit(values, profile), 'application/xml', `${fileBase}-measurements.vit`);
   else download(toMeasurementsCsv(values), 'text/csv', `${fileBase}-measurements.csv`);
 }
 
 /** The dress form built from these measurements, as an OBJ in millimetres for CLO 3D and Browzwear. */
 async function saveBody(values: MeasurementValues, profile: string, fileBase: string) {
-  const { toObj } = await import('../engine/body3d');
+  const { toObj } = await partFile(import('../engine/body3d'));
   download(toObj(values, profile), 'model/obj', `${fileBase}-body.obj`);
 }
 
 async function saveAlterations(alterations: Alteration[], fileBase: string) {
-  const { toAlterationsCsv } = await import('../measureExport');
+  const { toAlterationsCsv } = await partFile(import('../measureExport'));
   download(toAlterationsCsv(alterations), 'text/csv', `${fileBase}-alterations.csv`);
 }
 
@@ -931,7 +931,7 @@ function MakerPack({
     let live = true;
     setPack(null);
     setDxfText(null);
-    Promise.all([import('../engine/techpack'), import('../engine/dxf')]).then(async ([{ toTechPack }, { toDxf }]) => {
+    Promise.all([partFile(import('../engine/techpack')), partFile(import('../engine/dxf'))]).then(async ([{ toTechPack }, { toDxf }]) => {
       const text = toDxf(made.pieces, { style: title, size: profile, date: today() });
       const bytes = await toTechPack({ title, profile, fit: fitName, date: today(), pieces: made.pieces, measurements: made.spec, notes: made.notes, guide: made.guide, setup: machineSetup(fabric), alterations });
       if (live) {
