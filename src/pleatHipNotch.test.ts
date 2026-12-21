@@ -37,10 +37,12 @@ function offSeam(pc: Piece, q: { x: number; y: number }, tag: string): number {
 }
 
 describe('the Black Pleated Skirt hip notches', () => {
-  it('puts both of the back double notch on the side seam', () => {
+  // As printed the back's hip notch is one notch, as the front's is (matchedNotches.ts, Dec 21): the two it is drafted
+  // as, joined where the front's sits. It is on the stitching line like them.
+  it('puts the back hip notch on the side seam', () => {
     const backs = pieces(EXAMPLE_BODY as MeasurementValues).filter((pc) => /back/i.test(pc.name));
     const onSide = backs.flatMap((pc) => pc.notches.map(([q]) => ({ pc, q, d: offSeam(pc, q, 'side') })).filter((x) => x.d < 1));
-    expect(onSide.length).toBe(2);
+    expect(onSide.length).toBe(1);
     for (const { d } of onSide) expect(d).toBeLessThan(0.05);
   });
 

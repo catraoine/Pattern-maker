@@ -32,8 +32,13 @@ describe('the name blocks keep off the finished-measurement marks', () => {
         const result = GARMENT_DRAFTING[garment].draft(values, inputs, undefined);
         const print = printableFor({ result, values, finish, fabric, garment, ownFitting: undefined, carriedNotes: [], saved: { choices: saved.choices, bodice: saved.bodice }, dress: dressOf(saved), skirtStyle: skirtStyleOf(inputs, undefined), trousersChoices: trousersChoicesOf(saved) })!;
         const sheet = layout(print.pieces, `Maison Tracé: ${look.name}`, print.notes, { pattern: look.name, madeFor: 'Me' });
-        // A bullseye is the 25-point ring of radius 0.5 cm; its cross reaches 0.75 cm.
-        const centres = sheet.prims.flatMap((pr) => (pr.kind === 'poly' && pr.pts.length === 25 ? [{ x: (pr.pts[0].x + pr.pts[12].x) / 2, y: (pr.pts[0].y + pr.pts[12].y) / 2 }] : []));
+        // A finished mark is a level line 1.5 cm long with a 0.6 cm tick across each end (it was a ring with a cross
+        // through it until a tester took it for the bust point, Dec 6).
+        const lines = sheet.prims.flatMap((pr) => (pr.kind === 'poly' && pr.pts.length === 2 ? [pr.pts] : []));
+        const tickAt = (q: { x: number; y: number }) => lines.some(([a, b]) => Math.abs(a.x - q.x) < 1e-6 && Math.abs(b.x - q.x) < 1e-6 && Math.abs((a.y + b.y) / 2 - q.y) < 1e-6 && Math.abs(Math.abs(a.y - b.y) - 0.6) < 1e-6);
+        const centres = lines.flatMap(([a, b]) => (Math.abs(a.y - b.y) < 1e-6 && Math.abs(Math.abs(a.x - b.x) - 1.5) < 1e-6 && tickAt(a) && tickAt(b) ? [{ x: (a.x + b.x) / 2, y: a.y }] : []));
+        // Every mark on the pieces is found on the sheet, so the check below never passes for want of marks to check.
+        expect(centres.length).toBe(print.pieces.reduce((n, pc) => n + (pc.finished?.length ?? 0), 0));
         const over: string[] = [];
         for (const c of centres)
           for (const t of sheet.prims) {
