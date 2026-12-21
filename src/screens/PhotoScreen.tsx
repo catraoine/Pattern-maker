@@ -6,6 +6,7 @@ import { photoToJpeg } from '../photo/image';
 import type { BackReading, BackResponse, PhotoError, PhotoReading, PhotoResponse, PieceKind, TopReading, TrousersReading, UnsureGroup } from '../photo/types';
 import { FEEDBACK_NOTE_MAX, MAX_CLOSEUPS, type OffKey } from '../photo/types';
 import { GROUPS } from '../skirtChoices';
+import { styleOnly } from '../photo/feedbackStyle';
 import { PIECE_KINDS, PIECE_WORDS, aPiece, canCutInOne, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, withBack, fabricFor, pieceName, mainPiece, pieceNote, piecesToPick, proportionWords, skirtChoices, type PhotoBody } from '../photo/garments';
 import type { MyFabric } from '../engine/fabrics';
 import { isBodice, isDress, type PatternChoices } from '../garments';
@@ -594,7 +595,7 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
       const res = await fetch('/.netlify/functions/read-feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ verdict: v, ...said, reading: asRead.current ?? reading, piece, drafted: final(), ...photo }),
+        body: JSON.stringify({ verdict: v, ...said, reading: asRead.current ?? reading, piece, drafted: styleOnly(final()), ...photo }),
       });
       // A new photo read while this was sending has its own question: leave it be.
       if (v === 'no' && asRead.current === askedAbout) setVerdict(res.ok ? 'sent' : 'unsent');

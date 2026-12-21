@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HouseLook, lookFlat } from '../collection';
 import { isBodice, isDress, isOuter, isTee, isTrousers } from '../garments';
 import { EXAMPLE_VALUES } from '../measurements';
+import { styleOnly } from './feedbackStyle';
 import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
 import type { PhotoReading, TopReading } from './types';
 
@@ -177,6 +178,17 @@ describe("a photo's exact sizes", () => {
     const t = choicesFor(read, 'trousers', body);
     expect(isTrousers(t) && t.lengthCm).toBe(83);
     for (const g of ['top', 'dress', 'trousers'] as const) expect(lookFlat({ choices: choicesFor(read, g, body) } as HouseLook, EXAMPLE_VALUES), g).toBeDefined();
+  });
+
+  it("leaves the wearer's measurements out of the style sent with a \"Did we read it right?\" answer", () => {
+    // The policy says that answer carries no measurements; sizes set on her body would give them back.
+    const all = { ...read, measures: { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, breakCm: 20, buttons: 3, buttonGapCm: 10 } };
+    const her = { waist_to_floor: 104, arm_length: 60, full_bust: 92, full_hip: 100, waist_to_knee: 58, front_hps_to_waist: 44 };
+    const other = { waist_to_floor: 106, arm_length: 63, full_bust: 95, full_hip: 103, waist_to_knee: 60, front_hps_to_waist: 46 };
+    for (const g of ['top', 'dress', 'trousers', 'jacket', 'coat'] as const) {
+      expect(choicesFor(all, g, her), g).not.toEqual(choicesFor(all, g, other));
+      expect(styleOnly(choicesFor(all, g, her)), g).toEqual(styleOnly(choicesFor(all, g, other)));
+    }
   });
 
   it('keeps the named choice when the size is close to it, or without the measurements', () => {

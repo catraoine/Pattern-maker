@@ -18,7 +18,8 @@ const DAY_CAPS = { beacons: 100_000, crashes: 200 };
  * business plan watches weekly: signup (with the source the visitor came from), printed, fit_reported, paid.
  */
 const EVENTS = ['visit', 'measured', 'styled', 'printed', 'photo', 'signup', 'fit_reported', 'paid'] as const;
-const EVENT_KEY = new RegExp(`^(${EVENTS.join('|')})(:[a-z-]{2,20})?$`);
+// Garment names may have an underscore (knit_dress): a key that fails here throws away the whole beacon.
+const EVENT_KEY = new RegExp(`^(${EVENTS.join('|')})(:[a-z_-]{2,20})?$`);
 
 const CrashSchema = z
   .object({
