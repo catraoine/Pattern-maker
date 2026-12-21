@@ -8,6 +8,7 @@ import type { Garment } from '../measurements';
 import type { MeasureReply } from '../measureLink';
 import { AskToMeasure } from '../ui/AskToMeasure';
 import { TestingTag } from '../ui/TestingTag';
+import { partFile } from './load';
 
 interface Props {
   account: Account & { people: Person[] };
@@ -218,7 +219,7 @@ export function ClientBookScreen({ account, person, unit, onChange, onOpen, garm
 }
 
 async function saveMeasurements(kind: 'vit' | 'csv', values: Person['values'], name: string) {
-  const { toVit, toMeasurementsCsv } = await import('../measureExport');
+  const { toVit, toMeasurementsCsv } = await partFile(import('../measureExport'));
   const base = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'client';
   const blob = kind === 'vit' ? new Blob([toVit(values, name)], { type: 'application/xml' }) : new Blob([toMeasurementsCsv(values)], { type: 'text/csv' });
   const url = URL.createObjectURL(blob);

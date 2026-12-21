@@ -7,9 +7,10 @@ import { stepLines } from '../engine/stepLines';
 import { inCm } from '../units';
 import { stepsMark } from '../sewKeep';
 import { DiagramKey, StepDiagram } from './StepDiagram';
+import { partFile } from '../screens/load';
 
 // Sewing mode loads only when it is opened.
-const SewingMode = lazy(() => import('./SewingMode').then((m) => ({ default: m.SewingMode })));
+const SewingMode = lazy(() => partFile(import('./SewingMode')).then((m) => ({ default: m.SewingMode })));
 
 // Every step written out, with its drawings, folded on Sew under the picture list. It was on Print's Sew it part
 // until Print, Cut and Sew became chapters of their own (Cat, Nov 28: "it should fully move to the Sew chapter").
