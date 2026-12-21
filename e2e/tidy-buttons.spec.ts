@@ -1,7 +1,7 @@
 import { expect, goPrint, openAccount, startWithExample, stepTabs, switchGarment, test } from './fixtures';
 
 // Messy buttons sweep (Cat, Dec 6): on the narrowest phone a sign-up's button keeps its words on one line, Print's
-// download boxes are one even grid, and Style's Next keeps a long step name on one line.
+// download boxes are one even grid, and Style's Next keeps to one line.
 test.use({ viewport: { width: 360, height: 780 } });
 
 // The words' own lines, counted from where each piece of text sits, so a tall button with one line still counts as one.
@@ -18,9 +18,8 @@ test('buttons keep to one line and download rows are even on a narrow phone', as
   const main = page.getByRole('main');
   await startWithExample(page);
   await switchGarment(page, 'Dress');
-  const slit = (await stepTabs(page)).getByRole('tab', { name: /Slit/ });
-  await slit.click();
-  const next = main.locator('.style-bar .primary', { hasText: /Next: Pleats and frills/i });
+  await (await stepTabs(page)).getByRole('tab', { name: 'Neck & sleeves' }).click();
+  const next = main.locator('.style-bar .primary', { hasText: /^Next/ });
   await expect(next).toBeVisible();
   expect(await next.evaluate(oneLine), 'Next on one line').toBe(true);
 

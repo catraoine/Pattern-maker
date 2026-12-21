@@ -3,6 +3,7 @@ import type { SpecRow } from '../engine/techpack';
 import { easeLevel } from '../engine/easeMap';
 import { isWaistRow } from '../engine/spec';
 import { toInches } from '../units';
+import { Term } from './Term';
 import { UnitNow } from './LengthEntry';
 
 // The finished measurements up front (F1 Table Up Front, Cat, 2026-10-28): size charts hide the ease, so
@@ -88,7 +89,9 @@ export function FinishedTable({ lines, noun, children }: { lines: FinishedLine[]
             </th>
             <th scope="col">You</th>
             <th scope="col">{noun}</th>
-            <th scope="col">Ease</th>
+            <th scope="col">
+              <Term word="ease">Ease</Term>
+            </th>
           </tr>
         </thead>
         <tbody>

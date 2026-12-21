@@ -84,7 +84,7 @@ import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
-import { ChapterFilm, chapterFilmPlays } from './ui/ChapterFilm';
+import { ChapterFilm, doorFilmDue, markDoorFilmSeen } from './ui/ChapterFilm';
 import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
 import { WingFilm, type Wing } from './ui/WingFilm';
 import { Maison } from './ui/Maison';
@@ -1662,8 +1662,12 @@ export default function App() {
               name={account.name.trim() ? owner : undefined}
               onDoor={(to) => {
                 openStep(to);
-                // Its door's film, played through the house as you go in (Cat, Dec 10).
-                if (!eyeClosedNow() && chapterFilmPlays()) setFilm(to);
+                // Its door's film, played through the house as you go in (Cat, Dec 10), the first time only (Cat's 2B,
+                // Dec 21): after that the door swings open in the house itself (Maison).
+                if (!eyeClosedNow() && doorFilmDue(to)) {
+                  markDoorFilmSeen(to);
+                  setFilm(to);
+                }
               }}
               onWing={ownerViewOn ? setWing : undefined}
               onHelp={() => setStep('help')}

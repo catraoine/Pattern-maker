@@ -20,7 +20,7 @@ const SAFARI_GATE = [
   'journey-nov10.spec.ts',
   'tester-journey-nov11.spec.ts',
   'style-intro.spec.ts',
-  'straight-to-questions.spec.ts',
+  'phone-style-pages.spec.ts',
   'waitlist.spec.ts',
   'tester-code.spec.ts',
   'body-scan.spec.ts',

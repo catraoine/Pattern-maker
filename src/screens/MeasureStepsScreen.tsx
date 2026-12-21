@@ -40,6 +40,7 @@ function useSoftClose(close: () => void): [boolean, () => void] {
   };
   return [closing, soft];
 }
+import { Term } from '../ui/Term';
 import { LooksLikeYou } from '../ui/LooksLikeYou';
 
 interface Props {
@@ -429,19 +430,6 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
         {baseWrong ? null : otherWrong ? <p className="msg error">{otherWrong.check.message}</p> : <DoubleChecks checks={baseChecks.filter((c) => c.level === 'warning')} />}
         {/* Once the numbers are in range, the shape they make (Cat's "Build both", Dec 18); fit testers check theirs on
             the tester form. A base number opens its own page, as its row does; any other, a redo of it. */}
-        {!baseWrong && !otherWrong && !testerCode && baseDone(values) && (
-          <LooksLikeYou
-            values={values}
-            unit={unit}
-            form={form}
-            onRedo={(ids) => {
-              const one = ids.length === 1 ? BASE.indexOf(ids[0]) : -1;
-              if (one >= 0) return setPage({ kind: 'base', at: one, back: 'check' });
-              const g = [carryOn, current, ...GARMENTS].find((x): x is Garment => !!x && ids.every((id) => BASE.includes(id) || FIELDS[x].some((f) => f.id === id)));
-              if (g) setPage({ kind: 'extra', garment: g, ids, at: 0, redo: true });
-            }}
-          />
-        )}
         {baseWrong ? (
           <button type="button" className="primary" onClick={() => setPage({ kind: 'base', at: BASE.indexOf(baseWrong.id), back: 'check' })}>
             Check {titleOf(baseWrong.id, false, form).replace(/^Your /, '').toLowerCase()}
@@ -458,6 +446,21 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
           <button type="button" className="primary" onClick={() => setPage({ kind: 'choose' })}>
             Choose what to make
           </button>
+        )}
+        {/* Under the way on, not above it: above, Choose what to make sat below a phone's screen (Cat's 5B, Dec 21; cold
+            walk, Dec 20). */}
+        {!baseWrong && !otherWrong && !testerCode && baseDone(values) && (
+          <LooksLikeYou
+            values={values}
+            unit={unit}
+            form={form}
+            onRedo={(ids) => {
+              const one = ids.length === 1 ? BASE.indexOf(ids[0]) : -1;
+              if (one >= 0) return setPage({ kind: 'base', at: one, back: 'check' });
+              const g = [carryOn, current, ...GARMENTS].find((x): x is Garment => !!x && ids.every((id) => BASE.includes(id) || FIELDS[x].some((f) => f.id === id)));
+              if (g) setPage({ kind: 'extra', garment: g, ids, at: 0, redo: true });
+            }}
+          />
         )}
         {onKeepSafe && (
           // Measurements live on the device until someone signs in, and testers lost theirs moving from phone to computer.
@@ -519,7 +522,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
               </>
             )}
             <p className="make-or">
-              Or, design from a block:
+              Or, design from a <Term word="block">block</Term>:
             </p>
           </div>
         }
@@ -786,7 +789,14 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   return (
     <MeasurePage
       key={`${page.kind}-${id}`}
-      who={whoLine || (page.kind === 'extra' && page.added?.includes(id) && (values.high_bust ?? 0) >= (values.full_bust ?? Infinity) && (
+      who={(page.kind === 'base' && at === 0 && !page.back && (
+        // Said up front, so the garment's own measurements after What to make don't read as the goalposts moving (Cat's
+        // 3B, Dec 21; cold walk, Dec 20: "5 measurements", then 7 more for a dress).
+        <>
+          <p className="extra-intro">{['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][ids.length - 1] ?? ids.length} to start. Your garment may ask for a few more.</p>
+          {whoLine}
+        </>
+      )) || whoLine || (page.kind === 'extra' && page.added?.includes(id) && (values.high_bust ?? 0) >= (values.full_bust ?? Infinity) && (
         // On each page it added, with a way back to the high bust: a high bust typed for the full bust by mistake also
         // asks for these, and the EH cold read found no way back to fix it from here (Nov 25). The two numbers are named
         // and the link sits in the sentence: "so your top also takes your armhole" read as nonsense, gave no numbers, and

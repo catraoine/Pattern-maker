@@ -90,6 +90,24 @@
 .maison-open-knob {
   fill: #8a8a8a;
 }
+/* Going through a door whose film has played: the door swings open on its hinge (left; the handle is on the right)
+   over its room, then the house leans in (Maison, Cat's 2B, Dec 21). */
+.maison-door:has(.maison-swing) {
+  perspective: 600px;
+}
+.maison-swing {
+  position: absolute;
+  inset: 0;
+  background: #121212;
+  border: 1px solid #8f846f;
+  transform-origin: left center;
+  animation: maison-swing 0.9s cubic-bezier(0.45, 0, 0.25, 1) forwards;
+}
+@keyframes maison-swing {
+  to {
+    transform: rotateY(-78deg);
+  }
+}
 /* The floor's hanging lamp switched on: a warm bulb over the drawn one, bright on your floor, faint behind you. */
 .maison-lamp {
   position: absolute;

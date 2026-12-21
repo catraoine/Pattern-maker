@@ -132,6 +132,8 @@ test.describe('on an upright iPad', () => {
   test.use({ viewport: { width: 1024, height: 1366 }, isMobile: true, hasTouch: true });
   test('the Style choices show above the Next button', async ({ page }) => {
     await startWithExample(page);
+    // The step's questions start folded, as on a computer (Cat's 1B, Dec 21): the first one's line, then its chips.
+    await main(page).locator('fieldset.group.fold > legend > button.fold-head').first().click();
     const chip = main(page).getByRole('button', { name: 'Fitted', exact: true });
     await expect(chip).toBeInViewport();
     const bar = await main(page).locator('.style-bar').boundingBox();

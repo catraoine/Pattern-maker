@@ -19,6 +19,7 @@ import type { Garment } from '../measurements';
 import type { Finish } from '../savedWork';
 import type { Fitting } from '../engine/fitting';
 import { ExtrasSignup } from '../ui/ExtrasSignup';
+import { Glossed } from '../ui/Term';
 import type { Printable } from './ExportScreen';
 
 // Cut it, the first page of the Sew chapter (Cat, Nov 28: "Doesn't the cut step make more sense for the sew chapter?").
@@ -134,7 +135,9 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
                 {lay.fabric === 'self' && <InfoButton page="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
-              <p className="muted small">{layWords(lay)}</p>
+              <p className="muted small">
+                <Glossed text={layWords(lay)} />
+              </p>
             </div>
           ))
         ) : (

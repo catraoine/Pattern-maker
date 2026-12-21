@@ -77,11 +77,14 @@ test('the open list of steps holds the page still, and a tap above it closes it'
   await expect(main.locator('.style-tabs.open')).toBeVisible();
   const veil = main.getByRole('button', { name: 'Close the list of steps' });
   await expect(veil).toBeVisible();
-  await page.mouse.move(195, 200);
+  // Above the list, which holds the steps and starts lower since a phone lists steps, not questions (Cat's 1B, Dec 21).
+  const top = (await main.locator('.style-tabs.open').boundingBox())!.y;
+  const y = Math.min(200, top - 20);
+  await page.mouse.move(195, y);
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(400);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await page.mouse.click(195, 200);
+  await page.mouse.click(195, y);
   await expect(main.locator('.style-tabs.open')).toHaveCount(0);
   await expect(veil).toHaveCount(0);
   // The page scrolls again once it is closed.

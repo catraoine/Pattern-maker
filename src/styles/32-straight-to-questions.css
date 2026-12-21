@@ -134,13 +134,6 @@
     line-height: 1.1;
     margin: 0;
   }
-  /* The question on screen shows alone, without its folded line: the heading names it. */
-  .style-panel.one-q fieldset.group.fold:not(.open) {
-    display: none;
-  }
-  .style-panel.one-q fieldset.group.fold > legend {
-    display: none;
-  }
 
   /* The bar stays at the very bottom whatever the question's length, and the page ends above it. */
   .style-edit > .style-bar {
@@ -160,8 +153,3 @@
   }
 }
 
-/* One question per screen (phone and upright iPad): no rule under the question. With nothing below it but the Next
-   bar, it read as a stray line (Cat, Nov 11). The computer keeps it, where it parts one question from the next. */
-.style-panel.one-q fieldset.fold.open > .fold-body {
-  border-bottom: 0;
-}
