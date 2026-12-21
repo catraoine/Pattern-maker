@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FIELDS } from '../measurements';
 import {
   Beacon,
   DayStore,
@@ -51,6 +52,11 @@ describe('report beacons', () => {
     const b: Beacon = { counts: { visit: 1, 'measured:skirt': 1, 'printed:trousers': 1 }, crashes: [crash] };
     expect(checkBeacon(JSON.stringify(b))).toEqual(b);
     expect(checkBeacon(JSON.stringify({ counts: { visit: 1 } }))).toEqual({ counts: { visit: 1 } });
+  });
+
+  it('accepts a count for every garment, the knit dress too', () => {
+    // A knit dress is "knit_dress" in the app; refusing its count threw away the whole visit's beacon.
+    for (const g of Object.keys(FIELDS)) expect(checkBeacon(JSON.stringify({ counts: { [`fit_reported:${g}`]: 1, visit: 1 } })), g).not.toBeNull();
   });
 
   it('accepts a drafting crash, the one that puts a design back to its standard choices', () => {

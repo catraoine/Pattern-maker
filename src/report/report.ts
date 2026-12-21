@@ -8,6 +8,9 @@ import { ownerViewOn } from '../ownerView';
 
 const ENDPOINT = '/.netlify/functions/report';
 export const MAX_CRASHES_PER_VISIT = 5;
+/** Print's pattern checks share those five places with real crashes, so they may take only two: a person trying several
+ *  designs would otherwise fill the visit and a real crash after them would never reach us. */
+export const MAX_PATTERN_REPORTS_PER_VISIT = 2;
 
 /**
  * The steps of the way that are counted, once per visit each (per garment), and the four numbers the business
@@ -198,6 +201,7 @@ export class Reporter {
   private counted = new Set<string>();
   private crashes: CrashReport[] = [];
   private seen = new Set<string>();
+  private patternReports = 0;
 
   constructor(private opts: Options) {
     if (opts.countVisit !== false) this.count('visit');
@@ -218,6 +222,7 @@ export class Reporter {
     if (notOurs(message, stack)) return false;
     const sig = `${message}\n${stack?.split('\n').slice(0, 2).join('\n') ?? ''}`;
     if (this.seen.has(sig) || this.seen.size >= MAX_CRASHES_PER_VISIT) return false;
+    if (where === 'pattern' && this.patternReports++ >= MAX_PATTERN_REPORTS_PER_VISIT) return false;
     this.seen.add(sig);
     this.crashes.push({
       message: message.slice(0, 500),

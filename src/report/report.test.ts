@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CRASHES_PER_VISIT, Reporter, browserFamily, cleanSource, rememberRef, rememberSource, firstVisitToday, notOurs, ourDevice } from './report';
+import { MAX_CRASHES_PER_VISIT, MAX_PATTERN_REPORTS_PER_VISIT, Reporter, browserFamily, cleanSource, rememberRef, rememberSource, firstVisitToday, notOurs, ourDevice } from './report';
 import { checkBeacon } from '../server/reports';
 
 const make = (counting = true) => {
@@ -49,6 +49,15 @@ describe('the report beacon', () => {
     r.flush();
     expect(last().crashes).toHaveLength(MAX_CRASHES_PER_VISIT);
     expect(r.crash(new Error('later'), 'error')).toBe(false);
+  });
+
+  it("keeps room for a real crash after Print's pattern checks", () => {
+    const { r, last } = make();
+    for (let i = 0; i < 10; i++) r.crash(new Error(`check ${i}`), 'pattern');
+    expect(r.crash(new Error('real'), 'render')).toBe(true);
+    r.flush();
+    expect(last().crashes.filter((c: { where: string }) => c.where === 'pattern')).toHaveLength(MAX_PATTERN_REPORTS_PER_VISIT);
+    expect(last().crashes.at(-1)).toMatchObject({ message: 'Error: real', where: 'render' });
   });
 
   it('reports odd things thrown, trimmed', () => {
