@@ -1005,7 +1005,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         };
         if (tight && width(nameLines, nameSize) > free && name.includes(' ')) nameLines = twoLines(nameSize);
         while (tight && width(nameLines, nameSize) > free && nameSize > 0.5) nameSize = Math.max(0.5, nameSize - 0.05);
-        const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
+        const infoLine0 = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
         const extras = [
           ...(pc.alternate ? [`TRIM YOUR ${pc.alternate.label.split(' ')[0]} SIDE TO THE ${pc.alternate.label} LINE`] : []),
           ...(pc.kind
@@ -1018,6 +1018,10 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const trace = pc.meta.threadTrace ? 'THREAD-TRACE THE STITCHING LINE' : '';
         // The name block keeps off the diamonds themselves only: kept off their words as well, the skirt's side front
         // and the belt loops found nowhere clear and their blocks landed on a diamond.
+        // On a curved band it keeps off the band's own words too (CENTRE FRONT, SIDE SEAM), which are placed after it: they
+        // can't move far along a curve to get out of its way, so the block printed over the skirt's CENTRE FRONT and the
+        // trousers' CENTRE BACK (bug hunt, Dec 21). A band is long enough to have room between them.
+        const bandWords = pc.meta.curved ? pc.labels.filter((o) => o !== l && !isCut(o.text)).map((o) => textBox(tl(o.at, o.size, o.rotate ?? 0), o.text, o.size, o.rotate ?? 0, 0.1)) : [];
         const obstacles = [...fixtures, ...diamonds.map((d) => ({ ...d, hw: 0.8, hh: 0.8 })), ...labs.filter((x) => x.rank !== 2).map((x) => x.box)];
         let lines: string[] = [];
         let row = '';
@@ -1043,7 +1047,8 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         // one baseline, which is shallow enough to sit inside the curve.
         const normal = tries.length;
         for (let k = 0; k < tries.length; k++) {
-          const [wrapTo, startSize, oneRow] = tries[k] as [number, number, boolean?];
+          const [wrapTo, startSize, oneRow, shortCut] = tries[k] as [number, number, boolean?, boolean?];
+          const infoLine = shortCut ? infoLine0.replace(/ \([^)]*\)/, '') : infoLine0;
           nameSize = startSize;
           nameLines = nameLines0;
           row = '';
@@ -1094,6 +1099,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
             return (
               (within(inner, stitch) && !crossesLine(inner, stitch) ? 0 : 1e4) +
               obstacles.filter((o) => overlaps(o, bx)).length * 100 +
+              bandWords.filter((o) => overlaps(o, inner)).length * 1000 +
               blockMarks.filter((ln) => crossesLine(bx, ln)).length * 50 +
               [...cuts, ...footers].filter((o) => overlaps(o, bx)).length * 20
             );
@@ -1121,6 +1127,12 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           if (!kept || bestS < kept.bestS) kept = { bestS, shift, lines, row, nameAt, block, nameLines, nameSize };
           if (bestS < 50 || row) break;
           if (k === normal - 1 && kept.bestS >= 1e4) tries.push([free, nameSize0, true] as never);
+          // Still on a band's own words: a smaller name, then the cutting without its bracket. A 3 cm band is only straight
+          // enough for the block near its centre, where those words are, and the long line kept it from fitting beside them.
+          if (k === normal - 1 && bandWords.length && kept.bestS >= 1000 && kept.bestS < 1e4) {
+            for (const sz of [0.65, 0.55]) if (sz < nameSize0) tries.push([free, sz]);
+            if (/\(.*\)/.test(cutWords)) tries.push([free, Math.min(0.55, nameSize0), false, true] as never);
+          }
         }
         ({ shift, lines, row, nameAt, block, nameLines, nameSize } = kept!);
         const lead = nameSize * 1.15;

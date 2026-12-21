@@ -531,6 +531,19 @@ describe('the finished measurement words on each tester piece', () => {
     });
 });
 
+// The curved waistband's name block printed over its CENTRE FRONT (Black Pleated Skirt, every size, A4 and A0) and its
+// CENTRE BACK (Chocolate Barrel Trouser) on the tester sheets, so the words that say which notch is which couldn't be
+// read (bug hunt, Dec 21). The band's own words keep clear of its name, on both papers.
+describe('the curved waistband on the tester pieces', () => {
+  for (const id of ['black-pleated-skirt', 'chocolate-barrel'])
+    for (const [body, values] of Object.entries(BODIES))
+      for (const paper of ['a4', 'a0'] as const)
+        it(`keeps its name off its centre and side seam words on ${id}, ${body} body, ${paper}`, () => {
+          const sheet = layout(made(id, values).pieces, id, [], { pattern: id, madeFor: 'Me', date: '20 Nov 2026' }, paper === 'a0' ? { paper: 'a0' } : undefined);
+          expect(labelCollisions(sheet).filter((pair) => pair.some((t) => /^WAISTBAND/.test(t)))).toEqual([]);
+        });
+});
+
 // DP walk, Nov 20: the Black Vest's seam check listed "Yoke seam square at centre back" and "Neckline square at centre
 // back" twice, and its first page left the 1 cm chest seam off the allowances it named.
 describe('the Black Vest first page and seam check', () => {
