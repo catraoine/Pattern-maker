@@ -66,3 +66,17 @@ describe('flap and chest pockets on jackets and coats', () => {
     expect(failures.slice(0, 10)).toEqual([]);
   });
 });
+
+// Folded right side out, the welt's raw ends showed where the step slip-stitches them down: no sentence closed them first
+// (Fit, D26, Dec 21). Every welt that is slip-stitched at its ends is stitched across them first.
+describe('the welt steps on jackets, coats and vests', () => {
+  for (const kind of ['jacket', 'coat'] as const)
+    for (const sleeve of ['tailored', 'none'] as const)
+      it(`close the welt's ends before slip-stitching them, ${kind}, ${sleeve} sleeves`, () => {
+        const d = draftOuter(m, { kind, shaping: 'princess', pockets: 'welt', chest: 'welt', sleeve });
+        const steps = outerGuide(d, 2).steps.filter((st) => /welt's ends down/i.test(st.text));
+        expect(steps.length).toBeGreaterThan(0);
+        for (const st of steps) expect(st.text, st.title).toMatch(/right sides together, and stitch across both ends/);
+      });
+});
+
