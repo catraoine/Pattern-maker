@@ -1216,6 +1216,51 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           grainLine[0] = to;
         }, names);
     }
+    // A grain or fold word still on the name block, on a piece too small for it, printed over the name: the trousers' back
+    // welt (GRAIN taller than the welt is deep) and fly shield (PLACE ON FOLD) on some sizes (bug hunt, Dec 21). Then
+    // PLACE ON FOLD says FOLD, the grain word is set smaller, and the labels are settled again.
+    const crowded = labs.filter((l) => l.rank === 1 && l.along && labs.some((o) => o.rank === 0 && !furniture.includes(o) && overlaps(o.box, l.box)));
+    for (const l of crowded) {
+      // (Settled again, the fold word keeps off the grain arrow: FOLD moved onto the fly shield's arrow.)
+      if (l.prim.text === 'PLACE ON FOLD') Object.assign(l, { offArrow: true }).prim.text = 'FOLD';
+      else l.prim.size = Math.min(l.prim.size, 0.5);
+      l.box = textBox(l.prim.at, l.prim.text, l.prim.size, l.prim.rotate, 0.2);
+      // Still on it, the word goes to the other side of its arrow or bracket where that side is clear, a little smaller
+      // again if it must be to sit inside the stitching line (the welt is 2.4 cm deep).
+      const [a, b] = l.along!;
+      const u = unit(sub(b, a));
+      const onName = (bx: Box) => labs.some((o) => o !== l && o.rank <= 1 && !furniture.includes(o) && overlaps(o.box, bx));
+      // FOLD slides along its bracket to the nearest clear place, off the arrow (the fly shield's name block fills the
+      // strip beside the bracket's middle).
+      if (l.prim.text === 'FOLD' && onName(l.box)) {
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const slides = Array.from({ length: Math.ceil(len / 0.5) }, (_, k) => (k + 1) * 0.5).flatMap((t) => [mul(u, t), mul(u, -t)]);
+        const d = slides.find((m) => {
+          const bx = shifted(l.box, m);
+          // A clear word's width from the name, or FOLD and FLY SHIELD on one line read as one word.
+          return within(bx, stitch) && besides(l, bx) && !onName({ ...bx, hw: bx.hw + 0.8 }) && !grainLine.some((g) => overlaps(g, bx));
+        });
+        if (d) moveLab(l, d);
+        // With no room anywhere along it, the word is left off where the piece's own cutting line already says ON FOLD:
+        // the bracket and its arrows mark the edge.
+        else if (labs.some((o) => o.rank === 0 && /\bON FOLD\b/.test(o.prim.text))) {
+          labs.splice(labs.indexOf(l), 1);
+          prims.splice(prims.indexOf(l.prim), 1);
+          continue;
+        }
+      }
+      for (const size of [l.prim.size, 0.45, 0.4]) {
+        if (!onName(l.box) || size > l.prim.size) break;
+        const box = textBox(l.prim.at, l.prim.text, size, l.prim.rotate, 0.2);
+        const d = mul(sub(add(a, mul(u, dot(sub(box.c, a), u))), box.c), 2);
+        const other = shifted(box, d);
+        if (!within(other, stitch) || onName(other)) continue;
+        l.prim.size = size;
+        l.box = box;
+        moveLab(l, d);
+      }
+    }
+    if (crowded.length) settle(labs, stitch, blockMarks, grainLine);
     // A finished mark's words can be left under a joining diamond with nowhere to slide to: on a small Ice Peplum side
     // front the bust note sat between a diamond and the name block (Dec 8). Then both lines go together to the mark's
     // other side, or up or down the piece to the nearest clear place, joined to the mark by a fine line as moved words are.
