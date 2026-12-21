@@ -214,8 +214,10 @@ main .maison-fold > summary.maison-row {
     gap: clamp(48px, 8vw, 140px);
     min-height: calc(100dvh - 120px);
   }
+  /* Short enough that the whole house, its front door and plaque too, is on a laptop's screen under the bar and the
+     title: at 150px off the height it ran past the foot of a 900px-high screen (cold walk, Dec 20). */
   .maison-house {
-    width: min(calc((100dvh - 150px) * 1080 / 1920), 460px);
+    width: min(calc((100dvh - 250px) * 1080 / 1920), 460px);
   }
   /* A laptop has room: the list reads big, not tiny (Cat, Dec 15: "we have all this space, why so tiny?"). */
   .maison-side {
@@ -295,10 +297,12 @@ main .maison-fold > summary.maison-row {
 }
 /* The moon: the small light-grey round by the chimney that Cat loves on the cement wall, kept on the black of the darker
    view as on the black coming-soon card (Cat's 1A, Dec 11: "keep that dot in dark mode"). */
-.maison-moon {
+/* Under the house so `.maison-house img` (block, the house's full size) can't win: it did, and on phones the moon
+   showed as a huge pale blob over Carry on and the rows below the house (cold walk, Dec 20). */
+.maison-house .maison-moon {
   display: none;
 }
-html[data-dim='on'] .maison-moon {
+html[data-dim='on'] .maison-house .maison-moon {
   display: block;
   position: absolute;
   left: 89%;

@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { showInInches } from './units';
 import { canGoBack, goBack, pushFresh, useViewHistory } from './nav';
 import { noSeamAllowed } from './engine/dress';
@@ -115,6 +115,7 @@ import { menswearOpen } from './launch';
 import { lingerieShown } from './lingerieFlag';
 import { ownerViewOn } from './ownerView';
 import { DiagramColour, drawingColour } from './ui/diagramColourContext';
+import { fadeInScreen } from './ui/screenFade';
 import { setHelpOpener } from './ui/helpLink';
 
 
@@ -803,8 +804,9 @@ export default function App() {
   // A chapter's page, open over the screen it was tapped from (Cat picked 21B, Dec 8; all four chapters, Dec 10: its
   // name, its room, three rows to its places and its handwritten How it works).
   const [cover, setCover] = useState<Step>();
-  // Any move to another screen closes it.
-  useEffect(() => setCover(undefined), [step]);
+  // Any move to another screen closes it. Before the screen paints, as is the opening of the next chapter's page below:
+  // after it, Print my pattern showed the download page for a moment before the Print page came over it (cold walk, Dec 20).
+  useLayoutEffect(() => setCover(undefined), [step]);
   // A chapter's How it works walkthrough, opened from its handwritten label (Cat's 1C, Dec 9).
   const [how, setHow] = useState<HowChapter>();
   // A chapter's film, played in the house (Cat, Dec 10: films play only inside the house, always a choice; a top step
@@ -852,7 +854,7 @@ export default function App() {
   // The chapter the Maison shows as yours: Measure until the measurements are in.
   const maisonHere: Step = canLeaveMeasure ? lastIn : 'measure';
   const chapterWas = useRef(STEP_OF[step]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const was = chapterWas.current;
     const now = STEP_OF[step];
     chapterWas.current = now;
@@ -979,7 +981,17 @@ export default function App() {
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
   const showWall = onWall && !eyeClosed;
-  useEffect(() => {
+  // The page comes up gently whenever the wall comes or goes, so its words and pictures never cut from the wall's look
+  // to black's while the wall fades (cold walk, Dec 20). Not on the first screen, which the opening brings in.
+  // The eye's own change on the same screen fades through in EasierReading instead.
+  const wallWas = useRef(onWall);
+  useLayoutEffect(() => {
+    if (wallWas.current === onWall) return;
+    wallWas.current = onWall;
+    fadeInScreen();
+  }, [onWall]);
+  // Before the screen paints, so a screen arriving out of a doorway's black never shows the wall for a frame first.
+  useLayoutEffect(() => {
     const root = document.documentElement;
     if (showWall) {
       root.dataset.ground = 'wall';

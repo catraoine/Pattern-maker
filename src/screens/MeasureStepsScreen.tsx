@@ -22,6 +22,24 @@ import { testerHeaders } from '../ui/testerHeaders';
 import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 import { RoomLight } from '../ui/RoomLight';
+
+/** A sheet that closes with a short fade back to the page, not a cut from black to the wall (cold walk, Dec 20).
+ *  Returns whether it is fading out, and the close to call. */
+function useSoftClose(close: () => void): [boolean, () => void] {
+  const [closing, setClosing] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const soft = () => {
+    if (closing) return;
+    if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
+    setClosing(true);
+    timer.current = setTimeout(() => {
+      setClosing(false);
+      close();
+    }, 220);
+  };
+  return [closing, soft];
+}
 import { LooksLikeYou } from '../ui/LooksLikeYou';
 
 interface Props {
@@ -233,6 +251,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   // The window's own pick, kept apart until Done: the page behind changed to "Their waist" at the tap (EF walk, Nov 24).
   const [helperPick, setHelperPick] = useState(!!theirs);
   const [who, setWho] = useState(false);
+  const [whoGoing, shutWho] = useSoftClose(() => setWho(false));
   // The who line shows on a first waist page opened with nothing measured, and stays while the waist is typed (the
   // values change on every key, Nov 15 code review).
   const [freshStart] = useState(() => !Object.keys(values).length);
@@ -680,14 +699,14 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     setHelper(helperPick);
     if (helperPick && !theirs && onSomeoneElse) onSomeoneElse(name.trim(), chosen);
     else if (chosen !== form) onForm?.(chosen);
-    setWho(false);
+    shutWho();
   };
   // Closed without Done: nothing picked in the window stays, so the pages never word for someone not added.
   const dropWho = () => {
     setHelperPick(helper);
     setChosen(form);
     setName('');
-    setWho(false);
+    shutWho();
   };
   const whoLine = fresh && (onForm || onSomeoneElse) && (
     <p className="eyebrow who-line">
@@ -701,7 +720,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     </p>
   );
   const whoWindow = who && (
-    <div className="how-sheet" role="dialog" aria-modal="true" aria-labelledby="who-title" onClick={dropWho}>
+    <div className={whoGoing ? 'how-sheet closing' : 'how-sheet'} role="dialog" aria-modal="true" aria-labelledby="who-title" onClick={dropWho}>
       <div className="how-panel who-panel" onClick={(e) => e.stopPropagation()}>
         <p id="who-title" className="eyebrow">
           Who it is for
@@ -1208,6 +1227,14 @@ export function MeasurePage({
   const [text, setText] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [how, setHow] = useState(false);
+  const [howGoing, shutHow] = useSoftClose(() => setHow(false));
+  // Escape closes How to do it, as it does the app's other windows (cold walk, Dec 20: it did nothing on a laptop).
+  useEffect(() => {
+    if (!how) return;
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && shutHow();
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  });
   const value = values[id];
   // A phone's keyboard covers the foot of the page, where Next's quiet lines sit (who it is for, the example body):
   // Cat felt stuck on the waist with them hidden (Dec 5). Once the keyboard is up, the page goes on down to its foot,
@@ -1514,7 +1541,7 @@ export function MeasurePage({
         </button>
       </form>
       {how && (
-        <div className="how-sheet" role="dialog" aria-modal="true" aria-labelledby="how-title" onClick={() => setHow(false)}>
+        <div className={howGoing ? 'how-sheet closing' : 'how-sheet'} role="dialog" aria-modal="true" aria-labelledby="how-title" onClick={shutHow}>
           <div className="how-panel" onClick={(e) => e.stopPropagation()}>
             {form !== 'menswear' && <HowClip id={id} />}
             {/* Whether a friend holds the tape lives here, not beside How to do it: it is set once and holds for every
@@ -1546,7 +1573,7 @@ export function MeasurePage({
                 <p className="how-seated">{seatedOf(id, form)}</p>
               </>
             )}
-            <button type="button" className="primary" autoFocus onClick={() => setHow(false)}>
+            <button type="button" className="primary how-got" autoFocus onClick={shutHow}>
               Got it
             </button>
           </div>

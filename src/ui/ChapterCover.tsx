@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { fadeInScreen } from './screenFade';
 
 /**
  * A chapter's cover page (Cat picked 21B, Dec 8): the chapter's name on top, its room drawn in colour in a square on the
@@ -28,6 +29,13 @@ const WALK = 1400; // ms: frame grows 0.15-0.45 s, walk in 0.45-1.3 s, black fro
 
 export function ChapterCover({ name, room, places, onClose, how, inRoom }: Props) {
   const [going, setGoing] = useState<number>();
+  // The room comes up once its picture is in, rather than as an empty grey box that fills in later (cold walk, Dec 20).
+  const [shown, setShown] = useState(false);
+  // On a slow connection the square still comes up after a moment, so its tags and the way in can be found.
+  useEffect(() => {
+    const t = setTimeout(() => setShown(true), 1500);
+    return () => clearTimeout(t);
+  }, []);
   const door = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -42,6 +50,8 @@ export function ChapterCover({ name, room, places, onClose, how, inRoom }: Props
     if (going !== undefined) return;
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const go = () => {
+      // The place comes up out of the doorway's black, rather than cutting in (cold walk, Dec 20).
+      fadeInScreen(true);
       // Closed first, so a place that is the screen already under it never leaves the cover up.
       onClose();
       places[i].go();
@@ -72,8 +82,8 @@ export function ChapterCover({ name, room, places, onClose, how, inRoom }: Props
         {how && <div className="cover-how">{how}</div>}
       </div>
       <div className="cover-door" ref={door}>
-        <div className="cover-room">
-          <img src={room} alt="" />
+        <div className={shown ? 'cover-room in' : 'cover-room'}>
+          <img src={room} alt="" ref={(img) => img?.complete && img.naturalWidth > 0 && setShown(true)} onLoad={() => setShown(true)} onError={() => setShown(true)} />
           {inRoom}
         </div>
       </div>
