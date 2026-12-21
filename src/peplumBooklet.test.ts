@@ -136,7 +136,11 @@ describe('the Ice Peplum finished marks', () => {
     // On D6 the bust's bullseye printed over its own "YOU 36 IN · EASE" (EL walk, Nov 27).
     it(`${name}: the marks' words keep off the bullseyes`, () => {
       const sheet = layout(made('ice-peplum', body).pieces, 'Ice', [], { pattern: 'Ice' });
-      const rings = sheet.prims.flatMap((x) => (x.kind === 'poly' && x.closed && x.pts.length === 25 ? [{ x: (x.pts[0].x + x.pts[12].x) / 2, y: (x.pts[0].y + x.pts[12].y) / 2 }] : []));
+      // A mark is a level line 1.5 cm long with a 0.6 cm tick across each end (a ring and cross until Dec 21).
+      const lines = sheet.prims.flatMap((x) => (x.kind === 'poly' && x.pts.length === 2 ? [x.pts] : []));
+      const tickAt = (q: { x: number; y: number }) => lines.some(([a, b]) => Math.abs(a.x - q.x) < 1e-6 && Math.abs(b.x - q.x) < 1e-6 && Math.abs((a.y + b.y) / 2 - q.y) < 1e-6 && Math.abs(Math.abs(a.y - b.y) - 0.6) < 1e-6);
+      const rings = lines.flatMap(([a, b]) => (Math.abs(a.y - b.y) < 1e-6 && Math.abs(Math.abs(a.x - b.x) - 1.5) < 1e-6 && tickAt(a) && tickAt(b) ? [{ x: (a.x + b.x) / 2, y: a.y }] : []));
+      expect(rings.length).toBe(marks.length);
       const words = marks.flatMap((f) => [f.title, f.note]);
       const on = sheet.prims.flatMap((x) => {
         if (x.kind !== 'text' || !words.includes(x.text)) return [];

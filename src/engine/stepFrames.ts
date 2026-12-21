@@ -33,8 +33,10 @@ const LO = UP + 1.2 * V;
 const MID = (UP + LO) / 2;
 const box = (): DiagramPart => ({ pts: [p(X0, UP), p(X1, UP), p(X1, LO), p(X0, LO)], kind: 'chalk', closed: true });
 /** The welt, folded, its stitching on the box's lower line: its fold 1.2 cm below, its raw edges 1 cm above (its
- *  1 cm seam allowance), and 1 cm past each end. */
-const weltDown = (): DiagramPart[] => [...as('right', rect(X0 - 2, LO - V, X1 + 2, LO + 1.2 * V, 'fold')), line('edge', p(X0 - 2, LO + 1.2 * V), p(X1 + 2, LO + 1.2 * V))];
+ *  1 cm seam allowance), and past each end by the 1.5 cm it is cut wider than the box (trouserBack.ts) and most of its
+ *  1 cm allowance, kept just on the cloth. */
+const PAST = 4.5;
+const weltDown = (): DiagramPart[] => [...as('right', rect(X0 - PAST, LO - V, X1 + PAST, LO + 1.2 * V, 'fold')), line('edge', p(X0 - PAST, LO + 1.2 * V), p(X1 + PAST, LO + 1.2 * V))];
 
 const WELT: Frame[] = [
   {
@@ -63,7 +65,7 @@ const WELT: Frame[] = [
   {
     match: /^Lay it on the .* below (the|its) box\b/i,
     dg: dg(
-      'The folded welt below the box, its raw edges toward the box, stitched along the box\'s lower line from end to end.',
+      "The folded welt below the box, its raw edges toward the box and 1.5 cm of it past each end, stitched along the box's lower line for the length of the box only.",
       [...as('right', rect(2, 2, 38, 22)), box(), ...weltDown(), line('machine', p(X0, LO), p(X1, LO))],
       [
         { at: p(20, UP - 1.6), text: 'POCKET BOX', mid: true },
@@ -106,8 +108,8 @@ const WELT: Frame[] = [
   {
     match: /\bflip the welt up\b/i,
     dg: dg(
-      'From the right side: the facing pushed through and the welt flipped up to fill the opening, then pressed.',
-      [...as('right', rect(2, 2, 38, 22)), ...as('right', rect(X0, UP, X1, LO, 'fold')), line('edge', p(X0, UP), p(X1, UP)), line('edge', p(X0, UP), p(X0, LO)), line('edge', p(X1, UP), p(X1, LO)), ...arrow([p(20, 20), p(20, LO + 1)])],
+      'From the right side: the facing pushed through and the welt flipped up to fill the opening, its two ends tucked through to the wrong side, then pressed.',
+      [...as('right', rect(2, 2, 38, 22)), ...as('right', rect(X0, UP, X1, LO, 'fold')), line('edge', p(X0, UP), p(X1, UP)), line('edge', p(X0, UP), p(X0, LO)), line('edge', p(X1, UP), p(X1, LO)), ...arrow([p(20, 20), p(20, LO + 1)]), ...arrow([p(X0 - 4, MID), p(X0 - 0.6, MID)]), ...arrow([p(X1 + 4, MID), p(X1 + 0.6, MID)])],
       [
         { at: p(20, UP - 1.6), text: 'WELT FLIPPED UP', mid: true },
         { at: p(37, 20.6), text: 'RIGHT SIDE', end: true },
@@ -117,7 +119,7 @@ const WELT: Frame[] = [
   {
     match: /\bpocket bag\b|\bbags? hang\b/i,
     dg: dg(
-      'From the wrong side: a bag sewn to the welt and one to the facing, then the two bags sewn together round their edges, catching the little triangles at the ends.',
+      "From the wrong side: a bag sewn to the welt and one to the facing, then the two bags sewn together round their edges, catching the little triangles and the welt's ends at each side.",
       [
         ...as('wrong', rect(2, 2, 38, 22)),
         ...as('lining', { pts: [p(5, 5), p(5, 19), ...curve(p(5, 19), p(5, 22), p(8, 22), 6), p(32, 22), ...curve(p(32, 22), p(35, 22), p(35, 19), 6), p(35, 5)], kind: 'fold', closed: true }),

@@ -262,6 +262,8 @@ describe('the page cut lines', () => {
   // the pages and 3 of its words cross a join where 2 did (Cat chose "Allow 46", Dec 8).
   // 47 since the Blush Shift's hip is shared evenly front and back: the middle body's front shoulder name, on a shoulder
   // barely longer than its words, now sits across a join (Cat chose "Allow 47", Dec 9).
+  // 49 since the Chocolate Barrel Trouser's back welt is cut as wide as its facing and bags: the wider piece moves its
+  // neighbours on the pages and 2 more words cross a join (Cat chose "Apply and allow 49", Dec 21).
   it('have few piece words across them', () => {
     const hit = ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest'].flatMap((id) =>
       Object.values(BODIES).flatMap((values) => {
@@ -269,7 +271,7 @@ describe('the page cut lines', () => {
         return cutCollisions(layout(print.pieces, `Maison Tracé: ${id}`, print.notes, { pattern: id })).filter((h) => /ALLOWANCE|^FINISHED |^YOU /.test(h.text));
       }),
     );
-    expect(hit.length).toBeLessThanOrEqual(47);
+    expect(hit.length).toBeLessThanOrEqual(49);
   });
 });
 

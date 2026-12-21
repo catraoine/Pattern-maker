@@ -54,6 +54,7 @@ import type { Printable } from './screens/ExportScreen';
 import type { PocketStyle } from './engine/pockets';
 import { layoutExtras } from './engine/skirtVolume';
 import { withFinishedMarks } from './engine/finishedMarks';
+import { withMatchedNotches } from './engine/matchedNotches';
 
 import type { Choices, Finish } from './savedWork';
 import type { Drafts } from './garmentDrafts';
@@ -102,7 +103,8 @@ interface PrintInputs {
   form?: FormKind;
 }
 
-/** The printed pattern, its front pieces marked with the finished bust, waist and hip (F5, 2026-10-28). */
+/** The printed pattern, its front pieces marked with the finished bust, waist and hip (F5, 2026-10-28), and its notches
+ *  matched in number across the seams sewn front to back (matchedNotches.ts). */
 
 /** The sleeve with its crown ease as sewn into the bodice as cut (see qc.ts sewnCrownEase), so the pattern's note,
  *  the steps and the seam check give one number. */
@@ -115,7 +117,7 @@ export function printableFor(inputs: PrintInputs): Printable | undefined {
   const drawn = drafted(inputs);
   // A top's pieces and steps say "top" (Cat's pick, Dec 5); a house shirt long enough to be a dress says "dress".
   const made = drawn && inputs.garment === 'bodice' ? topWords(drawn, isShirtDress(inputs.saved.bodice, inputs.values) ? 'Dress' : 'Top') : drawn;
-  return made && formWords({ ...made, pieces: withFinishedMarks(made.pieces, made.spec) }, inputs.form);
+  return made && formWords({ ...made, pieces: withFinishedMarks(withMatchedNotches(made.pieces), made.spec) }, inputs.form);
 }
 
 function drafted({ result, values, finish, fabric, garment, ownFitting, carriedNotes, saved, dress, skirtStyle, trousersChoices, trousersStyle }: PrintInputs): Printable | undefined {

@@ -32,6 +32,18 @@ describe('back welt pockets', () => {
     expect(d.backWelt!.a.y).toBeLessThan(m.waist_to_hip - 8);
   });
 
+  // Round 1 reports (Dec 9): the welt was 3 cm narrower than the bag the step sews to it.
+  it('cuts the welt as wide as its facing and bags, 1.5 cm past each end of the opening', () => {
+    const d = draftTrousers(m, { backPockets: 'welt' });
+    const width = (name: string) => {
+      const xs = d.pieces.find((pc) => pc.name === name)!.outline.points(4).map((q) => q.x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(width('Back welt')).toBeCloseTo(BACK_WELT.w + 3, 1);
+    expect(width('Back pocket facing')).toBeCloseTo(width('Back welt'), 1);
+    expect(width('Back pocket bag')).toBeCloseTo(width('Back welt'), 1);
+  });
+
   it('leaves trousers without them exactly as they were', () => {
     expect(JSON.stringify(draftTrousers(m, { backPockets: 'none' }).pieces)).toBe(JSON.stringify(draftTrousers(m, {}).pieces));
   });

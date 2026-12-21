@@ -843,7 +843,8 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     // The lines drawn across the piece (a roll line, dart legs, a pocket, a fold line): the name
     // block keeps off them.
     // The finished-measurement bullseyes: the peplum's waist mark printed through the middle of its name block
-    // (pretend-tester walk, Nov 17).
+    // (pretend-tester walk, Nov 17). The ring and cross are the room kept clear round each mark; what prints there is
+    // the level line and its end ticks (below), which sit inside them.
     const bullseyes = (pc.finished ?? []).map((f) => {
       const c = t(f.at);
       return [Array.from({ length: 25 }, (_, i) => add(c, p(0.5 * Math.cos((i * Math.PI) / 12), 0.5 * Math.sin((i * Math.PI) / 12)))), [add(c, p(-0.75, 0)), add(c, p(0.75, 0))], [add(c, p(0, -0.75)), add(c, p(0, 0.75))]];
@@ -873,7 +874,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     const markWords: { c: P; own: P[][]; joined?: Prim; title: Lab; note: Lab }[] = [];
     (pc.finished ?? []).forEach((f, k) => {
       const c = t(f.at);
-      const [ring, across, down] = bullseyes[k];
+      const [, across, down] = bullseyes[k];
       // The words, where they had room: by the bullseye, or moved up or down the piece to where room was found. That
       // place is on the piece, so on a piece turned upside down on the sheet the words go there, on the sheet's other
       // side of the mark, rather than over the arrow or seam the room was found clear of.
@@ -887,9 +888,10 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         poly([add(c, p(0, s * 0.7)), add(w, p(0, above ? -0.55 : 0.7))], 'fine');
         joined = prims[prims.length - 1];
       }
-      poly(ring, 'mark', true);
+      // The mark itself: a short level line with a tick across each end, as a measurement is drawn. It was a ring with
+      // a cross through it, and a tester took the one by FINISHED BUST for the bust point (Ice Peplum Top, Dec 6).
       poly(across, 'mark');
-      poly(down, 'mark');
+      across.forEach((end) => poly([add(end, p(0, -0.3)), add(end, p(0, 0.3))], 'mark'));
       lab(text(titleAt(w, above), f.title, MARK_TEXT, 0, 'middle', { face: 'label', tracking: 0.12, inch: f.inch?.title }), 2, 0.12);
       lab(text(noteAt(w, above), f.note, 0.36, 0, 'middle', { face: 'label', tracking: 0.12, grey: 0.35, inch: f.inch?.note }), 2, 0.12);
       labs.slice(-2).forEach((l) => (l.offArrow = true));

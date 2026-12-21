@@ -47,8 +47,10 @@ export function patchPocket(w: number, h: number, sa: number): Piece {
   };
 }
 
-/** A single welt pocket: the welt, folded in half, the pocket facing and the two pocket bags. */
-export function weltPieces(w: number, depth: number, bag: number, sa: number): Piece[] {
+/** A single welt pocket: the welt, folded in half, the pocket facing and the two pocket bags. `past` is how far the
+ *  welt runs beyond the opening at each end (cm): none for a welt that stands on the outside with its ends stitched
+ *  down, 1.5 for one whose ends go inside with the facing's, where it is then as wide as the facing and the bags. */
+export function weltPieces(w: number, depth: number, bag: number, sa: number, past = 0): Piece[] {
   const rect = (W: number, H: number, name: string, tag: string, over: Partial<Piece>): Piece => {
     const outline = pathOf({ pts: [p(0, 0), p(W, 0), p(W, H), p(0, H)], tags: [tag, `${tag}-end`, tag, `${tag}-end`] });
     const cut = over.cut ?? 'Cut 2';
@@ -70,7 +72,7 @@ export function weltPieces(w: number, depth: number, bag: number, sa: number): P
       ...over,
     };
   };
-  const welt = rect(w, 2 * depth, 'Welt', 'welt', { fabric: 'Self + interfacing', balance: [{ pts: [p(0, depth), p(w, depth)], label: 'FOLD' }] });
+  const welt = rect(w + 2 * past, 2 * depth, 'Welt', 'welt', { fabric: 'Self + interfacing', balance: [{ pts: [p(0, depth), p(w + 2 * past, depth)], label: 'FOLD' }] });
   const facing = rect(w + 3, 7, 'Pocket facing', 'pocket', { grain: [p(2, 1.5), p(2, 5.5)] });
   // The bag: rounded at the bottom so lint does not collect in its corners.
   const W = w + 3;

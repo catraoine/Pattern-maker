@@ -10,6 +10,10 @@ export type BackPockets = 'none' | 'welt';
 /** A back welt pocket, finished: 13 cm wide, its welt 1.2 cm deep, its top 7 cm below the waist, the bag 17 cm deep.
  *  The back darts are cut 9.5 and 8.5 cm long in place of 13 and 11. */
 export const BACK_WELT = { w: 13, depth: 1.2, below: 7, bag: 17, darts: [9.5, 8.5] };
+/** The welt runs this far past the opening at each end, so its ends go inside with the facing's and are caught in the
+ *  bags' side seams. (Round 1 reports, Dec 9: cut to the opening alone, the welt was 3 cm narrower than the bag the step
+ *  sews to it, and its raw ends had nothing to hold them.) */
+const WELT_PAST = 1.5;
 
 /** Where the welt sits on the back: its top edge's two ends, in the back piece's places. */
 export interface BackWeltPlace {
@@ -54,7 +58,7 @@ export function backWelts(back: Piece, sa: number): { back: Piece; pieces: Piece
   const b = add(mid, mul(along, w / 2));
   const d = BACK_WELT.depth;
   const box = new Path(a).line(b).line(add(b, mul(down, d))).line(add(a, mul(down, d))).line(a);
-  const pieces = weltPieces(Math.round(w * 10) / 10, d, BACK_WELT.bag, sa).map((pc) => ({ ...pc, name: `Back ${pc.name.toLowerCase()}`, labels: pc.labels.map((l) => (l.text === pc.name.toUpperCase() ? { ...l, text: `BACK ${l.text}` } : l)) }));
+  const pieces = weltPieces(Math.round(w * 10) / 10, d, BACK_WELT.bag, sa, WELT_PAST).map((pc) => ({ ...pc, name: `Back ${pc.name.toLowerCase()}`, labels: pc.labels.map((l) => (l.text === pc.name.toUpperCase() ? { ...l, text: `BACK ${l.text}` } : l)) }));
   return {
     back: {
       ...back,
