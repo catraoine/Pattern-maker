@@ -4,10 +4,9 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GX** (Dec 21, Cat's 3:42 pm "Ship"): the barrel trouser back welt pocket pieces match; clearer printed
-marks (one notch each side of a side seam, a middle notch on the sleeve hem, a level line by FINISHED BUST); graceful
-screen changes from the cold new-user walk; files loaded on demand wait for a reload instead of crashing; photo answers
-carry no measurement sizes. On top of GW. Rollback = release GW. Releases CW to GX went out Nov 17 to Dec 21;
+Live: **release GY** (Dec 22, Cat's 4:42 pm "ship"): printed tester sheets no longer print words over each other
+(waistband names, back welt GRAIN, fly shield FOLD); the welt pocket step closes the welt's ends before slip-stitching.
+On top of GX. Rollback = release GX. Releases CW to GY went out Nov 17 to Dec 22;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
