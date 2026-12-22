@@ -10,6 +10,176 @@
       "seam": "none",
       "answeredBy": "cat",
       "why": "The print runs unbroken from shoulder to hem (Dec 18)."
+    },
+    {
+      "id": "1912-silk-belted",
+      "photo": "1912-silk-belted.jpg",
+      "source": "https://www.flickr.com/photos/91994044@N00/54074143431",
+      "license": "CC BY 2.0",
+      "author": "quinet",
+      "seam": "cant_tell",
+      "answeredBy": "claude",
+      "why": "Museum dress; the fur belt covers the waist, so a seam under it cannot be seen."
+    },
+    {
+      "id": "belted-print-sheath",
+      "photo": "belted-print-sheath.jpg",
+      "source": "https://www.flickr.com/photos/39423133@N04/52684991419",
+      "license": "CC BY-SA 2.0",
+      "author": "Debarshi Ray",
+      "seam": "",
+      "answeredBy": "",
+      "why": ""
+    },
+    {
+      "id": "teal-column-gown",
+      "photo": "teal-column-gown.jpg",
+      "source": "https://www.flickr.com/photos/67488680@N04/52636315491",
+      "license": "CC BY 2.0",
+      "author": "PRECIOSA ORNELA",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "One long column from shoulder to floor, no line across the waist."
+    },
+    {
+      "id": "pink-ruffle-sheath",
+      "photo": "pink-ruffle-sheath.jpg",
+      "source": "https://www.flickr.com/photos/67488680@N04/52636576444",
+      "license": "CC BY 2.0",
+      "author": "PRECIOSA ORNELA",
+      "seam": "",
+      "answeredBy": "",
+      "why": ""
+    },
+    {
+      "id": "blue-sheath",
+      "photo": "blue-sheath.jpg",
+      "source": "https://www.flickr.com/photos/7714612@N04/31359214100",
+      "license": "CC BY-SA 2.0",
+      "author": "Teresa Trimm",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "Fitted by shaping, nothing crosses the waist."
+    },
+    {
+      "id": "black-lace-sheath",
+      "photo": "black-lace-sheath.jpg",
+      "source": "https://www.flickr.com/photos/199607778@N03/55182357318",
+      "license": "Public domain mark 1.0",
+      "author": "Amber Weston QOS",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "Lace top flows into the skirt with no join at the waist."
+    },
+    {
+      "id": "satin-dress-corset",
+      "photo": "satin-dress-corset.jpg",
+      "source": "https://www.flickr.com/photos/39038034@N03/52143199629",
+      "license": "CC BY 2.0",
+      "author": "phit2btyd",
+      "seam": "",
+      "answeredBy": "",
+      "why": ""
+    },
+    {
+      "id": "belted-satin-shirt-dress",
+      "photo": "belted-satin-shirt-dress.jpg",
+      "source": "https://www.flickr.com/photos/95163690@N07/52799206942",
+      "license": "CC BY 2.0",
+      "author": "Rikky_Satin",
+      "seam": "",
+      "answeredBy": "",
+      "why": ""
+    },
+    {
+      "id": "pillowcase-dress",
+      "photo": "pillowcase-dress.jpg",
+      "source": "https://www.flickr.com/photos/97651299@N00/52153885706",
+      "license": "CC BY-SA 2.0",
+      "author": "vanhookc",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "On a hanger: one straight tube gathered at the top, no waist."
+    },
+    {
+      "id": "smocked-handkerchief-dress",
+      "photo": "smocked-handkerchief-dress.jpg",
+      "source": "https://www.flickr.com/photos/27526538@N07/14378768769",
+      "license": "CC BY-SA 2.0",
+      "author": "mynameisharsha",
+      "seam": "",
+      "answeredBy": "",
+      "why": ""
+    },
+    {
+      "id": "floral-wrap-dress",
+      "photo": "floral-wrap-dress.jpg",
+      "source": "https://www.flickr.com/photos/30708162@N04/52218868916",
+      "license": "CC BY 2.0",
+      "author": "ptxdview",
+      "seam": "",
+      "answeredBy": "",
+      "why": ""
+    },
+    {
+      "id": "pleated-knit-mini",
+      "photo": "pleated-knit-mini.jpg",
+      "source": "https://www.flickr.com/photos/166654743@N04/52496814366",
+      "license": "CC0 1.0",
+      "author": "SissyTvinhose",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "Knit pleats run from shoulder to hem without a break."
+    },
+    {
+      "id": "sweater-dress",
+      "photo": "sweater-dress.jpg",
+      "source": "https://www.flickr.com/photos/166654743@N04/52458837448",
+      "license": "CC0 1.0",
+      "author": "SissyTvinhose",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "A long sweater, knitted in one."
+    },
+    {
+      "id": "patchwork-print-dress",
+      "photo": "patchwork-print-dress.jpg",
+      "source": "https://www.flickr.com/photos/53326337@N00/51743498551",
+      "license": "CC BY-SA 2.0",
+      "author": "quinn.anya",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "The print changes in a straight line at the waist under the jacket."
+    },
+    {
+      "id": "black-turtleneck-shift",
+      "photo": "black-turtleneck-shift.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Black_Sandals,_Orange_Patterned_Tights,_and_a_Black_Turtleneck_Shift_Dress_(22874297312).jpg",
+      "license": "CC BY-SA 2.0",
+      "author": "Jamie",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "Straight shift, nothing crosses the waist."
+    },
+    {
+      "id": "striped-shift",
+      "photo": "striped-shift.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Blue_Striped_Shift_Dress,_Red_Cardigan,_Gold_Glitter_Loafers,_and_a_Vintage_Necklace_(19176696959).jpg",
+      "license": "CC BY-SA 2.0",
+      "author": "Jamie",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "The stripes run straight from top to hem without a join."
+    },
+    {
+      "id": "fortuny-delphos",
+      "photo": "fortuny-delphos.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Delphos_dress_-_Mariano_Fortuny_(38691635635).jpg",
+      "license": "CC BY-SA 2.0",
+      "author": "Tim Evanson",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "Fine pleats hang from shoulder to floor in one piece."
     }
   ]
 }
