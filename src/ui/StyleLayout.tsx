@@ -300,10 +300,13 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     // 'picked' when the look's own choice carries the tag; 'other' when only a choice it didn't make does.
     const tagged = !tags.length ? false : tags.some((tag) => tag.closest('[aria-pressed="true"]')) ? 'picked' : 'other';
     if (tagged !== testing) setTesting(tagged);
-    // The line says it once per garment, on the first question with a tagged choice; after that the stars alone
-    // carry it (Cat's 6B, Dec 21: on every step it read as a warning about the whole app, cold walk Dec 20).
+    // The line says it once, on the first question with a tagged choice; after that the stars alone carry it (Cat's 6B,
+    // Dec 21: under every question it read as a warning about the whole app, cold walk Dec 20). Once on each of the
+    // step's pages, since a page is all that shows at a time: on the garment's first only, a page further on had stars
+    // with nothing to say what they meant.
     const owns = (f: Element) => [...f.querySelectorAll(':scope > .fold-body .testing-tag')].some((tag) => tag.closest('fieldset') === f);
-    const isLead = !!tags.length && [...document.querySelectorAll('fieldset')].find(owns) === el;
+    const page = el?.closest('.style-panel') ?? document;
+    const isLead = !!tags.length && [...page.querySelectorAll<HTMLElement>(`fieldset[data-tab="${CSS.escape(t)}"]`)].find(owns) === el;
     if (isLead !== lead) setLead(isLead);
   });
   const folds = !!fold && !solo && t !== PRO;
@@ -1324,7 +1327,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             </p>
             {/* How far along: a thin line across the top of the bar that fills step by step, with no numbers
                 (Cat, Nov 14; the counters came off on Nov 8). The drawing and the bar's own words say the rest. */}
-            {at >= 0 && steps.length > 1 && <span className="q-progress" aria-hidden="true" style={{ '--done': `${((at + 1) / steps.length) * 100}%` } as CSSProperties} />}
+            {!wide && at >= 0 && steps.length > 1 && <span className="q-progress" aria-hidden="true" style={{ '--done': `${((at + 1) / steps.length) * 100}%` } as CSSProperties} />}
             {backArrow}
             {next ? (
               // Just "Next" on the button (Cat, 2026-11-06): the step's name is read out, not shown.

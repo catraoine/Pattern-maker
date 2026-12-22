@@ -522,7 +522,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
               </>
             )}
             <p className="make-or">
-              Or, design from a <Term word="block">block</Term>:
+              Or, design from a <Term word="block" after=":">block</Term>
             </p>
           </div>
         }

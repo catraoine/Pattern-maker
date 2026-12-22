@@ -96,8 +96,8 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
   const go = (to: Step) => {
-    // Not while a wing is lighting up: both would go somewhere.
-    if (into || lit) return;
+    // Not while a wing is lighting up or a door swings open: both would go somewhere.
+    if (into || lit || swinging) return;
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let tests = false;
     try {
@@ -119,6 +119,7 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
     // (Cat's 2B, Dec 21). Your own door already stands open.
     if (doorFilmDue(to) || where(to, here) === 'here') return lean();
     setSwinging(to);
+    clearTimeout(timer.current);
     timer.current = setTimeout(lean, 950);
   };
   const wide = !!onWing;

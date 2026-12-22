@@ -14,7 +14,8 @@ const MEANING = {
 
 type Word = keyof typeof MEANING;
 
-export function Term({ word, children }: { word: Word; children: ReactNode }) {
+/** `after`: the stop that follows the word ("block:"), kept beside it, ahead of the meaning. */
+export function Term({ word, after, children }: { word: Word; after?: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <>
@@ -31,7 +32,8 @@ export function Term({ word, children }: { word: Word; children: ReactNode }) {
       >
         {children}
       </button>
-      {open && <span className="term-say"> ({MEANING[word]})</span>}
+      {after}
+      {open && <span className="term-say">{MEANING[word]}</span>}
     </>
   );
 }

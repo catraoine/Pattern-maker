@@ -25,13 +25,13 @@ test('measuring says how many to start, and Choose what to make comes before Doe
   await expect(main.locator('.make-or .term-say')).toHaveCount(0);
 });
 
-// 6B: a garment's In testing note shows once, on its first tagged question; the others keep only the tag.
-test('the In testing note shows once a garment', async ({ page }) => {
+// 6B: the In testing note shows once a page, on its first tagged question; the others keep only the tag.
+test('the In testing note shows once a page', async ({ page }) => {
   const main = page.getByRole('main');
   await startWithExample(page);
   for (const g of ['Dress', 'Bodice'] as const) {
     await switchGarment(page, g);
     for (const head of await main.locator('fieldset.group.fold > legend > button.fold-head').all()) if (await head.isVisible()) await head.click();
-    expect(await main.locator('.testing-why').count()).toBeLessThanOrEqual(1);
+    expect(await main.locator('.testing-why:visible').count()).toBeLessThanOrEqual(1);
   }
 });

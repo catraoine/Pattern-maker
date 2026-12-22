@@ -105,8 +105,23 @@ button.term:focus-visible {
   outline-offset: 2px;
 }
 .term-say {
-  font-style: italic;
+  font: italic 400 15px/1.4 var(--sans);
   text-transform: none;
   letter-spacing: normal;
   opacity: 0.85;
+}
+.term-say::before {
+  content: ' (';
+}
+.term-say::after {
+  content: ')';
+}
+/* In a heading, the meaning is a quiet line of its own under it: in the heading's own size it read as a second heading. */
+.make-or .term-say {
+  display: block;
+  margin-top: 6px;
+}
+.make-or .term-say::before,
+.make-or .term-say::after {
+  content: none;
 }
