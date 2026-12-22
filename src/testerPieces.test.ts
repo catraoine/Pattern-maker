@@ -533,6 +533,35 @@ describe('the finished measurement words on each tester piece', () => {
     });
 });
 
+// The curved waistband's name block printed over its CENTRE FRONT (Black Pleated Skirt, every size, A4 and A0) and its
+// CENTRE BACK (Chocolate Barrel Trouser) on the tester sheets, so the words that say which notch is which couldn't be
+// read (bug hunt, Dec 21). The band's own words keep clear of its name, on both papers.
+describe('the curved waistband on the tester pieces', () => {
+  for (const id of ['black-pleated-skirt', 'chocolate-barrel'])
+    for (const [body, values] of Object.entries(BODIES))
+      for (const paper of ['a4', 'a0'] as const)
+        it(`keeps its name off its centre and side seam words on ${id}, ${body} body, ${paper}`, () => {
+          const sheet = layout(made(id, values).pieces, id, [], { pattern: id, madeFor: 'Me', date: '20 Nov 2026' }, paper === 'a0' ? { paper: 'a0' } : undefined);
+          expect(labelCollisions(sheet).filter((pair) => pair.some((t) => /^WAISTBAND/.test(t)))).toEqual([]);
+        });
+});
+
+// On the Chocolate Barrel Trouser's small pieces the words printed over each other on two of the bug hunt's six bodies:
+// the back welt's GRAIN on its name, and the fly shield's PLACE ON FOLD on its name and cutting (bug hunt, Dec 21).
+const HUNT_BODIES: Record<string, MeasurementValues> = {
+  'hip 98': { height: 165, waist: 72, full_hip: 98, waist_to_hip: 20.5, front_waist_to_hip: 20.5, back_waist_to_hip: 20.5, waist_to_knee: 58, waist_to_floor: 104, crotch_depth: 25.9, crotch_length: 67, full_bust: 88, underbust: 72, torso_loop: 149, high_bust: 80, neck: 34, shoulder_width: 37, shoulder_length: 12, across_back: 34, across_front: 31, nape_to_waist: 41, front_hps_to_waist: 43.9, bust_depth: 25.8, apex_separation: 18, armscye: 39, arm_length: 59, upper_arm: 28, wrist: 16, front_shoulder_slope: 43, back_shoulder_slope: 45 },
+  'hip 105': { height: 166, waist: 80, full_hip: 105, waist_to_hip: 20.5, front_waist_to_hip: 20.5, back_waist_to_hip: 20.5, waist_to_knee: 58, waist_to_floor: 105, crotch_depth: 27.8, crotch_length: 72, full_bust: 96, underbust: 80, torso_loop: 155, high_bust: 88, neck: 36, shoulder_width: 39, shoulder_length: 12, across_back: 36, across_front: 32, nape_to_waist: 41, front_hps_to_waist: 44.1, bust_depth: 26.2, apex_separation: 18, armscye: 41, arm_length: 59, upper_arm: 30, wrist: 16, front_shoulder_slope: 43, back_shoulder_slope: 45 },
+};
+describe('the words on the Chocolate Barrel Trouser', () => {
+  for (const [body, values] of Object.entries({ ...BODIES, ...HUNT_BODIES }))
+    for (const paper of ['a4', 'a0'] as const)
+      it(`keep clear of each other on the ${body} body, ${paper}`, () => {
+        const sheet = layout(made('chocolate-barrel', values).pieces, 'chocolate-barrel', [], { pattern: 'chocolate-barrel', madeFor: 'Me', date: '20 Nov 2026' }, paper === 'a0' ? { paper: 'a0' } : undefined);
+        expect(labelCollisions(sheet)).toEqual([]);
+        expect(grainCollisions(sheet).filter((h) => !/^GRAIN$|CREASE LINE/.test(h.text))).toEqual([]);
+      });
+});
+
 // DP walk, Nov 20: the Black Vest's seam check listed "Yoke seam square at centre back" and "Neckline square at centre
 // back" twice, and its first page left the 1 cm chest seam off the allowances it named.
 describe('the Black Vest first page and seam check', () => {

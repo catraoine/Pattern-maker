@@ -1007,7 +1007,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         };
         if (tight && width(nameLines, nameSize) > free && name.includes(' ')) nameLines = twoLines(nameSize);
         while (tight && width(nameLines, nameSize) > free && nameSize > 0.5) nameSize = Math.max(0.5, nameSize - 0.05);
-        const infoLine = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
+        const infoLine0 = `${pc.kind ? `PIECE ${piece + 1}/${pieces.length}` : `PIECE ${piece + 1} OF ${pieces.length}`} · ${cutWords.toUpperCase()} · ${fabric}`;
         const extras = [
           ...(pc.alternate ? [`TRIM YOUR ${pc.alternate.label.split(' ')[0]} SIDE TO THE ${pc.alternate.label} LINE`] : []),
           ...(pc.kind
@@ -1020,6 +1020,10 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const trace = pc.meta.threadTrace ? 'THREAD-TRACE THE STITCHING LINE' : '';
         // The name block keeps off the diamonds themselves only: kept off their words as well, the skirt's side front
         // and the belt loops found nowhere clear and their blocks landed on a diamond.
+        // On a curved band it keeps off the band's own words too (CENTRE FRONT, SIDE SEAM), which are placed after it: they
+        // can't move far along a curve to get out of its way, so the block printed over the skirt's CENTRE FRONT and the
+        // trousers' CENTRE BACK (bug hunt, Dec 21). A band is long enough to have room between them.
+        const bandWords = pc.meta.curved ? pc.labels.filter((o) => o !== l && !isCut(o.text)).map((o) => textBox(tl(o.at, o.size, o.rotate ?? 0), o.text, o.size, o.rotate ?? 0, 0.1)) : [];
         const obstacles = [...fixtures, ...diamonds.map((d) => ({ ...d, hw: 0.8, hh: 0.8 })), ...labs.filter((x) => x.rank !== 2).map((x) => x.box)];
         let lines: string[] = [];
         let row = '';
@@ -1045,7 +1049,8 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         // one baseline, which is shallow enough to sit inside the curve.
         const normal = tries.length;
         for (let k = 0; k < tries.length; k++) {
-          const [wrapTo, startSize, oneRow] = tries[k] as [number, number, boolean?];
+          const [wrapTo, startSize, oneRow, shortCut] = tries[k] as [number, number, boolean?, boolean?];
+          const infoLine = shortCut ? infoLine0.replace(/ \([^)]*\)/, '') : infoLine0;
           nameSize = startSize;
           nameLines = nameLines0;
           row = '';
@@ -1096,6 +1101,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
             return (
               (within(inner, stitch) && !crossesLine(inner, stitch) ? 0 : 1e4) +
               obstacles.filter((o) => overlaps(o, bx)).length * 100 +
+              bandWords.filter((o) => overlaps(o, inner)).length * 1000 +
               blockMarks.filter((ln) => crossesLine(bx, ln)).length * 50 +
               [...cuts, ...footers].filter((o) => overlaps(o, bx)).length * 20
             );
@@ -1123,6 +1129,12 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           if (!kept || bestS < kept.bestS) kept = { bestS, shift, lines, row, nameAt, block, nameLines, nameSize };
           if (bestS < 50 || row) break;
           if (k === normal - 1 && kept.bestS >= 1e4) tries.push([free, nameSize0, true] as never);
+          // Still on a band's own words: a smaller name, then the cutting without its bracket. A 3 cm band is only straight
+          // enough for the block near its centre, where those words are, and the long line kept it from fitting beside them.
+          if (k === normal - 1 && bandWords.length && kept.bestS >= 1000 && kept.bestS < 1e4) {
+            for (const sz of [0.65, 0.55]) if (sz < nameSize0) tries.push([free, sz]);
+            if (/\(.*\)/.test(cutWords)) tries.push([free, Math.min(0.55, nameSize0), false, true] as never);
+          }
         }
         ({ shift, lines, row, nameAt, block, nameLines, nameSize } = kept!);
         const lead = nameSize * 1.15;
@@ -1206,6 +1218,51 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           grainLine[0] = to;
         }, names);
     }
+    // A grain or fold word still on the name block, on a piece too small for it, printed over the name: the trousers' back
+    // welt (GRAIN taller than the welt is deep) and fly shield (PLACE ON FOLD) on some sizes (bug hunt, Dec 21). Then
+    // PLACE ON FOLD says FOLD, the grain word is set smaller, and the labels are settled again.
+    const crowded = labs.filter((l) => l.rank === 1 && l.along && labs.some((o) => o.rank === 0 && !furniture.includes(o) && overlaps(o.box, l.box)));
+    for (const l of crowded) {
+      // (Settled again, the fold word keeps off the grain arrow: FOLD moved onto the fly shield's arrow.)
+      if (l.prim.text === 'PLACE ON FOLD') Object.assign(l, { offArrow: true }).prim.text = 'FOLD';
+      else l.prim.size = Math.min(l.prim.size, 0.5);
+      l.box = textBox(l.prim.at, l.prim.text, l.prim.size, l.prim.rotate, 0.2);
+      // Still on it, the word goes to the other side of its arrow or bracket where that side is clear, a little smaller
+      // again if it must be to sit inside the stitching line (the welt is 2.4 cm deep).
+      const [a, b] = l.along!;
+      const u = unit(sub(b, a));
+      const onName = (bx: Box) => labs.some((o) => o !== l && o.rank <= 1 && !furniture.includes(o) && overlaps(o.box, bx));
+      // FOLD slides along its bracket to the nearest clear place, off the arrow (the fly shield's name block fills the
+      // strip beside the bracket's middle).
+      if (l.prim.text === 'FOLD' && onName(l.box)) {
+        const len = Math.hypot(b.x - a.x, b.y - a.y);
+        const slides = Array.from({ length: Math.ceil(len / 0.5) }, (_, k) => (k + 1) * 0.5).flatMap((t) => [mul(u, t), mul(u, -t)]);
+        const d = slides.find((m) => {
+          const bx = shifted(l.box, m);
+          // A clear word's width from the name, or FOLD and FLY SHIELD on one line read as one word.
+          return within(bx, stitch) && besides(l, bx) && !onName({ ...bx, hw: bx.hw + 0.8 }) && !grainLine.some((g) => overlaps(g, bx));
+        });
+        if (d) moveLab(l, d);
+        // With no room anywhere along it, the word is left off where the piece's own cutting line already says ON FOLD:
+        // the bracket and its arrows mark the edge.
+        else if (labs.some((o) => o.rank === 0 && /\bON FOLD\b/.test(o.prim.text))) {
+          labs.splice(labs.indexOf(l), 1);
+          prims.splice(prims.indexOf(l.prim), 1);
+          continue;
+        }
+      }
+      for (const size of [l.prim.size, 0.45, 0.4]) {
+        if (!onName(l.box) || size > l.prim.size) break;
+        const box = textBox(l.prim.at, l.prim.text, size, l.prim.rotate, 0.2);
+        const d = mul(sub(add(a, mul(u, dot(sub(box.c, a), u))), box.c), 2);
+        const other = shifted(box, d);
+        if (!within(other, stitch) || onName(other)) continue;
+        l.prim.size = size;
+        l.box = box;
+        moveLab(l, d);
+      }
+    }
+    if (crowded.length) settle(labs, stitch, blockMarks, grainLine);
     // A finished mark's words can be left under a joining diamond with nowhere to slide to: on a small Ice Peplum side
     // front the bust note sat between a diamond and the name block (Dec 8). Then both lines go together to the mark's
     // other side, or up or down the piece to the nearest clear place, joined to the mark by a fine line as moved words are.
