@@ -43,5 +43,5 @@ test('sleeves: any length on the slider, cap and flutter', async ({ page }, info
   await dressSlider.fill('40');
   await expect((await openGroup(page, 'Sleeves')).getByText(/^40 cm from the shoulder\./)).toBeVisible();
   // With no chip picked, the phone's list of steps reads the slider's length for the step's picks, not a blank.
-  if (info.project.name === 'phone') await expect(page.locator('#style-steps button[aria-label="Sleeves"] .step-pick')).toContainText('40 cm');
+  if (info.project.name === 'phone') await expect(page.locator('#style-steps button[aria-label="Neck & sleeves"] .step-pick')).toContainText('40 cm');
 });

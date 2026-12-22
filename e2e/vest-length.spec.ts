@@ -1,4 +1,4 @@
-import { expect, openCollection, startWithExample, test } from './fixtures';
+import { expect, openCollection, openGroup, startWithExample, test } from './fixtures';
 
 // The Black Vest's Length (Cropped, Hip, Long) changed the vest's name but not the vest: the look's hem, 30 cm below
 // the waist, held over every pick (pretend-tester walk, Nov 17). A length picked now sets the hem.
@@ -24,13 +24,9 @@ test('a length picked for the Black Vest sets its hem', async ({ page }, info) =
   };
   const long = await back();
   if (info.project.name === 'phone') await main.getByRole('button', { name: 'Change a detail' }).click();
-  // Step through the questions to the one that asks the length.
+  // The question that asks the length, opened.
+  await openGroup(page, 'Length');
   const cropped = main.getByRole('button', { name: /^Cropped/ });
-  for (let i = 0; i < 8 && !(await cropped.count()); i++) {
-    const length = main.getByRole('button', { name: /^Length\b/ });
-    if (await length.count()) await length.first().click();
-    else await page.getByRole('button', { name: /^Next\b/ }).last().click();
-  }
   await cropped.first().click();
   const short = await back();
   expect(short).toBeLessThan(long - 10);
