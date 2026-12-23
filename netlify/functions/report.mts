@@ -5,7 +5,7 @@
 // JSON, with the latest notes from Help & feedback (a note's screenshot comes back for &shot=<its shot key>, with the key sent in the header). Add &download=1
 // to save it as a dated file (the weekly backup of the fit evidence). Needs STATS_KEY set in
 // Netlify (Site configuration > Environment variables); without it the read-out is refused.
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { blobCounts } from '../../src/server/blobCounts';
 import { alertCrashes } from '../../src/server/crashAlert';
@@ -73,9 +73,23 @@ async function record(text: string) {
   return new Response(null, { status: 204 });
 }
 
-async function readOut(url: URL, headers: Headers) {
+// Read-out requests a day from one address (security pass, Dec 23). The read-out holds every sign-up's email, so a key
+// mustn't be guessable by trying. Every try is counted before the key is checked, so guesses sent all at once can't
+// slip past; 200 leaves plenty for the owner's scripts and screenshots.
+const READS = 200;
+
+async function readOut(url: URL, headers: Headers, ip: string | undefined) {
   const expected = Netlify.env.get('STATS_KEY');
   if (!expected) return Response.json({ ok: false, error: 'not_configured' }, { status: 503 });
+  // Counted by a hash of the address, so no address is stored. Fails closed: if the counter can't be reached, no key
+  // is checked.
+  const visitor = `${new Date().toISOString().slice(0, 10)}/visitor/${createHash('sha256').update(ip ?? 'unknown').digest('hex').slice(0, 24)}`;
+  try {
+    if (!(await blobCounts('stats-key-limits').take(visitor, READS))) return Response.json({ ok: false, error: 'limit_reached' }, { status: 429 });
+  } catch (e) {
+    console.error('stats key limit failed', e);
+    return Response.json({ ok: false, error: 'busy' }, { status: 503 });
+  }
   // Scripts send the key in the x-stats-key header, which stays out of browser history and logs. ?key= still works
   // so the owner can open the read-out in a browser.
   if (!keyMatches(headers.get('x-stats-key') ?? url.searchParams.get('key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
@@ -86,7 +100,7 @@ async function readOut(url: URL, headers: Headers) {
   const shot = url.searchParams.get('shot');
   if (shot) {
     if (!headers.get('x-stats-key')) return Response.json({ ok: false, error: 'key_in_header' }, { status: 401 });
-    const data = /^note-shot\/[\w/-]+$/.test(shot) ? ((await store.get(shot)) as string | null) : null;
+    const data = /^note-shot\/[\w/-]+$/.test(shot) ? await store.get(shot, { type: 'text' }) : null;
     return data ? new Response(shotBytes(data), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }) : new Response(null, { status: 404 });
   }
 
@@ -134,8 +148,13 @@ async function readOut(url: URL, headers: Headers) {
   );
 }
 
-export default async (req: Request) => {
+export default async (req: Request, context: { ip?: string } = {}) => {
   if (req.method === 'POST') return record(await req.text());
-  if (req.method === 'GET') return readOut(new URL(req.url), req.headers);
+  if (req.method === 'GET') return readOut(new URL(req.url), req.headers, context.ip);
   return new Response('Method not allowed', { status: 405 });
 };
+
+// Netlify turns away more than 30 requests a minute from one address before the function starts (security pass,
+// Dec 23). The app sends one beacon when a visit ends or the tab is hidden, so real visitors never come near it, but a
+// script can no longer flood the daily counts behind the weekly numbers.
+export const config = { rateLimit: { windowLimit: 30, windowSize: 60, aggregateBy: ['ip', 'domain'] } };
