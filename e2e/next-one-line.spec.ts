@@ -1,9 +1,10 @@
 import { expect, openCollection, startWithExample, test } from './fixtures';
 
-// At 1440 the Ice Peplum's "Next: Sleeve fullness ›" wrapped to two lines (FE walk, Dec 6): it stays on one line, inside
-// the panel, on a laptop and a big screen.
+// At 1440 the Ice Peplum's "Next: Sleeve fullness ›" wrapped to two lines (FE walk, Dec 6): a long Next stays on one line,
+// inside the panel, on a laptop and a big screen. Sleeve fullness sits on Neck & sleeves now (Dec 22), so the long name
+// is Length & hem's.
 for (const width of [1280, 1440, 1920])
-  test(`the Ice Peplum's Next: Sleeve fullness is one line, inside the panel, at ${width}`, async ({ page }, info) => {
+  test(`the Ice Peplum's Next: Length & hem is one line, inside the panel, at ${width}`, async ({ page }, info) => {
     test.skip(info.project.name !== 'desktop');
     await page.setViewportSize({ width, height: 900 });
     const main = page.getByRole('main');
@@ -12,7 +13,7 @@ for (const width of [1280, 1440, 1920])
     await main.getByRole('listitem').filter({ hasText: 'Ice Peplum Top' }).first().getByRole('button', { name: /^Make/ }).first().click();
     const change = main.getByRole('button', { name: 'Change a detail' });
     if (await change.count()) await change.click();
-    const go = main.getByRole('button', { name: 'Next: Sleeve fullness' });
+    const go = main.getByRole('button', { name: 'Next: Length & hem' });
     for (let i = 0; i < 12 && !(await go.isVisible()); i++) await main.locator('.step-next .step-go').first().click();
     await expect(go).toBeVisible();
     const b = (await go.boundingBox())!;

@@ -19,6 +19,7 @@ import type { Garment } from '../measurements';
 import type { Finish } from '../savedWork';
 import type { Fitting } from '../engine/fitting';
 import { ExtrasSignup } from '../ui/ExtrasSignup';
+import { Glossed } from '../ui/Term';
 import type { Printable } from './ExportScreen';
 
 // Cut it, the first page of the Sew chapter (Cat, Nov 28: "Doesn't the cut step make more sense for the sew chapter?").
@@ -134,7 +135,9 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
                 {lay.fabric === 'self' && <InfoButton page="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
-              <p className="muted small">{layWords(lay)}</p>
+              <p className="muted small">
+                <Glossed text={layWords(lay)} />
+              </p>
             </div>
           ))
         ) : (
@@ -326,11 +329,25 @@ function BuyShopFabric({ shop, colour, metres }: { shop: ShopFabric; colour?: st
 function YourFabric({ fabric, style, metres, onChange, calico, controls }: { fabric: MyFabric; style: FabricStyle; metres?: number; onChange?: () => void; calico?: string; controls?: ReactNode }) {
   // Testers sew in calico, and the screen headlined only the look's own cloth, with its care ("Do not wash it"): the
   // calico advice was in the booklet alone (pretend tester DV walk, Nov 21; Cat: add it for testers).
+  // One sentence a line, under the picture: as one paragraph of about 170 words it filled a phone's first screen before
+  // the fabric was shown (cold read, Dec 22). The words are the booklet's own, unchanged.
+  const calicoSays = calico
+    ? inCm(calico)
+        .replace(/^Sewing in muslin \(calico\): /, '')
+        .split(/(?<=\.)\s+/)
+        .map((line) => line[0].toUpperCase() + line.slice(1))
+    : [];
   const forTest = calico && (
-    <p className="small fabnote tester-calico">
-      <b>For your fit test </b>
-      {inCm(calico)}
-    </p>
+    <div className="small fabnote tester-calico">
+      <p>
+        <b>For your fit test, sewing in muslin (calico)</b>
+      </p>
+      <ul>
+        {calicoSays.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </div>
   );
   const shop = shopFabric(fabric.shop);
   const notes = checkFabric(style, fabric);
@@ -360,8 +377,8 @@ function YourFabric({ fabric, style, metres, onChange, calico, controls }: { fab
       <h2 id="fabtitle" className="fabhead">
         {name ? `${name}${metres !== undefined ? `, ${metres} m` : ''}` : 'Not chosen yet'}
       </h2>
-      {forTest}
       <FabricStage fabric={fabric} />
+      {forTest}
       {shop && (
         <div className="shopbuy">
           <p className="small">

@@ -6,6 +6,7 @@ import { Carried, FitTarget, FitIssue, Fitting, NO_FITTING, describeFitting, set
 import { PieceChange, changeLabel, changeWords, compareEdges } from '../engine/compare';
 import { InfoButton } from '../ui/InfoPage';
 import { DescribeFit } from '../ui/DescribeFit';
+import { Term } from '../ui/Term';
 import { fitIssuesFor, tickMatches, type FitMatch } from '../fitWords';
 
 interface Props {
@@ -65,7 +66,9 @@ export function FittingScreen({ garment, fitting, own, carried = [], draftWith, 
     <div className="split">
       <section className="card grow" aria-labelledby="fittitle">
         <div>
-          <p className="eyebrow">After your toile, version {version}</p>
+          <p className="eyebrow">
+            After your <Term word="toile">toile</Term>, version {version}
+          </p>
           <h1 id="fittitle">What do you see?</h1>
           <p className="muted">
             Sew the pattern in calico with long stitches and try it on, inside out, over the underwear you'll wear with it. Tick what you

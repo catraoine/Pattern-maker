@@ -45,6 +45,8 @@ test('a tester keeps every printed piece, each under its look name', async ({ pa
   for (const [look, make] of looks) {
     await makeAndPrint(page, look, info, make);
     await expect(main(page).getByText('Saved in Your account, under Saved patterns.')).toBeVisible();
+    // Where Download was tapped, on the phone's screen: under Other ways it was out of sight (cold read, Dec 22).
+    await expect(main(page).getByText('Saved in Your account, under Saved patterns.')).toBeInViewport();
   }
   await openAccount(page);
   const saved = main(page).getByRole('region', { name: 'Saved patterns' });

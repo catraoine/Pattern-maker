@@ -722,3 +722,13 @@ textarea:focus,
   max-width: 720px;
   margin: 0 auto 12px;
 }
+/* A fit tester's muslin advice, one sentence a line (cold read, Dec 22). */
+.tester-calico p {
+  margin: 0 0 6px;
+}
+.tester-calico ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}

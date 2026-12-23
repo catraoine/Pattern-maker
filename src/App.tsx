@@ -84,7 +84,7 @@ import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
-import { ChapterFilm, chapterFilmPlays } from './ui/ChapterFilm';
+import { ChapterFilm, doorFilmDue, markDoorFilmSeen } from './ui/ChapterFilm';
 import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
 import { WingFilm, type Wing } from './ui/WingFilm';
 import { Maison } from './ui/Maison';
@@ -522,8 +522,16 @@ export default function App() {
     tryWithExample('dress', go === 'print' ? 'export' : 'style');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival; the link decides, not later state
   }, [gated]);
-  const setMode = (m: Mode) => setAccount({ ...account, mode: m });
   const storedFinish = { ...DEFAULT_FINISH, ...saved.finish };
+  // Into all the tools, a house look stays as made: its own finish (the Blush Shift lined to the hem) was only laid over
+  // the simple view's, so opening More for this pattern on Print turned the shift bias-bound, and the booklet already
+  // printed no longer matched Cut it and Sew it (pretend-tester walk, Dec 22). It goes into the kept finish the first
+  // time only, so a change made later in all the tools (the lining taken out) isn't put back on the next visit.
+  const setMode = (m: Mode) => {
+    const house = saved.house?.garment === garment && !saved.house.kept ? saved.house : undefined;
+    if (m === 'all' && mode === 'simple' && house) setSaved({ ...saved, finish: { ...storedFinish, ...house.finish }, house: { ...house, kept: true } });
+    setAccount({ ...account, mode: m });
+  };
   // The cloth width in the sewist's unit: inch sewists lay out on 45, 54 or 60 in cloth, the widths inch shops sell.
   const unitFinish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
   const finish = { ...unitFinish, fabricWidth: widthFor(unitFinish.fabricWidth, saved.unit) };
@@ -1423,7 +1431,9 @@ export default function App() {
                     : [
                         { label: 'Cut it', go: () => openSew('cut') },
                         { label: 'Sew it', go: () => openSew('sew') },
-                        { label: 'Fit your toile', go: () => setStep('fitting') },
+                        // Not for a fit tester, who sews the pattern as drafted and reports on the tester form (Cat, Nov 21,
+                        // as on Cut it): this page corrects the pattern, and read like the fit report (pretend-tester walk, Dec 22).
+                        ...(account.testerCode ? [] : [{ label: 'Fit your toile', go: () => setStep('fitting') }]),
                       ]
               )}
               how={<HowLabel chapter={CHAPTER_PAGE[cover].how} onPlay={() => setHow(CHAPTER_PAGE[cover].how)} />}
@@ -1662,8 +1672,12 @@ export default function App() {
               name={account.name.trim() ? owner : undefined}
               onDoor={(to) => {
                 openStep(to);
-                // Its door's film, played through the house as you go in (Cat, Dec 10).
-                if (!eyeClosedNow() && chapterFilmPlays()) setFilm(to);
+                // Its door's film, played through the house as you go in (Cat, Dec 10), the first time only (Cat's 2B,
+                // Dec 21): after that the door swings open in the house itself (Maison).
+                if (!eyeClosedNow() && doorFilmDue(to)) {
+                  markDoorFilmSeen(to);
+                  setFilm(to);
+                }
               }}
               onWing={ownerViewOn ? setWing : undefined}
               onHelp={() => setStep('help')}

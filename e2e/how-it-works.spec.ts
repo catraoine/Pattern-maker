@@ -99,3 +99,24 @@ test('a chapter’s film plays from its door in the house, never from the steps'
   await expect(film).toHaveCount(0);
   await expect(stepButton(page, 'Print')).toHaveAttribute('aria-current', 'step');
 });
+
+// Cat's 2B (Dec 21; cold walk, Dec 20): a door's film plays the first time only; after that the door swings open and
+// you step straight into the room.
+test('a door’s film plays the first time; the second time the door swings open and you go straight in', async ({ page }) => {
+  await startWithExample(page);
+  await goPrint(page);
+  const film = page.getByRole('dialog', { name: 'Chapter film' });
+  const house = page.getByRole('main').locator('.maison-house');
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  await house.getByRole('button', { name: /^Sew/ }).click();
+  await expect(film).toBeVisible();
+  await film.getByRole('button', { name: /^(Skip|Go in)/ }).first().click();
+  await expect(film).toHaveCount(0);
+  await expect(stepButton(page, 'Sew')).toHaveAttribute('aria-current', 'step');
+
+  await page.getByRole('banner').getByRole('button', { name: 'The house' }).click();
+  await house.getByRole('button', { name: /^Sew/ }).click();
+  await expect(house.locator('.maison-swing')).toBeVisible();
+  await expect(stepButton(page, 'Sew')).toHaveAttribute('aria-current', 'step');
+  await expect(film).toHaveCount(0);
+});

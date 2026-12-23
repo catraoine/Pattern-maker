@@ -34,6 +34,8 @@ test("a fit tester's Print says how to sew it in calico, and offers no redraw", 
   await expect(fold.getByRole('link', { name: 'Open the tester form ›' })).toBeVisible();
   await page.getByRole('button', { name: 'Print', exact: true }).first().click();
   await main(page).getByRole('button', { name: /^Next: Cut and sew/ }).click();
-  await expect(main(page).locator('.tester-calico')).toContainText('For your fit test Sewing in muslin (calico)');
+  await expect(main(page).locator('.tester-calico')).toContainText('For your fit test, sewing in muslin (calico)');
+  // One sentence a line, not one long paragraph (cold read, Dec 22).
+  expect(await main(page).locator('.tester-calico li').count()).toBeGreaterThan(2);
   await expect(main(page).getByRole('heading', { name: 'Sew a toile first' })).toHaveCount(0);
 });

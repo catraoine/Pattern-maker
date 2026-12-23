@@ -517,7 +517,7 @@ Cat applied all seven fixes from the app journey review ("Do all fixes"), plus E
   every style choice for that garment back to a first visit's; measurements stay. `StartOver` in `src/ui/StyleLayout.tsx`.
 - **Blank print pages**: tiles with nothing on them aren't printed; Print and the PDF's page layout say to leave a gap.
 - **Upright iPad Style**: choices sit at the top of the panel beside the drawing (the phone's space under the
-  question's name isn't held), one question at a time as on a phone; Watch demo on its own line under Draw.
+  step's name isn't held), each step one page with its questions folded, as on a phone (Cat's 1B, Dec 21); Watch demo on its own line under Draw.
   `src/styles/21-ipad.css`.
 - **Email me the PDF**: under Download on every device. The PDF goes from hello@maisontrace.co through Resend
   (needs RESEND_API_KEY in Netlify); the address is used only to send it, never stored. Caps 5 a sender, 90 a day.

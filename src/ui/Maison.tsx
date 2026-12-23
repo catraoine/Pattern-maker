@@ -7,6 +7,7 @@ import { lc } from './layerTags';
 import type { Account } from '../account';
 import { playSoundLoop } from './eyeKlock';
 import { NoteCard } from './RoomNote';
+import { doorFilmDue } from './ChapterFilm';
 import { WINGS, type Wing } from './WingFilm';
 
 // The Maison (Cat's 1A 2A, Dec 9): the house icon in the header's corner opens the whole drawn house, the app's
@@ -90,11 +91,13 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
   const house = useRef<HTMLDivElement>(null);
   // A tapped door: the house leans in to it for a moment before the chapter opens, as the house walk does.
   const [into, setInto] = useState<Step>();
+  // A door swinging open as you go through it, once its film has played.
+  const [swinging, setSwinging] = useState<Step>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(timer.current), []);
   const go = (to: Step) => {
-    // Not while a wing is lighting up: both would go somewhere.
-    if (into || lit) return;
+    // Not while a wing is lighting up or a door swings open: both would go somewhere.
+    if (into || lit || swinging) return;
     const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     let tests = false;
     try {
@@ -103,12 +106,21 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
       // Storage blocked: the door still opens, with the lean in.
     }
     if (still || tests) return onDoor(to);
-    setInto(to);
-    timer.current = setTimeout(() => {
-      onDoor(to);
-      // Style's cover can open over the house rather than leave it: the house comes back as it was behind the cover.
-      setInto(undefined);
-    }, 520);
+    const lean = () => {
+      setInto(to);
+      timer.current = setTimeout(() => {
+        onDoor(to);
+        // Style's cover can open over the house rather than leave it: the house comes back as it was behind the cover.
+        setInto(undefined);
+        setSwinging(undefined);
+      }, 520);
+    };
+    // A door whose film has played swings open on its room first, then the house leans in: about 1.5 s in all
+    // (Cat's 2B, Dec 21). Your own door already stands open.
+    if (doorFilmDue(to) || where(to, here) === 'here') return lean();
+    setSwinging(to);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(lean, 950);
   };
   const wide = !!onWing;
   const centre = ([x, y, w, h]: number[]) => `${(x + w / 2) * 100}% ${(y + h / 2) * 100}%`;
@@ -193,6 +205,12 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
                 onClick={() => go(s.id)}
               >
                 {at !== 'ahead' && <span className="maison-light" data-soft="1" aria-hidden="true" />}
+                {swinging === s.id && at !== 'here' && (
+                  <>
+                    <img className="maison-open-room" src={`/rooms/door-${s.id === 'export' ? 'print' : s.id}.webp`} alt="" />
+                    <span className="maison-swing" aria-hidden="true" />
+                  </>
+                )}
                 {at === 'here' && (
                   // The door swung open on its hinge (the handle is on the right), its room showing through: only
                   // your door is open, so only your room shows (Cat, Dec 9).

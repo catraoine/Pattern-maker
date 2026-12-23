@@ -192,7 +192,7 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
       <WrittenSteps guide={made.guide} />
       {open && (
         <Suspense fallback={null}>
-          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} fabric={fabric} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} onClose={() => setOpen(undefined)} />
+          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} fabric={fabric} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} tester={tester} onClose={() => setOpen(undefined)} />
         </Suspense>
       )}
     </>

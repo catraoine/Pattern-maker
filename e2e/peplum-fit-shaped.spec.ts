@@ -11,6 +11,8 @@ test('the Ice Peplum Top says which fit it is when its ease is its own', async (
   const card = main.getByRole('listitem').filter({ hasText: 'Ice Peplum Top' }).first();
   await card.getByRole('button', { name: /^Make the top|^Make this look/i }).first().click();
   await main.getByRole('button', { name: 'Change a detail' }).click();
+  // Its Fit question, opened on the Shape page (each step one page, Cat's 1B, Dec 21).
+  await main.locator('.fold-head:visible').filter({ hasText: 'Fit' }).first().click();
   const why = main.locator('.shaped-why:visible');
   await expect(why).toBeVisible({ timeout: 30_000 });
   await expect(why).toContainText(/^Fitted, with .* of ease at the bust/);

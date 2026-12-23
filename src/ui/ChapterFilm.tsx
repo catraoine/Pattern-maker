@@ -11,7 +11,7 @@ import { HowLabel, type HowChapter } from './HowItWorks';
 const HOW_OF: Record<Step, HowChapter> = { measure: 'measure', style: 'style', export: 'print', sew: 'sew' };
 
 /** Whether a door's film plays now: not with less motion, not in the tests. */
-export function chapterFilmPlays() {
+function chapterFilmPlays() {
   try {
     if (localStorage.getItem('maison-trace-no-covers') === '1') return false;
   } catch {
@@ -19,6 +19,32 @@ export function chapterFilmPlays() {
   }
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
   return true;
+}
+
+// Each door's film plays the first time you go through it; after that the door swings open and you step straight in
+// (Cat's 2B, Dec 21; cold walk, Dec 20: the film every time was charming once, slow as the everyday way round the house).
+// Kept on this device, as a list of the chapters whose film has played.
+const SEEN_KEY = 'maison-trace-door-films';
+const seenFilms = (): string[] => {
+  try {
+    const kept = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]');
+    return Array.isArray(kept) ? kept : [];
+  } catch {
+    return [];
+  }
+};
+
+/** Whether going through this door plays its film: the first time only, and only where films play at all. */
+export function doorFilmDue(chapter: Step) {
+  return chapterFilmPlays() && !seenFilms().includes(chapter);
+}
+
+export function markDoorFilmSeen(chapter: Step) {
+  try {
+    localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seenFilms(), chapter])]));
+  } catch {
+    // Storage blocked: the film plays again next time, which does no harm.
+  }
 }
 
 export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: (c: HowChapter) => void; onDone: () => void }) {

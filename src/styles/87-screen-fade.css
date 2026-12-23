@@ -12,6 +12,14 @@ html[data-arrive][data-ground='wall'] body::before,
 html[data-arrive][data-ground='wall'] .topbar.steady::before {
   animation: screen-arrive 0.45s ease-out;
 }
+/* On the wall it is fully there, and its arrival is the fade above, an opacity one that the browser runs even while it is
+   busy drawing the new screen. Faded through --wall-o, which waits for that drawing, the wall stood at nothing while
+   Print's page took about half a second to draw, its words came up on black, then the whole wall snapped in (cold read,
+   Dec 22). Leaving the wall ('fading', 'dimming') still eases out through --wall-o. */
+html[data-ground='wall'] body::before,
+html[data-ground='wall'] .topbar.steady::before {
+  opacity: 1;
+}
 /* Arriving at a black screen, the wall that was behind the last one is already gone under the black: it doesn't show
    again just to fade out. */
 html[data-arrive='black'][data-ground='fading'] body::before,
@@ -80,4 +88,56 @@ html[data-dip] .main {
   .loading {
     animation: none;
   }
+}
+
+/* "Five to start" on the first measuring page (Cat's 3B, Dec 21) steps aside on the shortest screens (320 x 454), where
+   it pushed Next under the bottom edge; there the count of steps along the top still says how far there is to go. */
+@media (max-height: 520px) {
+  .extra-intro.start-count {
+    display: none;
+  }
+}
+
+/* Sewing words with their meaning on a tap (Term.tsx, Cat's 9B, Dec 21): the word reads as part of its sentence, with
+   a fine dotted underline; its meaning opens in a quieter voice right after it. */
+button.term {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  text-decoration: underline dotted 1px;
+  text-underline-offset: 0.22em;
+  cursor: help;
+}
+button.term:focus-visible {
+  outline: 2px solid #cfb98e;
+  outline-offset: 2px;
+}
+.term-say {
+  font: italic 400 15px/1.4 var(--sans);
+  text-transform: none;
+  letter-spacing: normal;
+  opacity: 0.85;
+}
+.term-say::before {
+  content: ' (';
+}
+.term-say::after {
+  content: ')';
+}
+/* In a heading, the meaning is a quiet line of its own under it: in the heading's own size it read as a second heading. */
+.make-or .term-say {
+  display: block;
+  margin-top: 6px;
+}
+.make-or .term-say::before,
+.make-or .term-say::after {
+  content: none;
 }

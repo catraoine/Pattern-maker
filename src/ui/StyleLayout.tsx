@@ -208,6 +208,14 @@ const SECTIONS: Record<string, string> = {
   Opening: DETAILS,
   Front: DETAILS,
   'Back vent': DETAILS,
+  // These had steps of their own, tacked on after Details (pretend-tester walk, Dec 22: the peplum top had eight
+  // steps, the trousers seven); each sits with the step it belongs to, as the phone's list of questions had them.
+  Rise: SHAPE,
+  'Sleeve fullness': NECK,
+  'Peplum hem': LENGTH,
+  'Peplum size': LENGTH,
+  'Front pleats': DETAILS,
+  'Belt loops': DETAILS,
 };
 /** A garment's own grouping on top of the usual one, such as the dress's skirt choices on one Skirt tab. */
 const Sections = createContext<Record<string, string>>({});
@@ -288,6 +296,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
   // Whether any choice here carries an In testing tag, so the question can say once what that means (clarity review A1,
   // Nov 22: three cold readers took the tag for a note we'd left for ourselves).
   const [testing, setTesting] = useState<false | 'picked' | 'other'>(false);
+  const [lead, setLead] = useState(false);
   // The picked choice's name, for the folded line: a picked chip, or any pressed button when there are none.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the page after every render; the check stops a loop
   useLayoutEffect(() => {
@@ -299,6 +308,14 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     // 'picked' when the look's own choice carries the tag; 'other' when only a choice it didn't make does.
     const tagged = !tags.length ? false : tags.some((tag) => tag.closest('[aria-pressed="true"]')) ? 'picked' : 'other';
     if (tagged !== testing) setTesting(tagged);
+    // The line says it once, on the first question with a tagged choice; after that the stars alone carry it (Cat's 6B,
+    // Dec 21: under every question it read as a warning about the whole app, cold walk Dec 20). Once on each of the
+    // step's pages, since a page is all that shows at a time: on the garment's first only, a page further on had stars
+    // with nothing to say what they meant.
+    const owns = (f: Element) => [...f.querySelectorAll(':scope > .fold-body .testing-tag')].some((tag) => tag.closest('fieldset') === f);
+    const page = el?.closest('.style-panel') ?? document;
+    const isLead = !!tags.length && [...page.querySelectorAll<HTMLElement>(`fieldset[data-tab="${CSS.escape(t)}"]`)].find(owns) === el;
+    if (isLead !== lead) setLead(isLead);
   });
   const folds = !!fold && !solo && t !== PRO;
   const open = !folds || fold.open[t] === label || !!fold.kept[t]?.includes(label);
@@ -313,8 +330,9 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     return all.slice(0, all.indexOf(ref.current!)).filter((f) => f.classList.contains('open')).map((f) => f.dataset.label!);
   };
   const onPick = (e: React.MouseEvent) => {
-    // One question at a time on a phone (Cat's K, 2026-11-08): a pick stays put, and the bar's Next moves on.
-    if (!folds || fold.steady || fold.one || !(e.target as HTMLElement).closest('.chips button')) return;
+    // A pick opens the next question on its page, on a phone too since its five pages are the computer's (Cat's 1B,
+    // Dec 21); there the question picked folds away, so the page stays short.
+    if (!folds || fold.steady || !(e.target as HTMLElement).closest('.chips button')) return;
     const all = [...(ref.current?.parentElement?.querySelectorAll<HTMLFieldSetElement>(`fieldset.group[data-tab="${t}"]`) ?? [])];
     const next = all[all.indexOf(ref.current!) + 1];
     window.clearTimeout(timer.current);
@@ -323,7 +341,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
     const keys = e.detail === 0;
     if (next)
       timer.current = window.setTimeout(() => {
-        keepPlace(next.querySelector('.fold-head'), () => fold.set(t, next.dataset.label!, [...openAbove(), label]));
+        keepPlace(next.querySelector('.fold-head'), () => fold.set(t, next.dataset.label!, fold.one ? [] : [...openAbove(), label]));
         if (keys) requestAnimationFrame(() => next.querySelector<HTMLElement>('.fold-head')?.focus());
       }, 700);
   };
@@ -363,7 +381,7 @@ export function Group({ label, tab, children, className, shaped }: { label: stri
             fit testers are sewing now" read as if the whole top were in testing (cold read EJ, Nov 27). */}
         {/* The line's star drawn like the choices' stars, in champagne, so the key and what it explains read as a pair (ER
             walk, Nov 29: the star was a tiny grey asterisk, easy to miss). */}
-        {testing && (
+        {testing && lead && (
           <p className="testing-why">
             <span className="testing-star" aria-hidden="true">
               *
@@ -577,46 +595,6 @@ interface Props {
 
 const NO_SECTIONS: Record<string, string> = {};
 
-/** One question on a phone's screen: its step, its name, and its pick for the list of questions. */
-interface Question {
-  tab: string;
-  label: string;
-  pick: string;
-}
-
-/** Where a question falls on a phone, one question per screen (the Style choices index, Cat's K, Nov 8). */
-const STEP_RANK: Record<string, number> = {
-  Shape: 0,
-  Fit: 0,
-  Leg: 0,
-  Rise: 0,
-  'Neck & sleeves': 1,
-  Neckline: 1,
-  Sleeves: 1,
-  Shoulder: 1,
-  Lapels: 1,
-  'Length & hem': 2,
-  Hem: 2,
-  'Below the waist': 2,
-  Details: 3,
-  Waist: 3,
-  Opening: 3,
-  Pockets: 3,
-  'Back pockets': 3,
-  'Front pleats': 3,
-  'Belt loops': 3,
-  Fabric: 5,
-};
-/** Questions that move off their step: Structure and the dress's pockets and belt are details. */
-const QUESTION_RANK: Record<string, number> = { Structure: 4, Pockets: 3, Belt: 3 };
-/** Round the neck first, then the collar and its lapels, the back, and the sleeves. */
-const NECK_ORDER = ['Neckline', 'Collar', 'Lapels', 'Back', 'Sleeves', 'Shoulder pads', 'Shoulder'];
-function questionRank(q: Question): [number, number] {
-  const at = QUESTION_RANK[q.label] ?? STEP_RANK[q.tab] ?? 3.5;
-  const sub = at === 1 ? NECK_ORDER.indexOf(q.label) : -1;
-  return [at, sub < 0 ? 0 : sub];
-}
-
 /** Past this many letters ("your trousers"), the garment's name and the example note don't share a phone's line. */
 const LONG_NAME = 13;
 
@@ -671,6 +649,15 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // What the drawing's length label sets and says ("Dress length", "Mini, 40.9 cm"), while it has one.
   const [lengthLabel, setLengthLabel] = useState<{ name: string; words: string }>();
   const lengthOn = !!lengthLabel;
+  // Whether a question already sets the length: the Ice Peplum's "Peplum seam" is a question too, and the length showed
+  // twice in the phone's list (EY walk, Dec 3).
+  const [lengthAsked, setLengthAsked] = useState(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the page after every render; the check stops a loop
+  useLayoutEffect(() => {
+    const name = lengthLabel?.name.toLowerCase();
+    const asked = [...(panel.current?.querySelectorAll<HTMLElement>('fieldset.group.fold') ?? [])].some((g) => /length/i.test(g.dataset.label ?? '') || g.dataset.label?.toLowerCase() === name);
+    if (asked !== lengthAsked) setLengthAsked(asked);
+  });
   // The hint shows while the drawing has a length label to tap; the drawing redraws itself, so it is watched. Watched
   // afresh each time the edit page is drawn: a look opens on its Review page, so the first watch found no page to watch
   // and the hint never showed on any tester piece (DQ walk, Nov 20).
@@ -773,9 +760,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const [atEnd, setAtEnd] = useState(false);
   // On a phone the list of steps opens from "Step 1 of 5".
   const [jump, setJump] = useState(false);
-  // The length's row in that list, tapped: the list closes on the question you were on (named here), and the hint
-  // points at the dot until you move on.
-  const [pointAt, setPointAt] = useState<string>();
   // While the list of steps is open over the drawing, the page under it holds still: it went on scrolling under a
   // sliver of drawing at the top, which moved but offered nothing (Cat, Nov 22: "this top scroll that offers
   // nothing"). That sliver is veiled, and a tap on it closes the list.
@@ -874,7 +858,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   };
   const scrollBehavior = (): ScrollBehavior => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   // Next and back open the new step as the page first opens (Cat's N3, 2026-11-06): the page back at the top, the
-  // drawing full size, the step's name, and "See the choices" in the bar.
+  // drawing full size, and the step's name.
   // On a computer too: left where the last step's end was, the new step opened part way down its first question,
   // with its name off the top (tester walk ER, Nov 29). There the page turns at once, in the same frame as the step,
   // since the whole column changes anyway and a long glide up over it read as a jump.
@@ -882,82 +866,16 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     choose(t);
     if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: wide ? 'instant' : scrollBehavior() });
   };
-  // On a phone the step's name ends the screen, not the top of its first question peeking in under it (Cat,
-  // 2026-11-06): a space under the name reaches down to the bar at the bottom, so the first question starts just out
-  // of sight. Until the page has been pulled up to the end of the step's choices, the bar's button says "See the
-  // choices" and scrolls right to the end; there it turns into Next (Cat's N3, and Cat 2026-11-06 live: it turned
-  // into Next as soon as the page moved, and stayed so back at the top). It follows where the page is, so back up
-  // at the step's name it asks to choose again.
-  const more = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
-  const seenStep = wide || inView;
+  // The bar's height, for the list of steps on a phone, which opens just above it. (The bar said "See the choices" until
+  // the step's questions had been scrolled into view, Cat's N3, Nov 6; a phone's pages are the computer's now, Cat's
+  // 1B, Dec 21, with the questions under the step's name, so the bar is Next straight away.)
   useLayoutEffect(() => {
-    const b = more.current;
-    if (!b) return;
-    const bar = () => document.querySelector<HTMLElement>('.style-bar');
-    // Measured with the page at the top, as it opens.
-    const fit = () => {
-      // The bar's height, for the list of steps, which opens just above it.
-      document.documentElement.style.setProperty('--style-bar-h', `${bar()?.offsetHeight ?? 0}px`);
-      if (window.scrollY > 1) return;
-      b.style.minHeight = '';
-      const room = window.innerHeight - (bar()?.offsetHeight ?? 0) - (b.getBoundingClientRect().top + window.scrollY);
-      b.style.minHeight = `${Math.max(44, Math.ceil(room))}px`;
-    };
-    // At the end once the page is scrolled down as far as it goes (give or take a finger's slip). At the top it
-    // never is: that's where the space under the step's name keeps the questions out of sight.
-    const look = () => {
-      fit();
-      const end = document.documentElement.scrollHeight - window.innerHeight;
-      setInView(window.scrollY >= 2 && window.scrollY >= end - 24);
-    };
-    look();
+    const fit = () => document.documentElement.style.setProperty('--style-bar-h', `${document.querySelector<HTMLElement>('.style-bar')?.offsetHeight ?? 0}px`);
+    fit();
     window.addEventListener('resize', fit);
-    window.addEventListener('scroll', look, { passive: true });
-    return () => {
-      window.removeEventListener('resize', fit);
-      window.removeEventListener('scroll', look);
-    };
+    return () => window.removeEventListener('resize', fit);
   }, [active, wide, jump]);
-  // Pulls the page up to the end of the step's choices. A drawing still settling can change the page's length as it
-  // goes, so the browser is kept from holding its place on the page while it does, and
-  // where it lands is checked again once the page has stopped, and taken on to the end if it fell short.
-  // A touch, wheel or key of the person's own stops the chase, so a quick scroll back up isn't pulled down again.
-  const chase = useRef(0);
-  useEffect(() => {
-    const stop = () => chase.current++;
-    const on = ['touchstart', 'wheel', 'keydown'] as const;
-    on.forEach((e) => window.addEventListener(e, stop, { passive: true }));
-    return () => on.forEach((e) => window.removeEventListener(e, stop));
-  }, []);
-  const showChoices = (tries = 3, id = ++chase.current) => {
-    const by = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
-    const html = document.documentElement.style;
-    if (id !== chase.current) {
-      html.removeProperty('overflow-anchor');
-      return;
-    }
-    if (by < 4 || !tries) {
-      html.removeProperty('overflow-anchor');
-      // At the end of the choices now (or as near as the page goes): the bar turns into Next.
-      setInView(true);
-      return;
-    }
-    html.setProperty('overflow-anchor', 'none');
-    window.scrollTo({ top: window.scrollY + by, behavior: scrollBehavior() });
-    let done = false;
-    const again = () => {
-      if (done) return;
-      done = true;
-      window.removeEventListener('scrollend', again);
-      // A beat later, so the drawing has finished easing smaller.
-      setTimeout(() => showChoices(tries - 1, id), 250);
-    };
-    window.addEventListener('scrollend', again);
-    setTimeout(again, 900);
-  };
   const step = (by: number) => {
-    if (!wide && qAt >= 0) return goQ(qAt + by);
     const i = strip_.indexOf(active ?? '');
     const to = strip_[i + by];
     if (to) choose(to);
@@ -990,53 +908,12 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
     if (JSON.stringify(picks) !== JSON.stringify(stepPicks)) setStepPicks(picks);
   });
 
-  // Straight to the questions on a phone (Cat's K, 2026-11-08: "my brain gets confused seeing all these sub sub
-  // categories"). The steps stay as the order, but each question is a screen of its own, named by itself, with
-  // Next naming the question after it. A step whose page holds more than its questions (Fabric's swatches) is one
-  // question named by the step, as is a step that is one question already.
-  const [qs, setQs] = useState<Question[]>([]);
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- reads the page after every render; the check stops a loop
-  useLayoutEffect(() => {
-    if (wide || page !== 'edit' || !panel.current) return;
-    const el = panel.current;
-    const found: Question[] = [];
-    for (const t of steps) {
-      const groups = [...el.querySelectorAll<HTMLElement>(`fieldset.group.fold[data-tab="${CSS.escape(t)}"]`)];
-      // (A step of its own page, Fabric, says the fabric shown when it has no picks to list.)
-      if (el.querySelector(`.tab-part[data-tab="${CSS.escape(t)}"]`) || !groups.length) found.push({ tab: t, label: t, pick: stepPicks[t] || el.querySelector(`[data-tab="${CSS.escape(t)}"] .fabric-now em`)?.textContent || '' });
-      else for (const g of groups) found.push({ tab: t, label: g.dataset.label!, pick: pickIn(g.querySelector<HTMLElement>('.fold-body') ?? g) || g.dataset.pick || '' });
-    }
-    // In the order of the Style choices index (Cat's K, Nov 8): shape, then neck and sleeves, length and hem,
-    // the details, and the fabric last, whatever step the question sits on.
-    const order = found
-      .map((q, i) => ({ q, i, at: questionRank(q) }))
-      .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.i - b.i)
-      .map((o) => o.q);
-    if (JSON.stringify(order) !== JSON.stringify(qs)) setQs(order);
-  });
-  const split = (t?: string) => !!t && qs.some((q) => q.tab === t && q.label !== t);
-  const qAt = qs.findIndex((q) => q.tab === active && (q.label === active || q.label === folds[active ?? '']));
-  // Opening a step on a phone opens its first question.
-  useLayoutEffect(() => {
-    if (wide || !active || !qs.some((q) => q.tab === active && q.label !== active) || qs.some((q) => q.tab === active && q.label === folds[active])) return;
-    const first = qs.find((q) => q.tab === active);
-    if (first) setFolds((f) => ({ ...f, [active]: first.label }));
-  }, [wide, active, qs, folds]);
-  // On a phone each question is its own short screen (Cat's K), so the bar is Next straight away.
-  const seen = seenStep || qs.length > 0;
-  const goQ = (i: number) => {
-    const q = qs[i];
-    if (!q) return;
-    if (q.label !== q.tab) setFolds((f) => ({ ...f, [q.tab]: q.label }));
-    goStep(q.tab);
-  };
-  // A fabric heads up's link to the style detail that would fix it: on a phone that question's own screen, on a
-  // computer its step with the detail opened. No link when this garment has no such detail.
+  // A phone has the computer's five pages, each with its questions folded under the step's name (Cat's 1B, Dec 21; cold
+  // walk, Dec 20: a question a screen made seventeen screens, each with one detail). Before, from Cat's K (Nov 8), every
+  // question was a screen of its own.
+  // A fabric heads up's link to the style detail that would fix it: its step with the detail opened. No link when this
+  // garment has no such detail.
   const openDetail = (about: string) => {
-    if (!wide) {
-      const i = qs.findIndex((q) => q.label === about);
-      return i < 0 ? undefined : () => goQ(i);
-    }
     const sel = `fieldset.group.fold[data-label="${CSS.escape(about)}"]`;
     const tab = root.current?.querySelector<HTMLElement>(sel)?.dataset.tab;
     if (!tab) return undefined;
@@ -1185,18 +1062,17 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   // has none (trousers, T-shirt); on a phone only on that step's first question. Over every question it repeated the
   // dot's own label (Cat's E, declutter, Nov 21).
   const hintStep = steps.includes(LENGTH) ? LENGTH : steps[0];
-  // The length's own row in the phone's list of questions, where no question is the length (see the list).
-  // Not where a question already sets it: the Ice Peplum's "Peplum seam" is a question too, and showed twice (EY walk).
-  const lengthRow = lengthLabel && !qs.some((q) => /length/i.test(q.label) || q.label.toLowerCase() === lengthLabel.name.toLowerCase()) ? { ...lengthLabel, at: Math.max(0, qs.findIndex((q) => q.tab === hintStep)) } : undefined;
-  const pointLength = pointAt === `${active}|${qAt}`;
-  const hintHere = active === hintStep && (wide || qAt < 0 || qs[qAt - 1]?.tab !== hintStep);
+  const hintHere = active === hintStep;
   // The step after this one: the bar's Next goes there, and says only "Next" (Cat, 2026-11-06).
-  const next = steps[at + 1];
+  // (None from the Pro tab, which is not one of the steps: it went back round to the first.)
+  const next = at >= 0 ? steps[at + 1] : undefined;
   // Back a step names the step it goes to, to the left of the way on (Cat's B, 2026-11-02, after a plain arrow from
-  // 2026-10-31 was taken for the header's back): "‹ Shape", on every step after the first.
+  // 2026-10-31 was taken for the header's back): "‹ Shape", on every step after the first. On a phone a bare arrowhead
+  // (Cat, Nov 8), as the bar has no room for the name beside Next.
   const backArrow = at > 0 && (
-    <button type="button" className="step-back-arrow named" aria-label={`Back to ${steps[at - 1]}`} title={steps[at - 1]} onClick={() => goStep(steps[at - 1])}>
-      <span aria-hidden="true">‹</span> {steps[at - 1].split(/\s/)[0]}
+    <button type="button" className={wide ? 'step-back-arrow named' : 'step-back-arrow'} aria-label={`Back to ${steps[at - 1]}`} title={steps[at - 1]} onClick={() => goStep(steps[at - 1])}>
+      <span aria-hidden="true">‹</span>
+      {wide && ` ${steps[at - 1].split(/\s/)[0]}`}
     </button>
   );
 
@@ -1242,7 +1118,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               <Corner.Provider value={corner}>
                 <LowCorner.Provider value={lowCorner}>
                   <ShownView.Provider value={setShown}>
-                    <FirstStep.Provider value={wide || qAt < 0 ? at <= 0 : qAt === 0}>
+                    <FirstStep.Provider value={at <= 0}>
                       <TypeLength.Provider value={setAsking}>{preview}</TypeLength.Provider>
                     </FirstStep.Provider>
                   </ShownView.Provider>
@@ -1268,7 +1144,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className={!wide && split(active) ? 'style-panel one-q lit-host' : 'style-panel lit-host'}
+          className="style-panel lit-host"
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1289,21 +1165,21 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               steps as a thin line of bars to tap under it. The next step's name is only on the Next button. */}
           {/* A garment matched to a photo says so above its first question, with a way to try another; the way in
               is "Start from a photo" in the name's drop-down (Cat, Nov 12). */}
-          {active === steps[0] && (wide || qAt <= 0) && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
-          {!asking && lengthOn && (hintHere || pointLength) && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
+          {active === steps[0] && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
+          {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
           {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
-          {active === steps[0] && (wide || qAt <= 0) && <RoomLight />}
+          {active === steps[0] && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}
             {wide ? (
               <h2 className="chapter-name">{active}</h2>
             ) : (
-              // The question's own name is the heading (Cat's K): a tap lists every question, to jump to any one.
+              // The step's name is the heading: a tap lists every step, to jump to any one.
               <h2 className="chapter-name">
                 <button type="button" className="chapter-step q-head" aria-expanded={jump} aria-controls="style-steps" onClick={() => setJump((j) => !j)}>
-                  {qs[qAt]?.label ?? active}
+                  {active}
                   <span className="chapter-step-mark" aria-hidden="true" />
                 </button>
               </h2>
@@ -1316,53 +1192,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               ref={strip}
               onScroll={(e) => setAtEnd(e.currentTarget.scrollLeft + e.currentTarget.clientWidth >= e.currentTarget.scrollWidth - 2)}
             >
-              {!wide && qs.length > 0
-                ? qs.flatMap((q, i) => [
-                    // A garment whose length is set by the dot on the drawing (the shift, the T-shirt, the trousers) had no
-                    // Length in this list, so a fit tester looking for it couldn't lengthen the dress and ended up in Fabric
-                    // (fit form, Dec 2). It goes in at the step that says how to set it. A tap closes the list and shows the
-                    // hint under the drawing, on the question you were on: it opened that step's first question, so
-                    // "Dress length" landed on Belt (EY walk, Dec 3).
-                    lengthRow && i === lengthRow.at ? (
-                      <button key="length" type="button" className="q-length" onClick={() => {
-                        setJump(false);
-                        setPointAt(`${active}|${qAt}`);
-                      }}>
-                        <span className="tab-full">{lengthRow.name}</span>
-                        <span className="step-pick">{lengthRow.words}</span>
-                      </button>
-                    ) : null,
-                    (
-                    <button
-                      key={`${q.tab}|${q.label}`}
-                      id={`q-${i}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={i === qAt}
-                      aria-label={q.label}
-                      title={q.label}
-                      data-step={q.tab}
-                      tabIndex={i === qAt ? 0 : -1}
-                      className={i === qAt ? 'on' : ''}
-                      onClick={() => goQ(i)}
-                      onKeyDown={(e) => {
-                        const by = ({ ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 } as Record<string, number | undefined>)[e.key];
-                        const to = e.key === 'Home' ? 0 : e.key === 'End' ? qs.length - 1 : by && i + by;
-                        if (to === undefined || to < 0 || to >= qs.length) return;
-                        e.preventDefault();
-                        // As with the steps: the arrow keys move along the questions with the list held open.
-                        const q = qs[to];
-                        if (q.label !== q.tab) setFolds((f) => ({ ...f, [q.tab]: q.label }));
-                        setActive(q.tab);
-                        requestAnimationFrame(() => document.getElementById(`q-${to}`)?.focus());
-                      }}
-                    >
-                      <span className="tab-full">{q.label}</span>
-                      {q.pick && <span className="step-pick">{q.pick}</span>}
-                    </button>
-                    ),
-                  ])
-                : strip_.map((t) => (
+              {strip_.flatMap((t) => [
+                (
                 <button
                   key={t}
                   id={`tab-${t}`}
@@ -1395,11 +1226,21 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
                   <span className="tab-short">{t.split(/\s/)[0]}</span>
                   {!wide && stepPicks[t] && <span className="step-pick">{stepPicks[t]}</span>}
                 </button>
-              ))}
+                ),
+                // A garment whose length is set only by the dot on the drawing (the shift, the T-shirt, the trousers) had
+                // no length in this list, so a fit tester looking for it couldn't lengthen the dress and ended up in
+                // Fabric (fit form, Dec 2). On a phone it is in the list, after the step that says how to set it; a tap
+                // goes to that step, where the hint under the drawing says how.
+                !wide && lengthLabel && !lengthAsked && t === hintStep ? (
+                  <button key="length" type="button" className="q-length" onClick={() => goStep(hintStep)}>
+                    {/* No number of its own; the empty space lines its name up under the steps' names. */}
+                    <span className="step-no" aria-hidden="true" />
+                    <span className="tab-full">{lengthLabel.name}</span>
+                    <span className="step-pick">{lengthLabel.words}</span>
+                  </button>
+                ) : null,
+              ])}
             </div>
-            {!wide && (
-              <div className="chapter-more" ref={more} aria-hidden="true" />
-            )}
           </div>
           <Fold.Provider value={fold}>
           <OpenDetail.Provider value={openDetail}>
@@ -1493,32 +1334,11 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             <p className="visually-hidden" role="status">
               {Name}
             </p>
-            {/* How far along: a thin line across the top of the bar that fills question by question, with no numbers
+            {/* How far along: a thin line across the top of the bar that fills step by step, with no numbers
                 (Cat, Nov 14; the counters came off on Nov 8). The drawing and the bar's own words say the rest. */}
-            {qAt >= 0 && qs.length > 1 && <span className="q-progress" aria-hidden="true" style={{ '--done': `${((qAt + 1) / qs.length) * 100}%` } as CSSProperties} />}
-            {qAt > 0 ? (
-              // Back a question is a bare arrowhead (Cat, 2026-11-08), so the bar's only words are Next's.
-              <button type="button" className="step-back-arrow" aria-label={`Back to ${qs[qAt - 1].label}`} title={qs[qAt - 1].label} onClick={() => goQ(qAt - 1)}>
-                <span aria-hidden="true">‹</span>
-              </button>
-            ) : (
-              qAt < 0 && backArrow
-            )}
-            {qAt >= 0 && qs[qAt + 1] ? (
-              <button type="button" className="primary" aria-label={`Next: ${qs[qAt + 1].label}`} onClick={() => goQ(qAt + 1)}>
-                Next: {qs[qAt + 1].label}{'\u00a0'}<span aria-hidden="true">›</span>
-              </button>
-            ) : qAt >= 0 ? (
-              backToPrint || (
-                <button type="button" className="primary" disabled={!ready} onClick={() => setPage('review')}>
-                  Review <span aria-hidden="true">›</span>
-                </button>
-              )
-            ) : !seen ? (
-              <button type="button" className="primary" onClick={() => showChoices()}>
-                See the choices <span aria-hidden="true">↓</span>
-              </button>
-            ) : next ? (
+            {!wide && at >= 0 && steps.length > 1 && <span className="q-progress" aria-hidden="true" style={{ '--done': `${((at + 1) / steps.length) * 100}%` } as CSSProperties} />}
+            {backArrow}
+            {next ? (
               // Just "Next" on the button (Cat, 2026-11-06): the step's name is read out, not shown.
               <button type="button" className="primary" aria-label={`Next: ${next}`} onClick={() => goStep(next)}>
                 Next <span aria-hidden="true">›</span>

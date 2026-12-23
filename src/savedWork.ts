@@ -108,7 +108,7 @@ export interface Saved {
   archive?: string;
   /** How the house finishes the look this pattern was made from (the Blush Shift and the Bermuda come lined), kept
    *  while the garment is unchanged, so the simple view, which hides the finish choices, still makes it that way. */
-  house?: { garment: Garment; finish: Partial<Finish> };
+  house?: { garment: Garment; finish: Partial<Finish>; /** Already laid into the kept finish, on first opening all the tools. */ kept?: boolean };
 }
 
 /** A pattern's choices, saved under their garment's key. Skirt choices predate the others and carry no garment. */

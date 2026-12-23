@@ -5,12 +5,13 @@ import { NoteTag } from './RoomNote';
 import { lc } from './layerTags';
 import { GarmentFabric } from './FabricFill';
 import type { MyFabric } from '../engine/fabrics';
+import { TESTER_REPORT_URL } from '../testerReport';
 
 // Finished in the Sew room (Cat's 6A, Dec 9): Done on the last step shows the piece you made, in your own cloth, on
 // the wall of the Sew room from the chapter films, with "Finished" written above it in the same handwriting as How it
 // works. A tap anywhere, the cross or Escape closes it. The room is the films' own drawing (public/rooms/sew-*.webp,
 // from the Sew room holds), filling the screen; the piece is pinned on the bare wall above the machine.
-export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; fabric?: MyFabric; name: string; onClose: () => void }) {
+export function SewFinished({ flat, fabric, name, tester, onClose }: { flat: ReactNode; fabric?: MyFabric; name: string; tester?: boolean; onClose: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   // A tap closes it only once it has faded in: a quick double tap on Done opened it and closed it at once.
   const opened = useRef(Date.now());
@@ -19,11 +20,15 @@ export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; 
   useEffect(() => {
     box.current?.focus();
   }, []);
-  // Tab stays inside (the cross is its one control), so the steps behind it can't be reached unseen.
+  // Tab stays inside (the cross is its one control, and a tester's form link), so the steps behind it can't be reached unseen.
   const keep = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
+    const stops = [...(box.current?.querySelectorAll<HTMLElement>('button, a[href]') ?? [])];
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    // Round and round its own stops, either way, never out to the steps.
+    const to = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : at < 0 || at === stops.length - 1 ? 0 : at + 1;
     e.preventDefault();
-    box.current?.querySelector<HTMLButtonElement>('button')?.focus();
+    stops[to]?.focus();
   };
   return (
     <div className="sew-finished" role="dialog" aria-modal="true" aria-label="Finished" ref={box} tabIndex={-1} onKeyDown={keep} onClick={() => Date.now() - opened.current > 700 && onClose()}>
@@ -50,6 +55,13 @@ export function SewFinished({ flat, fabric, name, onClose }: { flat: ReactNode; 
           )}
         </div>
       </div>
+      {/* A fit tester's next step, where the sewing ends (pretend-tester walk, Dec 22: the form showed only on Print, after
+          a download, so a tester who had sewn it couldn't find where the report goes). */}
+      {tester && (
+        <a className="sew-finished-report" href={TESTER_REPORT_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+          Tried it on? Open the tester form <span aria-hidden="true">›</span>
+        </a>
+      )}
       <CloseX className="sew-finished-close" onClick={onClose} />
     </div>
   );
