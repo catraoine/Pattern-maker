@@ -1,13 +1,14 @@
 // POST: the app's report beacon, sent once when a visit ends or the tab is hidden (anonymous daily counts, and crash
 // reports with no measurements, names or photos). Kept in the "reports" Netlify Blobs store: daily totals under
 // day/<date>, crash reports under crash/<date>/. No IP address or per-person id is stored.
-// GET ?key=…: the owner's read-out of the daily totals, recent crash reports, sign-ups and every fit report sent, as
+// GET with the key in the x-stats-key header: the owner's read-out of the daily totals, recent crash reports, sign-ups and every fit report sent, as
 // JSON, with the latest notes from Help & feedback (a note's screenshot comes back for &shot=<its shot key>, with the key sent in the header). Add &download=1
 // to save it as a dated file (the weekly backup of the fit evidence). Needs STATS_KEY set in
 // Netlify (Site configuration > Environment variables); without it the read-out is refused.
 import { createHash, randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { blobCounts } from '../../src/server/blobCounts';
+import { tokenIsOwner } from '../../src/server/owner';
 import { alertCrashes } from '../../src/server/crashAlert';
 import { shotBytes, type StoredNote } from '../../src/server/notes';
 import { addBeacon, checkBeacon, byLanguage, funnel, keyMatches, lastDays, updateDay, type DayStore, type DayTotals, type StoredCrash } from '../../src/server/reports';
@@ -90,9 +91,14 @@ async function readOut(url: URL, headers: Headers, ip: string | undefined) {
     console.error('stats key limit failed', e);
     return Response.json({ ok: false, error: 'busy' }, { status: 503 });
   }
-  // Scripts send the key in the x-stats-key header, which stays out of browser history and logs. ?key= still works
-  // so the owner can open the read-out in a browser.
-  if (!keyMatches(headers.get('x-stats-key') ?? url.searchParams.get('key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
+  // The key comes only in the x-stats-key header, never in the address (coding rule 8): an address stays in browser
+  // history and server logs. A key in the address is turned away without being checked (security pass, Dec 23).
+  if (url.searchParams.has('key')) return Response.json({ ok: false, error: 'key_in_header' }, { status: 401 });
+  // Or the owner's own sign-in token, from the read-out button in Your account's Owner view: her email, confirmed by
+  // Supabase, on OWNER_EMAILS. So she can still open it from a browser without the key ever being typed there.
+  const token = headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  const owner = !headers.get('x-stats-key') && token ? await tokenIsOwner(token, Netlify.env.get('SUPABASE_URL') ?? Netlify.env.get('VITE_SUPABASE_URL'), Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Netlify.env.get('VITE_SUPABASE_ANON_KEY'), Netlify.env.get('OWNER_EMAILS')) : false;
+  if (!owner && !keyMatches(headers.get('x-stats-key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
 
   const store = reports();
   // One note's screenshot, as a picture. Only with the key in the x-stats-key header, never in the address (coding
