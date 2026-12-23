@@ -4,12 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GZ** (Dec 22, Cat's 9:31 pm "Ship"): Cat's cold-walk picks (phone Style in five pages like the computer,
-door film on first visit then a door swing, "Five to start", Choose what to make above Does this look like you, In testing
-note once a page, sewing words explained on tap) and the round 2 walk fixes (tester form on Finished, no Fit your toile for
-testers, legible code page, Saved under Download, the wall fades up). On top of GY. Rollback = release GY. Releases CW to
-GZ went out Nov 17 to Dec 22;
-every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HA** (Dec 23, Cat's 3:56 pm "Ship"): security pass on the server functions (each read-out try counted, read-out key only in the header or the owner's own sign-in), skater dress waist and hoodie pocket on a fuller bust, jumpsuit, cold tester walk fixes, sewing words (bias strip list, zip foot), crotch help and booklet summary, handbook pages. Held: the A-line hem fix (its 3D view lost the pleated skirt's box pleats). On top of GZ. Rollback = release GZ. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
