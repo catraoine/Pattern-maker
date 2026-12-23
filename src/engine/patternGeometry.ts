@@ -151,11 +151,13 @@ function unmatched(what: string, sides: [string, string], pcs: [Piece, Piece], t
   const near = (m: { at: number; count: number }, xs: { at: number; count: number }[]) => xs.some((x) => Math.abs(x.at - m.at) <= NOTCH_TOLERANCE);
   // Lined up at the lower ends, the longer edge's marks above the top of the shorter one are on the other piece.
   // A mark right at the top of the shorter edge meets the corner where the other piece joins (the foot of a slant
-  // pocket's mouth): the corner is its partner, so it is not a mark left alone (cold tester walks, Dec 23).
-  const reach = Math.min(la, lb) - NOTCH_TOLERANCE;
-  for (const [mine, other, side, otherSide] of [[a, b, sides[0], sides[1]], [b, a, sides[1], sides[0]]] as const)
+  // pocket's mouth): the corner is its partner, so a mark there on the longer edge is not a mark left alone (cold
+  // tester walks, Dec 23).
+  const reach = Math.min(la, lb) + NOTCH_TOLERANCE;
+  const atCorner = (m: { at: number }, len: number) => fromBottom && len > Math.min(la, lb) && Math.abs(m.at - Math.min(la, lb)) <= NOTCH_TOLERANCE;
+  for (const [mine, other, side, otherSide, len] of [[a, b, sides[0], sides[1], la], [b, a, sides[1], sides[0], lb]] as const)
     for (const m of mine)
-      if (!near(m, other) && (!fromBottom || m.at <= reach)) out.push(`${what}: ${m.count === 2 ? 'a double notch' : 'a notch'} ${r1(m.at)} cm ${word} the ${side} with none at that place on the ${otherSide}${other.length ? ` (it has ${other.map((x) => r1(x.at)).join(', ')})` : ''}`);
+      if (!near(m, other) && (!fromBottom || m.at <= reach) && !atCorner(m, len)) out.push(`${what}: ${m.count === 2 ? 'a double notch' : 'a notch'} ${r1(m.at)} cm ${word} the ${side} with none at that place on the ${otherSide}${other.length ? ` (it has ${other.map((x) => r1(x.at)).join(', ')})` : ''}`);
   return out;
 }
 
