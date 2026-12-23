@@ -522,8 +522,15 @@ export default function App() {
     tryWithExample('dress', go === 'print' ? 'export' : 'style');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival; the link decides, not later state
   }, [gated]);
-  const setMode = (m: Mode) => setAccount({ ...account, mode: m });
   const storedFinish = { ...DEFAULT_FINISH, ...saved.finish };
+  // Into all the tools, a house look stays as made: its own finish (the Blush Shift lined to the hem) was only laid over
+  // the simple view's, so opening More for this pattern on Print turned the shift bias-bound, and the booklet already
+  // printed no longer matched Cut it and Sew it (pretend-tester walk, Dec 22). It goes into the kept finish first.
+  const setMode = (m: Mode) => {
+    const house = saved.house?.garment === garment ? saved.house.finish : undefined;
+    if (m === 'all' && mode === 'simple' && house) setSaved({ ...saved, finish: { ...storedFinish, ...house } });
+    setAccount({ ...account, mode: m });
+  };
   // The cloth width in the sewist's unit: inch sewists lay out on 45, 54 or 60 in cloth, the widths inch shops sell.
   const unitFinish = finishFor(storedFinish, mode, saved.house?.garment === garment ? saved.house.finish : undefined);
   const finish = { ...unitFinish, fabricWidth: widthFor(unitFinish.fabricWidth, saved.unit) };
@@ -1423,7 +1430,9 @@ export default function App() {
                     : [
                         { label: 'Cut it', go: () => openSew('cut') },
                         { label: 'Sew it', go: () => openSew('sew') },
-                        { label: 'Fit your toile', go: () => setStep('fitting') },
+                        // Not for a fit tester, who sews the pattern as drafted and reports on the tester form (Cat, Nov 21,
+                        // as on Cut it): this page corrects the pattern, and read like the fit report (pretend-tester walk, Dec 22).
+                        ...(account.testerCode ? [] : [{ label: 'Fit your toile', go: () => setStep('fitting') }]),
                       ]
               )}
               how={<HowLabel chapter={CHAPTER_PAGE[cover].how} onPlay={() => setHow(CHAPTER_PAGE[cover].how)} />}

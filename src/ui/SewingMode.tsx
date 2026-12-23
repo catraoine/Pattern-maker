@@ -36,10 +36,12 @@ interface Props {
   /** For a fit tester, what changes in muslin, shown on the first step: its words are written for the look's own cloth
    *  ("Do not wash it" for wool) while testers sew a toile (EA pretend-tester walk, Nov 21). */
   muslin?: string;
+  /** A fit tester: Finished shows the way to the tester form. */
+  tester?: boolean;
   onClose: () => void;
 }
 
-export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = title, keep, inCm, from, muslin, onClose }: Props) {
+export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = title, keep, inCm, from, muslin, tester, onClose }: Props) {
   const [at, setAt] = useState(() => {
     if (from === undefined) return readAt(keep, steps.length);
     saveAt(keep, from);
@@ -216,7 +218,7 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
           </li>
         ))}
       </ol>
-      {done && <SewFinished flat={flat} fabric={fabric} name={name} onClose={onClose} />}
+      {done && <SewFinished flat={flat} fabric={fabric} name={name} tester={tester} onClose={onClose} />}
     </div>,
     document.body,
   );

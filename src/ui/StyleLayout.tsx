@@ -208,6 +208,14 @@ const SECTIONS: Record<string, string> = {
   Opening: DETAILS,
   Front: DETAILS,
   'Back vent': DETAILS,
+  // These had steps of their own, tacked on after Details (pretend-tester walk, Dec 22: the peplum top had eight
+  // steps, the trousers seven); each sits with the step it belongs to, as the phone's list of questions had them.
+  Rise: SHAPE,
+  'Sleeve fullness': NECK,
+  'Peplum hem': LENGTH,
+  'Peplum size': LENGTH,
+  'Front pleats': DETAILS,
+  'Belt loops': DETAILS,
 };
 /** A garment's own grouping on top of the usual one, such as the dress's skirt choices on one Skirt tab. */
 const Sections = createContext<Record<string, string>>({});
