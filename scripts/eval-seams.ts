@@ -77,7 +77,7 @@ async function main() {
   const report = [
     '# Waist seam check',
     '',
-    `**${right} of ${scored.length} right.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not right?". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
+    `**${right} of ${scored.length} right.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not quite". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
     '',
     '| Photo | Right answer | By | Read as | Drafted as a dress | Best guess | Right? |',
     '| --- | --- | --- | --- | --- | --- | --- |',
