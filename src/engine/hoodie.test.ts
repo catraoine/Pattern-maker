@@ -42,6 +42,28 @@ describe('hoodie', () => {
     expect(names(half)).not.toContain('Kangaroo pocket');
   });
 
+  // The wide sweep, Dec 23: on a fuller bust the front's hem curves down to the centre, and the pocket's straight bottom
+  // at the centre's level hung past the hem towards the side; on a 14 cm cup the split pocket's edge crossed itself.
+  it('sits the pocket bottom on the front hem, and keeps the pocket whole, on a big cup', () => {
+    const big = { ...EX, full_bust: 104, high_bust: 90, waist: 70, full_hip: 96 };
+    for (const [front, pocket] of [['pullover', 'kangaroo'], ['zip', 'split']] as const)
+      for (const fit of ['fitted', 'regular', 'relaxed'] as const) {
+        const d = draftHoodie(big, { front, pocket, fit });
+        const body = d.pieces.find((pc) => pc.name === 'Hoodie front')!.outline.taggedPoints(48);
+        const hem = body.pts.filter((_, i) => body.tags[i] === 'hem');
+        const pk = d.pieces.find((pc) => pc.kind === 'pocket')!;
+        const pts = pk.outline.taggedPoints(12);
+        // Every point of the pocket's bottom is on the front's hem, within a millimetre or two.
+        for (const [i, q] of pts.pts.entries()) {
+          if (pts.tags[i] !== 'hem') continue;
+          const near = Math.min(...hem.map((h) => Math.hypot(h.x - q.x, h.y - q.y)));
+          expect(near, `${pocket} ${fit} at ${q.x.toFixed(1)}`).toBeLessThan(0.6);
+        }
+        expect(Math.max(...pts.pts.map((q) => q.x)), `${pocket} ${fit} width`).toBeGreaterThan(12);
+        expect(checkPattern([pk]).filter((c) => !c.ok), `${pocket} ${fit}`).toEqual([]);
+      }
+  });
+
   it('pulls on over the bust through the band, and the cuffs pass the hand', () => {
     for (const fit of ['fitted', 'regular', 'relaxed'] as const) {
       const d = draftHoodie(EX, { fit });

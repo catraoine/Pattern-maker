@@ -56,9 +56,6 @@
   "Skirt waist seam to finished waist: # cm with darts closed, finished # cm",
   "Waist seam, bodice front to skirt front: bodice # cm, skirt # cm, darts closed, # cm apart"
  ],
- "hoodie look H2 (big cup, small frame)": [
-  "Pocket: the stitching line crosses itself near (#, #)"
- ],
  "jacket collar=hood (big cup, small frame)": [
   "Neckline square at centre back: #°"
  ],
@@ -95,13 +92,6 @@
  "jumpsuit legFit=relaxed (small waist, full hip)": [
   "Leg front / Leg back side: a notch # cm down the front with none at that place on the back (it has #, #)",
   "Leg front / Leg back side: a double notch # cm down the back with none at that place on the front (it has #, #)"
- ],
- "knit dress look K3 (big cup, small frame)": [
-  "Skirt waist seam to finished waist: # cm, finished # cm"
- ],
- "knit dress skirt=skater (big cup, small frame)": [
-  "Dress side seams: front # cm, back # cm, # cm apart",
-  "Skirt waist seam to finished waist: # cm, finished # cm"
  ],
  "trousers fit=relaxed (small waist, full hip)": [
   "Trousers front / Trousers back side: a notch # cm down the front with none at that place on the back (it has #, #)",
