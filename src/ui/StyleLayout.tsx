@@ -1056,7 +1056,8 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const hintStep = steps.includes(LENGTH) ? LENGTH : steps[0];
   const hintHere = active === hintStep;
   // The step after this one: the bar's Next goes there, and says only "Next" (Cat, 2026-11-06).
-  const next = steps[at + 1];
+  // (None from the Pro tab, which is not one of the steps: it went back round to the first.)
+  const next = at >= 0 ? steps[at + 1] : undefined;
   // Back a step names the step it goes to, to the left of the way on (Cat's B, 2026-11-02, after a plain arrow from
   // 2026-10-31 was taken for the header's back): "‹ Shape", on every step after the first. On a phone a bare arrowhead
   // (Cat, Nov 8), as the bar has no room for the name beside Next.

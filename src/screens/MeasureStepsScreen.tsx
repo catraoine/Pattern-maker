@@ -793,7 +793,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
         // Said up front, so the garment's own measurements after What to make don't read as the goalposts moving (Cat's
         // 3B, Dec 21; cold walk, Dec 20: "5 measurements", then 7 more for a dress).
         <>
-          <p className="extra-intro">{['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][ids.length - 1] ?? ids.length} to start. Your garment may ask for a few more.</p>
+          <p className="extra-intro start-count">{['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'][ids.length - 1] ?? ids.length} to start. Your garment may ask for a few more.</p>
           {whoLine}
         </>
       )) || whoLine || (page.kind === 'extra' && page.added?.includes(id) && (values.high_bust ?? 0) >= (values.full_bust ?? Infinity) && (

@@ -82,6 +82,14 @@ html[data-dip] .main {
   }
 }
 
+/* "Five to start" on the first measuring page (Cat's 3B, Dec 21) steps aside on the shortest screens (320 x 454), where
+   it pushed Next under the bottom edge; there the count of steps along the top still says how far there is to go. */
+@media (max-height: 520px) {
+  .extra-intro.start-count {
+    display: none;
+  }
+}
+
 /* Sewing words with their meaning on a tap (Term.tsx, Cat's 9B, Dec 21): the word reads as part of its sentence, with
    a fine dotted underline; its meaning opens in a quieter voice right after it. */
 button.term {
