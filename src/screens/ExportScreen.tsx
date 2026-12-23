@@ -579,6 +579,20 @@ export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeas
                   </button>
                 )
               )}
+              {/* Straight under Download, where it was tapped: under Other ways it was off a phone's screen, so nothing
+                  seemed to happen (cold read, Dec 22). */}
+              {kept && (
+                <p className="small muted" role="status">
+                  Saved in Your account, under Saved patterns.
+                </p>
+              )}
+              {/* Printed with Saved patterns full: it isn't kept, and the person should know (Nov 19 bug hunt: the
+                  fourth print went nowhere without a word). */}
+              {printed && !kept && full && !example && !imported && (
+                <p className="small muted" role="status">
+                  Not kept in Saved patterns, which is full. Delete one in Your account to keep this one.
+                </p>
+              )}
               {/* The one rule that spoils a print, said where you download, not further down under How to print (EM walk,
                   Nov 28). */}
               {/* A projector file is never printed, so the projector's own line takes the print rule's place, straight under
@@ -644,18 +658,6 @@ export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeas
                 )}
               </div>
               {shareNote && <p className="msg small">{shareNote}</p>}
-              {kept && (
-                <p className="small muted" role="status">
-                  Saved in Your account, under Saved patterns.
-                </p>
-              )}
-              {/* Printed with Saved patterns full: it isn't kept, and the person should know (Nov 19 bug hunt: the
-                  fourth print went nowhere without a word). */}
-              {printed && !kept && full && !example && !imported && (
-                <p className="small muted" role="status">
-                  Not kept in Saved patterns, which is full. Delete one in Your account to keep this one.
-                </p>
-              )}
             </div>
             {tester && !imported && (printed || fitNote) && <TesterReport />}
             {onFitNotes && !tester && !imported && (printed || fitNote) && (
