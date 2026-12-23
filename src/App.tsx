@@ -525,10 +525,11 @@ export default function App() {
   const storedFinish = { ...DEFAULT_FINISH, ...saved.finish };
   // Into all the tools, a house look stays as made: its own finish (the Blush Shift lined to the hem) was only laid over
   // the simple view's, so opening More for this pattern on Print turned the shift bias-bound, and the booklet already
-  // printed no longer matched Cut it and Sew it (pretend-tester walk, Dec 22). It goes into the kept finish first.
+  // printed no longer matched Cut it and Sew it (pretend-tester walk, Dec 22). It goes into the kept finish the first
+  // time only, so a change made later in all the tools (the lining taken out) isn't put back on the next visit.
   const setMode = (m: Mode) => {
-    const house = saved.house?.garment === garment ? saved.house.finish : undefined;
-    if (m === 'all' && mode === 'simple' && house) setSaved({ ...saved, finish: { ...storedFinish, ...house } });
+    const house = saved.house?.garment === garment && !saved.house.kept ? saved.house : undefined;
+    if (m === 'all' && mode === 'simple' && house) setSaved({ ...saved, finish: { ...storedFinish, ...house.finish }, house: { ...house, kept: true } });
     setAccount({ ...account, mode: m });
   };
   // The cloth width in the sewist's unit: inch sewists lay out on 45, 54 or 60 in cloth, the widths inch shops sell.

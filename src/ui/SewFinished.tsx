@@ -24,10 +24,11 @@ export function SewFinished({ flat, fabric, name, tester, onClose }: { flat: Rea
   const keep = (e: KeyboardEvent) => {
     if (e.key !== 'Tab') return;
     const stops = [...(box.current?.querySelectorAll<HTMLElement>('button, a[href]') ?? [])];
-    if (stops.length < 2 || document.activeElement === stops[stops.length - 1]) {
-      e.preventDefault();
-      stops[0]?.focus();
-    }
+    const at = stops.indexOf(document.activeElement as HTMLElement);
+    // Round and round its own stops, either way, never out to the steps.
+    const to = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : at < 0 || at === stops.length - 1 ? 0 : at + 1;
+    e.preventDefault();
+    stops[to]?.focus();
   };
   return (
     <div className="sew-finished" role="dialog" aria-modal="true" aria-label="Finished" ref={box} tabIndex={-1} onKeyDown={keep} onClick={() => Date.now() - opened.current > 700 && onClose()}>
