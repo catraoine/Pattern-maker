@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { blobCounts } from '../../src/server/blobCounts';
 import { analyzeBack, analyzePhoto, checkDrawing, checkPhoto, missingKeys, type AnalyzeInput, type CheckInput } from '../../src/photo/analyze';
-import { TESTER_CAPS, TESTER_POOL, isTesterCode, takeAllowance, type Allowance } from '../../src/photo/limit';
+import { TESTER_CAPS, TESTER_POOL, takeAllowance, type Allowance } from '../../src/photo/limit';
+import { testerCodeCounted } from '../../src/server/testerCodeCheck';
 
 // Provided by the Netlify runtime.
 declare const Netlify: { env: { get(name: string): string | undefined } };
@@ -40,7 +41,7 @@ export default async (req: Request, context: { ip?: string }) => {
     let allowance: Allowance = 'ok';
     try {
       // A fit tester's code (sent from Your account) counts them in the testers' own, larger allowance.
-      const tester = isTesterCode(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES'));
+      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES'), blobCounts('wrong-code-limits'), visitorId(context.ip));
       allowance = tester
         ? await takeAllowance(blobCounts(store), visitorId(context.ip), new Date(), TESTER_CAPS, TESTER_POOL)
         : await takeAllowance(blobCounts(store), visitorId(context.ip));
