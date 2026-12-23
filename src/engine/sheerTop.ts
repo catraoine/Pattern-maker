@@ -154,8 +154,9 @@ export function withBackLoops(g: SewingGuide, d: LoopedBack, seam: string): Sewi
 
 /** Bias strips are cut no longer than this and joined: a longer one laid at 45 degrees takes a great square of cloth. */
 const STRIP_MAX = 50;
-/** Each join of two strips takes this much of their length, in the diagonal seam. */
-const STRIP_JOIN = 1.5;
+/** Each join of two strips takes this much of their length: the two square ends cross at a right angle and are sewn
+ *  corner to corner, which uses up one strip width. (It was 1.5, and a joined strip came out up to 1 cm short.) */
+const STRIP_JOIN = 2.5;
 /** The strips' cut width: the binding and the rouleau are both cut 2.5 cm wide. */
 const STRIP_WIDE = 2.5;
 
@@ -212,6 +213,13 @@ export function selfBiasStrips(d: StripDraft, binds: StripBinds): Piece[] {
 }
 
 const STRIP_FOR: Record<StripRun['use'], string> = { loops: 'the rouleau loops', neck: 'the neck', armholes: 'the armholes', peplum: 'the peplum seam' };
+/** The step that uses each run, and the words in it that told the maker to cut the strip there and then. */
+const STRIP_STEP: Record<StripRun['use'], [string, RegExp]> = {
+  loops: ['Make the rouleau loops', /^Cut a 2\.5 cm bias strip of the same cloth, ([\d.]+ cm) long\./],
+  neck: ['Bind the neckline', /^Cut 2\.5 cm bias strips from the same sheer\. Pin a strip/],
+  armholes: ['Finish the armhole seams', /^Cut 2\.5 cm bias strips from the same sheer\./],
+  peplum: ['Attach the peplum', /then bind the seam: cut 2\.5 cm bias strips from the same sheer\./],
+};
 const JOIN_HOW = 'lay two ends right sides together at a right angle, sew across the corner from edge to edge, trim to 0.5 cm and press the little seam open';
 const some = (k: number, one: string) => `${k} ${one}${k > 1 ? 's' : ''}`;
 
@@ -222,7 +230,9 @@ const some = (k: number, one: string) => `${k} ${one}${k > 1 ? 's' : ''}`;
  * Nothing said how two lengths become one strip either.
  */
 export function withStripList(g: SewingGuide, d: StripDraft, binds: StripBinds): SewingGuide {
-  const runs = stripRuns(d, binds);
+  // Only the strips a step here takes up: a drop-shoulder sleeve has no armhole seam to bind, and a wrap top's front
+  // edges are bound in bought binding, so neither is told to cut a strip that nothing then uses.
+  const runs = stripRuns(d, binds).filter((r) => g.steps.some((st) => st.title === STRIP_STEP[r.use][0] && STRIP_STEP[r.use][1].test(st.text)));
   if (!runs.length || !g.steps.some((st) => st.title === 'Cut out')) return g;
   const cut = (r: StripRun) => stripCut(r.cm, r.use !== 'loops');
   const list = runs.map((r) => {
@@ -242,10 +252,10 @@ export function withStripList(g: SewingGuide, d: StripDraft, binds: StripBinds):
   const has = (use: StripRun['use']) => runs.some((r) => r.use === use);
   const steps = g.steps.map((st): SewStep => {
     if (st.title === 'Cut out') return { ...st, text: `${st.text} Cut the bias strips as well, where the cutting layout shows them: each is ${STRIP_WIDE} cm wide, with its length at 45 degrees to the selvedge. You need ${list.join(', ')}.` };
-    if (st.title === 'Make the rouleau loops' && has('loops')) return { ...st, text: st.text.replace(/^Cut a 2\.5 cm bias strip of the same cloth, ([\d.]+ cm) long\./, 'Take the $1 bias strip you cut at the start.') };
-    if (st.title === 'Bind the neckline' && has('neck')) return { ...st, text: st.text.replace(/^Cut 2\.5 cm bias strips from the same sheer\. Pin a strip/, () => `Take the neck's bias strip${cut(runs.find((r) => r.use === 'neck')!).count > 1 ? 's' : ''}, cut at the start.${join('neck')} Pin the strip`) };
-    if (st.title === 'Finish the armhole seams' && has('armholes')) return { ...st, text: st.text.replace(/^Cut 2\.5 cm bias strips from the same sheer\./, () => `Take the armholes' bias strips, cut at the start.${join('armholes')}`) };
-    if (st.title === 'Attach the peplum' && has('peplum')) return { ...st, text: st.text.replace(/then bind the seam: cut 2\.5 cm bias strips from the same sheer\./, () => `then bind the seam. Take the peplum seam's bias strip${cut(runs.find((r) => r.use === 'peplum')!).count > 1 ? 's' : ''}, cut at the start.${join('peplum')}`) };
+    if (st.title === 'Make the rouleau loops' && has('loops')) return { ...st, text: st.text.replace(STRIP_STEP.loops[1], 'Take the $1 bias strip you cut at the start.') };
+    if (st.title === 'Bind the neckline' && has('neck')) return { ...st, text: st.text.replace(STRIP_STEP.neck[1], () => `Take the neck's bias strip${cut(runs.find((r) => r.use === 'neck')!).count > 1 ? 's' : ''}, cut at the start.${join('neck')} Pin the strip`) };
+    if (st.title === 'Finish the armhole seams' && has('armholes')) return { ...st, text: st.text.replace(STRIP_STEP.armholes[1], () => `Take the armholes' bias strips, cut at the start.${join('armholes')}`) };
+    if (st.title === 'Attach the peplum' && has('peplum')) return { ...st, text: st.text.replace(STRIP_STEP.peplum[1], () => `then bind the seam. Take the peplum seam's bias strip${cut(runs.find((r) => r.use === 'peplum')!).count > 1 ? 's' : ''}, cut at the start.${join('peplum')}`) };
     return st;
   });
   return { ...g, steps };
