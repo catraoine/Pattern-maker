@@ -11,7 +11,7 @@ import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { placeHandedBack, placeTaken } from './stylePlace';
 import { Envelope } from './Envelope';
 import { GarmentFabric } from './FabricFill';
-import { ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
+import { ExampleTag, GarmentDrop, LookName, LookSet, TesterLook } from './GarmentSwitch';
 import { LengthAsk, LengthBox, TypeLength, UnitNow } from './LengthEntry';
 import { ModeLink } from './ModeLink';
 import { PhotoEntry } from './PhotoEntry';
@@ -643,6 +643,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const wide = useWide();
   const exampleTag = useContext(ExampleTag);
   const testerLook = useContext(TesterLook);
+  const lookSet = useContext(LookSet);
   const unit = useContext(UnitNow);
   // A length typed instead of dragged: the drawing's length label opens the box under it (testers, Nov 17).
   const [asking, setAsking] = useState<LengthAsk>();
@@ -1144,7 +1145,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className="style-panel lit-host"
+          // A fit tester's own look: its choices are faded, as they are set (Cat's 1B, Dec 23). Not the Fabric step,
+          // where the cloth is theirs to choose, nor the pro tools.
+          className={['style-panel lit-host', lookSet && active !== FABRIC && active !== PRO && 'look-set'].filter(Boolean).join(' ')}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1242,6 +1245,14 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               ])}
             </div>
           </div>
+          {/* Said before a choice is tapped: the steps had looked open, and only a tap said the style was set (cold read,
+              Dec 22; Cat's 1B, Dec 23). The tap still asks first, as before. */}
+          {lookSet && active !== FABRIC && active !== PRO && (
+            <p className="look-set-note">
+              Your fit test look. Its style is set, so only the length is yours.
+              {lengthOn && !hintHere && ' Drag the dot on the drawing, or tap the length to type it.'}
+            </p>
+          )}
           <Fold.Provider value={fold}>
           <OpenDetail.Provider value={openDetail}>
           <ActiveTab.Provider value={active}>
