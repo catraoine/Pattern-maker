@@ -25,3 +25,46 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-email input::pl
   color: #7a2f3a;
   opacity: 1;
 }
+/* The tester code box, as the email box: on the cream card the code someone typed was cream too, almost invisible, in the
+   scribble hand (pretend-tester walk, Dec 22). Plain dark type, as it is checked letter by letter. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code input {
+  font-family: var(--sans);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  border-bottom-color: #2b2418;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code input::placeholder {
+  color: #6b6156;
+  -webkit-text-fill-color: #6b6156;
+  opacity: 1;
+}
+/* And Use code beside it in dark ink, not champagne on cream, which read as switched off once a code was typed. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code button:not(:disabled) {
+  color: #1d1912;
+  border-color: #2b2418;
+}
+
+/* Under Begin on the cream card, the line and the side door as the waitlist's Use your code (Cat, Dec 10): plain dark
+   words and an underlined link. The line was cream with a dark edge, ghosted on cream, and Bring your work here a grey
+   chip that looked like the computer's own button and ran past the card on a narrow window (cold read and
+   pretend-tester walk, Dec 22). */
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .resume-more {
+  color: #4a4238;
+  -webkit-text-fill-color: #4a4238;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-door .link.quiet {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+  color: #1d1912 !important;
+  -webkit-text-fill-color: #1d1912;
+  text-decoration: underline !important;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(29, 25, 18, 0.45);
+  text-underline-offset: 3px;
+}
