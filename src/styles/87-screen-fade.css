@@ -12,6 +12,14 @@ html[data-arrive][data-ground='wall'] body::before,
 html[data-arrive][data-ground='wall'] .topbar.steady::before {
   animation: screen-arrive 0.45s ease-out;
 }
+/* On the wall it is fully there, and its arrival is the fade above, an opacity one that the browser runs even while it is
+   busy drawing the new screen. Faded through --wall-o, which waits for that drawing, the wall stood at nothing while
+   Print's page took about half a second to draw, its words came up on black, then the whole wall snapped in (cold read,
+   Dec 22). Leaving the wall ('fading', 'dimming') still eases out through --wall-o. */
+html[data-ground='wall'] body::before,
+html[data-ground='wall'] .topbar.steady::before {
+  opacity: 1;
+}
 /* Arriving at a black screen, the wall that was behind the last one is already gone under the black: it doesn't show
    again just to fade out. */
 html[data-arrive='black'][data-ground='fading'] body::before,
