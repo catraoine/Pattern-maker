@@ -22,6 +22,7 @@ import { testerHeaders } from '../ui/testerHeaders';
 import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
 import { RoomLight } from '../ui/RoomLight';
+import { FIT_TEST_PIECES } from '../collection';
 
 /** A sheet that closes with a short fade back to the page, not a cut from black to the wall (cold walk, Dec 20).
  *  Returns whether it is fading out, and the close to call. */
@@ -47,6 +48,8 @@ interface Props {
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
       on the house looks, or on the Eras shelf from that button. */
   onLooks?: (shelf?: 'house' | 'eras') => void;
+  /** A fit tester: the pieces this round sews, first on "What would you like to make?", each opening its look. */
+  onTesterPiece?: (look: string) => void;
   /** Sent with an idea to read, for a fit tester's larger daily allowance. */
   testerCode?: string;
   garment: Garment;
@@ -156,7 +159,7 @@ const toTake = (values: MeasurementValues, id: MeasurementId) => {
   return x === undefined || Number.isNaN(x) || (!!f?.hard && (x < f.hard[0] || x > f.hard[1]));
 };
 
-export function MeasureStepsScreen({ testerCode, garment: current, unit, values, onUnit, onValues, helped = [], weight, onWeight, onDone, start, opening, onSomeoneElse, onAskThem, onKeepSafe, theirs, theirName, onSkip, onLater, form = 'womenswear', onForm, onIdea, onPhoto, onLooks, onMade, onNews, onPage, unused = () => [], asks = () => [], named = (g) => GARMENT_NAME[g] }: Props) {
+export function MeasureStepsScreen({ testerCode, garment: current, unit, values, onUnit, onValues, helped = [], weight, onWeight, onDone, start, opening, onSomeoneElse, onAskThem, onKeepSafe, theirs, theirName, onSkip, onLater, form = 'womenswear', onForm, onIdea, onPhoto, onLooks, onTesterPiece, onMade, onNews, onPage, unused = () => [], asks = () => [], named = (g) => GARMENT_NAME[g] }: Props) {
   const aimed = start?.kind === 'for' ? start.garment : undefined;
   // Opened again after leaving partway through a piece's measurements: the list carries on with that piece.
   const carryOn = aimed ?? (!start || start.kind === 'resume' ? leftPartway(values, form, unused) : undefined);
@@ -487,6 +490,22 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
           // designing your own from a block. Each button is its name alone (Cat, Dec 9: take the subheadings out); what
           // each holds is said on the page it opens (the collection's season, the eras from Edwardian to the nineties).
           <div className="make-starts">
+            {testerCode && onTesterPiece && (
+              <>
+                {/* A tester's own piece first, by the name the invite gave it (cold tester walks, Dec 23). */}
+                <p className="make-or make-test">Your fit test piece</p>
+                <p className="muted small make-test-tip">Choose the one you said you would sew.</p>
+                {FIT_TEST_PIECES.map((p) => (
+                  <button key={p.look} type="button" className="make-start make-test-piece" onClick={() => onTesterPiece(p.look)}>
+                    <span className="make-start-name">{p.name}</span>
+                    <span className="make-start-go" aria-hidden="true">
+                      ›
+                    </span>
+                  </button>
+                ))}
+                <p className="make-or">Or, something of your own</p>
+              </>
+            )}
             {onPhoto && (
               <button type="button" className="make-start" onClick={onPhoto}>
                 <MakeStartPic door="photo" />

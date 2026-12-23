@@ -60,8 +60,11 @@ export function SewFinished({ flat, fabric, name, tester, onClose }: { flat: Rea
       {tester && (
         <a className="sew-finished-report" href={TESTER_REPORT_URL} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
           Tried it on? Open the tester form <span aria-hidden="true">›</span>
+          {/* The three photos the invite asked for, said where the report goes: no screen named them (cold tester walks, Dec 23). */}
+          <span className="sew-finished-photos">Take your three photos first, front, side and back. The form says where they go.</span>
         </a>
       )}
+
       <CloseX className="sew-finished-close" onClick={onClose} />
     </div>
   );

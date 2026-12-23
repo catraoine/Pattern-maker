@@ -44,9 +44,9 @@ test('a tester keeps every printed piece, each under its look name', async ({ pa
   const looks: [string, RegExp?][] = [['Blush Shift'], ['Ice Peplum Top'], ['Chocolate Barrel Trouser', /^Make the trouser/i], ['Black Vest']];
   for (const [look, make] of looks) {
     await makeAndPrint(page, look, info, make);
-    await expect(main(page).getByText('Saved in Your account, under Saved patterns.')).toBeVisible();
+    await expect(main(page).getByText('Downloaded. A copy is kept on this device, under Saved patterns. No sign-in needed.')).toBeVisible();
     // Where Download was tapped, on the phone's screen: under Other ways it was out of sight (cold read, Dec 22).
-    await expect(main(page).getByText('Saved in Your account, under Saved patterns.')).toBeInViewport();
+    await expect(main(page).getByText('Downloaded. A copy is kept on this device, under Saved patterns. No sign-in needed.')).toBeInViewport();
   }
   await openAccount(page);
   const saved = main(page).getByRole('region', { name: 'Saved patterns' });
@@ -69,7 +69,7 @@ test('with Saved patterns full, Print says the pattern is not kept', async ({ pa
   await measuredWith(page, { onboarded: false, name: '', patterns: ['mini', 'midi', 'maxi'].map(skirt) });
   await makeAndPrint(page, 'Blush Shift', info);
   await expect(main(page).getByText('Not kept in Saved patterns, which is full. Delete one in Your account to keep this one.')).toBeVisible();
-  await expect(main(page).getByText('Saved in Your account, under Saved patterns.')).toHaveCount(0);
+  await expect(main(page).getByText('Downloaded. A copy is kept on this device, under Saved patterns. No sign-in needed.')).toHaveCount(0);
   await openAccount(page);
   await expect(main(page).getByRole('region', { name: 'Saved patterns' }).getByRole('listitem')).toHaveCount(3);
 });

@@ -110,6 +110,11 @@ export function FinishedTable({ lines, noun, children }: { lines: FinishedLine[]
         </tbody>
       </table>
       <p className="muted small">All in {unit === 'cm' ? 'cm' : 'inches'}. Ease is the room the pattern adds over your body.</p>
+      {/* A low rise's You is not the waist typed: "You 68.5" beside a 58 waist read as a mistake on six cold tester walks
+          (Dec 23), so where it comes from is said. */}
+      {lines.some((l) => /^Top edge, [\d.]+ cm below/.test(l.label)) && (
+        <p className="muted small">On the top edge, You is your body round where the top edge sits, worked out from your waist and hip.</p>
+      )}
       {children}
     </section>
   );

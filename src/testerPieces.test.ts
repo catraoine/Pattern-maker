@@ -435,8 +435,9 @@ describe('sewing in muslin', () => {
   // The trouser's first step says wash the cloth: the line doesn't say it says not to (DO walk, Nov 20).
   it('says the first step says not to wash only where it does', () => {
     const line = (id: string) => made(id, BODIES.middle).guide.fabric!.find((l) => l.startsWith('Sewing in muslin'))!;
-    expect(line('chocolate-barrel')).not.toContain('says not to wash');
-    expect(line('black-vest')).toContain('says not to wash');
+    // Worded as which cloth isn't washed since the cold tester walks (Dec 23).
+    expect(line('chocolate-barrel')).not.toContain('"Do not wash it" is for the fabric above');
+    expect(line('black-vest')).toContain('"Do not wash it" is for the fabric above, not the muslin');
     for (const id of ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel', 'black-vest']) expect(line(id)).toContain('long machine stitch');
   });
   // The steps say take it in or let it out, and testers are asked not to alter: the line says so wherever a step does

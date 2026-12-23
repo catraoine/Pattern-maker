@@ -1,0 +1,62 @@
+/* The cutting layout, tapped to enlarge (cold tester walks, Dec 23): the drawing is the button, with a quiet Enlarge
+   word under its corner where the other drawings keep theirs; the enlarged one fills the screen in black and scrolls
+   sideways along the fabric. */
+.lay-box button.lay-enlarge-tap {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: zoom-in;
+}
+.lay-enlarge-word {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gild);
+  text-align: right;
+}
+.lay-enlarged {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: max(16px, env(safe-area-inset-top)) 0 max(16px, env(safe-area-inset-bottom));
+  background: var(--paper);
+  animation: screen-arrive 0.3s ease both;
+}
+.lay-enlarged-close {
+  position: absolute;
+  top: max(16px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  color: var(--ink);
+}
+.lay-enlarged-scroll {
+  overflow-x: auto;
+  padding: 0 16px;
+}
+.lay-enlarged-art svg.layplan {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+}
+.lay-enlarged-tip {
+  margin: 0;
+  padding: 0 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lay-enlarged {
+    animation: none;
+  }
+}
