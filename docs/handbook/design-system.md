@@ -83,6 +83,12 @@ The clarity checks' "one style per role" pass ([playbooks/clarity-checks.md] in 
 button, link, play mark, back, close, tab, picked state, tag, label, heading, help line, fold and type size with its
 computed style at five sizes, and compares them with this table. A role drawn two ways is a finding.
 
+Stills and option sheets of the form, the wall and the welcome go through the design test set first (project files
+`app-beauty/test-set/`, Dec 23): 22 real cases from Cat's turnbacks and OKs, an automatic check on each new still (no crop, a
+neck rather than a flat-cut top, the form big enough on a phone, the stand in view where the page shows it, the sheet check)
+and a by-eye list for the rest (real builds not rough mocks, unreleased decided changes included, house drawing style, even
+padding, frame by frame for anything animated). Each new turnback from Cat becomes a case the same day.
+
 ## Expert standard: Head of Product
 
 The bar: a senior product designer at a calm, well-made consumer app, shipping to people who are not technical and
