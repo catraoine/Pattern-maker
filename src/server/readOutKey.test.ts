@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 // A test file can't sit beside the function: Netlify would deploy it as a function of its own.
 
+// The stand-in store has set() too: the read-out now counts each try before it checks the key (security pass, Dec 23).
 vi.mock('@netlify/blobs', () => ({
-  getStore: () => ({ get: async () => null, list: async () => ({ blobs: [] }), getWithMetadata: async () => null, setJSON: async () => ({ modified: true }) }),
+  getStore: () => ({ get: async () => null, list: async () => ({ blobs: [] }), getWithMetadata: async () => null, set: async () => ({ modified: true }), setJSON: async () => ({ modified: true }) }),
 }));
 const env: Record<string, string | undefined> = { STATS_KEY: 'example-stats-key-0123456789', SUPABASE_URL: 'https://auth.example.test', SUPABASE_SERVICE_ROLE_KEY: 'example-service', OWNER_EMAILS: 'owner@example.com' };
 (globalThis as unknown as { Netlify: unknown }).Netlify = { env: { get: (n: string) => env[n] } };
