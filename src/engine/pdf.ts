@@ -644,6 +644,8 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   if (extras?.summary?.byHand?.length) addHandPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.byHand);
   if (extras?.summary?.drafting?.length) addDraftingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.drafting);
   if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide, extras.colour);
+  const checks = extras?.summary?.checks;
+  if (checks?.length && checks.every((c) => c.ok)) addCheckListPage(doc, fonts, paper === 'a0' ? 'a4' : paper, checks);
   const cover = extras?.summary;
   if (cover?.flat) addCoverPage(doc, fonts, paper === 'a0' ? 'a4' : paper, extras!.title, { ...cover, flat: cover.flat }, extras!.name);
   return doc.save();
@@ -772,7 +774,8 @@ function addSummaryPage(
   [stepX, stepY]: [number, number],
   name?: string,
 ) {
-  const { st, write, wrap, label, room, left, width, ph } = flow(doc, paper, fonts);
+  const f = flow(doc, paper, fonts);
+  const { st, write, label, room, left, width } = f;
   // The line goes onto a second where it is too long for the page, a part never split: "MADE FOR AN EXAMPLE BODY" ran
   // the line off the page's right edge and cut the pattern code's last letter, the code the fit form asks for (ES walk,
   // Nov 29). A long name for whom it was made would do the same.
@@ -827,15 +830,30 @@ function addSummaryPage(
   }
 
   const passed = s.checks.filter((c) => c.ok).length;
+  if (s.checks.length && passed === s.checks.length) {
+    // All passed: one plain line here, and the list itself at the back. A full page of "front 90° + back 90.1° =
+    // 180.1°" came before anything a sewist could use, and testers read it as pattern-cutter talk they had to follow
+    // (cold tester walks, Dec 23).
+    label('SEAM CHECK');
+    write(`Before printing, the app checked that the seams which sew together match, ${passed === 1 ? 'and it passed' : `and all ${passed} checks passed`}. There's nothing for you to do here. The full list is at the back of this booklet, if you'd like to see it.`, 9.5, fonts.body, 0, 10);
+    st.y -= 16;
+  } else checkList(f, fonts, s.checks, passed);
+  // The page map follows on a full page of its own, in the instructions (Cat, Nov 15).
+  addMapPage(doc, fonts, sheet, paper, used, total, [stepX, stepY]);
+}
+
+/** The seam check list, under its plain-words intro, kept together on one page where it fits. */
+function checkList(f: ReturnType<typeof flow>, fonts: Fonts, checks: Summary['checks'], passed: number) {
+  const { st, write, wrap, label, room, left, width, ph } = f;
   const intro =
-    passed === s.checks.length
+    passed === checks.length
       ? `Before printing, the app checked your pattern the way a pattern cutter would: seams that sew together are the same length (within 1 mm), curves meet smoothly across them (within 2°), centre lines are square and darts close neatly.${passed ? ` All ${passed} checks passed, so there's nothing for you to do here. The list is for reference only.` : ''}`
-      : `Before printing, the app checked your pattern the way a pattern cutter would. ${passed} of ${s.checks.length} checks passed: please look at the ones marked CHECK before you cut.`;
+      : `Before printing, the app checked your pattern the way a pattern cutter would. ${passed} of ${checks.length} checks passed: please look at the ones marked CHECK before you cut.`;
   // Said in plain words first: a tester read the list alone as engineer's ticks (pretend tester, Nov 18).
   // A long check name ran on under its own figures ("...blends across the shoulder" over "front 90.1°", Nov 17), so
   // each column wraps within its own width and the row takes as many lines as the longer one needs.
   const detailAt = 0.48 * width;
-  const rows = s.checks.map((c) => {
+  const rows = checks.map((c) => {
     const names = wrap(c.label, 9, fonts.body, detailAt - 46 - 10);
     const details = wrap(c.detail, 8.5, fonts.body, width - detailAt);
     return { c, names, details, lines: Math.max(names.length, details.length) };
@@ -861,9 +879,11 @@ function addSummaryPage(
     st.y -= step;
   }
   st.y -= 16;
+}
 
-  // The page map follows on a full page of its own, in the instructions (Cat, Nov 15).
-  addMapPage(doc, fonts, sheet, paper, used, total, [stepX, stepY]);
+/** The seam check list on the booklet's last page, when every check passed. */
+function addCheckListPage(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', checks: Summary['checks']) {
+  checkList(flow(doc, paper, fonts), fonts, checks, checks.length);
 }
 
 /** Words on a piece that mark it rather than name it: on a narrow piece they sit right by its name block. */
