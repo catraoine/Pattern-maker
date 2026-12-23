@@ -209,17 +209,6 @@
       "answeredBy": "claude",
       "why": "A fitted bodice is sewn to a pleated, rounded skirt at the waist.",
       "looksLikeUpload": true
-    },
-    {
-      "id": "black-sweater-dress",
-      "photo": "black-sweater-dress.jpg",
-      "source": "https://www.flickr.com/photos/9417976@N03/2536647233",
-      "license": "CC BY 2.0",
-      "author": "cascade_lily",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "A long knit dress in one piece from neck to hem, with no join at the waist.",
-      "looksLikeUpload": true
     }
   ]
 }
