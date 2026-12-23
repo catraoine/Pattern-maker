@@ -70,3 +70,18 @@ describe('jumpsuit', () => {
     }
   });
 });
+
+// The Dec 23 wide sweep: on this man (slim hip, long crotch) the 4 cm a jumpsuit adds to sit in took the fork past the
+// widest it is cut, and every jumpsuit's crotch seam came out 0.8 to 1.2 cm short; his trousers were fine.
+describe('a jumpsuit on a slim hip with a long crotch', () => {
+  const man = { height:  176,  waist:  71.1,  full_hip:  85.6,  waist_to_hip:  22.8,  waist_to_knee:  64.9,  waist_to_floor:  113.6,  crotch_depth:  28.5,  crotch_length:  79.2,  full_bust:  86.8,  high_bust:  86.8,  neck:  35.9,  shoulder_width:  39.1,  shoulder_length:  13.4,  across_back:  34.9,  across_front:  33.4,  nape_to_waist:  47.2,  front_hps_to_waist:  48.7,  bust_depth:  27.7,  apex_separation:  16.1,  underbust:  70,  torso_loop:  150,  armscye:  39.2,  arm_length:  64.7,  upper_arm:  26.1,  wrist:  15 } as unknown as JumpsuitMeasurements;
+  it('cuts the crotch a little lower so the seam still has its room to sit in', () => {
+    for (const legFit of ['regular', 'fitted'] as const) {
+      const d = draftJumpsuit(man, { top: {}, legs: { fit: legFit } });
+      const { front, back, target } = d.trousers.crotch;
+      expect(Math.abs(front + back - target), legFit).toBeLessThanOrEqual(0.5);
+      expect(checkPattern(d.pieces).filter((c) => !c.ok && /crotch/i.test(c.label)), legFit).toEqual([]);
+    }
+    expect(draftTrousers(man, {}).crotchCapped).toBe(false);
+  });
+});
