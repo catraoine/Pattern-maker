@@ -67,12 +67,17 @@ export function foldAt(f: PleatFold, y: number): number {
  *  open sheet); the folds are laid on for drawing. */
 function pleatClosed(pc: Piece, folds: PleatFold[], kind: string): Piece {
   if (folds.length < 2) return pc;
-  const { pts } = pc.outline.taggedPoints(12);
+  const { pts, tags } = pc.outline.taggedPoints(12);
+  // The side seam's foot: below it the piece is only its hem curve, as wide at each level as the curve itself, and
+  // closed against that width the whole curve was squashed onto the side seam's line. A low-rise skirt's front and back
+  // hems now differ by 2 cm at the centre (hemLift.ts), so their squashed curves ended 1.7 cm apart at the seam (Dec 22).
+  // Below the foot the hem keeps its shape, closed by the width at the foot.
+  const foot = Math.max(...pts.filter((_, i) => tags[i] === 'side' || tags[(i + pts.length - 1) % pts.length] === 'side').map((q) => q.y), -Infinity);
   const last = folds[folds.length - 1];
   const prev = folds[folds.length - 2];
   const wornAt = (y: number) => foldAt(last, y) + (foldAt(last, y) - foldAt(prev, y)) / 2;
   const f = (q: P) => {
-    const [, hi] = spanOf(pts, Math.min(Math.max(q.y, folds[0].top.y + 0.2), folds[0].hem.y - 0.2));
+    const [, hi] = spanOf(pts, Math.min(Math.max(q.y, folds[0].top.y + 0.2), folds[0].hem.y - 0.2, Number.isFinite(foot) ? foot - 0.2 : Infinity));
     return pt(q.x * Math.min(1, wornAt(q.y) / (hi > 0 ? hi : 1)), q.y);
   };
   const o = pc.outline;
