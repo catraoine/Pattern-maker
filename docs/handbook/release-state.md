@@ -4,9 +4,11 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GY** (Dec 22, Cat's 4:42 pm "ship"): printed tester sheets no longer print words over each other
-(waistband names, back welt GRAIN, fly shield FOLD); the welt pocket step closes the welt's ends before slip-stitching.
-On top of GX. Rollback = release GX. Releases CW to GY went out Nov 17 to Dec 22;
+Live: **release GZ** (Dec 22, Cat's 9:31 pm "Ship"): Cat's cold-walk picks (phone Style in five pages like the computer,
+door film on first visit then a door swing, "Five to start", Choose what to make above Does this look like you, In testing
+note once a page, sewing words explained on tap) and the round 2 walk fixes (tester form on Finished, no Fit your toile for
+testers, legible code page, Saved under Download, the wall fades up). On top of GY. Rollback = release GY. Releases CW to
+GZ went out Nov 17 to Dec 22;
 every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
