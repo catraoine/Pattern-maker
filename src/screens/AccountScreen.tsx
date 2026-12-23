@@ -26,6 +26,7 @@ import { Mode, shows } from '../mode';
 import { stillInTesting } from '../launch';
 import { GARMENTS, GARMENT_NAME } from '../measureFlow';
 import { HIDDEN_COLLECTIONS, ownerViewOn } from '../ownerView';
+import { OwnerReadOut } from '../ui/OwnerReadOut';
 import { InterestCard } from '../ui/InterestCard';
 import { ExtrasSignup } from '../ui/ExtrasSignup';
 import type { OfferId } from '../offers';
@@ -419,6 +420,8 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
                 </li>
               ))}
             </ul>
+            {/* The daily totals, notes and sign-ups, last 90 days, as a file (it used to open from a link with the key in it). */}
+            <OwnerReadOut />
           </Fold>
         )}
 

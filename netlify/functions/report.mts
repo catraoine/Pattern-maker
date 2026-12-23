@@ -8,6 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import { blobCounts } from '../../src/server/blobCounts';
+import { tokenIsOwner } from '../../src/server/owner';
 import { alertCrashes } from '../../src/server/crashAlert';
 import { shotBytes, type StoredNote } from '../../src/server/notes';
 import { addBeacon, checkBeacon, byLanguage, funnel, keyMatches, lastDays, updateDay, type DayStore, type DayTotals, type StoredCrash } from '../../src/server/reports';
@@ -79,7 +80,11 @@ async function readOut(url: URL, headers: Headers) {
   // The key comes only in the x-stats-key header, never in the address (coding rule 8): an address stays in browser
   // history and server logs. A key in the address is turned away without being checked (security pass, Dec 23).
   if (url.searchParams.has('key')) return Response.json({ ok: false, error: 'key_in_header' }, { status: 401 });
-  if (!keyMatches(headers.get('x-stats-key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
+  // Or the owner's own sign-in token, from the read-out button in Your account's Owner view: her email, confirmed by
+  // Supabase, on OWNER_EMAILS. So she can still open it from a browser without the key ever being typed there.
+  const token = headers.get('authorization')?.replace(/^Bearer\s+/i, '');
+  const owner = !headers.get('x-stats-key') && token ? await tokenIsOwner(token, Netlify.env.get('SUPABASE_URL') ?? Netlify.env.get('VITE_SUPABASE_URL'), Netlify.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Netlify.env.get('VITE_SUPABASE_ANON_KEY'), Netlify.env.get('OWNER_EMAILS')) : false;
+  if (!owner && !keyMatches(headers.get('x-stats-key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
 
   const store = reports();
   // One note's screenshot, as a picture. Only with the key in the x-stats-key header, never in the address (coding
