@@ -1,5 +1,6 @@
 // Straight skirt block, drafted flat from waist, hip and waist-to-hip depth (Aldrich-style).
 // Ported from the Python prototype in the drafting thread (pattern/skirt.py).
+import { LOW_RISE_BALANCE, hemHandles, sideHemLift } from './hemLift';
 import { withRuche, type RucheDraft } from './ruche';
 import { P, Path, add, len, mul, p, sub, taggedLength, unit } from './geometry';
 import { finishDart } from './darts';
@@ -59,6 +60,10 @@ export interface SkirtStyle {
   /** A house look's own long hem: this many cm clear of the floor, so it sits the same against every body's ankle
    * (a share of the way to the knee doesn't: legs differ below the knee). A dragged length or a photo's replaces it. */
   floorClear?: number;
+  /** Set by the draft itself for a low-rise skirt, never chosen: its hem raised this much at the centre front and
+   *  lowered as much at the centre back (hemLift.ts). Skirts drafted from the block take it (straight, pencil, A-line,
+   *  trumpet); a circle, gathered or slip skirt draws its own hem and is as it was, none having been draped low. */
+  hemBalance?: number;
   /** How far the hem flares out past the hip at each side seam, in cm, set by dragging. Negative tapers in. */
   flareCm?: number;
   /** A hand-drawn hem shape. */
@@ -202,6 +207,8 @@ interface HalfArgs {
   measuredCentre?: boolean;
   /** Front and back centre drops averaged, so the waists of both meet the side seam at the same angle. */
   meanDrop: number;
+  /** How far the hem is moved at the centre, down the piece, to nothing at the side seam (a low-rise skirt's balance). */
+  centreHem?: number;
   sideSupp: number;
   dartMax: number;
   dartLen: number;
@@ -242,7 +249,7 @@ function half(a: HalfArgs): Piece {
   const cw = p(0, a.centreDrop); // centre waist
   const sw = p(a.hipQ - sideSupp, -sideRise); // side waist
   const sh = p(a.hipQ, a.hipDepth); // side hip
-  const ch = p(0, a.length); // centre hem
+  const ch = p(0, a.length + (a.centreHem ?? 0)); // centre hem
   const flareStart = a.flareFrom !== undefined ? p(a.hipQ, a.flareFrom) : sh;
   // A flared hem is an arc centred on the centre line that meets the side seam square, so front and
   // back join in a smooth curve. Its centre is where the side seam, carried on upward, meets the centre,
@@ -265,6 +272,8 @@ function half(a: HalfArgs): Piece {
       else flare = Math.min(a.flare, 0.5 * (k - lift));
       lift = 0.5 * lift + 0.5 * (a.hipQ + flare) * Math.tan(angle / 2);
     }
+    // An A-line's side seam is kept nearly as long as the centre (hemLift.ts); a trumpet's hem is as it was.
+    if (a.flareFrom === undefined) ({ lift, angle } = sideHemLift(k, flare, lift));
     const t = p(Math.sin(angle), Math.cos(angle));
     hemLift = lift;
     hemSide = p(a.hipQ + flare, a.length - lift);
@@ -340,7 +349,8 @@ function half(a: HalfArgs): Piece {
     const { R, t } = hemArc;
     const angle = Math.acos(Math.min(1, t.y));
     const kk = (4 / 3) * Math.tan(angle / 4) * R;
-    outline.curve(add(hemSide, mul(p(-t.y, t.x), kk)), p(kk, a.length), ch, 'hem');
+    if (a.flareFrom === undefined) outline.curve(...hemHandles(hemSide, t, Math.max(0.1, ch.y - hemSide.y), kk, ch.y), ch, 'hem');
+    else outline.curve(add(hemSide, mul(p(-t.y, t.x), kk)), p(kk, ch.y), ch, 'hem');
   } else {
     // Square off the side seam and the centre, so the hem runs on smoothly across both.
     const down = unit(sub(hemSide, sh));
@@ -712,7 +722,7 @@ export function draftSkirt(m: SkirtMeasurements, style: Partial<SkirtStyle> = {}
   if (style.rise === 'low' && lowRiseAllowed(style)) {
     const r = lowRiseCm(m);
     const { rise: _r, ...rest } = style;
-    const d = draftSkirt(lowered(m, r), rest);
+    const d = draftSkirt(lowered(m, r), { ...rest, hemBalance: LOW_RISE_BALANCE });
     // (The band's top edge, WAISTBAND_CM higher, on the body there with the same ease as its lower edge.)
     // (Never smaller than a band curved three quarters of the way round: on a body much bigger at the hip than the
     // waist with a short hip depth, the cut band wrapped past a full circle and overlapped itself, so it could not be
@@ -1184,8 +1194,8 @@ function draftShape(m: SkirtMeasurements, s: SkirtStyle): SkirtDraft {
     // photo match below is the one that gets drafted.)
     const panelFlare = panelled ? Math.min((flare * (1 - SIDE_SHARE)) / 2, 0.5 * Math.max(4, length - flareFrom!)) : 0;
     const common = { hipQ, hipDepth, length, sideSupp, flare: panelled ? flare * SIDE_SHARE : flare, flareFrom, sa: s.seamAllowance, hemSa: hemFor(flare), zipCm, bendBelowHip: !join };
-    const frontArgs = { ...common, name: 'Skirt front', waistQ: waistQ + split.front, dartMax: FRONT_DART_MAX, dartLen: 9 + dartAdj, isFront: true, dartAt: join?.dartAt?.front };
-    const backArgs = { ...common, name: 'Skirt back', waistQ: waistQ + split.back, dartMax: BACK_DART_MAX, dartLen: 14 + dartAdj, isFront: false, dartAt: join?.dartAt?.back, onFold: elastic };
+    const frontArgs = { ...common, centreHem: -(s.hemBalance ?? 0), name: 'Skirt front', waistQ: waistQ + split.front, dartMax: FRONT_DART_MAX, dartLen: 9 + dartAdj, isFront: true, dartAt: join?.dartAt?.front };
+    const backArgs = { ...common, centreHem: s.hemBalance ?? 0, name: 'Skirt back', waistQ: waistQ + split.back, dartMax: BACK_DART_MAX, dartLen: 14 + dartAdj, isFront: false, dartAt: join?.dartAt?.back, onFold: elastic };
     const at = (d: { front: number; back: number }) => ({ meanDrop: (d.front + d.back) / 2 });
     let front = half({ ...frontArgs, ...at(drops), centreDrop: drops.front, measuredCentre: measured.front });
     let back = half({ ...backArgs, ...at(drops), centreDrop: drops.back, measuredCentre: measured.back });
