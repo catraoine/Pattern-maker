@@ -59,6 +59,31 @@ export function muslinLine(guide: SewingGuide, fabricLines: string[], isMuslin: 
   // fit report shows how the pattern itself fits (DU walk, Nov 21).
   const alter = steps.match(/take (it |them )?in or let (it |them )?out/i)?.[0].toLowerCase();
   return [
-    `Sewing in muslin (calico): for a toile, a test garment sewn to check the fit, buy about the same length of muslin as the fabric above. Wash and dry it first, as it shrinks${unwashed ? ', even where the first step says not to wash the fabric above' : ''}, and press it with a hot, steamy iron. The steps are written for the fabric above${list ? `; in muslin, leave out ${list}` : ''}. Sew everything else the same way, so the fit is the fit of the real one, with a long machine stitch so the seams unpick easily if the fit needs changing.${alter ? ` For the fit test, where a step says to ${alter}, try it on but leave the seams as they are, and note what you would change for your fit report.` : ''}${may.length ? ` If you like, you can also leave out ${and(may)}: either way is fine for the fit test.` : ''}`,
+    `Sewing in muslin (calico): for a toile, a test garment sewn to check the fit, buy about the same length of muslin as the fabric above. Wash and dry the muslin first, as it shrinks${unwashed ? ' ("Do not wash it" is for the fabric above, not the muslin)' : ''}, and press it with a hot, steamy iron. The steps are written for the fabric above${list ? `; in muslin, leave out ${list}` : ''}. Sew everything else the same way, so the fit is the fit of the real one, with a long machine stitch so the seams unpick easily if the fit needs changing.${alter ? ` For the fit test, where a step says to ${alter}, try it on but leave the seams as they are, and note what you would change for your fit report.` : ''}${may.length ? ` If you like, you can also leave out ${and(may)}: either way is fine for the fit test.` : ''}`,
   ];
+}
+
+/** For a fit tester in Sewing mode, a line on each step the muslin note changes, said where it is needed: the cold
+ *  tester walks (Dec 23) found the note read once on Cut it, then step 8 "take it in or let it out", the lining, zip
+ *  and welt steps and the French seams all read as written for the real cloth, so testers would alter the toile or sew
+ *  hours of work it doesn't need. The words are the muslin note's own. Nothing when the step is the same in muslin. */
+export function testerStepNote(step: { title: string; text: string }): string | undefined {
+  const says: string[] = [];
+  const pair = (w: string) => w.match(/^(.*?)(?: \((.*)\))?$/)!.slice(1) as [string, string | undefined];
+  // A step that tells you to alter the fit, or to set the hem by eye, is tried on and left as drafted.
+  if (/take (it |them )?in or let (it |them )?out|unpick/i.test(step.text)) says.push('For your fit test, try it on but leave the seams as they are, and note what you would change in your fit form.');
+  else if (/to your shoes|check the length/i.test(step.text)) says.push("For your fit test, turn the hem up on the pattern's hem line, so your photos show the length as drafted.");
+  const optional = OPTIONAL.find(([re]) => re.test(step.title)) ?? (/\bzip\b/i.test(step.title) ? OPTIONAL_WORDS.find(([re]) => re.source === '\\bzip\\b') : undefined);
+  if (optional) {
+    const [what, how] = pair(optional[1]);
+    says.push(`For your fit test, you can leave out ${what}${how ? `: ${how}` : ''}. Either way is fine.`);
+  // Only the garment's own lining: a pocket lining is part of the pocket, and is sewn in muslin too.
+  } else if (/\blining\b/i.test(step.text.replace(/\bpocket linings?\b|\blining or pocketing\b/gi, ''))) says.push("If you're leaving out the lining for your fit test, skip the lining parts of this step.");
+  for (const [re, words] of SKIPS) {
+    if (!re.test(step.text)) continue;
+    const [what, how] = pair(words);
+    says.push(`In muslin, leave out ${what}${how ? `: ${how}` : ''}.`);
+  }
+  if (!says.length) return undefined;
+  return says.map((s) => s[0].toUpperCase() + s.slice(1)).join(' ');
 }

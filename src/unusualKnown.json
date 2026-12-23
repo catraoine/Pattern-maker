@@ -90,11 +90,11 @@
   "Neckline square at centre back: #°"
  ],
  "jumpsuit legFit=relaxed (small waist, full hip)": [
-  "Leg front / Leg back side: a notch # cm down the front with none at that place on the back (it has #, #)",
-  "Leg front / Leg back side: a double notch # cm down the back with none at that place on the front (it has #, #)"
+  "Leg front / Leg back side: a notch # cm down the front with none at that place on the back (it has # cm, # cm)",
+  "Leg front / Leg back side: a double notch # cm down the back with none at that place on the front (it has # cm, # cm)"
  ],
  "trousers fit=relaxed (small waist, full hip)": [
-  "Trousers front / Trousers back side: a notch # cm down the front with none at that place on the back (it has #, #)",
-  "Trousers front / Trousers back side: a double notch # cm down the back with none at that place on the front (it has #, #)"
+  "Trousers front / Trousers back side: a notch # cm down the front with none at that place on the back (it has # cm, # cm)",
+  "Trousers front / Trousers back side: a double notch # cm down the back with none at that place on the front (it has # cm, # cm)"
  ]
 }

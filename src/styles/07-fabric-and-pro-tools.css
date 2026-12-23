@@ -732,3 +732,17 @@ textarea:focus,
   display: grid;
   gap: 4px;
 }
+
+/* Cut and mark on Cut it (cold tester walks, Dec 23): each cutting step's words as a short list, the notes quieter. */
+.cut-and-mark h3 {
+  margin: 16px 0 4px;
+  font-size: 16px;
+}
+.cut-and-mark ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.cut-and-mark li {
+  margin: 4px 0;
+  line-height: 1.45;
+}

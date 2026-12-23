@@ -48,3 +48,25 @@ main button.make-start:hover {
   color: var(--ink);
   text-align: left;
 }
+/* A fit tester's own piece, first on the page under its own heading (cold tester walks, Dec 23): four plain buttons in
+   the same outline, the name alone, as the invite named it. The later sheets (61 chalk, 71 laptop spread) set a picture
+   column for every way in, so these say their own two columns firmly. */
+.main .make-starts p.make-or.make-test {
+  grid-column: 1 / -1;
+  margin-top: 0 !important;
+}
+.main .make-starts p.make-test-tip {
+  grid-column: 1 / -1;
+  margin: -4px 0 4px;
+}
+main .make-starts > button.make-start.make-test-piece {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  min-height: 56px !important;
+  padding: 14px 18px !important;
+}
+main .make-starts > button.make-start.make-test-piece .make-start-name {
+  grid-column: 1 !important;
+}
+main .make-starts > button.make-start.make-test-piece .make-start-go {
+  grid-column: 2 !important;
+}
