@@ -57,11 +57,15 @@ export function asFrenchSeam(st: SewStep, seam: string): SewStep {
 const SELF_BIND =
   'Cut 2.5 cm bias strips from the same sheer. Trim the seam to 0.6 cm, lay a strip over it right sides together, sew 0.5 cm from the edge, wrap the strip round the raw edges and slip-stitch its fold down by hand over the stitching';
 
+// A tester asked how the neck ruffle stays up (fit form, Dec 6): no step said to turn it up after binding.
+const RUFFLE_UP = ' Turn the ruffle up, away from the top, so the bound seam lies down inside the neck, and press the seam only, not the gathers: the ruffle is two layers thick and closely gathered, which helps it stand.';
+
 /** The sewing guide for a top in sheer cloth: French seams, self-bound edges, and a stiffened big peplum. */
 export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zipCm'> & { backLoops?: boolean }, seam: string, neck: string): SewingGuide {
   // How far a snip may go into a princess seam's edge and still be cut off when the first row is trimmed to 0.3 cm: a
   // deeper snip stays inside the French seam and frays there on a sheer (pretend tester FQ walk, Dec 9).
   const snip = Math.round((frenchFirst(seam) - 0.3) * 10) / 10;
+  const ruffled = g.steps.some((st) => st.title === 'Attach the ruffle');
   const steps: SewStep[] = [];
   for (const st of g.steps) {
     switch (st.title) {
@@ -93,7 +97,7 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
             st.text.includes('all the way round')
               ? `starting at a shoulder seam, all the way round, and sew it ${neck} from the edge. Trim the seam to 0.5 cm. Where the ends meet, fold the top end under and lap it 1 cm over the other, then wrap`
               : `1 cm extra at each end, and sew it ${neck} from the edge. Trim the seam to 0.5 cm, fold the spare ends in level with the back edges, wrap`
-          } the strip round the raw edges and slip-stitch its fold down by hand over the stitching. Bought binding is heavier and darker than the sheer and would show as a band.`,
+          } the strip round the raw edges and slip-stitch its fold down by hand over the stitching.${ruffled ? RUFFLE_UP : ''} Bought binding is heavier and darker than the sheer and would show as a band.`,
         });
         break;
       case 'Finish the armhole seams':
