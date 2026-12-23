@@ -1,7 +1,7 @@
 // POST: the app's report beacon, sent once when a visit ends or the tab is hidden (anonymous daily counts, and crash
 // reports with no measurements, names or photos). Kept in the "reports" Netlify Blobs store: daily totals under
 // day/<date>, crash reports under crash/<date>/. No IP address or per-person id is stored.
-// GET ?key=…: the owner's read-out of the daily totals, recent crash reports, sign-ups and every fit report sent, as
+// GET with the key in the x-stats-key header: the owner's read-out of the daily totals, recent crash reports, sign-ups and every fit report sent, as
 // JSON, with the latest notes from Help & feedback (a note's screenshot comes back for &shot=<its shot key>, with the key sent in the header). Add &download=1
 // to save it as a dated file (the weekly backup of the fit evidence). Needs STATS_KEY set in
 // Netlify (Site configuration > Environment variables); without it the read-out is refused.
@@ -76,9 +76,10 @@ async function record(text: string) {
 async function readOut(url: URL, headers: Headers) {
   const expected = Netlify.env.get('STATS_KEY');
   if (!expected) return Response.json({ ok: false, error: 'not_configured' }, { status: 503 });
-  // Scripts send the key in the x-stats-key header, which stays out of browser history and logs. ?key= still works
-  // so the owner can open the read-out in a browser.
-  if (!keyMatches(headers.get('x-stats-key') ?? url.searchParams.get('key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
+  // The key comes only in the x-stats-key header, never in the address (coding rule 8): an address stays in browser
+  // history and server logs. A key in the address is turned away without being checked (security pass, Dec 23).
+  if (url.searchParams.has('key')) return Response.json({ ok: false, error: 'key_in_header' }, { status: 401 });
+  if (!keyMatches(headers.get('x-stats-key'), expected)) return Response.json({ ok: false, error: 'wrong_key' }, { status: 401 });
 
   const store = reports();
   // One note's screenshot, as a picture. Only with the key in the x-stats-key header, never in the address (coding
@@ -86,7 +87,7 @@ async function readOut(url: URL, headers: Headers) {
   const shot = url.searchParams.get('shot');
   if (shot) {
     if (!headers.get('x-stats-key')) return Response.json({ ok: false, error: 'key_in_header' }, { status: 401 });
-    const data = /^note-shot\/[\w/-]+$/.test(shot) ? ((await store.get(shot)) as string | null) : null;
+    const data = /^note-shot\/[\w/-]+$/.test(shot) ? await store.get(shot, { type: 'text' }) : null;
     return data ? new Response(shotBytes(data), { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } }) : new Response(null, { status: 404 });
   }
 
