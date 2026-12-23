@@ -7,7 +7,7 @@ import type { SewingGuide } from './instructions';
 
 /** The things the steps ask for that a muslin toile can leave out, each with what to do in its place. */
 const SKIPS: [RegExp, string][] = [
-  [/tissue paper/i, 'the tissue paper (fold the muslin and cut pairs as the cutting step says)'],
+  [/tissue paper/i, 'the tissue paper (muslin does not slip, so cut it as the cutting step says, without the paper)'],
   [/French seam/i, 'the French seams (sew plain seams and zigzag the edges)'],
   // Halves, not lengths: 0.5 cm and 0.5 cm read 1/4 + 1/4 in on a 3/8 in allowance in an inch booklet (DO walk, Nov 20).
   [/horsehair braid/i, 'the horsehair braid, so you need none (turn the hem allowance up by half, then again, and stitch: muslin holds its shape)'],

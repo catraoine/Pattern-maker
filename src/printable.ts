@@ -45,7 +45,7 @@ import { FormKind, Garment, MeasurementValues } from './measurements';
 import { formWords } from './menswearWords';
 import { BodiceChoices, COLLAR_WORDS, TrousersChoices, DressChoices, describeBodice } from './garments';
 import { fabricMetres } from './skirtChoices';
-import { bindingMetres, bodiceFabricMetres, isSheerTop, topStrips } from './fabricAmounts';
+import { bindingMetres, bodiceFabricMetres, isSheerTop, topStrips, withTopStrips } from './fabricAmounts';
 import { trousersFabricMetres } from './fabricAmounts';
 import { teeFabricMetres } from './fabricAmounts';
 import { lingerieFabricMetres } from './fabricAmounts';
@@ -440,7 +440,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
         : fine && saved.bodice.shirtCut !== 'house' && finish.route !== 'couture' && edges !== 'lined' && !bodice.top
           ? withFineSeams(s0, fmtCm(seams.seam), fine)
           : s0;
-      return bodice.backLoops ? withBackLoops(s1, bodice, fmtCm(seams.seam)) : s1;
+      return withTopStrips(bodice.backLoops ? withBackLoops(s1, bodice, fmtCm(seams.seam)) : s1, bodice, sleeve, fabric, finish);
     };
     return {
       pieces,
@@ -451,7 +451,7 @@ function drafted({ result, values, finish, fabric, garment, ownFitting, carriedN
           : `Seam allowance ${fmtCm(seams.seam)} included, ${fmtCm(seams.curve)} at the neck and armholes${hemCut !== undefined ? `, ${fmtCm(hemCut)} at the hem` : ''}. Dashed line = stitching line.`,
         `${sleeveWords}, ${bodice.closure === 'front_buttons' ? `${bodice.buttons?.count ?? 5} buttons down the centre front` : bodice.wrap ? `wrap fronts that tie at the waist (ties ${bodice.wrap.ties.outer} cm and ${bodice.wrap.ties.inner} cm, cut ${bodice.wrap.ties.cutWidth} cm wide)` : bodice.pullOn ? 'no opening (it goes on over the head)' : bodice.backLoops ? `${loopsFor(bodice)} small buttons and loops down the centre back` : `a ${bodice.zipCm} cm ${bodice.drape?.kind === 'one_shoulder' ? `zip in the ${zipSide(bodice)} side seam` : 'centre back zip'}`}${bodice.collar !== 'none' ? `, a ${COLLAR_WORDS[bodice.collar]}` : ''}${bound ? ` and ${edgeWords}` : ''}. Sewing steps are in the instructions booklet.`,
         ...(drapeNote(bodice) ? [drapeNote(bodice)!] : []),
-        ...(bodice.peplum ? [`A ${bodice.peplum.kind} peplum, ${bodice.peplum.depthCm} cm deep, ${bodice.peplum.hemCm} cm round the hem.`] : []),
+        ...(bodice.peplum ? [`A ${bodice.peplum.kind} peplum, ${bodice.peplum.depthCm} cm long${bodice.drop > 0 ? `, sewn on ${bodice.drop} cm below the waist` : ''}, ${bodice.peplum.hemCm} cm round the hem.`] : []),
         ...(sleeve ? [sleeveNote(asSewn(sleeve, pieces))] : []),
         ...(sleeve?.cuff ? [cuffNote(sleeve.cuff)] : []),
         ...topNotes(bodice),
