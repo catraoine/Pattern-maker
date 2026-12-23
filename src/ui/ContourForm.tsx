@@ -1102,7 +1102,7 @@ type Tape =
   | { kind: 'front'; from: number; to: number; ends?: Ends }
   | { kind: 'path'; pts: [number, number][]; back?: boolean; ends?: Ends }
   | { kind: 'arm'; at: number | 'length'; ends?: Ends }
-  | { kind: 'crotch' };
+  | { kind: 'crotch'; ends?: Ends };
 
 /** What each end of a length is called, start first, marked on the form with a dot and a short name beside it: a
  *  tester's helper couldn't find the shoulder point, and the tape ran on past the body so its ends didn't show (Clarity
@@ -1144,7 +1144,7 @@ const TAPES: Partial<Record<MeasurementId, Tape>> = {
   waist_to_floor: { kind: 'side', from: 0.1, to: FLOOR, ends: ['Waist', 'Floor'] },
   // Seated, down the side to the chair: the seat is level with the crotch.
   crotch_depth: { kind: 'side', from: 0.1, to: CROTCH, ends: ['Waist', 'Seat'] },
-  crotch_length: { kind: 'crotch' },
+  crotch_length: { kind: 'crotch', ends: ['Front waist', 'Back waist'] },
   back_waist_to_hip: { kind: 'back', from: 0.1, to: 0.82, ends: ['Waist', 'Hip'] },
   // From the bone where the neck meets the shoulders.
   nape_to_waist: { kind: 'back', from: -1.47, to: 0.1, ends: ['Neck bone', 'Waist'] },
@@ -1235,7 +1235,7 @@ export const hasDemo = (id: MeasurementId) => !!tapeFor(id);
 /** The view each tape frames and whether it is taken at the back, for the tests. */
 export const tapeView = (id: MeasurementId) => {
   const t = tapeFor(id);
-  return t && { view: viewFor(t), back: isBack(t), kind: t.kind };
+  return t && { view: viewFor(t), back: isBack(t), kind: t.kind, ends: 'ends' in t ? t.ends : undefined };
 };
 
 // The camera and the figure's turn carry on from page to page: each page starts where the last one left off.
@@ -1820,12 +1820,15 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
         const u = i / 12;
         return [cx + off * u, front(bottom) + (dip - front(bottom)) * Math.sin(Math.PI * u) - (front(bottom) - back(bottom)) * u];
       });
-      const down: Pt[] = [[edge, front(0.1)], ...ys.map((y): Pt => [cx, front(y)]), ...under.slice(0, 7)];
+      // Only between the measure's two ends, as on the other lengths: its tail in level from the picture's edge read as
+      // a second tape shooting off the body at the waist (cold tester walks, Dec 23).
+      const down: Pt[] = [...ys.map((y): Pt => [cx, front(y)]), ...under.slice(0, 7)];
       const up: Pt[] = [...under.slice(6), ...[...ys].reverse().map((y): Pt => [cx + off, back(y)])];
       const lenOf = (pts: Pt[]) => pts.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
       const share = lenOf(down) / (lenOf(down) + lenOf(up));
       tape(g, partial(down, run / share), tw);
       if (run > share) tape(g, partial(up, (run - share) / (1 - share)), tw * 0.8, 0.55);
+      if (t.ends) markEnds(g, w, down[0], up[up.length - 1], t.ends, run, cx, (y) => R(y) * S, tw, Y);
       return;
     }
   }
