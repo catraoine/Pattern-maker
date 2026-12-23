@@ -1,0 +1,79 @@
+/* Every close-up of a step can be reached without ticking (cold tester walks, Dec 23; Cat's pick): tap a line's words
+   for its drawing, or step through them with the arrows under the picture. */
+.sew-lines .sew-line-shows {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+/* The words look as they did, plain text, but a tap shows their drawing. */
+.sew-lines .sew-line-words {
+  all: unset;
+  font-family: var(--sans);
+  font-weight: var(--w-body);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.sew-lines .sew-line-words:focus-visible {
+  outline: 2px solid var(--gild);
+  outline-offset: 2px;
+}
+
+.sew-lines li.done .sew-line-words {
+  opacity: 0.45;
+  transition: opacity 0.2s;
+}
+
+/* The line whose drawing you picked: a champagne rule at its side, so you can see which one the picture shows. */
+.sew-lines li.drawn-now .sew-line-words {
+  opacity: 1;
+  box-shadow: -10px 0 0 -8px var(--gild);
+}
+
+.sewframe-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* Ink on the chalk window, like the drawing's own words: cream there could hardly be seen. */
+  color: #1d1a17;
+}
+
+.sewframe-nav button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 20px;
+  color: #1d1a17;
+  border-color: rgba(29, 26, 23, 0.55);
+}
+
+.sewframe-nav button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+/* On a phone tall enough, a step's drawings stay at the top while its words scroll under them, so the picture is
+   always beside the line it shows (cold walk: "or the picture staying in view"). */
+@media (max-width: 899px) and (min-height: 600px) {
+  .sewmode-pic.framed {
+    position: sticky;
+    top: calc(-1 * max(16px, env(safe-area-inset-top)));
+    z-index: 2;
+    box-shadow: 0 10px 12px -6px var(--paper);
+  }
+  /* Up there the key names only this drawing's lines: the room kept for the others' lines would take the words'
+     space, and the words below move with the scroll anyway. */
+  .sewmode-pic.framed .dg-key .off {
+    display: none;
+  }
+}

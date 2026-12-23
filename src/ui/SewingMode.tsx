@@ -56,7 +56,12 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
   const [ticks, setTicks] = useState(() => readTicks(keep));
   // The line being read aloud (-1 the title), so it stays bright while the others dim; null when nothing is read.
   const [reading, setReading] = useState<number | null>(null);
+  // The line whose drawing you picked by tapping its words or the arrows; null follows your ticks. The cold tester
+  // walks (Dec 23) read the welt and fly steps without ticking and only ever saw the first of their drawings, so any
+  // drawing can be reached without ticking too (Cat's pick, Dec 23).
+  const [shown, setShown] = useState<number | null>(null);
   const tick = (line: number) => {
+    setShown(null);
     const these = ticks[at] ?? [];
     const next = { ...ticks, [at]: these.includes(line) ? these.filter((l) => l !== line) : [...these, line] };
     setTicks(next);
@@ -74,6 +79,7 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
     const to = Math.max(0, Math.min(steps.length - 1, n));
     setAt(to);
     setReading(null);
+    setShown(null);
     saveAt(keep, to);
     // Each step opens at its picture, not part way down the last one's words.
     box.current?.scrollTo(0, 0);
@@ -136,6 +142,17 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
   const frames = framesFor(step.title, lines);
   const todo = lines.findIndex((ln, i) => !isNote(ln) && !(ticks[at] ?? []).includes(i));
   const now = todo >= 0 ? todo : lines.length - 1;
+  // Each drawing once, in the order the lines reach them, for the arrows and the count under the picture.
+  const drawings = frames ? [...new Set(frames)] : [];
+  const pick = shown ?? now;
+  const drawn = frames ? drawings.indexOf(frames[pick]) : 0;
+  const toDrawing = (k: number) => frames && setShown(frames.indexOf(drawings[k]));
+  // A tapped line far down a phone's page would change a picture already scrolled out of sight: bring it back.
+  const pic = useRef<HTMLDivElement>(null);
+  const showLine = (i: number) => {
+    setShown(i);
+    pic.current?.scrollIntoView({ block: 'nearest' });
+  };
   // A tester's line for this step, where sewing it in muslin changes it.
   const testNote = muslin ? testerStepNote(step) : undefined;
   // Words running on under Back and Next (cold tester walks, Dec 23: on 15 of 24 walks the last lines of a long step sat
@@ -190,14 +207,27 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
       </div>
       <div className="sewmode-body">
         {/* Keyed by the line too, so each close-up fades in as the line before it is ticked (Cat's A, Nov 27). */}
-        <div className="sewmode-pic" key={frames ? `${at}-${now}` : at}>
+        <div className={frames ? 'sewmode-pic framed' : 'sewmode-pic'} key={frames ? `${at}-${drawn}` : at} ref={pic}>
           {frames ? (
             <div className="sewpic sewpic-diagram sewframe">
-              <StepDiagram dg={frames[now]} />
-              <DiagramKey dgs={frames} now={frames[now]} />
+              <StepDiagram dg={frames[pick]} />
+              <DiagramKey dgs={frames} now={frames[pick]} />
             </div>
           ) : (
             <SewPicture picture={pictures[at]} pieces={pieces} lays={lays} flat={flat} label={step.title} />
+          )}
+          {drawings.length > 1 && (
+            <div className="sewframe-nav">
+              <button type="button" className="ghost" aria-label="Previous drawing" disabled={drawn === 0} onClick={() => toDrawing(drawn - 1)}>
+                <span aria-hidden="true">‹</span>
+              </button>
+              <span className="sewframe-count" aria-live="polite">
+                Drawing {drawn + 1} of {drawings.length}
+              </span>
+              <button type="button" className="ghost" aria-label="Next drawing" disabled={drawn === drawings.length - 1} onClick={() => toDrawing(drawn + 1)}>
+                <span aria-hidden="true">›</span>
+              </button>
+            </div>
           )}
         </div>
         <div className="sewmode-words" ref={words}>
@@ -214,8 +244,20 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
           <ul className={reading === null ? 'sew-lines' : 'sew-lines reading'} aria-label="Tick each one as you do it">
             {lines.map((line, i) => {
               const on = (ticks[at] ?? []).includes(i);
-              const lit = reading === i ? ' reading-now' : '';
+              const lit = reading === i ? ' reading-now' : frames && shown === i ? ' drawn-now' : '';
               if (isNote(line)) return <li key={`${at}-${i}`} className={`note${lit}`}>{line}</li>;
+              // On a step with drawings, the box ticks and the words show that line's drawing.
+              if (frames)
+                return (
+                  <li key={`${at}-${i}`} className={[on && 'done', lit.trim()].filter(Boolean).join(' ') || undefined}>
+                    <div className="sew-line-shows">
+                      <input type="checkbox" checked={on} onChange={() => tick(i)} aria-label={line} />
+                      <button type="button" className="sew-line-words" onClick={() => showLine(i)}>
+                        {line}
+                      </button>
+                    </div>
+                  </li>
+                );
               return (
                 <li key={`${at}-${i}`} className={[on && 'done', lit.trim()].filter(Boolean).join(' ') || undefined}>
                   <label>
