@@ -1,5 +1,5 @@
 {
-  "note": "Dress photos for the waist seam check (scripts/eval-seams.ts). seam is the right answer: seam, none or cant_tell; blank until someone answers it. answeredBy says who did (cat or claude). Photos live in evals/seams/photos unless the path says otherwise.",
+  "note": "Dress photos for the waist seam check (scripts/eval-seams.ts). seam is the right answer: seam, none or cant_tell; blank until someone answers it. answeredBy says who did (cat or claude). Photos live in evals/seams/photos unless the path says otherwise. looksLikeUpload means someone checked the photo looks like what testers send (see UPLOAD_RULE in the script).",
   "cases": [
     {
       "id": "python-shift",
@@ -9,97 +9,8 @@
       "author": "Maison Trace",
       "seam": "none",
       "answeredBy": "cat",
-      "why": "The print runs unbroken from shoulder to hem (Dec 18)."
-    },
-    {
-      "id": "1912-silk-belted",
-      "photo": "1912-silk-belted.jpg",
-      "source": "https://www.flickr.com/photos/91994044@N00/54074143431",
-      "license": "CC BY 2.0",
-      "author": "quinet",
-      "seam": "cant_tell",
-      "answeredBy": "claude",
-      "why": "Museum dress; the fur belt covers the waist, so a seam under it cannot be seen."
-    },
-    {
-      "id": "belted-print-sheath",
-      "photo": "belted-print-sheath.jpg",
-      "source": "https://www.flickr.com/photos/39423133@N04/52684991419",
-      "license": "CC BY-SA 2.0",
-      "author": "Debarshi Ray",
-      "seam": "seam",
-      "answeredBy": "cat",
-      "why": ""
-    },
-    {
-      "id": "teal-column-gown",
-      "photo": "teal-column-gown.jpg",
-      "source": "https://www.flickr.com/photos/67488680@N04/52636315491",
-      "license": "CC BY 2.0",
-      "author": "PRECIOSA ORNELA",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "One long column from shoulder to floor, no line across the waist."
-    },
-    {
-      "id": "pink-ruffle-sheath",
-      "photo": "pink-ruffle-sheath.jpg",
-      "source": "https://www.flickr.com/photos/67488680@N04/52636576444",
-      "license": "CC BY 2.0",
-      "author": "PRECIOSA ORNELA",
-      "seam": "seam",
-      "answeredBy": "cat",
-      "why": "High waist."
-    },
-    {
-      "id": "blue-sheath",
-      "photo": "blue-sheath.jpg",
-      "source": "https://www.flickr.com/photos/7714612@N04/31359214100",
-      "license": "CC BY-SA 2.0",
-      "author": "Teresa Trimm",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "Fitted by shaping, nothing crosses the waist."
-    },
-    {
-      "id": "black-lace-sheath",
-      "photo": "black-lace-sheath.jpg",
-      "source": "https://www.flickr.com/photos/199607778@N03/55182357318",
-      "license": "Public domain mark 1.0",
-      "author": "Amber Weston QOS",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "Lace top flows into the skirt with no join at the waist."
-    },
-    {
-      "id": "satin-dress-corset",
-      "photo": "satin-dress-corset.jpg",
-      "source": "https://www.flickr.com/photos/39038034@N03/52143199629",
-      "license": "CC BY 2.0",
-      "author": "phit2btyd",
-      "seam": "cant_tell",
-      "answeredBy": "cat",
-      "why": ""
-    },
-    {
-      "id": "belted-satin-shirt-dress",
-      "photo": "belted-satin-shirt-dress.jpg",
-      "source": "https://www.flickr.com/photos/95163690@N07/52799206942",
-      "license": "CC BY 2.0",
-      "author": "Rikky_Satin",
-      "seam": "seam",
-      "answeredBy": "cat",
-      "why": ""
-    },
-    {
-      "id": "pillowcase-dress",
-      "photo": "pillowcase-dress.jpg",
-      "source": "https://www.flickr.com/photos/97651299@N00/52153885706",
-      "license": "CC BY-SA 2.0",
-      "author": "vanhookc",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "On a hanger: one straight tube gathered at the top, no waist."
+      "why": "The print runs unbroken from shoulder to hem (Dec 18).",
+      "looksLikeUpload": true
     },
     {
       "id": "smocked-handkerchief-dress",
@@ -109,7 +20,8 @@
       "author": "mynameisharsha",
       "seam": "seam",
       "answeredBy": "cat",
-      "why": ""
+      "why": "",
+      "looksLikeUpload": true
     },
     {
       "id": "floral-wrap-dress",
@@ -119,37 +31,8 @@
       "author": "ptxdview",
       "seam": "cant_tell",
       "answeredBy": "cat",
-      "why": ""
-    },
-    {
-      "id": "pleated-knit-mini",
-      "photo": "pleated-knit-mini.jpg",
-      "source": "https://www.flickr.com/photos/166654743@N04/52496814366",
-      "license": "CC0 1.0",
-      "author": "SissyTvinhose",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "Knit pleats run from shoulder to hem without a break."
-    },
-    {
-      "id": "sweater-dress",
-      "photo": "sweater-dress.jpg",
-      "source": "https://www.flickr.com/photos/166654743@N04/52458837448",
-      "license": "CC0 1.0",
-      "author": "SissyTvinhose",
-      "seam": "none",
-      "answeredBy": "claude",
-      "why": "A long sweater, knitted in one."
-    },
-    {
-      "id": "patchwork-print-dress",
-      "photo": "patchwork-print-dress.jpg",
-      "source": "https://www.flickr.com/photos/53326337@N00/51743498551",
-      "license": "CC BY-SA 2.0",
-      "author": "quinn.anya",
-      "seam": "seam",
-      "answeredBy": "claude",
-      "why": "The print changes in a straight line at the waist under the jacket."
+      "why": "",
+      "looksLikeUpload": true
     },
     {
       "id": "black-turtleneck-shift",
@@ -159,7 +42,8 @@
       "author": "Jamie",
       "seam": "none",
       "answeredBy": "claude",
-      "why": "Straight shift, nothing crosses the waist."
+      "why": "Straight shift, nothing crosses the waist.",
+      "looksLikeUpload": true
     },
     {
       "id": "striped-shift",
@@ -169,17 +53,173 @@
       "author": "Jamie",
       "seam": "none",
       "answeredBy": "claude",
-      "why": "The stripes run straight from top to hem without a join."
+      "why": "The stripes run straight from top to hem without a join.",
+      "looksLikeUpload": true
     },
     {
-      "id": "fortuny-delphos",
-      "photo": "fortuny-delphos.jpg",
-      "source": "https://commons.wikimedia.org/wiki/File:Delphos_dress_-_Mariano_Fortuny_(38691635635).jpg",
+      "id": "striped-belted-shirt-dress",
+      "photo": "striped-belted-shirt-dress.jpg",
+      "source": "https://www.flickr.com/photos/97988230@N00/2536885709",
       "license": "CC BY-SA 2.0",
-      "author": "Tim Evanson",
+      "author": "kthrn",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "The full skirt is gathered into the bodice at the waist; the belt sits on the join.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "green-wrap-dress",
+      "photo": "green-wrap-dress.jpg",
+      "source": "https://www.flickr.com/photos/63930607@N02/29601691812",
+      "license": "CC BY-SA 2.0",
+      "author": "lighttrailrail",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "The wrap bodice and the flared skirt join at the waist; the skirt hangs from that line.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "pink-check-shirtwaist-dress",
+      "photo": "pink-check-shirtwaist-dress.jpg",
+      "source": "https://www.flickr.com/photos/44483053@N05/4260237289",
+      "license": "CC BY 2.0",
+      "author": "CastawayVintage",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "Shirt bodice sewn to a pleated skirt at the waist.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "pale-floral-a-line-dress",
+      "photo": "pale-floral-a-line-dress.jpg",
+      "source": "https://www.flickr.com/photos/97335141@N00/4104816672",
+      "license": "CC BY-SA 2.0",
+      "author": "MissMessie",
       "seam": "none",
       "answeredBy": "claude",
-      "why": "Fine pleats hang from shoulder to floor in one piece."
+      "why": "A-line from the shoulders to the hem with no waist seam.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "aqua-halter-dress",
+      "photo": "aqua-halter-dress.jpg",
+      "source": "https://www.flickr.com/photos/36158105@N07/27700527051",
+      "license": "CC BY-SA 2.0",
+      "author": "BrittReneePhotography",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "A fitted halter bodice is sewn to a full skirt at the waist, with a band over the join.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "red-ruffle-neck-dress",
+      "photo": "red-ruffle-neck-dress.jpg",
+      "source": "https://www.flickr.com/photos/69166981@N00/3096708178",
+      "license": "CC BY-SA 2.0",
+      "author": "Living in Monrovia",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "An A-line dress shaped by long seams from shoulder to hem, with no join across the waist.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "rainbow-stripe-sundress",
+      "photo": "rainbow-stripe-sundress.jpg",
+      "source": "https://www.flickr.com/photos/121483302@N02/14470791292",
+      "license": "CC BY-SA 2.0",
+      "author": "theglobalpanorama",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "The stripes run one way on the bodice and change at the waist, where the skirt is joined under the belt.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "orange-print-wrap-dress",
+      "photo": "orange-print-wrap-dress.jpg",
+      "source": "https://www.flickr.com/photos/11597293@N00/18994560985",
+      "license": "CC BY-SA 2.0",
+      "author": "kellyhogaboom",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "A crossover bodice is sewn to the skirt along the yellow waistband.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "pale-blue-shirt-dress",
+      "photo": "pale-blue-shirt-dress.jpg",
+      "source": "https://www.flickr.com/photos/63930607@N02/37230234532",
+      "license": "CC BY-SA 2.0",
+      "author": "lighttrailrail",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "A shirt bodice is sewn to a gathered skirt at the waist.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "denim-shirt-dress",
+      "photo": "denim-shirt-dress.jpg",
+      "source": "https://www.flickr.com/photos/63930607@N02/42366406775",
+      "license": "CC BY-SA 2.0",
+      "author": "lighttrailrail",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "A straight shirt dress hanging loose from the shoulders, with no waist join.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "white-t-shirt-dress",
+      "photo": "white-t-shirt-dress.jpg",
+      "source": "https://www.flickr.com/photos/87743767@N07/44449647611",
+      "license": "CC BY 2.0",
+      "author": "Tradlands",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "A loose T-shirt shape from shoulder to hem.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "red-knit-skater-dress",
+      "photo": "red-knit-skater-dress.jpg",
+      "source": "https://www.flickr.com/photos/63405864@N04/15654447124",
+      "license": "CC BY-SA 2.0",
+      "author": "petitepanoply",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "A fitted knit bodice joined to a flared skirt at the waist, under the belt.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "black-fit-and-flare-dress",
+      "photo": "black-fit-and-flare-dress.jpg",
+      "source": "https://www.flickr.com/photos/33657268@N04/7175393999",
+      "license": "CC BY 2.0",
+      "author": "ionascloset",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "A fitted bodice and a gathered skirt join just above the natural waist.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "blue-print-tulip-dress",
+      "photo": "blue-print-tulip-dress.jpg",
+      "source": "https://www.flickr.com/photos/58304123@N08/8631634136",
+      "license": "CC BY 2.0",
+      "author": "Saké Puppets",
+      "seam": "seam",
+      "answeredBy": "claude",
+      "why": "A fitted bodice is sewn to a pleated, rounded skirt at the waist.",
+      "looksLikeUpload": true
+    },
+    {
+      "id": "black-sweater-dress",
+      "photo": "black-sweater-dress.jpg",
+      "source": "https://www.flickr.com/photos/9417976@N03/2536647233",
+      "license": "CC BY 2.0",
+      "author": "cascade_lily",
+      "seam": "none",
+      "answeredBy": "claude",
+      "why": "A long knit dress in one piece from neck to hem, with no join at the waist.",
+      "looksLikeUpload": true
     }
   ]
 }
