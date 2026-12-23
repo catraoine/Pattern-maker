@@ -1,7 +1,7 @@
 // Fabric advice for knits: the T-shirt is the one garment drafted for stretch fabric, so it takes knits
 // and rules out wovens, the other way round from every other pattern (fabrics.ts). Keep to plain ASCII
 // punctuation: these words go into the PDF and the tech pack.
-import { wordsExplained } from './plainSteps';
+import { toolsListed, wordsExplained } from './plainSteps';
 import type { FabricAdvice, FabricPick, MyFabric } from './fabrics';
 import { describeFabric, fabricLines } from './fabrics';
 import type { SewingGuide } from './instructions';
@@ -131,7 +131,7 @@ export function withKnitFabric(guide: SewingGuide, f: MyFabric | undefined): Sew
     ...guide,
     // Heavy cloth's extra ease is for wovens; a knit's room comes from its stretch.
     fabric: fabricLines(f, 'tee').filter((l) => !/^Ease:/.test(l)),
-    notions: name ? guide.notions.map((n, i) => (i === 0 ? n.replace('knit fabric', name) : n)) : guide.notions,
+    notions: toolsListed(name ? guide.notions.map((n, i) => (i === 0 ? n.replace('knit fabric', name) : n)) : guide.notions, guide.steps),
     steps: wordsExplained(guide.steps[0]?.title === PREPARE_TITLE ? guide.steps : [knitPrepareStep(f), ...guide.steps]),
   };
 }

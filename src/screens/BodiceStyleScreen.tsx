@@ -650,7 +650,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
           {chosen.length === 'none'
             ? 'Sleeveless.'
             : 'The sleeves are drafted to fit your armholes, with their ease set where a tailor sets it.'}
-          {draft?.peplum ? ` A ${draft.peplum.kind} peplum, ${draft.peplum.depthCm} cm deep.` : ''}
+          {draft?.peplum ? ` A ${draft.peplum.kind} peplum, ${draft.peplum.depthCm} cm long${draft.drop > 0 ? `, sewn on ${draft.drop} cm below the waist` : ''}.` : ''}
           {boned ? ' Boned like a corset: each panel is cut again from coutil and from lining, with boning over every seam and a grosgrain waist stay inside.' : ''}
           {choices.neckline === 'cami' ? ' The rouleau straps are given as measurements on the pattern.' : ''}
           {!boned && !draped && (detail.princess !== 'none' || detail.bustDart !== 'side') ? ' The shaping is moved the way a pattern cutter does it: the garment sews up to exactly the same fit.' : ''}
