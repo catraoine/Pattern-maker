@@ -950,8 +950,98 @@
     }
   },
   "red-ruffle-neck-dress": {
-    "ok": false,
-    "error": "limit_reached"
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.5,
+          "y": 0.48
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "high"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.46,
+        "hemFullness": 1.5,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": true,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "regular",
+          "confidence": "medium"
+        },
+        "neckline": "scoop",
+        "sleeve": "short",
+        "sleeveShape": "fitted",
+        "length": "waist",
+        "seams": "none",
+        "opening": "back",
+        "collar": "ruffle",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": true,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "knit",
+        "colour": "red",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 11,
+        "sleeveEndsAt": 0.25,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "lettuce-edge neckline flounce"
+      ],
+      "details": "You might want to add the flat, lettuce-edged flounce around the scoop neckline yourself."
+    }
   },
   "rainbow-stripe-sundress": {
     "ok": true,
@@ -1528,8 +1618,99 @@
     }
   },
   "black-fit-and-flare-dress": {
-    "ok": false,
-    "error": "limit_reached"
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.53,
+          "y": 0.5
+        }
+      ],
+      "silhouette": {
+        "value": "gathered",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.5,
+        "hemFullness": 2,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": true,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "scoop",
+        "sleeve": "short",
+        "sleeveShape": "cap",
+        "length": "waist",
+        "seams": "princess",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "black",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 10,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "neckline",
+        "other": "boat"
+      },
+      "missing": [],
+      "details": ""
+    }
   },
   "blue-print-tulip-dress": {
     "ok": true,

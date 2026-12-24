@@ -1,6 +1,6 @@
 {
-  "right": 14,
-  "of": 16,
+  "right": 16,
+  "of": 18,
   "rows": [
     {
       "id": "python-shift",
@@ -125,14 +125,14 @@
     {
       "id": "red-ruffle-neck-dress",
       "photo": "red-ruffle-neck-dress.jpg",
-      "readAs": "",
+      "readAs": "dress",
       "answer": "none",
       "answeredBy": "claude",
       "why": "An A-line dress shaped by long seams from shoulder to hem, with no join across the waist.",
-      "got": "error: limit_reached",
+      "got": "none",
       "unsure": false,
-      "scored": false,
-      "right": false
+      "scored": true,
+      "right": true
     },
     {
       "id": "rainbow-stripe-sundress",
@@ -209,14 +209,14 @@
     {
       "id": "black-fit-and-flare-dress",
       "photo": "black-fit-and-flare-dress.jpg",
-      "readAs": "",
+      "readAs": "dress",
       "answer": "seam",
       "answeredBy": "claude",
       "why": "A fitted bodice and a gathered skirt join just above the natural waist.",
-      "got": "error: limit_reached",
+      "got": "seam",
       "unsure": false,
-      "scored": false,
-      "right": false
+      "scored": true,
+      "right": true
     },
     {
       "id": "blue-print-tulip-dress",
