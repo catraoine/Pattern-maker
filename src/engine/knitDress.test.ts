@@ -67,6 +67,21 @@ describe('knit dress', () => {
     }
   });
 
+  // The wide sweep, Dec 23: on a 14 cm cup the front's curve for the bust made the waist seam 3.6 cm bigger than the
+  // finished waist the pattern prints, and the front side seam 0.7 cm longer than the back's.
+  it('keeps a skater waist seam to the finished waist and the side seams matched on a big cup', () => {
+    const big: KnitDressMeasurements = { ...EX, full_bust: 104, high_bust: 90, waist: 70, full_hip: 96 } as KnitDressMeasurements;
+    for (const fit of ['fitted', 'regular', 'relaxed'] as const) {
+      const d = draftKnitDress(big, { skirt: 'skater', fit });
+      const [front, back] = d.pieces;
+      const seam = 2 * (taggedLength(front.outline, 'hem') + taggedLength(back.outline, 'hem'));
+      // The front's dip for the bust still adds a little, within what a waist seam eases in (qc.ts).
+      expect(Math.abs(seam - d.tee.finishedWaist), fit).toBeLessThan(1.5);
+      expect(Math.abs(taggedLength(front.outline, 'side') - taggedLength(back.outline, 'side')), fit).toBeLessThan(0.05);
+      expect(checkPattern(d.pieces, { finishedWaist: d.tee.finishedWaist }).filter((c) => !c.ok), fit).toEqual([]);
+    }
+  });
+
   it('cuts rib bands that pass the bust or hip and cuffs that pass the hand, the body shortened by the band', () => {
     const plain = draftKnitDress(EX, { sleeve: 'long', length: 'above_knee', fit: 'relaxed', stretch: 'low' });
     const d = draftKnitDress(EX, { sleeve: 'long', length: 'above_knee', fit: 'relaxed', stretch: 'low', ribbed: true });

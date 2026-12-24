@@ -13,6 +13,9 @@ const PDF_B64 = z.string().max(PDF_MAX_B64).regex(/^JVBER[A-Za-z0-9+/]+={0,2}$/)
 const PDF_NAME = z.string().trim().max(120).regex(/^[a-z0-9-]+\.pdf$/);
 /** Daily caps, per sender and for the whole site, inside the email service's free 100 a day. */
 export const EMAIL_CAPS = { visitor: 5, all: 90 };
+/** Tester code checks a day when sending without signing in: 10 from one address, as the tester check allows. The
+ *  whole-site figure is high on purpose, so junk from many addresses can't lock real testers out (as body scan). */
+export const CODE_CHECK_CAPS = { visitor: 10, all: 50_000 };
 
 const EmailSchema = z
   .object({

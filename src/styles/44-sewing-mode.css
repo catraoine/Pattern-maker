@@ -639,12 +639,32 @@ details.sew:not([open]) > .sew-summary > .sew-list-head::after {
 
 /* The muslin note on a tester's first step: set apart from the lines to tick, a champagne rule beside it. */
 .sew-muslin {
-  margin: 16px 0 0;
+  margin: 12px 0 6px;
   padding-left: 14px;
   border-left: 2px solid var(--gild);
   font-size: 15px;
   line-height: 1.5;
   color: var(--muted);
+}
+
+/* A tester's line for the step above its lines, in the reading colour: it changes what the step asks (cold tester walks,
+   Dec 23). */
+.sew-muslin.sew-test-note {
+  color: var(--ink);
+}
+
+/* The line over Back and Next when the step's words run on under them (cold tester walks, Dec 23). */
+.sewmode .sewmode-go button.sew-more {
+  grid-column: 1 / -1;
+  font-family: var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: none;
+  justify-self: start;
+  min-height: 32px;
+  padding: 0;
+  font-size: 15px;
+  color: var(--gild);
 }
 
 /* On a phone, Back and Next stay at the foot of the screen however long the step (DZ pretend-tester walk, Nov 21:

@@ -9,6 +9,7 @@ import { SewPicture } from './SewPicture';
 import { readAt, readTicks, saveAt, saveDone, saveTicks } from './sewPlace';
 import { isNote, stepLines } from '../engine/stepLines';
 import { framesFor } from '../engine/stepFrames';
+import { testerStepNote } from '../engine/muslinNote';
 import { DiagramKey, StepDiagram } from './StepDiagram';
 import { ReadAloud } from './ReadAloud';
 import { SewFinished } from './SewFinished';
@@ -40,6 +41,9 @@ interface Props {
   tester?: boolean;
   onClose: () => void;
 }
+
+/** What scrolls a step's words: their own column on a computer (it scrolls there), else the whole step. */
+const scrollerOf = (words: HTMLElement | null, box: HTMLElement | null) => (words && /auto|scroll/.test(getComputedStyle(words).overflowY) ? words : box);
 
 export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = title, keep, inCm, from, muslin, tester, onClose }: Props) {
   const [at, setAt] = useState(() => {
@@ -132,6 +136,40 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
   const frames = framesFor(step.title, lines);
   const todo = lines.findIndex((ln, i) => !isNote(ln) && !(ticks[at] ?? []).includes(i));
   const now = todo >= 0 ? todo : lines.length - 1;
+  // A tester's line for this step, where sewing it in muslin changes it.
+  const testNote = muslin ? testerStepNote(step) : undefined;
+  // Words running on under Back and Next (cold tester walks, Dec 23: on 15 of 24 walks the last lines of a long step sat
+  // behind the buttons, and the fade above them alone didn't read as more): a line says so, and scrolls to them. The
+  // words scroll in their own column on a computer, the whole step on a phone.
+  const words = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const scroller = () => scrollerOf(words.current, box.current);
+    const check = () => {
+      const el = scroller();
+      setMore(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 24);
+    };
+    check();
+    const w = words.current;
+    const b = box.current;
+    w?.addEventListener('scroll', check, { passive: true });
+    b?.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    // The picture draws after the words, and the page grows with it.
+    const grows = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(check);
+    if (w) grows?.observe(w);
+    if (w?.parentElement) grows?.observe(w.parentElement);
+    return () => {
+      w?.removeEventListener('scroll', check);
+      b?.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+      grows?.disconnect();
+    };
+  }, [at, done, testNote]);
+  const showMore = () => {
+    const el = scrollerOf(words.current, box.current);
+    el?.scrollBy({ top: el.clientHeight * 0.6, behavior: 'smooth' });
+  };
 
   return createPortal(
     <div className="sewmode" role="dialog" aria-modal="true" aria-label={`Sewing your ${title}`} ref={box} tabIndex={-1}>
@@ -162,12 +200,16 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
             <SewPicture picture={pictures[at]} pieces={pieces} lays={lays} flat={flat} label={step.title} />
           )}
         </div>
-        <div className="sewmode-words">
+        <div className="sewmode-words" ref={words}>
           {/* Step and title on one line in the heading capitals, the number in champagne (Cat's A, Nov 21). */}
           <h2 className={reading === null ? 'sewmode-title' : reading === -1 ? 'sewmode-title reading-now' : 'sewmode-title reading-not'} aria-live="polite">
             <span className="sew-num">{at + 1}</span>
             <span className="sew-title-words">{step.title}</span>
           </h2>
+          {/* A tester reads what muslin changes above the step, not below it: under the lines it sat behind Back and Next,
+              after "Do not wash it" (cold tester walks, Dec 23). */}
+          {at === 0 && muslin && <p className="sew-muslin">{inCm(muslin)}</p>}
+          {at > 0 && testNote && <p className="sew-muslin sew-test-note">{inCm(testNote)}</p>}
           {/* One action per line, split at each full stop: the step's own words, nothing reworded (Cat's A, Nov 21). */}
           <ul className={reading === null ? 'sew-lines' : 'sew-lines reading'} aria-label="Tick each one as you do it">
             {lines.map((line, i) => {
@@ -184,8 +226,12 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
               );
             })}
           </ul>
-          {at === 0 && muslin && <p className="sew-muslin">{inCm(muslin)}</p>}
           <div className="sewmode-go">
+            {more && (
+              <button type="button" className="link sew-more" onClick={showMore}>
+                More of this step below <span aria-hidden="true">↓</span>
+              </button>
+            )}
             {/* Never a dead button (Cat, Nov 28): on the first step, Back leaves Sewing mode for where it was opened. */}
             <button type="button" className="ghost" onClick={() => (at === 0 ? onClose() : go(at - 1))}>
               <span aria-hidden="true">‹</span> Back

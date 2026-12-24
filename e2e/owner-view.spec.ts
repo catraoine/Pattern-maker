@@ -65,6 +65,18 @@ test('the owner signed in sees every hidden collection, and signing out hides th
   await expect(fold).toContainText('Home: Curtains and sheers');
   await fold.screenshot({ path: info.outputPath('owner-view.png') });
 
+  // The read-out downloads from here with the owner's sign-in in a header, never a key in the address (Dec 23).
+  let asked: { url: string; auth?: string } | undefined;
+  await page.route('**/.netlify/functions/report?**', (route) => {
+    asked = { url: route.request().url(), auth: route.request().headers().authorization };
+    return route.fulfill({ json: { ok: true, days: [] } });
+  });
+  const download = page.waitForEvent('download');
+  await fold.getByRole('button', { name: 'Download the read-out' }).click();
+  expect((await download).suggestedFilename()).toMatch(/^maison-trace-read-out-\d{4}-\d{2}-\d{2}\.json$/);
+  expect(asked?.auth).toBe('Bearer fake-token');
+  expect(asked?.url).not.toContain('key=');
+
   // Signed out, the device forgets it.
   const data = await openFold(page, 'Your data');
   await data.getByRole('button', { name: 'Sign out' }).click();

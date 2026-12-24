@@ -204,20 +204,31 @@ function hoodPieces(neckHalf: number, size: { height: number; depth: number }) {
   return { pieces: [piece('Hood', 'Cut 2 (1 pair)'), piece('Hood lining', 'Cut 2 (1 pair)', 'same knit')], height: H, depth: r1(D) };
 }
 
-/** The kangaroo pocket: one piece across the front, cut on the fold, its slanted sides left open as the openings. */
+/** The kangaroo pocket: one piece across the front, cut on the fold, its slanted sides left open as the openings. Its
+ *  bottom follows the front's hem, so it is caught in the hem's seam all the way across: on a fuller bust the front's
+ *  hem curves down to the centre (tee.ts), and a straight bottom at the centre's level hung past the hem towards the
+ *  sides, and on a big cup found the front only 12 cm wide at that level (the wide sweep, Dec 23). */
 function kangaroo(front: Piece, hemY: number): Piece {
-  const pts = front.outline.points();
-  const sideAt = (y: number) => Math.max(...pts.filter((q) => Math.abs(q.y - y) < 1.5).map((q) => q.x));
-  const bottom = hemY;
-  const top = bottom - 21;
-  const wB = Math.min(17, sideAt(bottom - 1) - 4);
+  const { pts, tags } = front.outline.taggedPoints(24);
+  const hem = pts.filter((_, i) => tags[i] === 'hem' || tags[i - 1] === 'hem').sort((a, b) => a.x - b.x);
+  /** The front's hem level at `x` across from the centre. */
+  const hemAt = (x: number) => {
+    const i = hem.findIndex((q) => q.x >= x);
+    if (i <= 0) return i === 0 ? hem[0].y : hem[hem.length - 1].y;
+    const [a, b] = [hem[i - 1], hem[i]];
+    return a.y + ((b.y - a.y) * (x - a.x)) / Math.max(1e-9, b.x - a.x);
+  };
+  const top = hemY - 21;
+  const wB = Math.min(17, hem[hem.length - 1].x - 4);
   const wT = wB - 6;
+  const bottom = hemAt(wB);
   const outline = new Path(p(0, top))
     .line(p(wT, top), 'top')
     .curve(p(wT + 3, top + 8), p(wB - 1.5, bottom - 6), p(wB, bottom - 2), 'opening')
-    .line(p(wB, bottom), 'side')
-    .line(p(0, bottom), 'hem')
-    .line(p(0, top), 'fold');
+    .line(p(wB, bottom), 'side');
+  // The last 2 cm run level into the fold, as the front's hem does, so the pocket is square at the fold.
+  for (const q of hem.filter((h) => h.x > 2 && h.x < wB - 0.01).reverse()) outline.line(q, 'hem');
+  outline.line(p(2, hemAt(0)), 'hem').line(p(0, hemAt(0)), 'hem').line(p(0, top), 'fold');
   outline.closed = true;
   return {
     name: 'Kangaroo pocket',
@@ -225,7 +236,7 @@ function kangaroo(front: Piece, hemY: number): Piece {
     outline,
     lines: [],
     grain: [p(wT * 0.5, top + 3), p(wT * 0.5, bottom - 3)],
-    fold: [p(0, top + 1), p(0, bottom - 1)],
+    fold: [p(0, top + 1), p(0, hemAt(0) - 1)],
     notches: [],
     labels: [
       { at: p(wT * 0.3, top + 7), text: 'POCKET', size: 1.1 },
@@ -248,7 +259,11 @@ function splitPocket(front: Piece, hemY: number): Piece {
   const raw = k.outline.taggedPoints(12);
   // Shift the half across, keeping its slanted opening: the fold edge becomes a turned edge 3 cm from the zip.
   const shifted = raw.pts.map((q) => (q.x < 0.01 ? p(inner, q.y) : q));
-  shifted.slice(1).forEach((q, i) => outline.line(q, raw.tags[i] === 'fold' ? 'inner' : raw.tags[i]));
+  // The hem's points between the zip and the pocket's inner edge are left out: the edge starts at the inner edge.
+  shifted.slice(1).forEach((q, i) => {
+    if (raw.pts[i + 1].x >= 0.01 && raw.pts[i + 1].x < inner) return;
+    outline.line(q, raw.tags[i] === 'fold' ? 'inner' : raw.tags[i]);
+  });
   outline.closed = true;
   return {
     ...k,

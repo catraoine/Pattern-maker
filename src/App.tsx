@@ -99,6 +99,7 @@ import { PointEditContext } from './ui/PointEditor';
 import { Mode, finishFor, keepFinish, modeOf } from './mode';
 
 import { printableFor } from './printable';
+import { LaidFabric } from './ui/FabricCard';
 import { optionsLine } from './report/patternCheck';
 import { GARMENT_DRAFTING, cutChoices, dressOf, hoodieChoicesOf, jumpsuitChoicesOf, knitDressChoicesOf, lingerieChoicesOf, outerChoicesOf, skirtStyleOf, teeChoicesOf, trousersChoicesOf, trousersStyleOf, type DraftInputs, type Drafts } from './garmentDrafts';
 import { isRangeGarment, rangeSlot, teeFitOf } from './garmentRange';
@@ -668,6 +669,11 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the saved and finish fields the printable reads, so it is not rebuilt on every unrelated change
     [result, saved.choices, saved.bodice, dress, skirtStyle, values, finish.allowances, finish.skirtLined, finish.bodiceEdges, finish.fabricWidth, finish.nap, finish.route, finish.cloth, fabric, fitting, ownFitting, carriedNotes, garment, trousersStyle, form],
   );
+  // The fabric Cut it and the booklet give, for Style's own line, so the two never disagree (cold tester walks, Dec 23).
+  const laidFabric = useMemo(() => {
+    const lay = drafted?.lays.find((l) => l.fabric !== 'lining' && l.fabric !== 'interlining' && !l.hide);
+    return lay ? { metres: lay.metres, width: lay.width } : undefined;
+  }, [drafted]);
   // An Archive cut keeps its credit while it's the same garment; its details can still be changed.
   const fromArchive = [archiveCut(saved.archive)].find((c) => c?.garment === garment);
   // Leather is bought by the hide: say how much on the pattern and in the tech pack.
@@ -1645,6 +1651,14 @@ export default function App() {
                 setStep('collection');
                 window.scrollTo(0, 0);
               }}
+              onTesterPiece={(id) => {
+                const look = COLLECTION.find((l) => l.id === id);
+                if (!look) return;
+                // Back from the look lands on the list again, as from the collection.
+                setStepsStart({ at: stepsStart.at + 1, start: { kind: 'choose' } });
+                setLookFrom('steps');
+                makeLook(look);
+              }}
               onMade={() => openLegal('made')}
               onNews={() => openLegal('news')}
               onPage={setStepsPage}
@@ -1833,6 +1847,7 @@ export default function App() {
           <UnitNow.Provider value={saved.unit}>
           <ExampleTag.Provider value={step === 'style' ? exampleTag : undefined}>
           <LookName.Provider value={step === 'style' ? lookName : undefined}>
+          <LaidFabric.Provider value={laidFabric}>
           <TesterLook.Provider value={testerLook && { name: testerLook.name, open: () => makeLook(testerLook, true, true), lengthStays: lookDropsLength(testerLook, current, GARMENT_DRAFTING[garment].choices({ ...saved, ...firstVisit(garment) })) }}>
           <CollectionLink.Provider value={step === 'style' ? openCollectionFromTitle : undefined}>
           {/* Switched in place from the title's drop-down: no new step in history, so ← still leaves the style screen. */}
@@ -2036,6 +2051,7 @@ export default function App() {
           </GarmentPick.Provider>
           </CollectionLink.Provider>
           </TesterLook.Provider>
+          </LaidFabric.Provider>
           </LookName.Provider>
           </ExampleTag.Provider>
           </UnitNow.Provider>

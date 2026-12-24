@@ -36,6 +36,7 @@ import type { Finish } from '../savedWork';
 import { MyFabric, bodiceFabrics, fabricEase } from '../engine/fabrics';
 import { FabricCard, FabricSummary } from '../ui/FabricCard';
 import { isDraped, peplumLengthOk, zipSide } from '../engine/drape';
+import { loopsFor } from '../engine/sheerTop';
 import { DrawOnForm, armFor, formWidth } from '../ui/DrawOnForm';
 import { orSeam, readSeamLine } from '../ui/formSeams';
 import { bodiceHemLine, orNeckline, readBodiceHemShape, readUnevenNeckline, unevenNecklineLines } from '../ui/formBodice';
@@ -646,11 +647,17 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
               ? `The fronts cross over and tie at the waist, with no zip: the two fronts are one piece cut as a pair, and the back is cut on the fold. Ties ${draft.wrap.ties.outer} cm and ${draft.wrap.ties.inner} cm.`
             : draft?.drape?.kind === 'one_shoulder'
               ? `With a zip in the ${zipSide(draft)} side seam.`
-              : 'With a centre back zip.'}{' '}
+              : draft?.pullOn
+                ? 'No opening: it goes on over the head.'
+                : // The Ice Peplum closes with buttons and loops, as its pattern and steps say: "With a centre back zip" here
+                  // sent six cold tester walkers looking for a zip (Dec 23).
+                  draft?.backLoops
+                  ? `${loopsFor(draft)} small buttons and loops down the centre back.`
+                  : 'With a centre back zip.'}{' '}
           {chosen.length === 'none'
             ? 'Sleeveless.'
             : 'The sleeves are drafted to fit your armholes, with their ease set where a tailor sets it.'}
-          {draft?.peplum ? ` A ${draft.peplum.kind} peplum, ${draft.peplum.depthCm} cm deep.` : ''}
+          {draft?.peplum ? ` A ${draft.peplum.kind} peplum, ${draft.peplum.depthCm} cm long${draft.drop > 0 ? `, sewn on ${draft.drop} cm below the waist` : ''}.` : ''}
           {boned ? ' Boned like a corset: each panel is cut again from coutil and from lining, with boning over every seam and a grosgrain waist stay inside.' : ''}
           {choices.neckline === 'cami' ? ' The rouleau straps are given as measurements on the pattern.' : ''}
           {!boned && !draped && (detail.princess !== 'none' || detail.bustDart !== 'side') ? ' The shaping is moved the way a pattern cutter does it: the garment sews up to exactly the same fit.' : ''}
