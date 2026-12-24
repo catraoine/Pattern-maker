@@ -74,7 +74,9 @@ export function levelWaistAndHem({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
       }
       if (pressedHem && at.length) {
         // (Its ends too, at the side seams, which the evening above leaves where the sim put them: all at one level.)
-        const lv = !p.hidden && sharedHem !== undefined ? sharedHem : ids.reduce((t, I) => t + res[I], 0) / ids.length;
+        // (Only a panel that already hangs within 3 cm of the shared level: one cut to end higher or lower keeps its own.)
+        const own = ids.reduce((t, I) => t + res[I], 0) / ids.length;
+        const lv = !p.hidden && sharedHem !== undefined && Math.abs(own - sharedHem) < 3 ? sharedHem : own;
         for (const I of ids) res[I] = lv;
         const hemY = Math.max(...at.map((i) => p.mesh.pts[i].y));
         const reach = 10;
