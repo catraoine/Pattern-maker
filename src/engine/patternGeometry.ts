@@ -157,7 +157,7 @@ function unmatched(what: string, sides: [string, string], pcs: [Piece, Piece], t
   const atCorner = (m: { at: number }, len: number) => fromBottom && len > Math.min(la, lb) && Math.abs(m.at - Math.min(la, lb)) <= NOTCH_TOLERANCE;
   for (const [mine, other, side, otherSide, len] of [[a, b, sides[0], sides[1], la], [b, a, sides[1], sides[0], lb]] as const)
     for (const m of mine)
-      if (!near(m, other) && (!fromBottom || m.at <= reach) && !atCorner(m, len)) out.push(`${what}: ${m.count === 2 ? 'a double notch' : 'a notch'} ${r1(m.at)} cm ${word} the ${side} with none at that place on the ${otherSide}${other.length ? ` (it has ${other.map((x) => r1(x.at)).join(', ')})` : ''}`);
+      if (!near(m, other) && (!fromBottom || m.at <= reach) && !atCorner(m, len)) out.push(`${what}: ${m.count === 2 ? 'a double notch' : 'a notch'} ${r1(m.at)} cm ${word} the ${side} with none at that place on the ${otherSide}${other.length ? ` (it has ${other.map((x) => `${r1(x.at)} cm`).join(', ')})` : ''}`);
   return out;
 }
 
