@@ -38,6 +38,11 @@ export function pleatsOwnLength({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
 
 // A skirt's waist and hem are pressed edges: each runs level round the body, not up and down with the mesh.
 export function levelWaistAndHem({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
+  // Pressed pleated panels sewn into one skirt share one hem level. Each panel taken to its own level left the front and
+  // back hems apart where they meet at the side seam once a low-rise skirt's front was cut shorter at the centre than its
+  // back (hemLift.ts): the back hung below the front there as a dark tab (Dec 23).
+  const pressed = B.panels.filter((p) => /peplum/.test(p.role) && !p.hidden && p.pc.meta.pleatFolds).flatMap((p) => (p.mesh.runs.hem ?? []).flat().map((i) => res[(p.base + i) * 3 + 1]));
+  const sharedHem = pressed.length ? pressed.reduce((t, y) => t + y, 0) / pressed.length : undefined;
   for (const p of B.panels) {
     if (!/peplum/.test(p.role)) continue;
     // (The top edge is waist and pleat intake by turns: it is evened as one edge, in order across the piece.)
@@ -69,7 +74,7 @@ export function levelWaistAndHem({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
       }
       if (pressedHem && at.length) {
         // (Its ends too, at the side seams, which the evening above leaves where the sim put them: all at one level.)
-        const lv = ids.reduce((t, I) => t + res[I], 0) / ids.length;
+        const lv = !p.hidden && sharedHem !== undefined ? sharedHem : ids.reduce((t, I) => t + res[I], 0) / ids.length;
         for (const I of ids) res[I] = lv;
         const hemY = Math.max(...at.map((i) => p.mesh.pts[i].y));
         const reach = 10;

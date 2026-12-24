@@ -21,7 +21,7 @@ export function narrowed(pc: Piece): Piece {
 }
 
 /** Where a closed outline crosses the level y: its leftmost and rightmost x there. */
-export function spanOf(pts: P[], y: number): [number, number] {
+function spanOf(pts: P[], y: number): [number, number] {
   let lo = Infinity;
   let hi = -Infinity;
   for (let i = 0; i < pts.length; i++) {
@@ -35,6 +35,21 @@ export function spanOf(pts: P[], y: number): [number, number] {
   return [lo, hi];
 }
 
+/** The level of the side seam's foot on an outline's points: the lowest point of its side edge (none: -Infinity). */
+function seamFoot(pts: P[], tags: string[]): number {
+  return Math.max(...pts.filter((_, i) => tags[i] === 'side' || tags[(i + pts.length - 1) % pts.length] === 'side').map((q) => q.y), -Infinity);
+}
+
+/** Where a skirt piece's side seam is across the piece at a level. Below the seam's foot the outline is only its hem
+ *  curve, and the seam is taken to be where its foot is: a hem that runs nearly flat to the centre (hemLift.ts) crosses
+ *  the level of a pleat's hem end right beside the pleat, every pleat then read as sitting on the side seam, and none
+ *  was drawn in the All round view (Dec 23). */
+export function sideSeamAt(pc: Piece): (y: number) => number {
+  const { pts, tags } = pc.outline.taggedPoints(12);
+  const foot = seamFoot(pts, tags);
+  return (y) => spanOf(pts, Number.isFinite(foot) ? Math.min(y, foot - 0.2) : y)[1];
+}
+
 /** Where a pleated piece's mesh is cut so its edges run straight down each fold (and, on a knife pleat, down the
  *  edge of the shadow under it), so the fold's step and its shadow are crisp lines, not the mesh's stagger. */
 export function creasesOf(pc: Piece): [P, P][] {
@@ -44,8 +59,7 @@ export function creasesOf(pc: Piece): [P, P][] {
   if (pc.meta.pleatKind === 'inverted') return [[folds[1].hip, folds[1].hem]];
   // (Box pleats: the meeting lines, the V each opens to below the hip, and the lit fold edges beside it, boxPleats.ts.)
   if (pc.meta.pleatKind === 'box' && !knob('__oldBox')) {
-    const pts = pc.outline.taggedPoints(12).pts;
-    return boxCreases(folds, (y) => spanOf(pts, y)[1]);
+    return boxCreases(folds, sideSeamAt(pc));
   }
   const out: [P, P][] = folds.map((f) => [f.hip, f.hem]);
   if (pc.meta.pleatKind !== 'box') {
@@ -72,7 +86,7 @@ function pleatClosed(pc: Piece, folds: PleatFold[], kind: string): Piece {
   // closed against that width the whole curve was squashed onto the side seam's line. A low-rise skirt's front and back
   // hems now differ by 2 cm at the centre (hemLift.ts), so their squashed curves ended 1.7 cm apart at the seam (Dec 22).
   // Below the foot the hem keeps its shape, closed by the width at the foot.
-  const foot = Math.max(...pts.filter((_, i) => tags[i] === 'side' || tags[(i + pts.length - 1) % pts.length] === 'side').map((q) => q.y), -Infinity);
+  const foot = seamFoot(pts, tags);
   const last = folds[folds.length - 1];
   const prev = folds[folds.length - 2];
   const wornAt = (y: number) => foldAt(last, y) + (foldAt(last, y) - foldAt(prev, y)) / 2;

@@ -41,7 +41,7 @@ import type { V3, Panel, Draped, Chain, TorsoPiece, DrapeOptions, PleatFold, Dra
 import { TAU, FACED, STIFF_BEND_MAX, HOOD_BEND, stiffBendNow, STIFF_THICK, fullCircle, SHADOW_CORE } from './drapeConsts';
 import { ringAt, reflect } from './bodyRing';
 import { Builder, sew, dartLegs, isShell } from './builder';
-import { narrowed, spanOf, creasesOf, foldAt, hungSkirt, gatheredHeld } from './skirtPrep';
+import { narrowed, creasesOf, foldAt, hungSkirt, gatheredHeld, sideSeamAt } from './skirtPrep';
 import { ownHalf, halfPiece, mirrorPiece, cowlFront } from './halves';
 import { collarsOf } from './collarsOf';
 import { trouserPanels, bandGeom, laySleeveRuffle, layLegRuffle } from './extraPanels';
@@ -1149,7 +1149,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
       }
     }
     const inverted = p.pc.meta.pleatKind === 'inverted';
-    const outlinePts = p.pc.outline.taggedPoints(12).pts;
+    const sideAt = sideSeamAt(p.pc);
     p.mesh.pts.forEach((q, i) => {
       if (q.y < hipY - 4) return;
       const xs = folds.map((f) => foldAt(f, q.y));
@@ -1171,7 +1171,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
       if (box && !knob('__oldBox')) {
         // (Eased off toward the side seam, which the front and back are sewn along: a V set back on one side of it and
         // not the other opened the seam, on a small body whose last pleat comes close to it.)
-        const b = boxPoint(folds, q, (y) => spanOf(outlinePts, y)[1]);
+        const b = boxPoint(folds, q, sideAt);
         shade![p.base + i] = b.shade;
         const rho = Math.hypot(res[I], res[I + 2]) || 1e-9;
         res[I] *= (rho + b.off) / rho;
