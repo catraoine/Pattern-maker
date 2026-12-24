@@ -233,7 +233,9 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
       timing,
     );
     const words = [...(el.parentElement?.children ?? [])].filter((c) => c !== el) as HTMLElement[];
-    const fades = words.map((c) => c.animate([{ opacity: 0 }, { opacity: 0, offset: at + (1 - at) * 0.7 }, { opacity: 1 }], { ...timing, duration: timing.duration + 300 }));
+    const solid = (() => { try { return localStorage.getItem('maison-trace-card-trial') === 'solid'; } catch { return false; } })();
+    const fadeAt = at + (1 - at) * 0.7;
+    const fades = words.map((c) => c.animate(solid ? [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: fadeAt }, { opacity: 1, offset: fadeAt + 0.06 }, { opacity: 1, transform: 'none' }] : [{ opacity: 0 }, { opacity: 0, offset: fadeAt }, { opacity: 1 }], { ...timing, duration: timing.duration + 300 }));
     const play = el.querySelector('.tour-play');
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());

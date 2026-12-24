@@ -110,7 +110,16 @@ const curvier = (base: (y: number) => number) => (y: number) => {
   return base(y) * (1 + WELCOME_FULLER * Math.min(1, away / 0.45) * shoulders);
 };
 const curvierBy = (base: (y: number) => number, by: number) => (y: number) => base(y) + (curvier(base)(y) - base(y)) * by;
-const R_WOMENSWEAR_WELCOME = curvier(R_WOMENSWEAR);
+// TRIAL (E10, look review Dec 23): the laptop welcome's waist read as pinched. 'ease' takes a third off the waist's
+// in-curve between the bust and the hip; 'true' uses the measuring pages' form. Not for shipping as is.
+const WAIST_TRIAL = (() => { try { return localStorage.getItem('maison-trace-waist-trial') ?? ''; } catch { return ''; } })();
+const eased = (base: (y: number) => number, by: number) => (y: number) => {
+  const a = -0.55, b = 0.8;
+  if (y <= a || y >= b) return base(y);
+  const line = base(a) + ((base(b) - base(a)) * (y - a)) / (b - a);
+  return base(y) + (line - base(y)) * by;
+};
+const R_WOMENSWEAR_WELCOME = WAIST_TRIAL === 'true' ? R_WOMENSWEAR : WAIST_TRIAL === 'ease' ? eased(curvier(R_WOMENSWEAR), 1 / 3) : curvier(R_WOMENSWEAR);
 const pickForm = (kind: FormKind = 'womenswear', welcome = false) => {
   R = kind === 'menswear' ? R_MENSWEAR : welcome ? R_WOMENSWEAR_WELCOME : R_WOMENSWEAR;
   armOff = kind === 'menswear' ? 0.15 : 0;
