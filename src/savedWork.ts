@@ -74,6 +74,8 @@ export interface Choices {
   buttons?: boolean;
   /** A dress only: cut with no waist seam, as a sheath or a shift. */
   noSeam?: NoSeam;
+  /** A dress only: a shift that buttons down the front (buttonShift.ts). Older saves have none. */
+  shiftButtons?: boolean;
 }
 
 // Saved under the original "skirt" key so measurements from before bodices still load; older saves

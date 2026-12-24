@@ -98,6 +98,9 @@ export interface SkirtStyle {
   /** A dress only: cut with no waist seam, front and back each one piece from the shoulder to the hem
    * (see dress.ts). Ignored on a skirt. */
   noSeam?: NoSeam;
+  /** A dress only: a shift that buttons down the centre front to the hem (see buttonShift.ts). Older saves have none,
+   *  so a shift saved with buttons before Dec 24 still opens with the back zip it was drafted with. */
+  shiftButtons?: boolean;
   /** Wrapped: each front reaches across the body to a free edge, and it ties at the waist (see wrapSkirt.ts). */
   wrap?: boolean;
   /** A slit chosen at the back, the side or the front, or none; unchosen, a pencil or long straight

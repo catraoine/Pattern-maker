@@ -191,7 +191,8 @@ export function dressSpec(m: DressMeasurements, d: DressDraft, sleeve?: SleeveDr
     ...(d.seamCm ? [row(d.seamDrop > 0 ? `Waist seam, ${d.seamDrop} cm below the waist` : `Waist seam, ${-d.seamDrop} cm above the waist`, fromSeam(m, d.seamDrop).waist, d.seamCm)] : []),
     row('Length, nape to hem', undefined, d.lengthCm),
     ...(sleeve ? sleeveSpec(m, sleeve) : []),
-    ...(d.bodice.wrap || d.skirtButtons ? [] : d.zipCm === 0 ? [{ label: 'Opening', finished: 'none: it pulls on' }] : [{ label: d.zipSide ? `Invisible zip, ${zipSide(d.bodice)} side` : 'Invisible zip, centre back', finished: `${d.zipCm}` }]),
+    // Buttons or a wrap are the opening, said on the pattern; no zip row for them.
+    ...(d.bodice.wrap || d.skirtButtons || d.bodice.closure === 'front_buttons' ? [] : d.zipCm === 0 ? [{ label: 'Opening', finished: 'none: it pulls on' }] : [{ label: d.zipSide ? `Invisible zip, ${zipSide(d.bodice)} side` : 'Invisible zip, centre back', finished: `${d.zipCm}` }]),
   ];
 }
 

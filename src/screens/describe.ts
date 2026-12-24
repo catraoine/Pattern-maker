@@ -3,6 +3,7 @@ import { PatternChoices, bodiceDetails, describeBodice, describeOuter, describeT
 import { describeHoodie, describeJumpsuit, describeKnitDress, isHoodie, isJumpsuit, isKnitDress } from '../garmentRange';
 import { GROUPS, describe as describeSkirt } from '../skirtChoices';
 import { buttonsOnSkirt, noSeamAllowed } from '../engine/dress';
+import { buttonShiftAllowed } from '../engine/buttonShift';
 import { wrapSkirtAllowed } from '../engine/wrapSkirt';
 
 const SEAM_WORDS = { empire: 'empire-line', raised: 'high-waisted', natural: '', dropped: 'drop-waist', low: 'low-waisted' } as const;
@@ -17,7 +18,9 @@ export function describePattern(c: PatternChoices) {
       // A length set by hand is measured from the waist, so it is said as where the hem falls: "37 cm shift dress" read
       // as a dress 37 cm long (pretend tester, Nov 18).
       const own = c.skirt.lengthCm !== undefined ? `, its hem ${Math.round(c.skirt.lengthCm * 10) / 10} cm below the waist` : '';
-      const kind = `${c.fit === 'boxy' ? 'boxy ' : ''}${c.skirt.noSeam === 'bias' ? 'bias slip' : c.skirt.noSeam} dress`;
+      // A shift that buttons down the front (buttonShift.ts) says so: it is a shirt dress cut in one.
+      const cut = c.skirt.noSeam === 'bias' ? 'bias slip' : buttonShiftAllowed(c.bodice, c.skirt) ? 'button-front shift' : c.skirt.noSeam;
+      const kind = `${c.fit === 'boxy' ? 'boxy ' : ''}${cut} dress`;
       const lead = own ? kind[0].toUpperCase() + kind.slice(1) : `${GROUPS[2].options.find((o) => o[0] === c.skirt.length)![1]} ${kind}`;
       return `${lead} with ${bodiceDetails(c.bodice)}${belted ? `, and ${belted}` : ''}${own}`;
     }
