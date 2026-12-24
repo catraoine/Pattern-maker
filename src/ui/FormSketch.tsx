@@ -964,6 +964,10 @@ const ROUND_STOPS: [number, string, number][] = [
  *  deep, so a light cotton like calico reads crisp and bright instead of greyed. A special cloth (satin, velvet...)
  *  keeps the deeper light its sheen or pile is drawn against. */
 const CRISP_STOPS: [number, string, number][] = ROUND_STOPS.map(([at, color, opacity]) => [at, color, color === SHADOW ? opacity * 0.45 : opacity * 0.8]);
+/** The light on the form, quieter since the look review (Dec 23, Cat: "too cartoonish"): the sides a third as dark and
+ *  the light band down the front nearly gone, so the cloth reads flat and drawn, not airbrushed (the shift read as a
+ *  smock with a lit stomach, the barrel as balloons). */
+const quiet = (stops: [number, string, number][]): [number, string, number][] => stops.map(([at, color, opacity]) => [at, color, color === SHADOW ? opacity * 0.35 : opacity * 0.3]);
 /** The light down the body (Cat's D3), by height in the form's cm: a lift over the bust, shade under it that draws
  *  the waist in, a shadow under the waist seam, and the skirt coming back into the light. The bust is taken as
  *  15 cm above the waist. */
@@ -1010,11 +1014,13 @@ const FOLD_BANDS: [string, string, number][] = [
 
 /** The light on the flat drawing: lit from the left, falling into shade on the right. Each stop is where along
  *  the piece it sits, its colour and how strong. */
+// Quieter since the look review (Dec 23, Cat: "too cartoonish"): a faint side shade, not an airbrushed one. At half
+// strength the far side went muddy and a sleeve on that side read as a smudge; the ink lines carry the shape.
 export const SHADE_STOPS: [number, string, number][] = [
-  [0, '#fff8e6', 0.16],
-  [0.3, '#fff8e6', 0.04],
-  [0.55, SHADOW, 0.08],
-  [1, SHADOW, 0.5],
+  [0, '#fff8e6', 0.06],
+  [0.3, '#fff8e6', 0.02],
+  [0.55, SHADOW, 0.03],
+  [1, SHADOW, 0.16],
 ];
 
 /** Which of the garment's lines the cloth's own edges already show. */
@@ -1153,8 +1159,9 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   /** How far below that the form's lines take to come in fully. */
   const FADE_CM = 5;
   const drawn = cloth ? Object.fromEntries(Object.entries(lines).filter(([id]) => !CLOTH_EDGES.includes(id as FormLine))) : lines;
-  // A sheer's seams show through it as narrow double bands (SheerEdges).
-  const seamPaths = look?.special === 'sheer' ? Object.values(drawn).flatMap((runs) => (runs ?? []).map(at)) : [];
+  // Only on the flat since the look review (Dec 23): on the form, layered under the sleeves, they made a murky stack
+  // where body, sleeves and seams could not be told apart. The form shows one layer of cloth.
+  const seamPaths: string[] = [];
   /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. A lace's cloth is
    *  drawn through its net and motifs (laceMask), so the form shows between them. */
   const piece = (d: string, i: number, key: string, sl = sleeveAt(i)) => (
@@ -1167,8 +1174,9 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
         <path d={d} fill={`url(#${through[i] ? 'downon' : 'down'}${uid})`} stroke="none" />
         {body.head && (
           <>
-            <path d={d} fill={`url(#bust${uid})`} stroke="none" />
-            <path d={d} fill={`url(#underbust${uid})`} stroke="none" />
+            {/* Faint since the look review (Dec 23): stronger, the lift and the shade under it read as a lit stomach. */}
+            <path d={d} fill={`url(#bust${uid})`} stroke="none" opacity={0.35} />
+            <path d={d} fill={`url(#underbust${uid})`} stroke="none" opacity={0.35} />
           </>
         )}
         {!crisp && <path d={d} fill={`url(#bands${uid})`} stroke="none" mask={`url(#bandmask${uid})`} />}
@@ -1220,7 +1228,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
       {cloth && (
         <defs>
           <linearGradient id={shade} gradientUnits="userSpaceOnUse" x1={f(cx * 0.15)} x2={f(cx * 1.85)} y1="0" y2="0">
-            {(crisp ? CRISP_STOPS : ROUND_STOPS).map(([offset, color, opacity]) => (
+            {quiet(crisp ? CRISP_STOPS : ROUND_STOPS).map(([offset, color, opacity]) => (
               <stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
             ))}
           </linearGradient>
@@ -1236,7 +1244,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
               {[true, false].map((seam) => (
                 <linearGradient key={`${seam}`} id={`${seam ? 'down' : 'downon'}${uid}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={f(body.top)} y2={f(bottom)}>
                   {downLight(body, bottom, seam).map(([at, color, opacity], i) => (
-                    <stop key={i} offset={f((at - body.top) / (bottom - body.top))} stopColor={color} stopOpacity={crisp ? opacity / 2 : opacity} />
+                    <stop key={i} offset={f((at - body.top) / (bottom - body.top))} stopColor={color} stopOpacity={(crisp ? opacity / 2 : opacity) * 0.4} />
                   ))}
                 </linearGradient>
               ))}

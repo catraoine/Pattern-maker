@@ -177,9 +177,11 @@ export function SheerEdges({ d, uid, k, look, seams = [], band = 1.1 }: { d: str
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`} style={{ stroke: 'var(--garment)' }} fill="none" strokeLinejoin="round">
-        <path d={d} strokeWidth={band * 2} strokeOpacity={0.75} />
+        {/* Faint, under the ink outline: at three quarters the doubled edge read as a bright coloured outline (look
+            review, Dec 23: the peplum's "bright blue outline"). */}
+        <path d={d} strokeWidth={band * 2} strokeOpacity={0.3} />
         {seams.map((sd, i) => (
-          <path key={i} d={sd} strokeWidth={band * 0.9} strokeOpacity={0.5} strokeLinecap="round" />
+          <path key={i} d={sd} strokeWidth={band * 0.9} strokeOpacity={0.22} strokeLinecap="round" />
         ))}
       </g>
     </>
