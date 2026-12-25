@@ -290,3 +290,18 @@ input[type='range']:not([style*='gradient'])::-moz-range-thumb {
   margin: -0.35em -0.6em;
   padding: 0.35em 0.6em;
 }
+
+/* Projector mode's panels sit on a sideways phone with no room to spare (projector-cutting.spec): its slider keeps the
+   browser's own slim height there, the needle shortened to match; its panel's whole row still takes the tap. */
+.pj-thick input[type='range']:not([style*='gradient']),
+.pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
+  height: 22px;
+}
+.pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
+  height: 20px;
+  margin-top: 1px;
+  background:
+    radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 11px no-repeat;
+}
