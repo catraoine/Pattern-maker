@@ -108,6 +108,10 @@ and Ad Standards Canada's disclosure guidelines.
 Human review: not worth paying for before launch. Revisit a paid growth adviser only if the waitlist is under the
 Jan 25 checkpoint.
 
+Test set (Cat's yes, Dec 23): every outward draft (waitlist page, captions, creator and partner messages, press) is
+scored by the marketing facts check in the project files (marketing/test-set/), 24 real cases of dates, prices, names
+and claims that went wrong or nearly did. A new miss becomes a new case.
+
 ## Expert standard: Customer Support
 
 The bar: a support lead at a well-loved small brand, where answers are fast, warm and right the first time and each
