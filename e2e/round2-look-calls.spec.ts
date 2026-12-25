@@ -22,7 +22,7 @@ test('a tester sees the fit test pieces tagged, and her own look says its style 
   const tagged = main(page).locator('.set-piece').filter({ has: page.locator('.fit-test-tag') });
   await expect(tagged).toHaveCount(4);
   for (const name of ['Blush Shift', 'Ice Peplum Top', 'Black Pleated Skirt', 'Chocolate Barrel Trouser']) await expect(tagged.filter({ hasText: name })).toHaveCount(1);
-  await expect(main(page).locator('.fit-test-tag').first()).toHaveText('Your fit test');
+  await expect(main(page).locator('.fit-test-tag').first()).toHaveText('In the fit test');
   // 1B: on the Ice Peplum Top's step pages, one line says the style is set, and a choice is faded.
   await main(page).getByRole('listitem').filter({ hasText: 'Ice Peplum Top' }).first().getByRole('button', { name: /^Make (this look|the top)/ }).first().click();
   await expect(main(page).getByRole('heading', { name: /Ice Peplum Top/ })).toBeVisible({ timeout: 30_000 });
