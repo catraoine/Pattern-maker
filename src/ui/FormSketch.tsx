@@ -1159,9 +1159,6 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   /** How far below that the form's lines take to come in fully. */
   const FADE_CM = 5;
   const drawn = cloth ? Object.fromEntries(Object.entries(lines).filter(([id]) => !CLOTH_EDGES.includes(id as FormLine))) : lines;
-  // Only on the flat since the look review (Dec 23): on the form, layered under the sleeves, they made a murky stack
-  // where body, sleeves and seams could not be told apart. The form shows one layer of cloth.
-  const seamPaths: string[] = [];
   /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. A lace's cloth is
    *  drawn through its net and motifs (laceMask), so the form shows between them. */
   const piece = (d: string, i: number, key: string, sl = sleeveAt(i)) => (
@@ -1181,7 +1178,9 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
         )}
         {!crisp && <path d={d} fill={`url(#bands${uid})`} stroke="none" mask={`url(#bandmask${uid})`} />}
       </g>
-      <SheerEdges d={d} uid={uid} k={key} look={look} seams={seamPaths} band={0.8} />
+      {/* Its edges only: the seams seen through it, layered under the sleeves, made a murky stack where body, sleeves
+          and seams could not be told apart (look review, Dec 23). The form shows one layer of cloth. */}
+      <SheerEdges d={d} uid={uid} k={key} look={look} band={0.8} />
       <g clipPath={`url(#${clip})`}>
         {crisp ? (
           <path d={d} className="cloth-turn" fill="none" strokeWidth={0.45} opacity={0.5} />

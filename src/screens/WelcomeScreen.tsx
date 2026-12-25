@@ -233,13 +233,18 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
       timing,
     );
     const words = [...(el.parentElement?.children ?? [])].filter((c) => c !== el) as HTMLElement[];
-    const solid = (() => { try { return localStorage.getItem('maison-trace-card-trial') === 'solid'; } catch { return false; } })();
+    // The words rise in solid: the card on a computer is the title's square, so a slow fade showed it see-through grey
+    // for half a second with grey words on it (look review, Dec 23; Cat's 2B, Dec 24). Now it is all but whole from the
+    // first frame and only its place moves.
     const fadeAt = at + (1 - at) * 0.7;
-    const fades = words.map((c) => c.animate(solid ? [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: fadeAt }, { opacity: 1, offset: fadeAt + 0.06 }, { opacity: 1, transform: 'none' }] : [{ opacity: 0 }, { opacity: 0, offset: fadeAt }, { opacity: 1 }], { ...timing, duration: timing.duration + 300 }));
+    // (Not on the waitlist: its words float up beside the form in their own CSS rise, which a script move would fight.)
+    const solid: Keyframe[] = [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: fadeAt }, { opacity: 1, offset: fadeAt + 0.06 }, { opacity: 1, transform: 'none' }];
+    const faded: Keyframe[] = [{ opacity: 0 }, { opacity: 0, offset: fadeAt }, { opacity: 1 }];
+    const fades = words.map((c) => c.animate(waitlist ? faded : solid, { ...timing, duration: timing.duration + 300 }));
     const play = el.querySelector('.tour-play');
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());
-  }, [formStart, straightIn]);
+  }, [formStart, straightIn, waitlist]);
 
   // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
   // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
