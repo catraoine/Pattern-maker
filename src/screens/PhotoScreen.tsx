@@ -89,7 +89,7 @@ const NECK_NAME: Record<TopReading['neckline'], string> = {
   halter: 'Halter',
 };
 const SLEEVE_NAME: Record<TopReading['sleeve'], string> = { none: 'Sleeveless', short: 'Short sleeves', elbow: 'Elbow sleeves', three_quarter: 'Three-quarter sleeves', long: 'Long sleeves' };
-const LEG_NAME: Record<TrousersReading['leg'], string> = { straight: 'Straight leg', wide: 'Wide leg', tapered: 'Tapered leg', culotte: 'Culottes' };
+const LEG_NAME: Record<TrousersReading['leg'], string> = { straight: 'Straight leg', wide: 'Wide leg', tapered: 'Tapered leg', culotte: 'Culottes', flare: 'Flared leg', bootcut: 'Bootcut leg', barrel: 'Barrel leg' };
 const LENGTH_NAME: Record<Length, string> = { mini: 'Mini', above_knee: 'Above the knee', knee: 'Knee', midi: 'Midi', maxi: 'Maxi' };
 
 /**

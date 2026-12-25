@@ -243,3 +243,27 @@ describe('a back photo', () => {
     expect(backMissing({ ...back, shown: false, opening: 'lace_up' })).toEqual([]);
   });
 });
+
+// The retail photo set (Dec 24): a wrap skirt and barrel-leg trousers the reader had no words for.
+describe('shapes the reader learnt from the retail photo set', () => {
+  const skirt: PhotoReading = { ...dress, garment: 'skirt', silhouette: { value: 'straight', confidence: 'medium' }, top: null, extras: { volume: 'none', asymHem: 'diagonal', pockets: true, elasticWaist: false, wrap: true } };
+  it('drafts a skirt read as a wrap as a wrap skirt, its crossing edge not taken for a diagonal hem', () => {
+    const c = skirtChoices(skirt, 'skirt');
+    expect(c.wrap).toBe(true);
+    expect(c.asymHem).toBeUndefined();
+    expect(c.pockets).toBeUndefined();
+  });
+  it('keeps a pleated skirt read as a wrap pleated, as the style screen would', () => {
+    const c = skirtChoices({ ...skirt, extras: { ...skirt.extras!, volume: 'knife' } }, 'skirt');
+    expect(c.wrap).toBeUndefined();
+  });
+  it('never wraps a dress skirt from this field', () => {
+    expect(skirtChoices(skirt, 'dress').wrap).toBeUndefined();
+  });
+  it('keeps the barrel curve of barrel-leg trousers instead of measured straight widths', () => {
+    const barrel: PhotoReading = { ...dress, garment: 'trousers', top: null, trousers: { fit: { value: 'regular', confidence: 'medium' }, leg: 'barrel', length: 'full', elasticWaist: false, opening: 'fly', pockets: 'slant' }, measures: { kneeRoom: 0.6, legHemRoom: 0.35 } as PhotoReading['measures'] };
+    const c = choicesFor(barrel, 'trousers', { full_hip: 100, waist_to_floor: 104, waist_to_knee: 58 } as Parameters<typeof choicesFor>[2]);
+    expect(isTrousers(c) && c.leg).toBe('barrel');
+    expect(isTrousers(c) && c.legCm).toBeUndefined();
+  });
+});
