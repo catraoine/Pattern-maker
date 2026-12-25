@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { lc } from './layerTags';
 
 // Hidden things in the house (Cat's picks Dec 9, on the Hidden things sheet): small surprises in the room drawings that
@@ -91,12 +91,16 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
   const [catOff, setCatOff] = useState(false);
   const [cat] = useState(() => catRoom() === room.split('-')[0] && CAT_SPOTS[room]);
   const [season] = useState(seasonNow);
+  // The shift's swing before the closet opens: one wait at a time, and none left running once the room has gone.
+  const toRail = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(toRail.current), []);
   const play = (k: string) => (e: MouseEvent) => {
     // The Sew room behind Finished closes on a tap: a tap on a secret stays in the room.
     e.stopPropagation();
     setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
     // A piece on the rail: the shift first swings on its hanger, then the closet opens; the others open it at once.
-    if (onRail && (k === 'dress' || k === 'rail')) setTimeout(onRail, k === 'dress' ? 700 : 0);
+    if (onRail && k === 'rail') onRail();
+    else if (onRail && k === 'dress' && toRail.current === undefined) toRail.current = setTimeout(onRail, 700);
   };
   return (
     <div className="room-secrets">
@@ -111,7 +115,7 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
               style={{ transformOrigin: `${s.prop.origin[0] * 100}% ${s.prop.origin[1] * 100}%` }}
             />
           )}
-          {!s.prop && played[s.kind] ? <Effect key={played[s.kind]} kind={s.kind} season={season} /> : null}
+          {!s.prop && s.kind !== 'rail' && played[s.kind] ? <Effect key={played[s.kind]} kind={s.kind} season={season} /> : null}
           <button type="button" className="secret-tap" aria-label={s.label} style={inside(s.box)} onClick={play(s.kind)} />
         </div>
       ))}
