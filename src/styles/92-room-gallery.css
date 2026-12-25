@@ -28,3 +28,14 @@
   background: #e9dfcb;
   border: 1px solid #2b2418;
 }
+/* On a short screen (a phone held sideways) the card scrolls inside itself, so its close mark and its last line can
+   always be reached, and the picture gives up height first. */
+.room-art-card {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+@media (max-height: 700px) {
+  .room-art-card img {
+    max-height: 26vh;
+  }
+}
