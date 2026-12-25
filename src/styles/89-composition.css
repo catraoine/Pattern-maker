@@ -31,8 +31,11 @@
   text-wrap: balance;
 }
 
-/* A garment name keeps each hyphenated word whole ("A-line", "low-rise"): see KeepHyphens.tsx. */
+/* A garment name keeps each hyphenated word whole ("A-line", "low-rise"): see KeepHyphens.tsx. An inline block, so the
+   word's box is its own line's height: as a plain span in the envelope's tight 0.95 leading, its letters' box reached
+   into the next line's (screen check, Dec 25). */
 .no-break {
+  display: inline-block;
   white-space: nowrap;
 }
 
