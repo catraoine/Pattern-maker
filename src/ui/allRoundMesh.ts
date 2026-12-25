@@ -15,10 +15,11 @@ import { legPoint } from './formLegs';
 import type { DrapedLite } from '../engine/drape/run';
 import type { ClothTiles } from './allRoundCloth';
 import { hangInFolds } from './allRoundFolds';
+import { linenTexture, LINEN } from './allRoundLinen';
 import { bandTexture, sleeveBandGeometry } from './allRoundBand';
 import { bandPhoto, bandTile } from './bandTile';
 import { FAINT_OPACITY } from './ClothLook';
-import { RoundShape, WAIST } from './allRoundShape';
+import { BUST_Y, RoundShape, WAIST } from './allRoundShape';
 import { hex, CHALK, SHADOW as SHADOW_HEX, type Tone } from './palette';
 
 const TAU = Math.PI * 2;
@@ -139,15 +140,16 @@ function fitColour(v: number): [number, number, number] {
   return [a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t];
 }
 
-/** The form under the garment in All round: a matte calico dress form (Cat's pick 2B, Dec 24). It was charcoal to match
- *  the measuring films (Nov 11), but in the round a dark form filled every neckline and armhole as a black hole and read
- *  as a stump above the cloth; then stone, as the Front view's (Dec 2, D4), which read as grey putty beside the cloth
- *  (the Dec 23 look review). Calico is what a real dress form is covered in. The view's shading darkens the far side of
- *  every surface to under half, which left a calico colour alone looking grey, so the form gives off a little of its own
- *  colour to stay calico in the shade. */
+/** The form under the garment in All round: a museum linen dress form with black tape (Cat's pick 1C, Dec 25), as the
+ *  stand form. It was charcoal to match the measuring films (Nov 11), but in the round a dark form filled every neckline
+ *  and armhole as a black hole and read as a stump above the cloth; then stone, as the Front view's (Dec 2, D4), which
+ *  read as grey putty beside the cloth (the Dec 23 look review); then calico (Dec 24). The body carries the linen's weave
+ *  and tape (allRoundLinen.ts); the neck cap and legs are the plain cloth. The view's shading darkens the far side of
+ *  every surface to under half, which left the cloth alone looking grey, so the form gives off a little of its own
+ *  colour to stay linen in the shade. */
 function formFinish(m: RoundMaterial): RoundMaterial {
-  m.color.set(0xcfc3a9);
-  m.emissive.set(0xcfc3a9).multiplyScalar(0.35);
+  m.color.set(LINEN);
+  m.emissive.set(LINEN).multiplyScalar(0.3);
   m.roughness = 1;
   m.metalness = 0;
   return m;
@@ -1434,8 +1436,22 @@ export function createRoundView(): RoundView | undefined {
       }
       return slim * rr * (o.formK?.(Math.abs(wrap(a)), y) ?? 1);
     };
+    // The scanned body's rows showed as steps over the neck and shoulders in the matte light (Cat, Dec 25): there the
+    // drawn form is smoothed up and down. Not the neck itself, which is already smooth and would flare at its cut top.
+    // The cloth still settles on the form as before: the steps are a millimetre or so.
+    const formRDrawn = (a: number, y: number) => {
+      const w0 = (1 - smooth(clamp((y + 0.85) / 0.2, 0, 1))) * smooth(clamp((y - NECK_TOP - 0.12) / 0.12, 0, 1));
+      if (w0 <= 0) return formR(a, y);
+      let r = 0, n = 0;
+      for (let j = -4; j <= 4; j++) {
+        const w = 5 - Math.abs(j);
+        r += w * formR(a, Math.max(NECK_TOP, y + j * 0.03));
+        n += w;
+      }
+      return formR(a, y) * (1 - w0) + (r / n) * w0;
+    };
     const bodyAt = (a: number, y: number): V3 => {
-      const q = P(a, formR(a, y), y);
+      const q = P(a, formRDrawn(a, y), y);
       if (o.formX) q[0] = o.formX(q[0], y, q[2]);
       return q;
     };
@@ -1467,7 +1483,14 @@ export function createRoundView(): RoundView | undefined {
       const u = j / n;
       return u <= 0.5 ? (u / 0.5) * SHOULDER_BAND : SHOULDER_BAND + ((u - 0.5) / 0.5) * (1 - SHOULDER_BAND);
     };
-    add(sweep({ at: (a, t) => bodyAt(a, NECK_TOP + (BODY_BOTTOM - NECK_TOP) * t), out: radial, rowT: bodyRow }, -Math.PI, Math.PI, 96, 120), satin, 0, 'body');
+    // The linen and its tape lie on the body; the cloth takes the light as the plain cover does, through white.
+    const vOf = (y: number) => (y - NECK_TOP) / (BODY_BOTTOM - NECK_TOP);
+    const linen = linenTexture(vOf(WAIST), vOf(BUST_Y));
+    satin.map = linen;
+    satin.emissiveMap = linen;
+    satin.color.set(0xffffff);
+    satin.emissive.set(0xffffff).multiplyScalar(0.3);
+    add(sweep({ at: (a, t) => bodyAt(a, NECK_TOP + (BODY_BOTTOM - NECK_TOP) * t), out: radial, rowT: bodyRow, uv: (a, t) => [(a + Math.PI) / TAU, t] }, -Math.PI, Math.PI, 96, 120), satin, 0, 'body');
     const neck = formFinish(material('satin'));
     add(cap((a) => bodyAt(a, NECK_TOP), [0, -1, 0]), neck, 0, 'body');
     for (const leg of [-1, 1]) {
