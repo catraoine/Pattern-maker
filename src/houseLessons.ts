@@ -26,6 +26,7 @@ const DECKS: Record<RoomId, Lesson[]> = {
   style: [
     { id: 's-bias', title: 'Why bias swings', line: 'Cut at 45 degrees to the grain, woven cloth gives and drapes. That is why a bias slip skims the body and swings as you walk.', source: 'https://artsandculture.google.com/asset/dress/LgGF9bHigZGO5w' },
     { id: 's-shoulder', title: 'Where the shoulder sits', line: 'A sleeve set on the shoulder bone looks sharp and tailored. Drop the seam below it and the whole piece relaxes.', source: 'https://jolynneshane.com/understanding-shoulder-seams.html' },
+    { id: 's-hang', title: 'Let bias hang first', line: 'Hang a bias-cut dress for a day before you hem it. The cloth drops, and the hem evens out once it has.', source: 'https://pubs.nmsu.edu/_c/C314/' },
   ],
   print: [
     { id: 'p-notch', title: 'Small snips', line: 'Notches show which edges meet. Snip them a few millimetres into the seam allowance, never as far as the stitching line.', source: 'https://www.bernina.com/bernina/media/BNZ/Projects/Notches-and-marking.pdf' },
@@ -52,7 +53,6 @@ const DECKS: Record<RoomId, Lesson[]> = {
 
 /** The hidden things in the room drawings (RoomSecrets.tsx) and the one line each teaches when tapped. */
 export const THING_LINES: Record<string, Lesson> = {
-  dress: { id: 't-dress', title: 'The pink dress', line: 'Hang a bias-cut dress for a day before you hem it. The cloth drops, and the hem evens out once it has.', source: 'https://pubs.nmsu.edu/_c/C314/' },
   pin: { id: 't-pin', title: 'The pincushion', line: 'Glass-headed pins can stay in under a warm iron. Plastic heads melt.', source: 'https://madamsew.com/products/200-pcs-glass-head-pins' },
   machine: { id: 't-machine', title: 'The sewing machine', line: 'Fit the needle to the cloth. A ballpoint pushes between a knit’s loops instead of cutting them, which stops skipped stitches.', source: 'https://janome.com/blog/what-you-need-to-know-about-needles-ball-point' },
 };

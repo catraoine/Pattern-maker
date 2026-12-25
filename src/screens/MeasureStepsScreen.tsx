@@ -732,8 +732,9 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const whoLine = fresh && (onForm || onSomeoneElse) && (
     <p className="eyebrow who-line">
       <span>
-        {/* The form first, then who (Cat, Dec 5: "Should be Womenswear, for me"), as the picker before it asks. */}
-        {form === 'menswear' ? 'Menswear' : 'Womenswear'}, {theirs ? `for ${theirName || 'someone else'}` : helper ? `for ${name.trim() || 'someone else'}` : 'for me'}
+        {/* Says what is happening, who is measured and for which form (Cat's 1B, Dec 25: "Womenswear, for me" read as a
+            label she couldn't place). */}
+        Measuring {theirs ? theirName || 'someone else' : helper ? name.trim() || 'someone else' : 'you'} for {form === 'menswear' ? 'menswear' : 'womenswear'}
       </span>
       <button type="button" className="later go who-change" aria-expanded={who} onClick={() => { setHelperPick(helper); setWho(true); }}>
         Change

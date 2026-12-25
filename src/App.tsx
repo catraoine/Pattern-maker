@@ -80,10 +80,14 @@ import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
+import { HousePet } from './ui/HousePet';
+import { openClosetAgain } from './ui/ClosetOpening';
+import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
+import { RoomGallery } from './ui/RoomGallery';
 import { ChapterFilm, doorFilmDue, markDoorFilmSeen } from './ui/ChapterFilm';
 import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
 import { WingFilm, type Wing } from './ui/WingFilm';
@@ -938,6 +942,11 @@ export default function App() {
     setStep('collection');
     window.scrollTo(0, 0);
   };
+  /** A piece on the Style room's rail: the closet opens, then the collection (Cat, Dec 25). */
+  const openClosetFromRail = () => {
+    openClosetAgain();
+    openCollectionFromTitle();
+  };
   /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
   // Style's Next on to Print lands on Print's page; back from choosing the fabric goes straight back to Cut it.
   const toPrintOrSew = () => (fabricReturning() ? setStep('sew') : nextChapter('export'));
@@ -1396,27 +1405,35 @@ export default function App() {
             <ChapterCover
               key={cover}
               name={CHAPTER_PAGE[cover].name}
-              room={CHAPTER_PAGE[cover].room}
+              room={atHour(CHAPTER_PAGE[cover].room)}
               inRoom={
-                cover === 'style' ? (
+                <>
+                  {cover === 'style' ? (
                   <>
                     <ArtNote />
-                    <RoomSecrets room="style-cover" />
+                    <RoomSecrets room="style-cover" onRail={openClosetFromRail} />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
+                    <NoteTag id="style" at={[0.568, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" stands={[100, 'the form']} />
+                  <NoteTag id="measure" at={[0.648, 0.29]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
-                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                  <>
+                    <RoomGallery wall="print" />
+                    <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                  </>
                 ) : (
                   <>
                     {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
+                    <RoomGallery wall="sew" />
                     <RoomSecrets room="sew-cover" />
-                    <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                    <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
-                )
+                )}
+                  {/* Last, as it walks in front of everything in the room (the layering check reads paint order from here). */}
+                  <HousePet room={cover} />
+                </>
               }
               onClose={() => setCover(undefined)}
               places={(cover === 'measure'

@@ -1,0 +1,60 @@
+/* The house's pets walking through a chapter room (Cat, Dec 25; src/ui/HousePet.tsx). Sizes and the floor line are
+   fractions of the room's square: its feet walk along the front of the floor, in front of every piece of furniture, so
+   nothing in the room ever stands over it. The four poses step through while the whole drawing glides across. */
+.house-pet {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  pointer-events: none;
+  animation: house-pet-cross var(--cross) linear both;
+}
+.house-pet i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-size: 400% 100%;
+  animation: house-pet-step var(--step) steps(4) infinite;
+}
+.house-pet-sphynx {
+  --cross: 5.2s;
+  --step: 0.68s;
+  --to: 441%; /* the room's width over the cat's: 1 / 0.227 */
+  width: 22.7%;
+  aspect-ratio: 600 / 400;
+  bottom: 3.6%;
+}
+.house-pet-sphynx i {
+  background-image: url('/rooms/pet-sphynx.webp');
+}
+/* The dragon is slower and lower, its belly near the floor. */
+.house-pet-dragon {
+  --cross: 7s;
+  --step: 0.8s;
+  --to: 511%; /* 1 / 0.196 */
+  width: 19.6%;
+  aspect-ratio: 520 / 188;
+  bottom: 3%;
+}
+.house-pet-dragon i {
+  background-image: url('/rooms/pet-dragon.webp');
+}
+/* From just past the left edge to just past the right, so it appears and leaves out of sight (the room's square clips it). */
+@keyframes house-pet-cross {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(var(--to));
+  }
+}
+@keyframes house-pet-step {
+  to {
+    background-position-x: 133.333%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .house-pet {
+    display: none;
+  }
+}
