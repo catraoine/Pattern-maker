@@ -88,10 +88,7 @@ function HomeScreenStep({ code }: { code: string }) {
   return (
     <div className="stack" role="region" aria-label="Put it on your home screen">
       <p className="small">Your code is in this page's address for now, so the icon opens straight into your tester account.</p>
-      <ol className="small">
-        <li>On an iPhone, tap Share, then Add to Home Screen.</li>
-        <li>On Android, open the browser's menu, then Add to Home screen.</li>
-      </ol>
+      <p className="small">On an iPhone, tap Share, then Add to Home Screen. On Android, open the browser's menu, then Add to Home screen.</p>
       <p className="muted small">Then come back and tap Done, so a link you copy from here doesn't carry your code.</p>
       <button type="button" className="secondary sm" onClick={() => show(false)}>
         Done
