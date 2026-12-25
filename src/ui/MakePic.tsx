@@ -31,6 +31,9 @@ interface Pic {
   box: string;
   edges: string[];
   lines: { d: string; kind: string }[];
+  /** Sleeves let down behind the body (a tile's drawing), with their own seams and stitching: drawn first, so the body
+   *  covers both where they pass behind it. */
+  behind?: { edges: string[]; lines: { d: string; kind: string }[] };
 }
 
 const path = (pts: { x: number; y: number }[], close = false) => pts.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)},${q.y.toFixed(1)}`).join('') + (close ? 'Z' : '');
@@ -60,8 +63,9 @@ const HANG = 0.21;
  * as wide as the garment, so the shirt and jacket were drawn at half the size of the others. Each sleeve (and the
  * stitching and cuffs drawn on it) turns about its shoulder point; the outline itself is the pattern's.
  */
-function hung(v: FlatView): FlatView {
-  if (!v.sleeves?.length) return v;
+function hung(v: FlatView): { v: FlatView; onSleeve: Set<number> } {
+  const onSleeve = new Set<number>();
+  if (!v.sleeves?.length) return { v, onSleeve };
   const sleeves = new Set(v.sleeves);
   const body = v.shapes.filter((_, i) => !sleeves.has(i)).flat();
   const mid = (Math.min(...body.map((q) => q.x)) + Math.max(...body.map((q) => q.x))) / 2;
@@ -75,38 +79,51 @@ function hung(v: FlatView): FlatView {
     const pts = mine.flatMap((i) => v.shapes[i]);
     const top = Math.min(...pts.map((q) => q.y));
     const o = pts.filter((q) => q.y < top + 1).sort((a, b) => side * (a.x - b.x))[0];
-    // The sleeve's line now: from the shoulder point to the middle of its far end.
-    const far = [...pts].sort((a, b) => Math.hypot(b.x - o.x, b.y - o.y) - Math.hypot(a.x - o.x, a.y - o.y))[0];
+    // The sleeve's line now: from the shoulder point to the middle of its far end (the points within a tenth of the
+    // farthest one's reach, averaged: the farthest alone is a corner of the cuff).
+    const reach = (q: { x: number; y: number }) => Math.hypot(q.x - o.x, q.y - o.y);
+    const most = Math.max(...pts.map(reach));
+    const end = pts.filter((q) => reach(q) >= most * 0.9);
+    const far = { x: end.reduce((a, q) => a + q.x, 0) / end.length, y: end.reduce((a, q) => a + q.y, 0) / end.length };
     const now = Math.atan2(side * (far.x - o.x), far.y - o.y);
-    if (now <= HANG) continue;
-    const t = side * (now - HANG);
+    const t = now > HANG ? side * (now - HANG) : 0;
     const outlines = mine.map((i) => v.shapes[i]);
     for (const i of mine) shapes[i] = v.shapes[i].map((q) => turn(q, o, t));
-    lines = lines.map((l) => {
-      const m = l.pts[Math.floor(l.pts.length / 2)];
-      return outlines.some((sh) => inside(m, sh)) ? { ...l, pts: l.pts.map((q) => turn(q, o, t)) } : l;
+    // A line is the sleeve's when its points' middle lies on the sleeve (a cuff seam's ends sit on the outline itself).
+    lines = lines.map((l, j) => {
+      const m = { x: l.pts.reduce((a, q) => a + q.x, 0) / l.pts.length, y: l.pts.reduce((a, q) => a + q.y, 0) / l.pts.length };
+      if (!outlines.some((sh) => inside(m, sh))) return l;
+      onSleeve.add(j);
+      return { ...l, pts: l.pts.map((q) => turn(q, o, t)) };
     });
   }
-  return { ...v, shapes, lines };
+  return { v: { ...v, shapes, lines }, onSleeve };
 }
 
 /** The front view of a flat, with a box fitted round it. With `hang`, its sleeves let down (a tile's drawing). */
 export function picOf(flat: Flat, hang = false): Pic {
-  const v = hang ? hung(flat.views[0]) : flat.views[0];
+  const { v, onSleeve } = hang ? hung(flat.views[0]) : { v: flat.views[0], onSleeve: new Set<number>() };
   const pts = v.shapes.flat();
   const xs = pts.map((q) => q.x);
   const ys = pts.map((q) => q.y);
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const pad = Math.max(x1 - x0, y1 - y0) * 0.04;
-  // The body first and the sleeves over it, as the flats are drawn everywhere else; let down, the sleeves go behind,
-  // so the body's armhole is the clean line where they meet and the crown no longer shows over the shoulder.
+  const box = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map((n) => n.toFixed(1)).join(' ');
   const sleeves = new Set(v.sleeves ?? []);
-  const order = v.shapes.map((_, i) => i).sort((a, b) => (hang ? -1 : 1) * (Number(sleeves.has(a)) - Number(sleeves.has(b))));
-  return {
-    box: [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map((n) => n.toFixed(1)).join(' '),
-    edges: order.map((i) => path(v.shapes[i], true)),
-    lines: v.lines.map((l) => ({ d: path(l.pts), kind: l.kind })),
-  };
+  const line = (l: FlatView['lines'][number]) => ({ d: path(l.pts), kind: l.kind });
+  // Let down, the sleeves go behind the body, so the body's armhole is the clean line where they meet and the crown
+  // no longer shows over the shoulder.
+  if (hang && sleeves.size) {
+    return {
+      box,
+      behind: { edges: v.shapes.filter((_, i) => sleeves.has(i)).map((sh) => path(sh, true)), lines: v.lines.filter((_, j) => onSleeve.has(j)).map(line) },
+      edges: v.shapes.filter((_, i) => !sleeves.has(i)).map((sh) => path(sh, true)),
+      lines: v.lines.filter((_, j) => !onSleeve.has(j)).map(line),
+    };
+  }
+  // The body first and the sleeves over it, as the flats are drawn everywhere else.
+  const order = v.shapes.map((_, i) => i).sort((a, b) => Number(sleeves.has(a)) - Number(sleeves.has(b)));
+  return { box, edges: order.map((i) => path(v.shapes[i], true)), lines: v.lines.map(line) };
 }
 
 // Drafted once, the first time the list is shown, and kept: the example body never changes.
@@ -132,6 +149,16 @@ export function FlatPic({ p, className }: { p: Pic; className: string }) {
   const clip = `makepic${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <svg className={className} viewBox={p.box} aria-hidden="true" focusable="false">
+      {p.behind && <Outlined part={p.behind} clip={`${clip}b`} />}
+      <Outlined part={p} clip={clip} />
+    </svg>
+  );
+}
+
+/** Outlines, then their seams and darts kept inside them. */
+function Outlined({ part: p, clip }: { part: { edges: string[]; lines: { d: string; kind: string }[] }; clip: string }) {
+  return (
+    <>
       {/* The seams and darts kept inside the outline: a side dart starts on the side seam, and at this size its end
           showed past the edge. */}
       <defs>
@@ -149,6 +176,6 @@ export function FlatPic({ p, className }: { p: Pic; className: string }) {
           <path key={i} className={`pic-${l.kind}`} d={l.d} />
         ))}
       </g>
-    </svg>
+    </>
   );
 }

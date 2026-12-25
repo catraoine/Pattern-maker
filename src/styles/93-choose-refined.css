@@ -13,11 +13,13 @@ main .make-starts > button.make-start {
   min-height: 68px !important;
   padding: 12px 4px 12px 0 !important;
   border: 0 !important;
-  border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
+  border-top: 1px solid rgb(242 236 224 / 0.28) !important;
   background: transparent !important;
 }
-main .make-starts > button.make-start:first-of-type {
-  border-top: 1px solid rgb(242 236 224 / 0.28) !important;
+/* Each group's last row closes with a rule too: the row just before the next heading (a tester's own pieces, then the
+   ways in, each end so). */
+main .make-starts > button.make-start:has(+ p.make-or) {
+  border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
 }
 main .make-starts > button.make-start:hover {
   background: rgb(242 236 224 / 0.04) !important;
@@ -40,18 +42,18 @@ main .make-starts > button.make-start .make-start-go {
   color: var(--gild) !important;
   font-weight: 300 !important;
 }
-/* Side by side on a laptop: the two columns apart, and the second column's first row ruled on top too. */
+/* Side by side on a laptop: the two columns apart, and the last row of each column closed. */
 @media (min-width: 1100px) {
   .make-starts {
     column-gap: 48px !important;
   }
-  main .make-starts > button.make-start:nth-of-type(2) {
-    border-top: 1px solid rgb(242 236 224 / 0.28) !important;
+  main .make-starts > button.make-start:has(+ button.make-start + p.make-or) {
+    border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
   }
 }
 @media (min-width: 1500px) {
-  main .make-starts > button.make-start:nth-of-type(-n + 4) {
-    border-top: 1px solid rgb(242 236 224 / 0.28) !important;
+  main .make-starts > button.make-start:is(:has(+ * + * + p.make-or), :has(+ * + * + * + p.make-or)) {
+    border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
   }
 }
 
