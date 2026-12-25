@@ -1649,10 +1649,6 @@ export default function App() {
               values={measured}
               onUnit={(unit) => setSaved({ ...saved, unit })}
               onValues={setValues}
-              onTypeAll={() => {
-                setTypeAll(true);
-                setStep('measure');
-              }}
               helped={person.helped}
               weight={person.weight}
               onWeight={(weight) => setAccount(updatePerson(account, person.id, { weight }))}

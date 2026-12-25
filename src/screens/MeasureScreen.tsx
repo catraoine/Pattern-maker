@@ -1,11 +1,11 @@
-import { useState } from 'react';
-import { fmtMeasure, measureInches, typedLength } from '../units';
+import { fmtMeasure } from '../units';
 import { Check, Garment, MeasurementId, MeasurementValues, Unit, fieldsFor, secondLooks, worded } from '../measurements';
 import { GarmentDrop } from '../ui/GarmentSwitch';
 import { GARMENT_NAME } from '../measureFlow';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { ME, formOf, type Account, type Person } from '../account';
 import { DoubleChecks, WrongValue } from './MeasureStepsScreen';
+import { TypeRow } from '../ui/TypeRow';
 
 interface Props {
   account: Account & { people: Person[]; active: string };
@@ -60,8 +60,6 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
   // for all the measurements, not back and forth between pages). The height keeps its own page: it is asked in feet
   // and inches there.
   const typing = typingAsked && !!onType;
-  const [unread, setUnread] = useState<MeasurementId>();
-  const [focused, setFocused] = useState<MeasurementId>();
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -116,48 +114,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
               </button>
             </li>
           )}
-          {rows.map((f) => {
+          {/* While typing, the closer fit's own ones have boxes too: the row that adds them is a trip to other pages. */}
+          {(typing ? fields : rows).map((f) => {
             const v = values[f.id];
-            if (typing && onType && f.id !== 'height') {
-              // Kept as it is typed, not when the box is left: kept on leaving, the last number moved the buttons under
-              // a finger already on its way to them (the page's foot changes once all are in), and that tap was lost.
-              const keep = (text: string) => {
-                const cm = text.trim() ? typedLength(text, unit) : undefined;
-                if (cm !== undefined && !Number.isFinite(cm)) return;
-                const tenth = cm === undefined ? undefined : Math.round(cm * 10) / 10;
-                if (tenth !== v) onType(f.id, tenth);
-              };
-              // A number half typed ("7" on the way to "76") is out of range for a moment: its reason waits until the box
-              // is left, so it doesn't flicker under every keystroke.
-              const said = focused !== f.id;
-              return (
-                <li key={f.id} className="type-row">
-                  <label>
-                    <span>{worded(f.label, form)}</span>
-                    <span className="type-box">
-                      <input
-                        key={`${f.id}-${unit}`}
-                        type="text"
-                        inputMode="decimal"
-                        autoComplete="off"
-                        defaultValue={v === undefined ? '' : String(unit === 'cm' ? v : measureInches(v))}
-                        aria-invalid={(said && (unread === f.id || !!wrong(f.id))) || undefined}
-                        onFocus={() => setFocused(f.id)}
-                        onChange={(e) => keep(e.currentTarget.value)}
-                        onBlur={(e) => {
-                          const text = e.currentTarget.value;
-                          setFocused(undefined);
-                          setUnread(text.trim() && !Number.isFinite(typedLength(text, unit)) ? f.id : unread === f.id ? undefined : unread);
-                        }}
-                      />
-                      <span className="type-unit">{unit}</span>
-                    </span>
-                  </label>
-                  {said && unread === f.id && <p className="msg error check-reason">Type a number, like {unit === 'cm' ? '76' : '30½'}.</p>}
-                  {said && problem?.id === f.id && <p className="msg error check-reason">{problem.message}</p>}
-                </li>
-              );
-            }
+            if (typing && onType && f.id !== 'height')
+              return <TypeRow key={f.id} id={f.id} label={worded(f.label, form)} note={f.optional ? 'for a closer fit' : undefined} value={v} unit={unit} error={wrong(f.id)?.message} onType={(cm) => onType(f.id, cm)} />;
             return (
               <li key={f.id}>
                 <button type="button" onClick={() => onMeasure([f.id])}>
@@ -168,8 +129,7 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
               </li>
             );
           })}
-          {/* Not while typing: it appeared as the last box was left, and moved the buttons under a finger on its way to
-              them, so that tap was lost. */}
+          {/* Not while typing: its measurements have boxes of their own then. */}
           {extra.length > 0 && !missing.length && !typing && (
             <li className="closer">
               <button type="button" onClick={() => onMeasure(extra.map((f) => f.id))}>

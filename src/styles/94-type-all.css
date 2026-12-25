@@ -65,3 +65,18 @@
   position: absolute;
   inset: -12px -6px;
 }
+/* "for a closer fit" after the name of a measurement the garment can draft without. */
+.check-list li.type-row .type-note {
+  font-size: 13px;
+  color: var(--muted);
+}
+/* The boxes on a measuring page: the same rows, on the page's own column. */
+.measure-step .check-list.type-list {
+  /* A laptop's page is wide: the boxes stay on the reading column, near their names. */
+  max-width: var(--read-col, 560px);
+  /* One column: a laptop's list of choices sits in three, which split the names over lines beside their boxes. */
+  display: block !important;
+  margin: 8px 0 20px;
+  padding: 0;
+  list-style: none;
+}
