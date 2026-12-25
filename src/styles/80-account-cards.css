@@ -1,39 +1,37 @@
-/* Your account as chalk cards (Cat, Dec 11): each section is a chalk card on the wall, shut to its name and summary,
-   and pops open in place when tapped. Same sections, same order, same contents: only the look changes. Inside a card
-   the colours flip to ink on chalk, the way the style windows do (34-chalk-windows.css), so every control keeps
-   reading. */
+/* Your account as plain rows on black (Cat's 7B on the Less cartoonish sheet, Dec 24, replacing the chalk cards of
+   Dec 11): each section shut to its name and summary between champagne hairlines, the name in the reading face in
+   sentence case, and it pops open in place when tapped. Same sections, same order, same contents: only the look
+   changes. The heavy caps on chalk tiles read as cartoonish. */
 .account .folds {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 0;
 }
 .account .folds > .fold {
-  --chalk: #dcd5c7;
-  --ink: #1d1a17;
-  --gild: #2a2622;
-  --gild-glow: #1d1a17;
-  --muted: #5e5547;
-  --line-strong: #2a2622;
-  --guide: #b9b2a4;
-  --fg: #1d1a17;
   color: var(--ink);
-  background: var(--chalk);
+  background: transparent;
   border: 0 !important;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 8px 22px rgba(0, 0, 0, 0.35);
-  padding: 0 16px;
-  transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+  border-top: 1px solid rgb(207 185 142 / 0.55) !important;
+  box-shadow: none;
+  padding: 0;
 }
-.account .folds > .fold:has(details[open]) {
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08), 0 14px 34px rgba(0, 0, 0, 0.45);
-}
-.account .folds > .fold :is(h2, button, a, label, p, li, dt, dd, span) {
-  color: inherit;
+.account .folds > .fold:last-child {
+  border-bottom: 1px solid rgb(207 185 142 / 0.55) !important;
 }
 .account .folds > .fold .fold-sum {
   color: var(--muted);
+  font-weight: 400;
+}
+/* Help & feedback opens a page, so its row is a button: the same words and padding as the folds round it. */
+.account .folds > .fold.fold-go > button {
+  padding: 8px 0;
 }
 .account .folds > .fold > details > summary::after {
-  color: var(--ink);
+  color: var(--gild);
+}
+/* Nothing saved yet says so in words; the dashed dress outline beside it read as clip art. */
+.account .empty-saved .calico-sheet {
+  display: none;
 }
 /* The pop: the contents rise into place as the card opens. */
 .account .folds > .fold > details[open] > .fold-in {
@@ -54,26 +52,27 @@
     animation: none;
   }
 }
-/* Fields and boxed buttons inside take ink edges on chalk. */
-.account .folds > .fold :is(input, select, textarea) {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.35);
-  border-color: var(--line-strong);
-}
-.account .folds > .fold :is(button.primary, .primary) {
-  background: var(--ink);
-  color: var(--chalk);
-  border-color: var(--ink);
-}
 @media (min-width: 1100px) {
   .account .folds {
     display: grid !important;
-    gap: 14px 18px;
+    gap: 0 28px;
+  }
+  /* Two columns: each column's last row closes with its own hairline. */
+  .account .folds > .fold {
+    border-bottom: 1px solid rgb(207 185 142 / 0.55) !important;
+    margin-bottom: -1px;
   }
 }
-/* The card titles at a calmer size: the chalk already marks each section. */
-html body main .account .folds > .fold > details > summary h2 {
-  font-size: 17px;
+/* The section names in the reading face, sentence case, at a calm size. */
+html body main .account .folds > .fold > details > summary h2,
+html body main .account .folds > .fold.fold-go > button h2 {
+  font-family: var(--sans);
+  font-stretch: 100%;
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
 }
 /* The fit tester call-out: a handwritten line on the wall above the cards, with one outlined button. */
 .tester-callout {

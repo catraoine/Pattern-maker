@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo, useState } from 'react';
 import type { SewingGuide } from '../engine/instructions';
 import type { Printable } from '../screens/ExportScreen';
 import { TechFlatView } from './TechFlatView';
+import { frontOf } from '../engine/flat';
 import { guideDrawings, stepFrames } from '../engine/stepFrames';
 import { stepLines } from '../engine/stepLines';
 import { inCm } from '../units';
@@ -37,6 +38,7 @@ export function WrittenSteps({ guide, sew }: { guide: SewingGuide; sew?: { made:
           pieces={sew.made.pieces}
           lays={sew.made.lays}
           flat={sew.made.flat ? <TechFlatView flat={sew.made.flat} title={sew.title} /> : null}
+          front={sew.made.flat ? <TechFlatView flat={frontOf(sew.made.flat)} title={sew.title} /> : null}
           title={sew.title}
           // The place is kept by title and steps, as on Sew (weekly review, Nov 30): by title alone, two different files
           // with the same name shared one place and one set of ticks.

@@ -25,6 +25,19 @@ const DOOR: Record<Room, [number, number, number, number]> = {
   sew: [0.435, 0.151, 0.132, 0.124],
 };
 
+// The hall lamp on each floor of house-lines.webp, the bulb's middle as a share of the drawing: the camera passes them
+// as it goes up, and the one on its floor lights while the rest go out (Cat, Dec 24: "lights should be going on and off
+// as we go up the house, in hall"). 'hall' is the ground floor, lit with the front door.
+const LAMP: Record<Room | 'hall', [number, number]> = {
+  hall: [0.482, 0.836],
+  measure: [0.6305, 0.6634],
+  style: [0.4032, 0.491],
+  print: [0.6307, 0.3183],
+  sew: [0.3945, 0.1937],
+};
+
+const BELOW: Record<Room, Room | 'hall'> = { measure: 'hall', style: 'measure', print: 'style', sew: 'print' };
+
 // Every line is true of the app today: the measuring note's friend, Print's copy shop sizes, Sew's step by step.
 const STEPS: { title: string; line: string; room?: Room; go?: string; house?: true }[] = [
   { title: 'Welcome to the Maison', line: 'Your pattern is made here, room by room, to your own measurements.', go: 'Enter' },
@@ -115,6 +128,13 @@ export function WelcomeJourney({ onDone, onHouse }: { onDone: () => void; onHous
         <div className="wj-house" style={{ transform: move }}>
           <img src="/rooms/house-lines.webp" alt="" />
           {at === 0 && <span className="wj-glow front" aria-hidden="true" />}
+          {(Object.keys(LAMP) as (Room | 'hall')[]).map((l) => {
+            const [x, y] = LAMP[l];
+            // The lamp lit is the hall's just below the open room: its own floor's lamp hangs behind the opened door's leaf,
+            // so out of sight. Every lamp on for the last page, the whole house to find your way round.
+            const on = step.house || l === (step.room ? BELOW[step.room] : 'hall');
+            return <span key={l} className={on ? 'wj-lamp on' : 'wj-lamp'} style={{ left: `${x * 100}%`, top: `${y * 100}%` }} aria-hidden="true" />;
+          })}
           {(Object.keys(DOOR) as Room[]).map((r) => {
             const [x, y, w, h] = DOOR[r];
             const open = r === step.room;

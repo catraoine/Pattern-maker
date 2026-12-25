@@ -32,11 +32,25 @@
     height: 48px;
   }
 }
-/* Numbers in plain type (Cat, Dec 10: "Numbers not formatted properly"): the hand's 5 and full stop came from the plain
-   type, so a number like 65 mixed two hands. Number boxes are written wholly in the plain type; words keep the hand. */
+/* Numbers in a hand of their own (Cat's 2A, Dec 24: handwritten while typing, printed once saved). Reenie Beanie's 5
+   and full stop came from the plain type, so a number like 65 mixed two hands (Cat, Dec 10: "Numbers not formatted
+   properly") and the boxes went plain. Caveat writes every figure and its full stop clearly in one hand, close to the
+   words' loose hand. Caveat, The Caveat Project Authors 2014, SIL Open Font License 1.1. */
+@font-face {
+  font-family: 'Scribble Figures';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/caveat-latin-400-normal.woff2') format('woff2');
+  size-adjust: 135%;
+}
 .main :is(input[inputmode='decimal'], input[inputmode='numeric'], input[type='number']),
 .main .ft-in-size::after {
-  font-family: var(--sans);
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
+  font-family: 'Scribble Figures', var(--sans);
+  letter-spacing: 0.02em;
+}
+/* The hand's own line is taller than the plain type's, so the measuring box grew from 68 to 96px on a laptop: held to the
+   plain type's line, the box keeps its height (the phone's 48px line above still wins there). */
+.main :where(input[inputmode='decimal'], input[inputmode='numeric'], input[type='number']) {
+  line-height: 1.21;
 }

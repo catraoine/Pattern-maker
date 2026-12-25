@@ -24,6 +24,8 @@ interface Props {
   lays: Lay[];
   /** The finished garment, front and back, for the steps that finish it. */
   flat: ReactNode;
+  /** The front alone, for Finished; the flat stands in where there is none. */
+  front?: ReactNode;
   title: string;
   /** What to call it when it is finished: the look's name or the garment's (the title is the whole description). */
   name?: string;
@@ -45,7 +47,7 @@ interface Props {
 /** What scrolls a step's words: their own column on a computer (it scrolls there), else the whole step. */
 const scrollerOf = (words: HTMLElement | null, box: HTMLElement | null) => (words && /auto|scroll/.test(getComputedStyle(words).overflowY) ? words : box);
 
-export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = title, keep, inCm, from, muslin, tester, onClose }: Props) {
+export function SewingMode({ steps, pieces, lays, flat, front, fabric, title, name = title, keep, inCm, from, muslin, tester, onClose }: Props) {
   const [at, setAt] = useState(() => {
     if (from === undefined) return readAt(keep, steps.length);
     saveAt(keep, from);
@@ -264,7 +266,7 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
           </li>
         ))}
       </ol>
-      {done && <SewFinished flat={flat} fabric={fabric} name={name} tester={tester} onClose={onClose} />}
+      {done && <SewFinished flat={front ?? flat} fabric={fabric} name={name} tester={tester} onClose={onClose} />}
     </div>,
     document.body,
   );

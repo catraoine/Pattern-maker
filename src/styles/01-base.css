@@ -496,13 +496,25 @@ button.secondary {
   }
 }
 
-/* A tap flashes champagne while the finger is down, and lets go with it, so nothing sticks; the same on every
-   button in the app (Cat, 2026-10-25) */
-button.primary:active:not(:disabled),
-button.secondary:active:not(:disabled) {
-  background: var(--gild);
-  color: var(--paper);
+/* The phone's own tap highlight off: on Android it laid a blue box over the black Begin, which read as teal, a colour
+   used nowhere else (cold read, Dec 22). Only on the buttons that flash champagne below, the app's own sign of a
+   press; links, tabs and rows keep the phone's highlight until they have a press look of their own. */
+button.primary,
+button.secondary {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A press turns the button to ink with champagne words and edge while the finger is down, and lets go with it, so
+   nothing sticks; the same on every button in the app. It was a champagne flash (Cat, 2026-10-25), which showed
+   nothing on the buttons already champagne, so only the phone's blue flicker was left (Cat's 1A, Dec 24). */
+/* :root twice lifts it over each button's own fill (Next, Download, Make this look) and the hover's lighter gold, which
+   a mouse always has while it clicks; otherwise the champagne words sat on champagne. */
+:root:root button:is(.primary, .secondary):active:not(:disabled) {
+  background: #050505;
+  color: var(--gild);
+  -webkit-text-fill-color: var(--gild);
   border-color: var(--gild);
+  filter: none;
 }
 
 button.primary:disabled,
