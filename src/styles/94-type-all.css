@@ -1,0 +1,67 @@
+/* Every number in its own box on Measure's one list (BH15, a round 1 tester, Dec 25: one page for all the
+   measurements). Each row keeps the list's own line and height; the number sits where it is read, at the right, in a
+   box with a fine underline and its unit after it, as the measuring pages' own box. */
+.check-list li.type-row label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  color: var(--ink);
+}
+.check-list li.type-row .type-box {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.check-list li.type-row input {
+  width: 5.5em;
+  min-height: 36px;
+  padding: 4px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--gild);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  text-align: right;
+}
+.check-list li.type-row input:focus {
+  outline: none;
+  border-bottom-color: var(--gild-glow);
+  box-shadow: 0 1px 0 var(--gild-glow);
+}
+.check-list li.type-row input[aria-invalid] {
+  border-bottom-color: var(--error, #e07a6a);
+}
+.check-list li.type-row .type-unit {
+  font-size: 13px;
+  color: var(--muted);
+}
+/* The switch to and from the boxes: a quiet link under the list, on its left edge. */
+.main .measure-list button.later.type-toggle {
+  display: block;
+  align-self: flex-start;
+  width: auto;
+  margin: 12px 0 0;
+  padding-inline: 0;
+  text-align: left;
+}
+/* Beside How to do it on the first measuring page, at the row's right end, so the page keeps its height. */
+.main .measure-step .how-row button.later.type-all {
+  position: relative;
+  margin: 0 0 0 auto !important;
+  align-self: center;
+  min-height: 0 !important;
+  padding-block: 0 !important;
+  white-space: nowrap;
+}
+/* Its tap area reaches past the words without making the row taller. */
+.main .measure-step .how-row button.later.type-all::before {
+  content: '';
+  position: absolute;
+  inset: -12px -6px;
+}

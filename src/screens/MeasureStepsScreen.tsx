@@ -44,6 +44,8 @@ import { Term } from '../ui/Term';
 import { LooksLikeYou } from '../ui/LooksLikeYou';
 
 interface Props {
+  /** Opens Measure's list with a box for every number, for someone who has them already. */
+  onTypeAll?: () => void;
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
       on the house looks, or on the Eras shelf from that button. */
   onLooks?: (shelf?: 'house' | 'eras') => void;
@@ -158,7 +160,7 @@ const toTake = (values: MeasurementValues, id: MeasurementId) => {
   return x === undefined || Number.isNaN(x) || (!!f?.hard && (x < f.hard[0] || x > f.hard[1]));
 };
 
-export function MeasureStepsScreen({ testerCode, garment: current, unit, values, onUnit, onValues, helped = [], weight, onWeight, onDone, start, opening, onSomeoneElse, onAskThem, onKeepSafe, theirs, theirName, onSkip, onLater, form = 'womenswear', onForm, onIdea, onPhoto, onLooks, onTesterPiece, onMade, onNews, onPage, unused = () => [], asks = () => [], named = (g) => GARMENT_NAME[g] }: Props) {
+export function MeasureStepsScreen({ testerCode, garment: current, unit, values, onUnit, onValues, helped = [], weight, onWeight, onDone, start, opening, onSomeoneElse, onAskThem, onKeepSafe, theirs, theirName, onSkip, onLater, form = 'womenswear', onForm, onIdea, onPhoto, onLooks, onTesterPiece, onMade, onNews, onPage, onTypeAll, unused = () => [], asks = () => [], named = (g) => GARMENT_NAME[g] }: Props) {
   const aimed = start?.kind === 'for' ? start.garment : undefined;
   // Opened again after leaving partway through a piece's measurements: the list carries on with that piece.
   const carryOn = aimed ?? (!start || start.kind === 'resume' ? leftPartway(values, form, unused) : undefined);
@@ -808,6 +810,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   return (
     <MeasurePage
       key={`${page.kind}-${id}`}
+      typeAll={page.kind === 'base' && at === 0 && !page.back ? onTypeAll : undefined}
       who={(page.kind === 'base' && at === 0 && !page.back && (
         // Said up front, so the garment's own measurements after What to make don't read as the goalposts moving (Cat's
         // 3B, Dec 21; cold walk, Dec 20: "5 measurements", then 7 more for a dress).
@@ -1218,7 +1221,10 @@ export function MeasurePage({
   who,
   whoWindow,
   tapeFirst,
+  typeAll,
 }: {
+  /** On the first page: opens Measure's list with a box for every number, for someone who has them already. */
+  typeAll?: () => void;
   /** Who it is for and the form, a quiet line over the first measurement, and the window Change opens. */
   who?: ReactNode;
   whoWindow?: ReactNode;
@@ -1395,6 +1401,14 @@ export function MeasurePage({
         <button type="button" className="later go how-link" aria-expanded={how} onClick={() => setHow(true)}>
           How to do it <span aria-hidden="true">›</span>
         </button>
+        {/* For someone who has their numbers already, one page with a box for each, not a page each (a round 1
+            tester, Dec 25: "one page for all measurements instead of going back and forth"). In this row, beside How to
+            do it, so the first page still fits a short phone without scrolling. */}
+        {typeAll && (
+          <button type="button" className="later type-all" onClick={typeAll}>
+            Type all at once
+          </button>
+        )}
       </p>
       <form
         className="measure-entry"

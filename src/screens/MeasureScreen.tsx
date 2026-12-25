@@ -1,4 +1,5 @@
-import { fmtMeasure } from '../units';
+import { useState } from 'react';
+import { fmtMeasure, measureInches, typedLength } from '../units';
 import { Check, Garment, MeasurementId, MeasurementValues, Unit, fieldsFor, secondLooks, worded } from '../measurements';
 import { GarmentDrop } from '../ui/GarmentSwitch';
 import { GARMENT_NAME } from '../measureFlow';
@@ -38,6 +39,12 @@ interface Props {
   onExample?: () => void;
   /** Measurements this piece's style doesn't use (a vest has no sleeves, so no arms), left off the list. */
   unused?: MeasurementId[];
+  /** Keeps a number typed straight into the list, in cm (undefined when its box is emptied). */
+  onType?: (id: MeasurementId, cm: number | undefined) => void;
+  /** Every number in a box to type (from Type all at once on the first measuring page, or the link under the list).
+   *  Kept by the app, so it holds when the page is drawn afresh as the numbers come in. */
+  typing?: boolean;
+  onTyping?: (on: boolean) => void;
 }
 
 const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
@@ -48,7 +55,13 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 /** "a", "a and b", "a, b and c". */
 const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, onPhoto, onStyle, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample }: Props) {
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, onPhoto, onStyle, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample, onType, typing: typingAsked = false, onTyping }: Props) {
+  // Every number in its own box on this one page, for someone who has them already (a round 1 tester, Dec 25: one page
+  // for all the measurements, not back and forth between pages). The height keeps its own page: it is asked in feet
+  // and inches there.
+  const typing = typingAsked && !!onType;
+  const [unread, setUnread] = useState<MeasurementId>();
+  const [focused, setFocused] = useState<MeasurementId>();
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -105,6 +118,46 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
           )}
           {rows.map((f) => {
             const v = values[f.id];
+            if (typing && onType && f.id !== 'height') {
+              // Kept as it is typed, not when the box is left: kept on leaving, the last number moved the buttons under
+              // a finger already on its way to them (the page's foot changes once all are in), and that tap was lost.
+              const keep = (text: string) => {
+                const cm = text.trim() ? typedLength(text, unit) : undefined;
+                if (cm !== undefined && !Number.isFinite(cm)) return;
+                const tenth = cm === undefined ? undefined : Math.round(cm * 10) / 10;
+                if (tenth !== v) onType(f.id, tenth);
+              };
+              // A number half typed ("7" on the way to "76") is out of range for a moment: its reason waits until the box
+              // is left, so it doesn't flicker under every keystroke.
+              const said = focused !== f.id;
+              return (
+                <li key={f.id} className="type-row">
+                  <label>
+                    <span>{worded(f.label, form)}</span>
+                    <span className="type-box">
+                      <input
+                        key={`${f.id}-${unit}`}
+                        type="text"
+                        inputMode="decimal"
+                        autoComplete="off"
+                        defaultValue={v === undefined ? '' : String(unit === 'cm' ? v : measureInches(v))}
+                        aria-invalid={(said && (unread === f.id || !!wrong(f.id))) || undefined}
+                        onFocus={() => setFocused(f.id)}
+                        onChange={(e) => keep(e.currentTarget.value)}
+                        onBlur={(e) => {
+                          const text = e.currentTarget.value;
+                          setFocused(undefined);
+                          setUnread(text.trim() && !Number.isFinite(typedLength(text, unit)) ? f.id : unread === f.id ? undefined : unread);
+                        }}
+                      />
+                      <span className="type-unit">{unit}</span>
+                    </span>
+                  </label>
+                  {said && unread === f.id && <p className="msg error check-reason">Type a number, like {unit === 'cm' ? '76' : '30½'}.</p>}
+                  {said && problem?.id === f.id && <p className="msg error check-reason">{problem.message}</p>}
+                </li>
+              );
+            }
             return (
               <li key={f.id}>
                 <button type="button" onClick={() => onMeasure([f.id])}>
@@ -115,7 +168,9 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
               </li>
             );
           })}
-          {extra.length > 0 && !missing.length && (
+          {/* Not while typing: it appeared as the last box was left, and moved the buttons under a finger on its way to
+              them, so that tap was lost. */}
+          {extra.length > 0 && !missing.length && !typing && (
             <li className="closer">
               <button type="button" onClick={() => onMeasure(extra.map((f) => f.id))}>
                 {/* Which ones, by name (clarity review A5, Nov 22: "Add 2 more" left readers hunting for the two). */}
@@ -124,6 +179,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
             </li>
           )}
         </ul>
+        {onType && onTyping && (
+          <button type="button" className="later type-toggle" onClick={() => onTyping(!typing)}>
+            {typing ? 'Done typing' : 'Type them all on this page'}
+          </button>
+        )}
         {!problem && <DoubleChecks checks={doubts} />}
         {looks.length > 0 && (
           <div className="second-looks" role="status" aria-labelledby="looks-title">
