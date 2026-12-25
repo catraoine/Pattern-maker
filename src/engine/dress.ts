@@ -4,6 +4,7 @@
 // to front and back to back, and its darts sit under the bodice's so they run on as one line through
 // the seam. One long zip opens the centre back from the neck to below the waist; a shirt dress buttons
 // down the front instead, from the neck through the waist seam and on down the skirt.
+import { buttonShiftAllowed } from './buttonShift';
 import { rucheFor, spread } from './ruche';
 import { P, add, len, mul, p, sub, taggedLength, unit } from './geometry';
 import type { Piece } from './piece';
@@ -208,6 +209,7 @@ const BIAS_DROP = 3;
 function noSeamDress(m: DressMeasurements, bodiceStyle: Partial<BodiceStyle>, skirtStyle: Partial<SkirtStyle>, cut: NoSeam): DressDraft {
   // A bias slip dress is drafted as a shift, then each piece is cut whole on the bias (see biasCut).
   const kind: 'sheath' | 'shift' = cut === 'bias' ? 'shift' : cut;
+  const buttonFront = buttonShiftAllowed(bodiceStyle, { ...skirtStyle, noSeam: cut });
   const plain: Partial<SkirtStyle> = { ...skirtStyle, silhouette: 'straight', pleats: undefined, godets: undefined, flounce: undefined, asymHem: undefined, pockets: undefined, hem: undefined, flareCm: undefined, shape: undefined, ruched: undefined };
   // (A look's own long hem, set in cm clear of the floor: the bias slip's, cut above the ankle so it still clears the
   // floor once the bias has dropped. Measured up from the floor, not as a share of the way to the knee: on a body
@@ -219,7 +221,7 @@ function noSeamDress(m: DressMeasurements, bodiceStyle: Partial<BodiceStyle>, sk
     dropCm: undefined,
     hem: undefined,
     peplum: 'none',
-    closure: 'back_zip',
+    closure: buttonFront ? 'front_buttons' : 'back_zip',
     // A dress's hem: deeper than a top's, the weight helps it hang.
     // (A bias slip's is its narrow rolled hem and the spare to level it after it has hung.)
     hemAllowance: skirtStyle.hemAllowance ?? (cut === 'bias' ? SLIP_HEM : 4),
@@ -276,12 +278,13 @@ function noSeamDress(m: DressMeasurements, bodiceStyle: Partial<BodiceStyle>, sk
     };
   }
   return {
-    bodice,
+    bodice: buttonFront ? { ...bodice, zipCm: 0 } : bodice,
     skirt,
     pieces,
-    zipCm: bodice.zipCm,
-    zipBelowWaist: zipBelow,
-    ...(ring < m.full_hip - HIP_CLEAR ? { overHead: true } : {}),
+    // A button front opens all the way down, so it has no zip and never goes on over the head.
+    zipCm: buttonFront ? 0 : bodice.zipCm,
+    zipBelowWaist: buttonFront ? 0 : zipBelow,
+    ...(!buttonFront && ring < m.full_hip - HIP_CLEAR ? { overHead: true } : {}),
     lengthCm: bodice.backLength,
     noSeam: kind,
     seamDrop: 0,

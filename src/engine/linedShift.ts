@@ -16,7 +16,7 @@ export function withLinedShiftHem(g: SewingGuide, hemCm: number): SewingGuide {
       : [
           {
             title: 'Hem the dress',
-            text: `Try the dress on and check the length. Overlock or zigzag the raw edge of the hem, then press up the whole ${hemCm} cm hem allowance along the hem line, easing in any fullness with steam. Catch-stitch it to the dress by hand, catching only a thread or two of the outside so nothing shows, the stitches loose so the hem never puckers. The deep hem's weight helps the dress hang straight.`,
+            text: `Try the dress on and check the length. Look in a mirror from the side too: the hem should hang level from front to back. If the front rides up, pin the hem level and chalk the new line, turning up less at the centre front and the whole ${hemCm} cm at the side seams. Overlock or zigzag the raw edge of the hem, then press up the whole ${hemCm} cm hem allowance along the hem line, or along your chalked line if you levelled it, easing in any fullness with steam. Catch-stitch it to the dress by hand, catching only a thread or two of the outside so nothing shows, the stitches loose so the hem never puckers. The deep hem's weight helps the dress hang straight.`,
           },
           {
             title: 'Hem the lining',

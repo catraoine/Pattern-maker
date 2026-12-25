@@ -1209,7 +1209,11 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     if (gm && grainLine.length) {
       const own = labs.filter((l) => !furniture.includes(l));
       const names = own.filter((l) => l.rank === 3 && l !== gm.word).map((l) => l.box);
-      if (names.some((box) => overlaps(box, grainLine[0])))
+      // Or a curved band's own word (CENTRE FRONT), which has little room to move along the curve and can settle onto the
+      // arrow: it did on a small Black Pleated Skirt's waistband, with no seam name on the arrow to move it (Dec 22).
+      // Bands only: a skirt's pleat words are meant to run across its arrow.
+      const words = pc.meta.curved ? own.filter((l) => l.rank === 2 && l !== gm.word && !l.offArrow).map((l) => l.box) : [];
+      if ([...names, ...words].some((box) => overlaps(box, grainLine[0])))
         moveGrain(gm, own, [...fixtures.filter((x) => !arrow.includes(x)), ...diamonds.map((d) => ({ ...d, hw: 0.8, hh: 0.8 }))], footers, stitch, (from, to) => {
           fixtures.splice(fixtures.indexOf(from), 1, to);
           arrow.splice(arrow.indexOf(from), 1, to);

@@ -24,6 +24,8 @@ test('the shop cards and the flat drawing keep their words at 11px or more', asy
   await startWithExample(page);
   await goTab(page, 'Fabric');
   await main.getByRole('radiogroup', { name: 'Fabric for the sketch' }).getByRole('radio', { name: 'Cotton' }).click();
+  // The shop listings fold under "Shop cotton +" (Cat's 3B, Dec 23).
+  await main.getByRole('button', { name: /^Shop cotton/ }).click();
   const cards = main.getByRole('radiogroup', { name: 'Cotton you can buy' }).locator('.shopfab-text :is(b, span)');
   await expect(cards.first()).toBeVisible();
   expect(small(await pxOf(cards))).toEqual([]);
