@@ -831,7 +831,8 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
         // Back to measuring after What to make, said plainly on every size (clarity review A4, Nov 22: readers thought
         // measuring was over, and the computer showed no count at all).
         <p className="extra-intro">
-          {ids.length === 1 ? 'One more measurement' : `${ids.length} more measurements`} for your {named(g)}
+          {/* "Starting with this one", as "7 more" beside "Dress, 1 of 7" read as seven after this page (round 2 walk, Dec 22). */}
+          {ids.length === 1 ? `One more measurement for your ${named(g)}, this one` : `${ids.length} more measurements for your ${named(g)}, starting with this one`}
         </p>
       ))}
       whoWindow={whoWindow}
