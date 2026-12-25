@@ -48,8 +48,8 @@ notes, links. Only a whole card that is centred as one (the welcome card) centre
 Nothing inside a step is indented unless it sits in a box that is drawn (a fill or an edge); an invisible box gets no
 padding. Words that share a row share a baseline (Draw beside the size words, view tabs side by side).
 
-**Line endings.** A row's name keeps its line; the words beside it wrap instead. A hyphenated word ("A-line",
-"low-rise") never breaks at its hyphen (`KeepHyphens`).
+**Line endings.** A row's name keeps its line; the words beside it wrap instead. A short hyphenated word ("A-line",
+"T-shirt") never breaks at its hyphen (`KeepHyphens`); a long one may, rather than run past its box.
 
 **Spacing.** Steps of 4, 8, 12, 16, 24, 32 and 48 px. 8 between a control and its own note, 16 between items in a
 list, 24 between groups, 32 to 48 between parts of a page. The phone margin is 16.
