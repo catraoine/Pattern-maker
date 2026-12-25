@@ -256,6 +256,14 @@ const MINI_CLEAR = 10.5;
  * ended 1 to 18 cm below the knee, and its 66 cm leg pinched in under a fuller hip). So a trouser's drawn length goes
  * with the waist to knee and its drawn leg with the hip; on the sample body, or without those measurements, nothing changes.
  */
+/**
+ * Extra round a look's drawn leg on a fuller hip, in cm. Scaled by the hip alone, the Gold Python Bermuda's straight leg
+ * hung straight on a 105 cm hip but bowed over the seat and came back in to the hem on a 124 cm hip, reading pegged from
+ * the back; about 4 cm more at the hem hung straight, and 7 cm began to flare (3D drapes, Dec 24).
+ */
+const seatRoom = (m: MeasurementValues) => Math.max(0, ((m.full_hip ?? 0) - SEAT_ROOM.from) * SEAT_ROOM.perCm);
+const SEAT_ROOM = { from: 105, perCm: 0.2 };
+
 export function lookChoices(look: Pick<HouseLook, 'choices'>, m: MeasurementValues): PatternChoices {
   const c = look.choices;
   // A mini dress is never so short that it ends within MINI_CLEAR of the judged crotch level: the named mini came to 4 cm
@@ -272,7 +280,7 @@ export function lookChoices(look: Pick<HouseLook, 'choices'>, m: MeasurementValu
   return {
     ...c,
     ...(c.lengthCm !== undefined ? { lengthCm: half(c.lengthCm * long) } : {}),
-    ...(c.legCm ? { legCm: { knee: half(c.legCm.knee * round), hem: half(c.legCm.hem * round) } } : {}),
+    ...(c.legCm ? { legCm: { knee: half(c.legCm.knee * round + seatRoom(m)), hem: half(c.legCm.hem * round + seatRoom(m)) } } : {}),
   };
 }
 
