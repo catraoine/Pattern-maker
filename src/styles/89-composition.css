@@ -280,28 +280,32 @@ input[type='range']:not([style*='gradient'])::-moz-range-thumb {
 
 /* The blur behind words on the wall (Cat's 10A, Dec 15) fades out softly round the words instead of ending in a box edge
    round each line, which read as sloppy up close (Cat's 1B, composition round 3, Dec 25). Each patch reaches a little
-   past its words so the fade happens on bare wall. */
+   past its words so the fade happens on bare wall, and stays solid over every word however long the line (an oval fade
+   left a long line's end words on bare cement). Up and down, neighbouring lines' patches meet only in their fading
+   edges, so the gap between lines is blurred once, not left as a bare stripe nor blurred and brightened twice. */
 .wall-blur > div {
-  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
-  -webkit-mask-composite: source-over;
-  mask-composite: add;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent), linear-gradient(to bottom, transparent, #000 0.3em, #000 calc(100% - 0.3em), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent), linear-gradient(to bottom, transparent, #000 0.3em, #000 calc(100% - 0.3em), transparent);
+  mask-composite: intersect;
   box-sizing: content-box;
-  margin: -0.35em -0.6em;
-  padding: 0.35em 0.6em;
+  margin: -0.2em -0.6em;
+  padding: 0.2em 0.6em;
 }
 
-/* Projector mode's panels sit on a sideways phone with no room to spare (projector-cutting.spec): its slider keeps the
-   browser's own slim height there, the needle shortened to match; its panel's whole row still takes the tap. */
-.pj-thick input[type='range']:not([style*='gradient']),
-.pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
-  height: 22px;
-}
-.pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
-  height: 20px;
-  margin-top: 1px;
-  background:
-    radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
-    radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
-    linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 11px no-repeat;
+/* Projector mode's panels sit on a sideways phone with no room to spare (projector-cutting.spec): there its slider keeps
+   the browser's own slim height, the needle shortened to match. Taller screens keep the full 44 px drag. */
+@media (max-height: 500px) {
+  .pj-thick input[type='range']:not([style*='gradient']),
+  .pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
+    height: 22px;
+  }
+  .pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
+    height: 20px;
+    margin-top: 1px;
+    background:
+      radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+      radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+      linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 11px no-repeat;
+  }
 }
