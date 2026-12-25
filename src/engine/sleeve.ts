@@ -16,11 +16,13 @@ import { DraftError } from './skirt';
 import { DROP, RaglanYoke, SHAPES_FOR_LENGTH, SleeveCut } from './sleeveCut';
 import { TRUMPET_ELBOW, TRUMPET_FLARE_MIN, flareHem, isFlared, trumpetSpread } from './sleeveFlare';
 import { LANTERN_AT, lanternBottom, lanternHem, lanternRound } from './sleeveLantern';
+import { GIGOT_CROWN_MAX, GIGOT_ELBOW, gigotHem, gigotRaise, gigotVolume } from './sleeveGigot';
 
 export type SleeveLength = 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
 /** 'tailored' is the two-piece sleeve of a jacket or coat: long only, and not offered on a bodice. */
-/** 'bell' and 'trumpet' flare to the hem (sleeveFlare.ts); a 'lantern' swells to a seam halfway down (sleeveLantern.ts). */
-export type SleeveShape = 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter' | 'tailored' | 'bell' | 'trumpet' | 'lantern';
+/** 'bell' and 'trumpet' flare to the hem (sleeveFlare.ts); a 'lantern' swells to a seam halfway down (sleeveLantern.ts);
+ *  a 'gigot' stands up wide at the head and fits close from the elbow (sleeveGigot.ts). */
+export type SleeveShape = 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter' | 'tailored' | 'bell' | 'trumpet' | 'lantern' | 'gigot';
 /** How full a puff or bishop sleeve is cut: 'soft' is the shape's own fullness; 'full' (In testing, from Cat's SS27
  * lace blouse picture, 2026-11-06) is about twice the arm, the blousy runway bishop. */
 export type SleeveFullness = 'soft' | 'full';
@@ -69,6 +71,9 @@ export interface SleeveStyle {
   /** A set-in bishop sleeve only (set by a look): its crown cut this many cm longer than the armhole and softly
    * gathered in over the shoulder, a soft head and not a puff's standing one. */
   headGather?: number;
+  /** A puff's or gigot's head as a multiple of the arm and its ease, set on the From history dial (eraDetails.ts), in
+   *  place of its fullness's own. */
+  volume?: number;
 }
 
 /** Bicep and crown ease for jacket and coat sleeves, by fit. */
@@ -240,6 +245,9 @@ function cap(w: number, h: number, cx: number, uf: P, ub: P): Cap {
 /** A sleeve drawn as a bishop: gathered into its band or cuff at the wrist, about its round again or more (a bishop's
  *  fullness), and not a puff. A straight sleeve gathered into a shirt cuff takes in about half the cuff's round, and keeps
  *  its own shape. One rule for the Flat and the Front drawings, so the two agree (EG cold read, Nov 24). */
+/** Gathered into a band at the hem: a puff or bishop. A gigot's gathers are all at its crown, and its forearm ends in a
+ *  plain, vented hem, so it carries gathers but no band. */
+export const intoBand = (sl: Pick<SleeveDraft, 'gathers' | 'pieces'>) => !!sl.gathers && !sl.pieces.some((pc) => pc.meta.gigot);
 export const isBishop = (sl: { hemCm: number; gathers?: { crown?: number; hem: number } }) => sl.gathers?.crown === undefined && (sl.gathers?.hem ?? 0) > 0.9 * sl.hemCm;
 
 export function needsArms(m: SleeveMeasurements): boolean {
@@ -317,16 +325,22 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const bell = shape === 'bell';
   const trumpet = shape === 'trumpet';
   const lantern = shape === 'lantern';
+  const gigot = shape === 'gigot';
+  // A puff or gigot's head is cut wider than the arm and stood up over the shoulder, its crown gathered in.
+  const raised = shape === 'puff' || gigot;
 
   let w = m.upper_arm + ease.bicep;
+  const armW = w;
   const full = s.fullness === 'full';
   // A full puff is cut nearly twice the arm round, so it stands up when gathered in; a full bishop keeps the arm width
   // at the top and swells to its hem (hemAt).
-  if (shape === 'puff') w *= full ? 1.9 : 1.3;
+  if (shape === 'puff') w *= s.volume ? gigotVolume(s.fullness, s.volume) : full ? 1.9 : 1.3;
+  const volume = gigot ? gigotVolume(s.fullness, s.volume) : 0;
+  if (gigot) w *= volume;
   // A softly gathered head (headGather): the crown that much longer, half found in width and the rest in height.
   const headGather = shape === 'bishop' && !sleeveCut && s.headGather && s.headGather > 0 ? s.headGather : 0;
   w += headGather / 2;
-  const target = front.length + back.length + (shape === 'puff' ? 0 : ease.crown) + headGather;
+  const target = front.length + back.length + (raised ? 0 : ease.crown) + headGather;
 
   // Find the crown height for the length, and the crown point for the split; widen or narrow the
   // sleeve when no sensible height fits.
@@ -366,7 +380,12 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     if (shape === 'puff') {
       // A puff sleeve's crown is raised for the fullness and gathered in.
       const base = solve(m.upper_arm! + ease.bicep);
-      return solve(w, Math.min(depth * 1.05, base.h + (full ? 7 : 4)));
+      return solve(w, Math.min(depth * 1.05, base.h + (s.volume ? gigotRaise(s.volume) : full ? 7 : 4)));
+    }
+    if (gigot) {
+      // A gigot's head stands taller still, as it did in the 1890s, over a crown gathered in between the notches.
+      const base = solve(armW);
+      return solve(w, Math.min(depth * GIGOT_CROWN_MAX, base.h + gigotRaise(volume)));
     }
     if (wide && !sleeveCut) {
       // (From the widths as first set: fitCrown runs again once the hem is known, after w has been narrowed here.)
@@ -402,7 +421,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // Hem width, as cut: at a named length, or between the two named ones either side of the slider's.
   const hemWidth = (h: number) => {
     if (cuff) return cuffHem(hemAt(s.length as Named));
-    if (s.lengthCm === undefined || gathered || cap_ || flutter || isFlared(shape) || lantern || tailored || s.outer) return hemAt(s.length as Named);
+    if (s.lengthCm === undefined || gathered || cap_ || flutter || isFlared(shape) || lantern || gigot || tailored || s.outer) return hemAt(s.length as Named);
     const L = setFor(h);
     const named = namedAt(h);
     const ok = SLEEVE_LENGTHS.filter((l) => SHAPES_FOR_LENGTH[l].includes(shape));
@@ -418,6 +437,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     // A bell is cut straight and then spread from the crown (as a flutter is); a trumpet is spread below its elbow (the `if (trumpet)` block below).
     // A lantern is cut straight too, to its seam (sleeveLantern.ts).
     if (shape === 'puff' || cap_ || flutter || isFlared(shape) || lantern) return w;
+    if (gigot) return gigotHem(length === 'long' ? 'long' : 'three_quarter', armW * GIGOT_ELBOW, wrist, hand);
     // A full bishop on a full arm and a small wrist came to nearly seven times its cuff, too much to gather in evenly
     // (Fable cut review, 2026-11-11): its hem is at most FULL_BISHOP_GATHER times what it is gathered into.
     if (shape === 'bishop') return full ? Math.min(w * 2.3, Math.max(w * 1.5, FULL_BISHOP_GATHER * (cuff && cuff.kind !== 'ruffle' ? cuff.round : hand + 1))) : w * 1.5;
@@ -440,17 +460,21 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // Where a trumpet starts to flare: at the elbow, or higher to leave room to flare, but always below the underarm
   // (weekly review, Dec 14: the length slider goes to 3 cm below it, and a flare starting above it folded the sleeve back).
   const flareFrom = (L: number, under: number) => Math.max(under + 1, Math.min(elbowY, L - TRUMPET_FLARE_MIN));
+  // Where a gigot's head has narrowed to the fitted forearm: at the elbow, and always a little below the underarm.
+  const gigotElbowAt = (L: number, under: number) => Math.max(under + 4, Math.min(elbowY, L - 3));
   let { h, cx } = fitCrown();
-  // Second pass, with the underseams as they really run.
-  {
+  // Second pass, with the underseams as they really run. A gigot's tall crown moves the underarm a long way toward its
+  // elbow, which turns its underseams, so it takes two more passes to settle.
+  for (let pass = 0; pass < (gigot ? 3 : 1); pass++) {
     const L0 = lengthFor(h);
     const hw = hemWidth(h);
-    // A trumpet's underseams run in to the elbow first, so its crown meets them square there.
-    const [toY, toW] = trumpet ? [flareFrom(L0, h), w * TRUMPET_ELBOW] : [L0, hw];
+    // A trumpet's underseams run in to the elbow first, so its crown meets them square there; a gigot's run in from its
+    // wide head to the fitted elbow.
+    const [toY, toW] = trumpet ? [flareFrom(L0, h), w * TRUMPET_ELBOW] : gigot ? [gigotElbowAt(L0, h), armW * GIGOT_ELBOW] : [L0, hw];
     dirs = [unit(sub(p(toW / 2, toY), p(w / 2, h))), unit(sub(p(-toW / 2, toY), p(-w / 2, h)))];
     ({ h, cx } = fitCrown());
   }
-  if (shape !== 'puff') {
+  if (!raised) {
     // A block sleeve is often roomier than the arm plus ease; only say so when it is a lot roomier.
     if (w > m.upper_arm + ease.bicep + 8) warnings.push(`sleeve widened to ${r1(w)} cm so the crown reaches the armhole: the armhole is large for the arm`);
     if (w < m.upper_arm + ease.bicep - 0.5) warnings.push(`sleeve narrowed to ${r1(w)} cm so the crown is not longer than the armhole needs`);
@@ -465,7 +489,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const Ub = p(-w / 2, h);
   const uf = unit(sub(Wf, Uf));
   const ub = unit(sub(Wb, Ub));
-  const c = trumpet ? cap(w, h, cx, ...dirs) : cap(w, h, cx, uf, ub);
+  const c = trumpet || gigot ? cap(w, h, cx, ...dirs) : cap(w, h, cx, uf, ub);
   // A trumpet: close to the arm down to the elbow, then flaring straight out to its hem. Its crown is the straight
   // sleeve's, found above; the underseams bend at the elbow, below the crown, so the crown still fits the armhole.
   let Ef: P | undefined;
@@ -479,6 +503,12 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     trumpetHem = trumpetSpread(Eb, Ef, L, Math.max(elbow, flareHem('trumpet', s.fullness, w)));
     Wf = trumpetHem[0];
     Wb = trumpetHem[trumpetHem.length - 1];
+  }
+  if (gigot) {
+    // A gigot: the head narrows down to the elbow, then the forearm runs on close to the wrist.
+    const at = gigotElbowAt(L, h);
+    Ef = p((armW * GIGOT_ELBOW) / 2, at);
+    Eb = p((-armW * GIGOT_ELBOW) / 2, at);
   }
 
   // Elbow dart: the forearm turned forward about the front elbow, opening a dart at the back seam.
@@ -503,9 +533,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // The wrist vent: the back seam is left open from the hem up to a notch, so the hand passes a hem
   // cut close to the wrist. Marked by the notch, a tick across the seam line at its top, and its name.
   // A tie cuff closes round the wrist over a short slit left the same way.
-  const vented = shape === 'fitted' && s.length === 'long' && !tailored && !s.outer;
+  const vented = (shape === 'fitted' || gigot) && s.length === 'long' && !tailored && !s.outer;
   const ventCm = vented ? VENT_CM : cuff?.slitCm;
-  const ventTop = ventCm ? add(Wb, mul(unit(sub(Eb2 ?? Ub, Wb)), ventCm)) : undefined;
+  const ventTop = ventCm ? add(Wb, mul(unit(sub(Eb2 ?? Eb ?? Ub, Wb)), ventCm)) : undefined;
 
   // The hem meets each underseam square, so it runs on smoothly round the sewn sleeve.
   const sqF = unit(sub(Wf, Ef ?? Uf));
@@ -624,7 +654,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
       { at: p(0, Math.min(h + 6, end - 1.5)), text: cut, size: 0.9 },
       { at: place(add(notchF, p(-2.6, 1.6))), text: 'FRONT', size: 0.6 },
       { at: place(add(notchB, p(2.6, 1.6))), text: 'BACK', size: 0.6 },
-      ...(shape === 'puff' || headGather ? [{ at: p(cx, h * 0.45), text: 'GATHER BETWEEN NOTCHES', size: 0.55 }] : []),
+      ...(raised || headGather ? [{ at: p(cx, h * 0.45), text: 'GATHER BETWEEN NOTCHES', size: 0.55 }] : []),
       ...(cuff && cuff.kind !== 'elastic' && cuff.kind !== 'ruffle' && cuff.kind !== 'turnback'
         ? [{ at: p(0, L - 3), text: `${pleated ? 'PLEAT' : 'GATHER'} TO FIT THE ${cuff.kind === 'shirt' ? 'CUFF' : 'TIE CUFF'}`, size: 0.55 }]
         : gathered && !cuff
@@ -643,7 +673,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     },
     // A hem sewn to a band or cuff is named as that seam: the Ice Peplum's sleeve read "HEM · 1.5 CM ALLOWANCE", as its
     // bodice did over its peplum (pretend tester DL walk, Nov 19).
-    meta: { capHeight: r1(h), ...(shape === 'puff' || headGather ? { gatheredCrown: true } : {}), ...(flutter ? { flutter: true } : {}), ...(isFlared(shape) ? { flared: shape } : {}), ...(lantern ? { lantern: 'top' } : {}), ...(cap_ ? { cap: true } : {}), ...(full && gathered ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
+    meta: { capHeight: r1(h), ...(raised || headGather ? { gatheredCrown: true } : {}), ...(gigot && Ef ? { gigot: true, gigotElbow: r1(Ef.y) } : {}), ...(flutter ? { flutter: true } : {}), ...(isFlared(shape) ? { flared: shape } : {}), ...(lantern ? { lantern: 'top' } : {}), ...(cap_ ? { cap: true } : {}), ...(full && gathered ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
   };
   const named = namedAt(h);
   const lengthInfo = { cm: r1(setFor(h)), min: r1(h + MIN_UNDERSEAM), max: r1(named.long), named: Object.fromEntries(SLEEVE_LENGTHS.map((l) => [l, r1(named[l])])) as Record<Named, number> };
@@ -706,7 +736,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   }
   // The Front and Flat drawings' run of the sewn sleeve: a bell swinging out from the underarm, a trumpet bending out
   // at the elbow, a lantern swelling to its seam and narrowing again.
-  const profile = lantern ? [{ at: h, round: w }, { at: lanternY, round: lanternRound(s.fullness, w) }, { at: L, round: polyLen(hemRun) }] : bell ? [{ at: h, round: w }, { at: L, round: polyLen(hemRun) }] : trumpet && Ef && Eb ? [{ at: h, round: w }, { at: Ef.y, round: len(sub(Ef, Eb)) }, { at: L, round: polyLen(hemRun) }] : undefined;
+  const profile = lantern ? [{ at: h, round: w }, { at: lanternY, round: lanternRound(s.fullness, w) }, { at: L, round: polyLen(hemRun) }] : bell ? [{ at: h, round: w }, { at: L, round: polyLen(hemRun) }] : (trumpet || gigot) && Ef && Eb ? [{ at: h, round: w }, { at: Ef.y, round: len(sub(Ef, Eb)) }, { at: L, round: polyLen(hemRun) }] : undefined;
   return {
     ...(profile ? { profile: profile.map((q) => ({ at: r1(q.at), round: r1(q.round) })) } : {}),
     pieces: band ? [...own, band] : bottom ? [...own, bottom] : own,
@@ -723,7 +753,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
           ...(headGather ? { head: r1(crownLen - front.length - back.length) } : {}),
           hem: r1(hemLen - (band!.meta.lengthCm as number)),
         }
-      : undefined,
+      : gigot
+        ? { crown: r1(crownLen - front.length - back.length), hem: 0 }
+        : undefined,
     elbowDart: dartW || undefined,
     ...(ventTop ? { vent: { lengthCm: VENT_CM, at: 'back seam' as const } } : {}),
     ...cutOf,

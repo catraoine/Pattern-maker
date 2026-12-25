@@ -50,6 +50,7 @@ import type { EaseView } from '../engine/easeMap';
 import { ChoicePic, chipsClass } from '../ui/ChoicePic';
 import { Explain } from '../ui/Explain';
 import { PiecesList, SummaryActions } from '../ui/StyleSummary';
+import { FromHistory } from '../ui/FromHistory';
 
 /** Moving the shaping is a pro tool, so these groups sit on the Pro tab. */
 const PRO_GROUPS: string[] = ['princess', 'bustDart'];
@@ -131,6 +132,8 @@ export const REPLACES: Record<string, (keyof BodiceChoices)[]> = {
  *  neckline drawn on the Blush Shift left Crew picked). */
 export const drawnNeck = (c: BodiceChoices) => c.neck !== undefined || c.unevenNeck !== undefined;
 const FIT_NAMES = Object.fromEntries(BODICE_GROUPS.find((g) => g.id === 'fit')!.options) as Record<BodiceChoices['fit'], string>;
+/** The chip groups that let go of a sleeve volume set on the From history dial. */
+export const VOLUME_GROUPS = ['sleeveShape', 'sleeveFullness'];
 const handShaped = (c: BodiceChoices, id: string) => (REPLACES[id] ?? []).some((k) => c[k] !== undefined);
 
 type View = 'sketch' | 'round' | 'flat' | 'pattern';
@@ -246,6 +249,9 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
     const next = { ...c, darts };
     // Picking a named fit, length or neckline lets go of the dragged or drawn one.
     for (const k of (group && REPLACES[group]) || []) delete next[k];
+    // A head size set on the From history dial belongs to that detail: picking a sleeve shape or fullness here lets go of it,
+    // so the chip picked is the one that counts.
+    if (group && VOLUME_GROUPS.includes(group)) delete next.sleeveVolume;
     // Each sleeve length allows only some shapes; keep the chosen one when it still fits.
     // Details the other choices no longer allow (a collar on a V-neck, say) fall back to the plain ones.
     change(validDetails({ ...next, sleeveShape: sleeveOf(next).shape }));
@@ -425,6 +431,7 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
                   {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
                   {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'gigot' && <TestingTag tool="gigot_sleeves" />}
                   {g.id === 'sleeveCuff' && id === 'oversized' && <TestingTag tool="oversized_cuff" />}
                 </button>
                 );
@@ -521,6 +528,8 @@ export function BodiceStyleScreen({ onPhoto, photo, choices, onChoices, onChoose
             />
           </TabPanel>
         )}
+        {/* Details from past eras to mix into this top (Cat's era picks, Dec 25), on the Details step. */}
+        <FromHistory choices={choices} garment="bodice" onChoices={(c) => choose(c)} />
         {draft && (
           <TabPanel tab={FABRIC}>
             <FabricCard metres={bodiceFabricMetres(draft, sleeve, cutSingle(fabric?.special), topStrips(draft, sleeve, fabric, finish))} advice={bodiceFabrics(valid)} fabric={fabric}>

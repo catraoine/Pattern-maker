@@ -12,7 +12,7 @@ import { BodiceDraft, DRAWSTRING, blockOf } from './bodice';
 import { slantStart } from './seams';
 import { BANDS, EXTENSION_CM, RUFFLE, isBandCollar } from './collar';
 import type { BodiceEdges } from './instructions';
-import { BAND_CM, SleeveDraft, isBishop } from './sleeve';
+import { BAND_CM, SleeveDraft, intoBand, isBishop } from './sleeve';
 import type { DressDraft } from './dress';
 import type { TrousersDraft } from './trousers';
 import { loopPlaces, loopShape } from './trouserPleats';
@@ -950,7 +950,7 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke, trueWidth = fal
   const Oh = add(S, mul(sub(Os, S), out / Math.max(gap, 1e-6)));
   const head = out > 0.3 ? quad(S, add(Oh, mul(a, -out * 0.3)), add(Oh, mul(a, out * 2.5)), 8) : [S];
   const top = head[head.length - 1];
-  const gathered = !!sl.gathers;
+  const gathered = intoBand(sl);
   // A cuff is drawn as the band it is, as deep as it is finished; elastic as its casing.
   const ruffle = sl.cuff?.kind === 'ruffle' ? sl.cuff.depth : 0;
   // A turned-back cuff lies over the sleeve's own length: only its top edge is drawn, across the sleeve.

@@ -15,6 +15,7 @@ import type { Fibre, MyFabric } from './engine/fabrics';
 import { clothCard } from './engine/drape/clothCard';
 import type { RoundMeasurements } from './ui/allRoundShape';
 import { Cuff, cuffAllowed } from './engine/cuffs';
+import { amountsOf, detailsFor, withDetail } from './eraDetails';
 
 export type SweepGarment = 'skirt' | 'bodice' | 'dress' | 'jacket' | 'coat' | 'trousers' | 'tee';
 
@@ -154,6 +155,16 @@ export function optionDesigns(): OptionDesign[] {
         else out.push({ key, design: { garment, saved: { dress: plainDress({ bodice: { ...c, length: 'waist' } }) }, fibre } });
       }
     }
+  // Each detail from history at each of its amounts on the Amount dial (Cat's era picks, Dec 25): the dial sets values
+  // no chip does (a gigot's or puff's head size), so the plain options above never sew them.
+  for (const garment of ['bodice', 'dress'] as const)
+    for (const d of detailsFor(garment))
+      for (const [a] of amountsOf(d)) {
+        const c = withDetail(validDetails(DEFAULT_BODICE, garment), d, a);
+        const key = `${garment} history.${d.id}=${a}`;
+        if (garment === 'bodice') out.push({ key, design: { garment, saved: { bodice: c }, fibre } });
+        else out.push({ key, design: { garment, saved: { dress: plainDress({ bodice: { ...validDetails(c, 'dress'), length: 'waist' } }) }, fibre } });
+      }
   for (const [g, opts] of [
     ['fit', DRESS_FIT_GROUP.options],
     ['waistSeam', WAIST_SEAM_GROUP.options],
