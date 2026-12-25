@@ -185,8 +185,9 @@ export function layHanging({ extra, torso, front, B, sp, thick, back, seams, out
         // (A heavily gathered skirt on a finer one too: its many folds need more than a point or two across each.)
         // (A full circle's on a coarser one: twice a half circle's cloth, a maxi took 35 to 40 s to sew, past All round's
         // 30 s limit, so a ball gown showed its drawing as "too new" (SD4). Its flutes are 15 cm and more across, so a
-        // point every 2.3 cm still draws them, and it sews in about half the time; bug hunt, Dec 25.)
-        pc.meta.pleatFolds ? 1.2 : ((pc.meta.gatherShown as number | undefined) ?? 1) > 2 || (fineGathers && ((pc.meta.gatherShown as number | undefined) ?? 1) > 1.05 && !pc.meta.tier) ? (knob('__gh') ?? GATHER_MESH) : R && span > Math.PI * 0.99 ? (knob('__circleMesh') ?? CIRCLE_MESH) : 1.6,
+        // point every 2.3 cm still draws them, and it sews in about half the time; bug hunt, Dec 25. Only under a top with
+        // a level hem: a circle maxi skirt on its own, high-low in silk, came round through itself on the coarser mesh.)
+        pc.meta.pleatFolds ? 1.2 : ((pc.meta.gatherShown as number | undefined) ?? 1) > 2 || (fineGathers && ((pc.meta.gatherShown as number | undefined) ?? 1) > 1.05 && !pc.meta.tier) ? (knob('__gh') ?? GATHER_MESH) : R && span > Math.PI * 0.99 && torso.length && !o.shapedHem ? (knob('__circleMesh') ?? CIRCLE_MESH) : 1.6,
         creasesOf(pc),
       );
       levelOf.set(p, level);
