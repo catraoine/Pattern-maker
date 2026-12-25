@@ -133,6 +133,10 @@ export interface SleeveDraft {
   armhole: { front: number; back: number };
   /** Centre of the crown to the hem. */
   lengthCm: number;
+  /** A gigot: how much taller its crown is cut than a plain one's, height gathered up into the head over the shoulder
+   *  rather than let down the arm. Its lengths are measured from the tall crown, so on the arm it ends this much short
+   *  of lengthCm. */
+  gatheredUp?: number;
   /** For the length slider: this sleeve's length as set (without a gathered sleeve's blousing), the
    * shortest and longest it can be, and where each named length falls, all from the crown point. */
   length: { cm: number; min: number; max: number; named: Record<Named, number> };
@@ -419,7 +423,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   const setFor = (h: number) => {
     if (cap_) return h + CAP_BELOW;
     const named = namedAt(h)[s.length as Named];
-    return s.lengthCm === undefined ? named : Math.min(namedAt(h).long, Math.max(h + MIN_UNDERSEAM, s.lengthCm));
+    // (A length set on the slider or drawn on the form is down the arm: a gigot's gathered-up head is added to it, as it is
+    // to the named ones.)
+    return s.lengthCm === undefined ? named : Math.min(namedAt(h).long, Math.max(h + MIN_UNDERSEAM, s.lengthCm + headUp(h)));
   };
   // A cuff ends the sleeve: the sleeve stops short of the hem by its depth, and blouses over it.
   // A ruffle is sewn on below a plain hem: the sleeve is shorter by its depth and does not blouse.
@@ -682,7 +688,9 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     meta: { capHeight: r1(h), ...(raised || headGather ? { gatheredCrown: true } : {}), ...(gigot && Ef ? { gigot: true, gigotElbow: r1(Ef.y) } : {}), ...(flutter ? { flutter: true } : {}), ...(isFlared(shape) ? { flared: shape } : {}), ...(lantern ? { lantern: 'top' } : {}), ...(cap_ ? { cap: true } : {}), ...(full && gathered ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
   };
   const named = namedAt(h);
-  const lengthInfo = { cm: r1(setFor(h)), min: r1(h + MIN_UNDERSEAM), max: r1(named.long), named: Object.fromEntries(SLEEVE_LENGTHS.map((l) => [l, r1(named[l])])) as Record<Named, number> };
+  // (Down the arm, as the slider and a line drawn on the form set it: a gigot's gathered-up head left out.)
+  const up = headUp(h);
+  const lengthInfo = { cm: r1(setFor(h) - up), min: r1(h + MIN_UNDERSEAM - up), max: r1(named.long - up), named: Object.fromEntries(SLEEVE_LENGTHS.map((l) => [l, r1(named[l] - up)])) as Record<Named, number> };
 
   if (tailored) {
     const pieces = twoPiece({ crown: c.crown, frontCap, backCap, Uf, Ub, Wf, Wb, hem: cubicPts(Wf, hemC1, hemC2, Wb, 60), notchB, backPair, elbowY, h, L, hemW, cx, s });
@@ -694,6 +702,8 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
       armhole: { front: r1(front.length), back: r1(back.length) },
       lengthCm: r1(L),
       length: lengthInfo,
+    ...(up ? { gatheredUp: r1(up) } : {}),
+      ...(up ? { gatheredUp: r1(up) } : {}),
       hemCm: r1(polyLen(cubicPts(Wf, hemC1, hemC2, Wb))),
       warnings,
     };
@@ -715,6 +725,8 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
       armhole: { front: r1(front.length), back: r1(back.length) },
       lengthCm: r1(L),
       length: lengthInfo,
+    ...(up ? { gatheredUp: r1(up) } : {}),
+      ...(up ? { gatheredUp: r1(up) } : {}),
       hemCm: ruffle.round,
       cuff: ruffle,
       ...cutOf,
@@ -731,6 +743,8 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
       armhole: { front: r1(front.length), back: r1(back.length) },
       lengthCm: r1(L),
       length: lengthInfo,
+    ...(up ? { gatheredUp: r1(up) } : {}),
+      ...(up ? { gatheredUp: r1(up) } : {}),
       hemCm: cuff.round,
       gathers: { ...(headGather ? { head: r1(crownLen - front.length - back.length) } : {}), hem: r1(hemLen - cuff.round) },
       cuff,
@@ -752,6 +766,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     armhole: { front: r1(front.length), back: r1(back.length) },
     lengthCm: r1(L),
     length: lengthInfo,
+    ...(up ? { gatheredUp: r1(up) } : {}),
     hemCm: r1(band ? (band.meta.lengthCm as number) : polyLen(hemRun)),
     gathers: gathered
       ? {
