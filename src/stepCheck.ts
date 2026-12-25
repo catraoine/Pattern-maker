@@ -32,7 +32,7 @@ function clausesOf(text: string): string[] {
 const lower = (s: string) => s.toLowerCase();
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** A name as the steps write it: whole words, singular or plural, any case. */
-const named = (name: string) => new RegExp(`\\b${escape(lower(name)).replace(/(?:s|es)?$/, '')}(?:s|es)?\\b`, 'i');
+const named = (name: string) => new RegExp(`\\b${escape(lower(name)).replace(/s$/, '')}(?:s|es)?\\b`, 'i');
 
 // The words a piece's name opens with that the steps leave off once it is clear which garment it is ("the side
 // front", not "the top side front").
@@ -100,6 +100,15 @@ function family(pc: Piece): string {
   return lower(pc.name).replace(PARTS, '').replace(/\s+/g, ' ').trim() || lower(pc.name);
 }
 
+/** The part of the garment a hem step hems: "Hem" alone is the garment's own body, "Hem the peplum" the peplum.
+ *  A hem of something that is not a part (the sleeves of a one-piece body, the flutters) belongs to none. */
+function hemmed(title: string, families: string[]): string | undefined {
+  const word = /^hem(?: the ([a-z]+))?\b/i.exec(title);
+  if (!word) return undefined;
+  if (!word[1]) return families[0];
+  return families.find((f) => named(f).test(word[1]));
+}
+
 interface Seam {
   family: string;
   tag: string;
@@ -165,15 +174,23 @@ function stepsSewing(seam: Seam, all: Step[], seams: Seam[]): Step[] {
   });
 }
 
+/** Whether a step that leaves the centre back open is about this part: the part its title names, or the garment's own
+ *  body when its title names none ("Close the back with buttons and loops"). */
+function opens(s: Step, fam: string, families: string[]): boolean {
+  const said = families.filter((f) => named(f).test(s.title));
+  return said.length ? said.includes(fam) : fam === families[0];
+}
+
 function seamsSewn(p: Printable, all: Step[]): StepFault[] {
   const out: StepFault[] = [];
   const main = p.pieces.filter((pc) => !pc.kind || pc.kind === 'lining');
+  const families = [...new Set(main.map(family))];
   for (const pc of main) for (const t of new Set(pc.outline.tags)) if (t && !OTHER_EDGES.has(t) && !SEAM_WORDS[t]) out.push({ check: 2, text: `${pc.name} has a "${t}" edge this check has no words for` });
   const seams = seamsOf(p.pieces).filter((x) => SEAM_WORDS[x.tag]);
   for (const seam of seams) {
     const by = stepsSewing(seam, all, seams);
     // A centre back left open (buttons and loops) is finished, not sewn: its own step closes it.
-    if (seam.tag === 'centre' && !by.length && all.some((s) => /\bclose the back\b|\bcentre back open\b/i.test(s.title + ' ' + s.text))) continue;
+    if (seam.tag === 'centre' && !by.length && all.some((s) => /\bclose the back\b|\bcentre back open\b/i.test(`${s.title} ${s.text}`) && opens(s, seam.family, families))) continue;
     if (by.length !== 1) out.push({ check: 2, text: `the ${seam.family} ${seam.tag} seam is sewn in ${by.length ? `steps ${by.map((s) => s.n).join(' and ')}` : 'no step'}` });
   }
   return out;
@@ -201,9 +218,13 @@ function addedPiecesSewn(p: Printable, all: Step[]): StepFault[] {
 // ---- 4. A bias-cut piece hangs before its hem is levelled.
 
 function biasHangs(p: Printable, all: Step[]): StepFault[] {
-  if (!p.pieces.some((pc) => /bias/i.test(pc.cut) && pc.outline.tags.includes('hem'))) return [];
-  const hem = all.find((s) => /^hem\b/i.test(s.title));
-  const hang = all.find((s) => s.clauses.some((c) => /\bhang\b/i.test(c) && /\bhem|\blevel/i.test(c)));
+  const bias = p.pieces.find((pc) => /bias/i.test(pc.cut) && pc.outline.tags.includes('hem'));
+  if (!bias) return [];
+  const families = [...new Set(p.pieces.filter((pc) => !pc.kind || pc.kind === 'lining').map(family))];
+  // The hem of the bias-cut part itself, not a sleeve's or a lining's.
+  const hem = all.find((s) => hemmed(s.title, families) === family(bias));
+  // "Hang the cape up for a day: the hem runs round the bias" says it over two clauses.
+  const hang = all.find((s) => /\bhang\b/i.test(s.text) && /\bhem|\blevel/i.test(s.text));
   if (!hang) return [{ check: 4, text: 'a piece is cut on the bias, but no step hangs it before the hem is levelled' }];
   if (hem && hang.n > hem.n) return [{ check: 4, text: `the bias-cut garment hangs in step ${hang.n}, after its hem in step ${hem.n}` }];
   return [];
@@ -223,8 +244,9 @@ function numbersMatch(p: Printable, all: Step[]): StepFault[] {
   const main = p.pieces.filter((pc) => !pc.kind || pc.kind === 'lining');
   const families = [...new Set(main.map(family))];
 
-  // Zip: one length everywhere, and no longer than the edge it goes into.
-  const zips = new Set([...`${text} | ${notions}`.matchAll(/(\d+) cm (?:[a-z]+ )?zip\b/g)].map((m) => num(m[1])));
+  // Zip: one length everywhere, and no longer than the edge it goes into. "A 20 cm metal trouser zip" is a length; "1.5 cm
+  // past the zip" is not.
+  const zips = new Set([...`${text} | ${notions}`.matchAll(/\b([\d.]+) cm (?:(?!(?:past|the|of|from|to|below|above|beyond|into|at)\b)[a-z-]+ ){0,3}zip\b/g)].map((m) => num(m[1])));
   if (zips.size > 1) fault(`the zip is given as ${[...zips].join(' and ')} cm`);
   for (const z of zips) {
     const into = Math.max(...p.pieces.map((pc) => Math.max(taggedLength(pc.outline, 'centre'), taggedLength(pc.outline, 'fly'))));
@@ -278,10 +300,15 @@ function numbersMatch(p: Printable, all: Step[]): StepFault[] {
   if (drawn && band && !near(num(drawn[2]), taggedLength(band.outline, 'band') / 2, 0.1)) fault(`the sleeve band is said to be ${drawn[2]} cm, but it is ${(taggedLength(band.outline, 'band') / 2).toFixed(1)} cm folded`);
 
   // Hem allowance.
-  for (const m of text.matchAll(/(?:whole |rest of the )([\d.]+) cm hem allowance|hem by ([\d.]+) cm/g)) {
-    const said = num(m[1] ?? m[2]);
-    const hems = allow(main.filter((pc) => family(pc) === families[0]), 'hem');
-    if (hems.length && !hems.some((h) => near(h, said, 0.01))) fault(`the hem allowance is said to be ${said} cm, but the pieces have ${hems.join(' and ')} cm`);
+  // Hem allowance, in each step that hems a part, against that part's pieces.
+  for (const s of all) {
+    const fam = hemmed(s.title, families);
+    if (!fam) continue;
+    const hems = allow(main.filter((pc) => family(pc) === fam), 'hem');
+    for (const m of s.text.matchAll(/(?:whole |rest of the )([\d.]+) cm hem allowance|hem by ([\d.]+) cm/g)) {
+      const said = num(m[1] ?? m[2]);
+      if (hems.length && !hems.some((h) => near(h, said, 0.01))) fault(`step ${s.n} gives the ${fam} hem allowance as ${said} cm, but its pieces have ${hems.join(' and ')} cm`);
+    }
   }
 
   // Horsehair braid: the width the step sews is the width bought, and enough of it to go round the hem.
@@ -299,18 +326,18 @@ function numbersMatch(p: Printable, all: Step[]): StepFault[] {
   if (below && first && below[1] !== first[1]) fault(`the peplum seam sits ${below[1]} cm below the waist in the steps, ${first[1]} cm on the first page`);
 
   // Bias strips cut to length: long enough for the edge they bind, and the length the later step takes up.
-  const listed = new Map<string, number>();
-  for (const m of text.matchAll(/(\d+) strips? ([\d.]+) cm long for the ([a-z' ]+?)(?: \(|,|\.|$)/g)) listed.set(m[3].trim(), num(m[1]) * num(m[2]));
+  const listed = new Map<string, { each: number; total: number }>();
+  for (const m of text.matchAll(/(\d+) strips? ([\d.]+) cm long for the ([a-z' ]+?)(?: \(|,|\.|$)/g)) listed.set(m[3].trim(), { each: num(m[2]), total: num(m[1]) * num(m[2]) });
   const edges: Record<string, () => number> = {
     neck: () => wholeLength(main.filter((pc) => family(pc) === families[0]), 'neck'),
     armholes: () => wholeLength(main.filter((pc) => family(pc) === families[0]), 'armhole'),
     'peplum seam': () => wholeLength(main.filter((pc) => /^peplum/i.test(pc.name)), 'waist'),
   };
-  for (const [what, total] of listed) {
+  for (const [what, { total }] of listed) {
     const edge = edges[what]?.();
     if (edge && total < edge) fault(`the strips for the ${what} add up to ${total} cm, shorter than its ${edge.toFixed(1)} cm edge`);
   }
-  for (const m of text.matchAll(/Take the (\d+) cm bias strip/g)) if (![...listed.values()].includes(num(m[1]))) fault(`a step takes up a ${m[1]} cm strip that the cutting list does not have`);
+  for (const m of text.matchAll(/Take the (\d+) cm bias strip/g)) if (![...listed.values()].some((l) => l.each === num(m[1]) || l.total === num(m[1]))) fault(`a step takes up a ${m[1]} cm strip that the cutting list does not have`);
 
   // Seam distances: a step that sews a seam sews it at that seam's allowance.
   const seams = seamsOf(p.pieces).filter((x) => SEAM_WORDS[x.tag]);
@@ -365,9 +392,9 @@ function orderHolds(p: Printable, all: Step[]): StepFault[] {
   }
 
   // Each hem after the seams that run down into it.
-  for (const s of all.filter((x) => /^hem\b/i.test(x.title))) {
-    const word = /^hem the ([a-z]+)/i.exec(s.title)?.[1]?.toLowerCase();
-    const fam = word && families.includes(word) ? word : word === 'lining' ? 'lining' : families[0];
+  for (const s of all) {
+    const fam = hemmed(s.title, families);
+    if (!fam) continue;
     for (const seam of seams.filter((x) => x.family === fam && ['side', 'centre', 'princess', 'panel', 'inseam'].includes(x.tag))) {
       const n = firstSewn(seam);
       if (n !== undefined && n > s.n) fault(`the ${fam} ${seam.tag} seam is sewn in step ${n}, after "${s.title}" (step ${s.n})`);

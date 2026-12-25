@@ -127,4 +127,9 @@ describe('the check sees a fault', () => {
     expect(checks(moved(shift, 'Put in the zip', 'Hem the dress'))).toContain(6);
     expect(checks(moved(peplum, 'Make the ruffle', 'Bind the neckline'))).toContain(6);
   });
+
+  it('and not in a hem of something the garment is not made of, sewn early', () => {
+    const early = withSteps(shift, (ss) => [ss[0], { title: 'Hem the flutters', text: 'Press up 1 cm, then 1 cm more, and stitch.' }, ...ss.slice(1)]);
+    expect(checks(early)).not.toContain(6);
+  });
 });
