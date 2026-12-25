@@ -21,6 +21,8 @@ interface Props {
   onMake: (look: HouseLook) => void;
   /** The shelf it opens on: What to make has a button for the house looks and one for the eras (Cat, Dec 5). */
   start?: Shelf;
+  /** For a fit tester: the looks in the fit test, each tagged so (Cat's 2B, Dec 23). */
+  fitTest?: readonly string[];
 }
 
 type Shelf = 'house' | 'eras' | 'archive';
@@ -165,7 +167,7 @@ function sets<T extends { look: HouseLook }>(looks: T[]): T[][] {
 }
 
 /** The Maison collection, laid out like a lookbook: each house look drawn flat to the sewist's measurements. */
-export function CollectionScreen({ values, onMake, start = 'house' }: Props) {
+export function CollectionScreen({ values, onMake, start = 'house', fitTest }: Props) {
   const [shelf, setShelf] = useState<Shelf>(start);
   const looks = useMemo(
     () =>
@@ -226,6 +228,8 @@ export function CollectionScreen({ values, onMake, start = 'house' }: Props) {
                         {/* Drawn on a chalk sheet with the cloth pinned under it (the H8 Atelier Sheet, Nov 14); a dark cloth keeps pale lines. */}
                         <div className={darkCloth(cloth) ? 'house-flat dark-cloth' : 'house-flat'}>{flat ? <GarmentFabric fabric={cloth}><HouseFlat flat={flat} title={describePattern(piece.choices).toLowerCase()} widest={widest} /><ClothSwatch name={piece.fabric} /></GarmentFabric> : <p className="muted small">The drawing for this look isn&rsquo;t showing just now.</p>}</div>
                         {set ? <h3>{piece.name}</h3> : <h2>{piece.name}</h2>}
+                        {/* Nothing said which looks were being tested, among the season's nine (pretend-tester walk, Dec 22). */}
+                        {fitTest?.includes(piece.id) && <p className="fit-test-tag">Your fit test</p>}
                         <p className="muted">{piece.line}</p>
                         <p className="muted small">Cut in {piece.fabric[0].toLowerCase() + piece.fabric.slice(1)}.</p>
                         <button type="button" className="secondary make-look" onClick={() => onMake(piece)}>

@@ -307,3 +307,16 @@ section[aria-label='Preview'] > .preview .all-round-feel-step[aria-pressed='true
 .length-box-note.wrong {
   color: var(--gild);
 }
+/* A fit tester's own look (Cat's 1B, Dec 23): one line under the step's name says the style is set, and the choices
+   are faded, all but the length, which is theirs. A tap on a faded one still asks first. */
+.look-set-note {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-left: 2px solid var(--gild);
+  font: 400 15px/1.4 var(--sans);
+  color: var(--ink);
+}
+/* Only the rows that set the length stay full: a "Hem" row is a hem's style (level or high-low, ruffled), not its length. */
+.style-panel.look-set fieldset.group:not([data-label='Length']):not([data-label='Top length']):not([data-label='Peplum seam']) {
+  opacity: 0.5;
+}

@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { layout } from '../engine/export';
 import { isTop } from '../engine/corset';
 import { BUTTONS_STOP_ABOVE_HEM, buttonsOnSkirt, fromSeam, noSeamAllowed } from '../engine/dress';
+import { buttonShiftAllowed } from '../engine/buttonShift';
 import type { DressDraft, DressMeasurements, WaistSeam } from '../engine/dress';
 import { wrapSkirtAllowed } from '../engine/wrapSkirt';
 import { SLIT_PLACES, SlitPlace, slitAllowed } from '../engine/slit';
@@ -158,11 +159,14 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   // A sheath or a shift is cut in one from shoulder to hem, so it has no skirt shape of its own.
   const cutOk = noSeamAllowed(choices.bodice);
   const noSeam: NoSeam | undefined = cutOk ? choices.skirt.noSeam : undefined;
-  const buttonsOk = !noSeam && buttonsOnSkirt(choices.skirt);
+  // Cut in one, only a shift can button down the front (buttonShift.ts), and a shift saved with buttons before it could
+  // is still shown with the back zip it was drafted with until the Buttons chip is tapped again.
+  const buttonsOk = noSeam ? noSeam === 'shift' : buttonsOnSkirt(choices.skirt);
+  const buttonsOn = noSeam ? buttonShiftAllowed(choices.bodice, choices.skirt) : buttonsOk;
   // A wrap dress: its skirt wraps too, so it needs a skirt that can (straight or A-line, nothing added).
   const wrapOk = !noSeam && wrapSkirtAllowed(choices.skirt);
   const closure: BodiceChoices['closure'] =
-    choices.bodice.closure === 'front_buttons' && buttonsOk ? 'front_buttons' : choices.bodice.closure === 'wrap' && wrapOk ? 'wrap' : 'back_zip';
+    choices.bodice.closure === 'front_buttons' && buttonsOn ? 'front_buttons' : choices.bodice.closure === 'wrap' && wrapOk ? 'wrap' : 'back_zip';
   const buttoned = closure === 'front_buttons';
   const wrapped = closure === 'wrap';
   const valid = validDetails({ ...choices.bodice, fit: choices.fit, length: 'waist', closure }, 'dress');
@@ -299,8 +303,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
   // Cut in one, the dress takes no princess seams, boning, strapless or draped neckline, or buttons.
   const cutAllows = (id: string, opt: string) =>
     id === 'noSeam'
-      ? opt === 'seam' || (cutOk && !buttoned && !wrapped)
-      : !noSeam || noSeamAllowed({ ...choices.bodice, [id]: opt }) && (id !== 'closure' || opt === 'back_zip');
+      ? opt === 'seam' || (cutOk && (!buttoned || opt === 'shift') && !wrapped)
+      : !noSeam || noSeamAllowed({ ...choices.bodice, [id]: opt }) && (id !== 'closure' || opt === 'back_zip' || (opt === 'front_buttons' && noSeam === 'shift'));
   const baseAllowed = (id: string, opt: string) =>
     id === 'waistSeam'
       ? opt === 'natural' || (opt === 'empire' || opt === 'raised' ? canRaise : canDrop)
@@ -326,7 +330,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           : id === 'princess' || id === 'bustDart' || id === 'collar' || id === 'back' || id === 'structure' || id === 'closure'
             ? detailAllowed({ ...choices.bodice, length: 'waist', closure }, id, opt, 'dress') && (id !== 'closure' || (opt === 'front_buttons' ? buttonsOk : opt === 'wrap' ? wrapOk : true))
             : id === 'silhouette' || id === 'length' || id === 'asymHem'
-              ? cutAllowed(choices.skirt, id, opt, 'dress') && (!buttoned || buttonsOnSkirt({ ...choices.skirt, [id]: opt })) && (!wrapped || wrapSkirtAllowed({ ...choices.skirt, [id]: opt }))
+              ? cutAllowed(choices.skirt, id, opt, 'dress') && (!buttoned || !!noSeam || buttonsOnSkirt({ ...choices.skirt, [id]: opt })) && (!wrapped || wrapSkirtAllowed({ ...choices.skirt, [id]: opt }))
               : true;
 
   const choose = (id: string, opt: string) => {
@@ -336,8 +340,9 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       return;
     }
     if (id === 'noSeam') {
-      const { noSeam: _n, ...skirt } = choices.skirt;
-      onChoices({ ...choices, skirt: opt === 'seam' ? skirt : { ...skirt, noSeam: opt as NoSeam } });
+      const { noSeam: _n, shiftButtons: _b, ...skirt } = choices.skirt;
+      // A shirt dress cut as a shift keeps its buttons down the front (buttonShift.ts).
+      onChoices({ ...choices, skirt: opt === 'seam' ? skirt : { ...skirt, noSeam: opt as NoSeam, ...(opt === 'shift' && buttoned ? { shiftButtons: true } : {}) } });
       return;
     }
     if (id === 'gathers') {
@@ -359,8 +364,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
       // The dress skirt is styled by its chips: no era look, photo shape or hand-drawn changes.
       // Pleats, godets or a flounce stay; one the new shape, length or hem doesn't take falls back to none. The cut
       // (a waist seam, sheath, shift or bias slip) is its own question, so it stays too.
-      const { fit, silhouette, length, asymHem, pleats, godets, flounce, pockets, slit, slitCm, belt, gathers, noSeam: cut } = choices.skirt;
-      onChoices({ ...choices, skirt: validCut({ fit, silhouette, length, ...(cut ? { noSeam: cut } : {}), ...(asymHem ? { asymHem } : {}), ...(pockets ? { pockets } : {}), ...(belt ? { belt } : {}), ...(slit ? { slit } : {}), ...(slitCm !== undefined ? { slitCm } : {}), ...(gathers ? { gathers } : {}), pleats, godets, flounce, [id]: opt }) });
+      const { fit, silhouette, length, asymHem, pleats, godets, flounce, pockets, slit, slitCm, belt, gathers, noSeam: cut, shiftButtons } = choices.skirt;
+      onChoices({ ...choices, skirt: validCut({ fit, silhouette, length, ...(cut ? { noSeam: cut } : {}), ...(shiftButtons ? { shiftButtons } : {}), ...(asymHem ? { asymHem } : {}), ...(pockets ? { pockets } : {}), ...(belt ? { belt } : {}), ...(slit ? { slit } : {}), ...(slitCm !== undefined ? { slitCm } : {}), ...(gathers ? { gathers } : {}), pleats, godets, flounce, [id]: opt }) });
       return;
     }
     if (id === 'belt') {
@@ -392,7 +397,10 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     const next = validDetails({ ...bodice, darts, length: 'waist', closure: bodice.closure ?? 'back_zip', sleeveShape: sleeveOf(bodice).shape }, 'dress');
     const { waistSeam: _w, waistSeamCm: _c, ...plain } = choices;
     const keepsDrop = next.structure !== 'boned' && !isDraped(next) && (next.closure ?? 'back_zip') === 'back_zip';
-    onChoices({ ...(keepsDrop ? choices : plain), fit, bodice: next, skirt: { ...choices.skirt, fit: skirtFitOf(fit) } });
+    // Buttons on a shift are asked for here, by the Buttons chip; any other closure takes them off.
+    const { shiftButtons: _b, ...unbuttoned } = choices.skirt;
+    const skirt = id !== 'closure' ? choices.skirt : opt === 'front_buttons' && noSeam === 'shift' ? { ...unbuttoned, shiftButtons: true } : unbuttoned;
+    onChoices({ ...(keepsDrop ? choices : plain), fit, bodice: next, skirt: { ...skirt, fit: skirtFitOf(fit) } });
   };
 
   const mv = values as BodiceMeasurements & SkirtMeasurements;
@@ -644,6 +652,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {optionInTesting(g.id, id) && <TestingTag tool="new_details" />}
                   {g.id === 'neckline' && id === 'plunge' && <TestingTag tool="plunge" />}
                   {g.id === 'noSeam' && id === 'bias' && <TestingTag tool="bias_dress" />}
+                  {g.id === 'closure' && id === 'front_buttons' && noSeam === 'shift' && <TestingTag tool="button_shift" />}
                   {g.id === 'shiftWaist' && id === 'shaped' && <TestingTag tool="shift_waist" />}
                   {g.id === 'plungeDepth' && id === 'waist' && <TestingTag tool="waist_plunge" />}
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
@@ -829,6 +838,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           {draft?.seamDrop ? 'The waist seam is dropped to the high hip: the bodice skims past your waist and the skirt falls from lower down. ' : ''}
           {wrapped
             ? 'It crosses over at the front and ties at the waist, with no zip: each front is a pair, bodice and skirt, and the back is cut whole.'
+            : draft?.noSeam && draft.bodice.closure === 'front_buttons'
+            ? 'It buttons down the centre front from the neck to above the hem, faced inside, and the back is cut whole with no zip.'
             : draft?.skirtButtons
             ? `It buttons down the centre front from the neck, through the waist, to ${BUTTONS_STOP_ABOVE_HEM} cm above the hem, and the back is cut whole.`
             : draft?.zipSide

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { P } from './geometry';
 import { DraftError, draftSkirt, draftedMeasures, lowRiseCm } from './skirt';
+import { LOW_RISE_BALANCE } from './hemLift';
 import { draftBodice } from './bodice';
 import { randomArms, randomBody, rng } from './randomBodies';
 import { SHAPES_FOR_LENGTH, draftSleeve } from './sleeve';
@@ -158,7 +159,8 @@ describe('a low-rise skirt on the form', () => {
     const low = skirtFlat(draftSkirt(lowM, { rise: 'low', lengthCm: 50 - r }));
     expect(low.wornDrop).toBeCloseTo(r);
     expect(top(wornShapes(low)) - top(wornShapes(atWaist))).toBeCloseTo(r, 1);
-    expect(hem(wornShapes(low))).toBeCloseTo(hem(wornShapes(atWaist)), 0);
+    // (Its centre front hem is cut the low-rise balance higher, to hang level under a band that sits lower in front.)
+    expect(hem(wornShapes(low))).toBeCloseTo(hem(wornShapes(atWaist)) - LOW_RISE_BALANCE, 0);
     expect(top(wornLines(low))).toBeGreaterThanOrEqual(top(wornShapes(low)) - 0.01);
     expect(atWaist.wornDrop).toBeUndefined();
   });

@@ -125,6 +125,21 @@ describe('a photo read as any garment', () => {
   });
 });
 
+describe('a button-front dress cut in one (Dec 23)', () => {
+  it('is drafted as a shift that buttons down the front, not with a waist seam', () => {
+    const r: PhotoReading = { ...dress, fit: { value: 'relaxed', confidence: 'high' }, top: { ...top, fit: { value: 'relaxed', confidence: 'high' }, opening: 'front_buttons', collar: 'shirt', waistSeam: false, waistSeamAt: 'none', dressCut: 'shift' } };
+    const c = choicesFor(r, 'dress');
+    expect(isDress(c) && c.skirt.noSeam).toBe('shift');
+    expect(isDress(c) && c.bodice.closure).toBe('front_buttons');
+    expect(isDress(c) && c.skirt.shiftButtons).toBe(true);
+  });
+  it('keeps its seam when it is shaped close, a sheath', () => {
+    const r: PhotoReading = { ...dress, top: { ...top, opening: 'front_buttons', waistSeam: false, waistSeamAt: 'none', dressCut: 'sheath' } };
+    const c = choicesFor(r, 'dress');
+    expect(isDress(c) && c.skirt.noSeam).toBeFalsy();
+  });
+});
+
 describe('an unsure waist seam (Dec 18)', () => {
   it('is unsure only when the three seam answers disagree', () => {
     expect(seamUnsure({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' } })).toBe(false);
