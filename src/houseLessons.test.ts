@@ -54,6 +54,8 @@ describe('learning in the house', () => {
     for (const l of h.ALL_LESSONS) {
       expect(l.line).not.toMatch(/[:·]|\p{Extended_Pictographic}/u);
       expect(l.line.length).toBeLessThan(160);
+      // Every line cites where it was checked (Cat's standard, Dec 25: real sources only).
+      expect(l.source).toMatch(/^https:\/\/[\w.-]+\.\w+\//);
     }
   });
 });

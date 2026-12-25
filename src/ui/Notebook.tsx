@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
-import { ALL_LESSONS, notebook } from '../houseLessons';
+import { ALL_LESSONS, notebook, sourceSite } from '../houseLessons';
 import { WORD_COUNT, meaningOf } from './Term';
 
 // Your notebook (Learning in the house, Cat's 4D, Dec 25): every note, hidden thing and sewing word you've found in the
@@ -31,7 +31,10 @@ export function Notebook({ onClose }: { onClose: () => void }) {
         {lessons.map((l) => (
           <p key={l.id} className="notebook-lesson">
             <b>{l.title}</b>
-            {l.line}
+            {l.line}{' '}
+            <a className="notebook-source" href={l.source} target="_blank" rel="noopener noreferrer">
+              {sourceSite(l.source)}
+            </a>
           </p>
         ))}
         {words.length > 0 && <h3>Words</h3>}

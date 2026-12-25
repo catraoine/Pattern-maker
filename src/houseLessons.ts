@@ -4,8 +4,8 @@
 // room drawings each teach one true craft line when tapped, and everything found is kept in a notebook in the house.
 // Owner view only until the Jan 25 fit gate has passed (her 5A), so round 2 testers see the rooms as they are.
 //
-// Every line is general sewing and styling knowledge that any good dressmaking book agrees on, said as a tip, never a
-// rule. No line names a part of the app it isn't true of.
+// Every line is checked against its source (an extension service guide, a sewing machine maker, a museum record or a
+// cutting teacher) and said as a tip, never a rule. No line names a part of the app it isn't true of.
 import { ownerViewOn } from './ownerView';
 
 export type RoomId = 'measure' | 'style' | 'print' | 'sew';
@@ -14,64 +14,51 @@ export interface Lesson {
   id: string;
   title: string;
   line: string;
+  /** Where the line was checked (Cat's Learning in the house standard, Dec 25: real sources only, cited). A line
+   *  without one doesn't go in: lines still waiting for a source are kept in project files, not here. */
+  source: string;
 }
 
 /** Each room's deck. The room's own note (RoomNote.tsx) still opens first; these follow, one more each visit. */
 const DECKS: Record<RoomId, Lesson[]> = {
   measure: [
-    { id: 'm-underwear', title: 'Dress for it', line: 'Measure over the underwear you will wear with the garment. A different bra can move the bust line by a few centimetres.' },
-    { id: 'm-level', title: 'Keep it level', line: 'The tape sits snug and flat, level all the way round. Turn to a mirror to check it hasn’t dipped at the back.' },
-    { id: 'm-string', title: 'Find your waist', line: 'Tie a ribbon round your middle and bend side to side. It settles at your natural waist, the place to measure.' },
-    { id: 'm-breathe', title: 'Just breathe', line: 'Stand as you normally do and breathe out. A held-in waist makes a pattern that pulls the rest of the day.' },
-    { id: 'm-hip', title: 'Lower than you think', line: 'Your hip is the fullest part below the waist, often lower than it feels. Slide the tape down until it reads the most.' },
-    { id: 'm-ease', title: 'Body, not garment', line: 'Measure your body, not the size you want the garment to be. The room to move is added by the pattern, as ease.' },
-    { id: 'm-twice', title: 'Measure twice', line: 'Take each measurement twice. If the two readings differ, take a third and keep the two that agree.' },
-    { id: 'm-friend', title: 'A second pair of hands', line: 'A friend holding the tape gets the back and the shoulders right. Reaching round yourself twists the tape.' },
   ],
   style: [
-    { id: 's-one-volume', title: 'One volume at a time', line: 'Big sleeves read best over a slim skirt or trouser, and a full skirt beside a close top. One full shape keeps the line clear.' },
-    { id: 's-thirds', title: 'Thirds, not halves', line: 'A top that ends about a third or two thirds of the way down you usually looks more deliberate than one that cuts you in half.' },
-    { id: 's-princess', title: 'A dart in disguise', line: 'A princess seam runs over the bust, so it does a dart’s shaping work while looking like a line of the design.' },
-    { id: 's-bias', title: 'Why bias swings', line: 'Cut at 45 degrees to the grain, woven cloth gives and drapes. That is why a bias slip skims the body and swings as you walk.' },
-    { id: 's-shoulder', title: 'Where the shoulder sits', line: 'A sleeve set on the shoulder bone looks sharp and tailored. Drop the seam below it and the whole piece relaxes.' },
-    { id: 's-vent', title: 'Room to walk', line: 'A pencil skirt needs a slit or a vent to walk in. An A-line flares enough to stride without one.' },
-    { id: 's-pleats', title: 'Three kinds of pleat', line: 'Knife pleats all turn one way, box pleats turn away from each other, and inverted pleats meet in the middle.' },
-    { id: 's-one-colour', title: 'One long line', line: 'One colour from shoulder to hem reads as a single line, so the eye travels the length of you without a stop.' },
-    { id: 's-waist', title: 'Mark the waist', line: 'A belt, a seam or a change of colour at the waist gives a loose piece a shape, and moves the eye to where you want it.' },
-    { id: 's-weight', title: 'Weight decides the shape', line: 'The same design in crisp cotton stands away from the body, and in crêpe it falls against it. Choose the cloth with the shape.' },
+    { id: 's-bias', title: 'Why bias swings', line: 'Cut at 45 degrees to the grain, woven cloth gives and drapes. That is why a bias slip skims the body and swings as you walk.', source: 'https://artsandculture.google.com/asset/dress/LgGF9bHigZGO5w' },
+    { id: 's-shoulder', title: 'Where the shoulder sits', line: 'A sleeve set on the shoulder bone looks sharp and tailored. Drop the seam below it and the whole piece relaxes.', source: 'https://jolynneshane.com/understanding-shoulder-seams.html' },
   ],
   print: [
-    { id: 'p-notch', title: 'Small snips', line: 'Notches show which edges meet. Snip them a few millimetres into the seam allowance, never as far as the stitching line.' },
-    { id: 'p-grain', title: 'Measure the arrow', line: 'Lay the grain line parallel to the selvedge. Measure from both ends of the arrow to the edge, and the two numbers should match.' },
-    { id: 'p-nap', title: 'Cloth with a direction', line: 'Velvet, corduroy and one-way prints change in the light with their direction. Cut every piece facing the same way.' },
-    { id: 'p-fold', title: 'On the fold', line: 'A piece placed on the fold is cut through the doubled cloth with its edge on the fold, so it opens out whole, with no seam.' },
-    { id: 'p-weights', title: 'Weights, not pins', line: 'Tins or pattern weights hold paper flat without lifting the cloth, so slippery fabric doesn’t creep as you cut.' },
-    { id: 'p-mark', title: 'Mark before you unpin', line: 'Chalk the darts and dots onto the cloth while the paper is still on. Once it’s off, they are guesswork.' },
-    { id: 'p-scissors', title: 'Keep the shears for cloth', line: 'Cut paper with other scissors. Paper dulls dressmaking shears fast, and dull blades chew the cloth.' },
-    { id: 'p-layout', title: 'Lay it all out first', line: 'Place every piece on the cloth before you cut any of them, so you know it all fits.' },
+    { id: 'p-notch', title: 'Small snips', line: 'Notches show which edges meet. Snip them a few millimetres into the seam allowance, never as far as the stitching line.', source: 'https://www.bernina.com/bernina/media/BNZ/Projects/Notches-and-marking.pdf' },
+    { id: 'p-grain', title: 'Measure the arrow', line: 'Lay the grain line parallel to the selvedge. Measure from both ends of the arrow to the edge, and the two numbers should match.', source: 'https://www.uen.org/cte/facs_cabinet/downloads/ClothingII/S3O1Mini-PatternLayoutLessonPlan.pdf' },
+    { id: 'p-nap', title: 'Cloth with a direction', line: 'Velvet, corduroy and one-way prints change in the light with their direction. Cut every piece facing the same way.', source: 'https://simplicity.com/content/downloads/Understanding%20Cutting%20Layouts.pdf' },
+    { id: 'p-fold', title: 'On the fold', line: 'A piece placed on the fold is cut through the doubled cloth with its edge on the fold, so it opens out whole, with no seam.', source: 'https://www.fortbendisd.com/cms/lib/TX01917858/Centricity/Domain/4040/Understanding%20a%20Sewing%20Pattern.pdf' },
+    { id: 'p-weights', title: 'Weights, not pins', line: 'Tins or pattern weights hold paper flat without lifting the cloth, so slippery fabric doesn’t creep as you cut.', source: 'https://www.asg.org/pattern-weights/' },
+    { id: 'p-scissors', title: 'Paper first', line: 'Cut the paper pieces out before they go on the cloth, so paper never dulls the blades you cut cloth with.', source: 'https://www.bernina.com/bernina/media/BNZ/Projects/Cutting-and-pinning.pdf' },
+    { id: 'p-layout', title: 'Lay it all out first', line: 'Place every piece on the cloth before you cut any of them, so you know it all fits.', source: 'https://www.bernina.com/bernina/media/BNZ/Projects/Cutting-and-pinning.pdf' },
   ],
   sew: [
-    { id: 'w-press', title: 'Press as you go', line: 'Press every seam before another seam crosses it. Half of a neat finish happens at the ironing board.' },
-    { id: 'w-lift', title: 'Press, don’t iron', line: 'Lift the iron and set it down rather than sliding it, so the cloth doesn’t stretch out of shape.' },
-    { id: 'w-understitch', title: 'Understitching', line: 'Stitch the facing to its seam allowance close to the seam. The facing then rolls inside and never peeks out.' },
-    { id: 'w-stay', title: 'Stay stitching', line: 'A line of stitching just inside a curved neckline stops it stretching while you handle it.' },
-    { id: 'w-clip', title: 'Clip and notch', line: 'Clip into inward curves and cut little wedges from outward ones, so the seam lies flat once it is turned.' },
-    { id: 'w-grade', title: 'Grade the layers', line: 'Trim the layers inside a collar or facing to different widths, so no hard ridge shows through on the right side.' },
-    { id: 'w-sleeve', title: 'Ease the sleeve head', line: 'A sleeve head is a little longer than its armhole. Two rows of long stitches ease it in round, with no tucks.' },
-    { id: 'w-dart', title: 'Tie off a dart', line: 'At a dart’s point, knot the threads instead of stitching back, so the point melts into the cloth.' },
-    { id: 'w-ham', title: 'Press curves on a curve', line: 'Press darts and curved seams over a rolled towel or a tailor’s ham, so they keep their shape.' },
-    { id: 'w-slow', title: 'Slow at the corners', line: 'At a corner, stop with the needle down, lift the foot and turn the cloth. The point stays sharp.' },
+    { id: 'w-press', title: 'Press as you go', line: 'Press every seam before another seam crosses it. Half of a neat finish happens at the ironing board.', source: 'https://extension.oregonstate.edu/sites/default/files/documents/4-h320-14.pdf' },
+    { id: 'w-lift', title: 'Press, don’t iron', line: 'Lift the iron and set it down rather than sliding it, so the cloth doesn’t stretch out of shape.', source: 'https://pubs.nmsu.edu/_c/C309/' },
+    { id: 'w-understitch', title: 'Understitching', line: 'Stitch the facing to its seam allowance close to the seam. The facing then rolls inside and never peeks out.', source: 'https://tillyandthebuttons.com/blogs/sewing/how-to-understitch' },
+    { id: 'w-stay', title: 'Stay stitching', line: 'A line of stitching just inside a curved neckline stops it stretching while you handle it.', source: 'https://extension.oregonstate.edu/sites/default/files/documents/4-h320-12.pdf' },
+    { id: 'w-clip', title: 'Clip and notch', line: 'Clip into inward curves and cut little wedges from outward ones, so the seam lies flat once it is turned.', source: 'https://www.seamwork.com/articles/clipping-and-notching' },
+    { id: 'w-grade', title: 'Grade the layers', line: 'Trim the layers inside a collar or facing to different widths, so no hard ridge shows through on the right side.', source: 'https://texas4-h.tamu.edu/wp-content/uploads/fashion_duds_to_dazzle_resource_simple_seaming_techniques.pdf' },
+    { id: 'w-sleeve', title: 'Ease the sleeve head', line: 'A sleeve head is a little longer than its armhole. Two rows of long stitches ease it in round, with no tucks.', source: 'https://pubs.nmsu.edu/_c/C211/index.html' },
+    { id: 'w-dart', title: 'Tie off a dart', line: 'At a dart’s point, knot the threads instead of stitching back, so the point melts into the cloth.', source: 'https://tillyandthebuttons.com/blogs/sewing/stitching-darts' },
+    { id: 'w-ham', title: 'Press curves on a curve', line: 'Press darts and curved seams over a rolled towel or a tailor’s ham, so they keep their shape.', source: 'https://tillyandthebuttons.com/blogs/sewing/how-to-make-tailors-hams-and-sausages' },
+    { id: 'w-slow', title: 'Slow at the corners', line: 'At a corner, stop with the needle down, lift the foot and turn the cloth. The point stays sharp.', source: 'https://manuals.bernette.com/b08/en/4708592651.html' },
   ],
 };
 
 /** The hidden things in the room drawings (RoomSecrets.tsx) and the one line each teaches when tapped. */
 export const THING_LINES: Record<string, Lesson> = {
-  chair: { id: 't-chair', title: 'The chair', line: 'Sit down in your toile. A fit that’s fine standing can pull across the hips and back when you sit.' },
-  dress: { id: 't-dress', title: 'The pink dress', line: 'Hang a bias-cut dress for a day before you hem it. The cloth drops, and the hem evens out once it has.' },
-  window: { id: 't-window', title: 'The window', line: 'Match colours by the window. Shop light and lamplight can hide the difference between two blacks.' },
-  pin: { id: 't-pin', title: 'The pincushion', line: 'Glass-headed pins can stay in under a warm iron. Plastic heads melt.' },
-  machine: { id: 't-machine', title: 'The sewing machine', line: 'Fit the needle to the cloth. A ballpoint slips between a knit’s loops, a sharp pierces fine wovens cleanly.' },
+  dress: { id: 't-dress', title: 'The pink dress', line: 'Hang a bias-cut dress for a day before you hem it. The cloth drops, and the hem evens out once it has.', source: 'https://pubs.nmsu.edu/_c/C314/' },
+  pin: { id: 't-pin', title: 'The pincushion', line: 'Glass-headed pins can stay in under a warm iron. Plastic heads melt.', source: 'https://madamsew.com/products/200-pcs-glass-head-pins' },
+  machine: { id: 't-machine', title: 'The sewing machine', line: 'Fit the needle to the cloth. A ballpoint pushes between a knit’s loops instead of cutting them, which stops skipped stitches.', source: 'https://janome.com/blog/what-you-need-to-know-about-needles-ball-point' },
 };
+
+/** A source's site, as the card names it: "Checked against pubs.nmsu.edu". */
+export const sourceSite = (url: string) => new URL(url).hostname.replace(/^www\./, '');
 
 /** Learning in the house is open only in the owner view until the fit gate has passed (Cat's 5A, Dec 25). */
 export const lessonsOn = ownerViewOn;

@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { lc } from './layerTags';
-import { keep, lessonFor, type Lesson, type RoomId } from '../houseLessons';
+import { keep, lessonFor, sourceSite, type Lesson, type RoomId } from '../houseLessons';
 
 // Notes to find in the house (Cat, Dec 9: 1A 2A 3ABCD on "The Maison note and more"): a small paper tag hangs in each
 // room, and the brass plaque by the house's front door; a tap opens a short card on the wall with something worth
@@ -114,6 +114,14 @@ export function NoteCard({ id, onClose, from, lesson }: { id: NoteId; onClose: (
           <p key={l}>{l}</p>
         ))}
         {n.sign && <p className="room-note-sign">{n.sign}</p>}
+        {lesson && (
+          <p className="room-note-source">
+            Checked against{' '}
+            <a href={lesson.source} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+              {sourceSite(lesson.source)}
+            </a>
+          </p>
+        )}
       </div>
     </div>,
     document.body,
