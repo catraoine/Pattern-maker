@@ -68,24 +68,27 @@ main .make-starts > button.make-start .make-start-go {
     radial-gradient(120% 90% at 40% 25%, #eeeae2, #e2dcd0) !important;
   box-shadow: inset 0 0 0 1px rgb(74 66 55 / 0.18);
 }
+/* Couture hairline (Cat's 1B, round 4, Dec 25: "chicer lines, more grown up"): sharp corners and square ends, as a
+   technical flat is drawn, a near-black edge at half weight, seams finer still, topstitching barely there. */
 .make-grid > button .make-pic path {
-  stroke-linejoin: round !important;
-  stroke-linecap: round !important;
+  stroke-linejoin: miter !important;
+  stroke-linecap: butt !important;
 }
 .make-grid > button .make-pic .pic-edge,
 .make-grid > button.on .make-pic .pic-edge {
   fill: #f8f6f1 !important;
-  stroke: #3a332a !important;
-  stroke-width: 0.6 !important;
+  stroke: #221e19 !important;
+  stroke-width: 0.5 !important;
 }
 .make-grid > button .make-pic :is(.pic-seam, .pic-dart) {
-  stroke: #3a332a !important;
-  stroke-width: 0.3 !important;
-  opacity: 0.7 !important;
+  stroke: #221e19 !important;
+  stroke-width: 0.25 !important;
+  opacity: 0.55 !important;
 }
 .make-grid > button .make-pic :is(.pic-stitch, .pic-zip, .pic-plus) {
-  stroke: #8a7f6c !important;
-  stroke-width: 0.3 !important;
+  stroke: #221e19 !important;
+  stroke-width: 0.2 !important;
+  opacity: 0.3 !important;
 }
 .make-grid > button .make-pic > :is(path, g) {
   filter: drop-shadow(1.5px 2px 0 rgb(74 66 55 / 0.1)) drop-shadow(0 3px 5px rgb(40 34 26 / 0.16));

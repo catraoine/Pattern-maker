@@ -67,7 +67,7 @@ in the same 40 x 30 frame as the house button and on its right edge. Words on th
 wall itself darkens towards its edges and foot, never black boxes. The words under a measuring page's Next: one left
 edge (Next's), 14 px. A list of ways in (What would you like to make?): index rows, no boxes, a fine cream rule
 above each row and under each group's last, a 44 px museum-linen swatch, 17 px words in the light weight. Garment
-drawings on a tile: museum linen #e7e2d7 card, fine warm-brown line #4a4237, sleeves let down close to the body.
+drawings on a tile: white paper (#f8f6f1) with a soft shadow on a woven linen card, drawn as a couture technical flat: near-black #221e19 hairline edge 0.5, sharp corners, seams 0.25 at 55%, topstitching faint; sleeves let down close to the body.
 
 **How it's checked.** The composition checker (project files `composition-audit/tools/zzComposition.ts`) reads every
 still and flags a block with mixed edges, more than two sizes, a link bigger than its line, a colour change inside a
