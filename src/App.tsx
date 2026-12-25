@@ -1412,7 +1412,11 @@ export default function App() {
                 ) : cover === 'export' ? (
                   <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (
-                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                  <>
+                    {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
+                    <RoomSecrets room="sew-cover" />
+                    <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                  </>
                 )
               }
               onClose={() => setCover(undefined)}

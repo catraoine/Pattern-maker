@@ -3,8 +3,8 @@ import { lc } from './layerTags';
 
 // Hidden things in the house (Cat's picks Dec 9, on the Hidden things sheet): small surprises in the room drawings that
 // move or appear when tapped, like the note on the art. Places are fractions of the room picture they sit on, so they
-// stay on their object at any size. Only rooms the app shows as pictures have them: the Style cover's square and the
-// Sew room behind Finished. Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
+// stay on their object at any size. Only rooms the app shows as pictures have them: the Style and Sew covers' squares
+// (the Sew room's moved from behind Finished when Finished became the bare wall, Cat's 1B, Dec 24). Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
 
 type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'chair' | 'dress' | 'cat';
 type Box = [number, number, number, number]; // left, top, width, height, as fractions of the picture
@@ -26,7 +26,7 @@ function seasonNow(d = new Date()): Season {
   return m === 11 || m < 2 ? 'winter' : m < 5 ? 'spring' : m < 8 ? 'summer' : 'autumn';
 }
 
-type SecretRoom = 'style-cover' | 'sew-tall' | 'sew-wide';
+type SecretRoom = 'style-cover' | 'sew-cover';
 const SECRETS: Record<SecretRoom, Secret[]> = {
   // public/rooms/style.webp (square crop of the Style room hold)
   // The chair and the dress are their own pictures (from the films thread's layers, Dec 9) over the room with them taken
@@ -36,24 +36,18 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
     { kind: 'dress', label: 'The pink dress', box: [481 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
     { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16], stands: [120, 'floor'] },
   ],
-  // public/rooms/sew-tall.webp and sew-wide.webp
-  'sew-tall': [
-    { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72], stands: [0, 'wall'] },
-    { kind: 'pin', label: 'The pincushion', box: [0.46, 0.49, 0.09, 0.06], stands: [100, 'the sewing table'] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.57, 0.4, 0.3, 0.12], stands: [100, 'the sewing table'] },
-  ],
-  'sew-wide': [
-    { kind: 'window', label: 'The window', box: [0.035, 0, 0.22, 0.69], stands: [0, 'wall'] },
-    { kind: 'pin', label: 'The pincushion', box: [0.36, 0.42, 0.045, 0.06], stands: [100, 'the sewing table'] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.4, 0.31, 0.11, 0.14], stands: [100, 'the sewing table'] },
+  // public/rooms/sew.webp (square crop of the Sew room hold)
+  'sew-cover': [
+    { kind: 'window', label: 'The window', box: [0, 0, 0.305, 0.815], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.48, 0.42, 0.065, 0.06], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.565, 0.24, 0.29, 0.22], stands: [100, 'the sewing table'] },
   ],
 };
 
 // The little ink cat sits in one room a visit, a different one each time, and strolls off when tapped.
 const CAT_SPOTS: Partial<Record<SecretRoom, Box>> = {
   'style-cover': [0.88, 0.17, 0.07, 0.11], // on the rail's top bar
-  'sew-tall': [0.12, 0.83, 0.11, 0.08], // on the floor under the window
-  'sew-wide': [0.6, 0.79, 0.045, 0.1], // on the floor beside the table
+  'sew-cover': [0.12, 0.88, 0.08, 0.09], // on the floor under the window
 };
 const CAT_KEY = 'maison-trace-cat-room';
 const CAT_GONE = 'maison-trace-cat-gone';
@@ -61,7 +55,7 @@ function catRoom(): string | undefined {
   try {
     let at = sessionStorage.getItem(CAT_KEY);
     if (!at) {
-      // Style or Sew, chosen afresh each visit (the wide and tall Sew rooms count as one place).
+      // Style or Sew, chosen afresh each visit.
       at = Math.random() < 0.5 ? 'style' : 'sew';
       sessionStorage.setItem(CAT_KEY, at);
     }
@@ -83,7 +77,7 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
   const [cat] = useState(() => catRoom() === room.split('-')[0] && CAT_SPOTS[room]);
   const [season] = useState(seasonNow);
   const play = (k: string) => (e: MouseEvent) => {
-    // The Sew room behind Finished closes on a tap: a tap on a secret stays in the room.
+    // A tap on a secret plays it and goes no further (Finished, where the Sew room once was, closed on any tap).
     e.stopPropagation();
     setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
   };

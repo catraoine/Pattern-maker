@@ -57,6 +57,13 @@ export interface Flat {
   wornDrop?: number;
 }
 
+/** The front view alone, for a picture of the made piece (Finished): front and back side by side drew it half the size. */
+export function frontOf(flat: Flat): Flat {
+  const front = flat.views[0];
+  if (!front || flat.views.length < 2) return flat;
+  return { ...flat, views: [front], width: Math.max(...front.shapes.flat().map((q) => q.x)) };
+}
+
 const GAP = 12; // cm between the front and back views
 /** The least a trouser leg's inner edge stays from the centre, so the legs read as two. */
 const LEG_GAP = 0.6;

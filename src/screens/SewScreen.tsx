@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import type { Printable } from './ExportScreen';
 import { stepPicture } from '../engine/stepPictures';
+import { frontOf } from '../engine/flat';
 import { SewPicture } from '../ui/SewPicture';
 import { TechFlatView } from '../ui/TechFlatView';
 import { hasPlace, readAt, readDone } from '../ui/sewPlace';
@@ -14,7 +15,6 @@ import { CutPart, type CutProps } from './CutPart';
 import { cutReturning, dropCutReturn, dropFabricReturn, fabricReturning } from '../ui/printReturn';
 import { usePageHistory } from '../nav';
 import { stepsMark } from '../sewKeep';
-import { RoomLight } from '../ui/RoomLight';
 import type { MyFabric } from '../engine/fabrics';
 import { partFile } from './load';
 
@@ -118,6 +118,8 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
   // as rows, and the phone's back still steps between the pages.
   if (part === 'cut' && cut) return <CutPart {...cut} made={made} title={title} onNext={toSew} />;
   const flat = made.flat ? <TechFlatView flat={made.flat} title={title} /> : null;
+  // Finished shows the front alone, large on the wall (Cat's 1B, Dec 24).
+  const front = made.flat ? <TechFlatView flat={frontOf(made.flat)} title={title} /> : null;
   // Printing and cutting are done on Cut it, the page before, so Sew it starts at the first sewing step, with that step's
   // picture, not the cutting layout again (EM walk, Nov 28). The list below still has every step.
   // Only before sewing has begun: a place kept at step 1 (From the start) opens there.
@@ -157,8 +159,7 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
                 ? `Starts at step ${sewFrom + 1}, ${steps[sewFrom].title}, once it's cut. Each step is drawn from your own pieces. Keep it open by your machine.`
                 : `${steps.length} steps, one at a time, each drawn from your own pieces. Keep it open by your machine.`}
           </p>
-          <div className="sew-start-go lit-host">
-            <RoomLight />
+          <div className="sew-start-go">
             <button type="button" className="primary" onClick={() => setOpen(sewFrom && !at ? { from: sewFrom } : {})}>
               {at ? 'Carry on sewing' : 'Start sewing'} <span aria-hidden="true">›</span>
             </button>
@@ -192,7 +193,7 @@ export function SewScreen({ made, title, fabric, name = title, keep: owner, cut,
       <WrittenSteps guide={made.guide} />
       {open && (
         <Suspense fallback={null}>
-          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} fabric={fabric} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} tester={tester} onClose={() => setOpen(undefined)} />
+          <SewingMode steps={steps} pieces={made.pieces} lays={made.lays} flat={flat} front={front} fabric={fabric} title={title} name={name} keep={keep} inCm={inCm} from={open.from} muslin={tester ? made.guide.fabric?.find((l) => l.startsWith('Sewing in muslin')) : undefined} tester={tester} onClose={() => setOpen(undefined)} />
         </Suspense>
       )}
     </>

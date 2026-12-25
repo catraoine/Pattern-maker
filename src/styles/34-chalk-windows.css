@@ -133,9 +133,15 @@ section[aria-label='Preview'] > .preview .drawmenu-list button + button {
    read"). They were drawn for black: a black disc with a light ring. On chalk that became a heavy black blob, and the
    label's black outline (made for pale fabric on black) smudged it over the form's dark legs. Now a pale disc with a
    fine ink ring and a small ink centre, like a pin head, and the words sit on a chalk halo so they read over the legs. */
+/* Since Cat's 6B (Less cartoonish sheet, Dec 24) a thin ink ring with the small centre, nothing filled: the pale
+   discs with their dots read as googly eyes on the garment. */
 section[aria-label='Preview'] > .preview .shape .handle circle:not(.hit) {
-  fill: #f6f2ea;
+  fill: none;
   stroke: var(--ink);
+  /* Drawn smaller than the old disc, as on the sheet; the tap place (.hit) keeps its size. */
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.62);
 }
 section[aria-label='Preview'] > .preview .shape .handle .dot {
   fill: var(--ink);
