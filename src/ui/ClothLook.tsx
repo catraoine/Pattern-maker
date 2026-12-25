@@ -88,16 +88,18 @@ export function ClothDefs({ uid, x1, x2, look, flat }: { uid: string; x1: number
           )}
         </linearGradient>
       )}
+      {/* Half as strong since Cat's quieter drawings (3B, Dec 24): at full, a soft sheen drew a light band down each leg
+          of the Chocolate Barrel Trouser and kept it looking airbrushed. */}
       {!s && look.sheen === 'soft' && (
         <linearGradient id={`sheen${uid}`} gradientUnits="userSpaceOnUse" x1={f(x1)} x2={f(x2)} y1="0" y2="0">
-          <stop offset="0" stopColor={SHADOW} stopOpacity="0.04" />
+          <stop offset="0" stopColor={SHADOW} stopOpacity="0.02" />
           <stop offset="0.16" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.3" stopColor="#fff" stopOpacity="0.2" />
+          <stop offset="0.3" stopColor="#fff" stopOpacity="0.1" />
           <stop offset="0.46" stopColor="#fff" stopOpacity="0" />
-          <stop offset="0.62" stopColor={SHADOW} stopOpacity="0.04" />
-          <stop offset="0.73" stopColor="#fff" stopOpacity="0.07" />
-          <stop offset="0.84" stopColor={SHADOW} stopOpacity="0.06" />
-          <stop offset="1" stopColor={SHADOW} stopOpacity="0.16" />
+          <stop offset="0.62" stopColor={SHADOW} stopOpacity="0.02" />
+          <stop offset="0.73" stopColor="#fff" stopOpacity="0.035" />
+          <stop offset="0.84" stopColor={SHADOW} stopOpacity="0.03" />
+          <stop offset="1" stopColor={SHADOW} stopOpacity="0.08" />
         </linearGradient>
       )}
       {s === 'corduroy' && (

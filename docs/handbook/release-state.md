@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HB** (Dec 24, Cat's 7:02 pm "ship"): the A-line hem fix (side seams as long as the centre, so the hem hangs level; Black Pleated Skirt keeps its box pleats in All round), the round 2 look calls (fit test note on a tester's own look, "Your fit test" tags, shop listings folded), the button-front shift dress (In testing), the photo reading seam test set, and a steadier All round test. On top of HA. Rollback = release HA. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HC** (Dec 24, Cat's 11:09 pm "ship"): photo reader fixes (wrap dresses have a waist seam, shirt dress keeps its collar, a straight print change at the waist is a seam), the button-front shift's last button 15 cm above the hem, matte silk-type fabrics and a plain Fit map mark in All round, softer barrel sheen and shift hem folds, the crotch depth clip with the ruler on the chair, the first measuring page count, the waitlist founding band on laptops, and a true black home-screen bar. On top of HB. Rollback = release HB. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
