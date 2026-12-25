@@ -1424,7 +1424,7 @@ export default function App() {
                   <>
                     {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
                     <RoomSecrets room="sew-cover" />
-                    <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                    <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
                 )}
                 </>
