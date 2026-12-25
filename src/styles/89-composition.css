@@ -107,7 +107,13 @@ html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in
   width: 44px;
   height: 44px;
   padding: 7px 2px;
-  opacity: 1;
+}
+/* While typing on a phone the keyboard lifts the page's foot to just above it: the eye still steps away until the
+   typing is done (66-eye-dim.css), and still tucks while the page scrolls down under it. */
+@media (pointer: coarse) {
+  html body:has(.main :is(input, textarea):focus) .eye-dim {
+    display: none !important;
+  }
 }
 /* On a computer the header's margin grows with the screen (13-wide-and-tape.css); the eye keeps the house's column.
    The button's 2 px side padding matches the house's, so the two frames share one right edge. */
@@ -151,15 +157,30 @@ button.primary,
   font-weight: 500 !important;
   letter-spacing: 0.1em !important;
 }
-button.secondary,
-.secondary {
-  min-height: 48px;
-  border: 1px solid #cfb98e !important; /* Make this look and Print's outlines were drawn their own way */
+/* Its look is held with !important over the screens that drew their own (Make this look's fill, Print's outlines), but
+   only at rest: a disabled one keeps its grey, a pressed one its ink press (Cat's 1A, Dec 24), a hovered one its glow. */
+button.secondary:not(:disabled):not(:active),
+.secondary:not(:disabled):not(:active) {
+  border: 1px solid #cfb98e !important;
   background: transparent !important;
   color: #cfb98e !important;
+}
+@media (hover: hover) {
+  button.secondary:hover:not(:disabled):not(:active) {
+    border-color: var(--gild-glow) !important;
+    color: var(--gild-glow) !important;
+  }
+}
+button.secondary,
+.secondary {
+  font-family: var(--sans) !important; /* outside the page (sheets, the header) it still took the caps face */
   font-size: 15px !important;
   font-weight: 500 !important;
   letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+button.secondary.sm {
+  font-size: 14px !important; /* the small second button keeps its smaller size */
 }
 .main button.later:not(.how-link) {
   color: #cfb98e;
