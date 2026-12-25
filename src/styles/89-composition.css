@@ -65,7 +65,8 @@ html[data-ground='wall'] .topbar .step {
   gap: 6px;
   margin-top: 14px;
 }
-.measure-step .step-words > :is(.start-count, .who-line, .who-line span, .who-line button, button.later.skip-link) {
+.measure-step .step-words > :is(.start-count, .who-line, button.later.skip-link),
+.measure-step .step-words > .who-line :is(span, button) {
   font-size: 14px;
 }
 .who-line button.later.who-change {
@@ -78,6 +79,20 @@ html[data-ground='wall'] .topbar .step {
 }
 .measure-step .step-words > .who-line + button.later.skip-link {
   margin-top: 4px;
+}
+/* On the narrowest phones (320 wide) "Measuring you for womenswear Change" is 10 px too wide for its column, and the
+   extra line pushed Next's page past the screen: the whole foot steps down to 13 px together, so it stays one size. */
+@media (max-width: 340px) {
+  .measure-step .step-words > :is(.start-count, .who-line, button.later.skip-link),
+  .measure-step .step-words > .who-line :is(span, button) {
+    font-size: 13px;
+  }
+}
+/* On the cream welcome card a second button is in dark ink, as the card's own words (83-waitlist-swap.css): champagne on
+   cream read as switched off. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code button.secondary:not(:disabled):not(:active) {
+  border-color: #2b2418 !important;
+  color: #1d1912 !important;
 }
 
 /* 2B: no word alone on its last line. Reading lines wrap evenly; short lines (titles, labels, buttons, table cells)
