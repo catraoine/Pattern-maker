@@ -329,10 +329,9 @@ html[data-ground='wall'] .welcome-card h1 .t-label {
 
 /* The wall's light falls on the box where the measurement is written (Cat's 8B, Dec 24: "pointed to where the user text
    appears"): a soft pool, warm and faint, centred on the entry row; the wall elsewhere is as it was. */
-/* A layer of its own, so the light sits over the wall and under the row's box and switch. */
+/* Behind everything on the page but the wall, so the words round the box are never washed over. */
 html[data-ground='wall'] .measure-entry .entry-row {
   position: relative;
-  isolation: isolate;
 }
 html[data-ground='wall'] .measure-entry .entry-row::before {
   content: '';

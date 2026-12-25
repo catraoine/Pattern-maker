@@ -507,8 +507,9 @@ button.secondary {
 /* A press turns the button to ink with champagne words and edge while the finger is down, and lets go with it, so
    nothing sticks; the same on every button in the app. It was a champagne flash (Cat, 2026-10-25), which showed
    nothing on the buttons already champagne, so only the phone's blue flicker was left (Cat's 1A, Dec 24). */
-button.primary:active:not(:disabled),
-button.secondary:active:not(:disabled) {
+/* :root twice lifts it over each button's own fill (Next, Download, Make this look) and the hover's lighter gold, which
+   a mouse always has while it clicks; otherwise the champagne words sat on champagne. */
+:root:root button:is(.primary, .secondary):active:not(:disabled) {
   background: #050505;
   color: var(--gild);
   -webkit-text-fill-color: var(--gild);

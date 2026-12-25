@@ -49,3 +49,8 @@
   font-family: 'Scribble Figures', var(--sans);
   letter-spacing: 0.02em;
 }
+/* The hand's own line is taller than the plain type's, so the measuring box grew from 68 to 96px on a laptop: held to the
+   plain type's line, the box keeps its height (the phone's 48px line above still wins there). */
+.main :where(input[inputmode='decimal'], input[inputmode='numeric'], input[type='number']) {
+  line-height: 1.21;
+}

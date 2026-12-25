@@ -69,19 +69,9 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-doo
   text-underline-offset: 3px;
 }
 
-/* Smooth code entry (Cat's 3B, Dec 24): the code is written in the figures' clear hand as it is typed, dark on the cream
-   card, every letter and figure plain to check, and while it is checked a fine ink line draws along the box, in place of a
-   grey wait. Use code keeps its dark ink words and edge (Dec 22), which read as ready once a code is typed. */
-html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code input {
-  font-family: 'Scribble Figures', var(--sans);
-  font-size: 22px;
-  letter-spacing: 0.08em;
-}
-html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code input::placeholder {
-  font-family: var(--sans);
-  font-size: 17px;
-  letter-spacing: 0.04em;
-}
+/* Smooth code entry (Cat's 3B, Dec 24): the box opens ready to type in, and while the code is checked a fine ink line
+   draws along it, in place of a grey wait. The code itself stays in plain type, not the hand: in any hand O and 0, S and
+   5 look alike, and a tester has to check the code letter by letter (Dec 22). */
 .waitlist-code > .field {
   position: relative;
 }
