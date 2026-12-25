@@ -131,7 +131,8 @@ five points before it goes live:
   becomes a fix.
 - **Stories people want to hear** (Cat, Dec 25: "The cool stories people want to hear"). Vault and Archive stories
   lead with the surprising, human part, such as Warhol starting out drawing shoes or one gingham dress drawing over
-  17,000 orders. Dates and names support the story; they are never the whole of it.
+  17,000 orders. Dates and names support the story; they are never the whole of it. Each story also carries its city's
+  culture (Cat: "The culture the cities"): what London, Paris, Tokyo or New York was like when it happened.
 
 Human review: not worth paying for before launch. Cat's eye is the brand's taste; a paid brand consultant would argue
 with it rather than raise it. Revisit for the first paid campaign.
