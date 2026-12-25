@@ -15,3 +15,9 @@ export function isNight(d = new Date()): boolean {
 export function atHour(src: string, d = new Date()): string {
   return isNight(d) ? (NIGHT[src] ?? src) : src;
 }
+
+/** The last hour of day, 5 to 6 pm on the visitor's clock: every room takes a low warm amber-green light (Cat's 4A, Dec 25,
+ *  after Gattaca), before the night sky comes at 6. A class for the room's frame, or nothing. */
+export function duskClass(d = new Date()): string {
+  return d.getHours() === 17 ? ' room-dusk' : '';
+}

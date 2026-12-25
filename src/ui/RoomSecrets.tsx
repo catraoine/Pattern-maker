@@ -39,7 +39,7 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
     // opens the closet view and the collection).
     { kind: 'dress', label: 'The pink dress', box: [517 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
     // The other pieces on the rail, drawn in the room itself: the blouse, the vest and the slip.
-    { kind: 'rail', label: 'The collection on the rail', box: [0.61, 0.29, 0.365, 0.355], stands: [50, 'the rail'] },
+    { kind: 'rail', label: 'The collection on the rail', box: [0.61, 0.29, 0.365, 0.39], stands: [50, 'the rail'] },
     { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16], stands: [120, 'floor'] },
   ],
   // public/rooms/sew-tall.webp and sew-wide.webp

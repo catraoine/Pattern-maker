@@ -6,7 +6,7 @@ import { lc } from './layerTags';
 import { GarmentFabric } from './FabricFill';
 import type { MyFabric } from '../engine/fabrics';
 import { TESTER_REPORT_URL } from '../testerReport';
-import { atHour } from './roomHour';
+import { atHour, duskClass } from './roomHour';
 
 // Finished in the Sew room (Cat's 6A, Dec 9): Done on the last step shows the piece you made, in your own cloth, on
 // the wall of the Sew room from the chapter films, with "Finished" written above it in the same handwriting as How it
@@ -17,6 +17,7 @@ export function SewFinished({ flat, fabric, name, tester, onClose }: { flat: Rea
   // A tap closes it only once it has faded in: a quick double tap on Done opened it and closed it at once.
   const opened = useRef(Date.now());
   // The same test as the picture's wide source, so the room's hidden things sit on the drawing shown.
+  const [dusk] = useState(() => duskClass());
   const [wide] = useState(() => typeof matchMedia === 'function' && matchMedia('(min-aspect-ratio: 1/1)').matches);
   useEffect(() => {
     box.current?.focus();
@@ -33,7 +34,7 @@ export function SewFinished({ flat, fabric, name, tester, onClose }: { flat: Rea
   };
   return (
     <div className="sew-finished" role="dialog" aria-modal="true" aria-label="Finished" ref={box} tabIndex={-1} onKeyDown={keep} onClick={() => Date.now() - opened.current > 700 && onClose()}>
-      <div className="sew-finished-room">
+      <div className={'sew-finished-room' + dusk}>
         <picture>
           <source media="(min-aspect-ratio: 1/1)" srcSet={atHour('/rooms/sew-wide.webp')} />
           <img src={atHour('/rooms/sew-tall.webp')} alt="" />
