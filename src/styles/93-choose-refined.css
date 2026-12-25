@@ -57,27 +57,38 @@ main .make-starts > button.make-start .make-start-go {
   }
 }
 
-/* The blocks on cards of the form's museum linen (#e7e2d7, Cat's 1C, Dec 25), drawn in finer warm-brown lines with
-   room round each piece. The garment you are on keeps its champagne frame. */
+/* The blocks as white paper laid on a woven linen card (Cat's 2C, then 1C on round 3, Dec 25: "more beautiful"): the
+   form's museum linen with a faint weave, lit from the top left; each piece in fine warm-brown line, with a crisp
+   offset and a soft shadow under it as paper casts. The garment you are on keeps its champagne frame. */
 .make-grid > button .make-pic {
   padding: 16px 10% !important;
-  background: #e7e2d7 !important;
+  background:
+    repeating-linear-gradient(0deg, rgb(74 66 55 / 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(74 66 55 / 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 40% 25%, #eeeae2, #e2dcd0) !important;
   box-shadow: inset 0 0 0 1px rgb(74 66 55 / 0.18);
+}
+.make-grid > button .make-pic path {
+  stroke-linejoin: round !important;
+  stroke-linecap: round !important;
 }
 .make-grid > button .make-pic .pic-edge,
 .make-grid > button.on .make-pic .pic-edge {
-  fill: #f1ede4 !important;
-  stroke: #4a4237 !important;
-  stroke-width: 0.75 !important;
+  fill: #f8f6f1 !important;
+  stroke: #3a332a !important;
+  stroke-width: 0.6 !important;
 }
 .make-grid > button .make-pic :is(.pic-seam, .pic-dart) {
-  stroke: #4a4237 !important;
-  stroke-width: 0.4 !important;
-  opacity: 0.9 !important;
+  stroke: #3a332a !important;
+  stroke-width: 0.3 !important;
+  opacity: 0.7 !important;
 }
 .make-grid > button .make-pic :is(.pic-stitch, .pic-zip, .pic-plus) {
   stroke: #8a7f6c !important;
-  stroke-width: 0.4 !important;
+  stroke-width: 0.3 !important;
+}
+.make-grid > button .make-pic > :is(path, g) {
+  filter: drop-shadow(1.5px 2px 0 rgb(74 66 55 / 0.1)) drop-shadow(0 3px 5px rgb(40 34 26 / 0.16));
 }
 .make-grid > button.on .make-pic {
   outline: 1px solid var(--gild) !important;
