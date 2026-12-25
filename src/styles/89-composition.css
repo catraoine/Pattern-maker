@@ -49,3 +49,186 @@ html[data-ground='wall'] .topbar .step {
 html[data-ground='wall'] .main :is(a, .link, .how-link, .inline-link) {
   color: #f1e3c0;
 }
+
+/* ---- Cat's picks on the Composition and one design system sheet (Dec 25): 1B 2B 3C 4B 5B 6B 7B. ---- */
+
+/* 1B: the words under a measuring page's Next start on Next's left edge, all at 14 px, Change at its line's size
+   (Cat, Dec 24: three alignments and three sizes under one button). */
+.measure-step .step-words > :is(.start-count, .extra-intro, .who-line, button.later.skip-link, button.later) {
+  align-self: flex-start !important; /* the measuring layouts centre these with !important in three files */
+  justify-content: flex-start;
+  margin-left: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: left;
+}
+.measure-step .step-words > .who-line {
+  gap: 6px;
+  margin-top: 14px;
+}
+.measure-step .step-words > :is(.start-count, .who-line, .who-line span, .who-line button, button.later.skip-link) {
+  font-size: 14px;
+}
+.who-line button.later.who-change {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.measure-step .step-words > .who-line + button.later.skip-link {
+  margin-top: 4px;
+}
+
+/* 2B: no word alone on its last line. Reading lines wrap evenly; short lines (titles, labels, buttons, table cells)
+   balance. */
+:is(p, li, dd, dt, figcaption, label, small, td, th, .muted, .later, .link, summary) {
+  text-wrap: pretty;
+}
+:is(h1, h2, h3, h4, .drop-button, button, .eyebrow, .sew-tile *, figcaption) {
+  text-wrap: balance;
+}
+
+/* 3C: one home for the eye, the bottom-right corner of every screen, under the house button and drawn like it (Cat:
+   "make it match the shape of the house button"): the same 40 x 30 black frame with its fine champagne line inside.
+   The copies in the measuring picture and on the account card go, and every page keeps room under its last line so
+   nothing sits behind it. */
+html .eye-dim.in-picture,
+html .eye-dim.in-card {
+  display: none !important; /* over the copies' own display rules in 66-eye-dim.css */
+}
+html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in-card) {
+  display: block !important; /* over the rules that hid it on the welcome card, the house and while a card had a copy */
+  top: auto;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 7px 2px;
+  opacity: 1;
+}
+/* On a computer the header's margin grows with the screen (13-wide-and-tape.css); the eye keeps the house's column.
+   The button's 2 px side padding matches the house's, so the two frames share one right edge. */
+@media (min-width: 761px) {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in-card) {
+    right: 20px;
+  }
+}
+@media (min-width: 1100px) {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in-card) {
+    right: clamp(20px, 3vw, 56px);
+  }
+}
+html .eye-dim:not(.in-picture):not(.in-card) svg {
+  box-sizing: border-box;
+  width: 40px;
+  height: 30px;
+  border: 1px solid #2b2b2b;
+  background: #050505;
+  box-shadow:
+    inset 0 0 0 2px #050505,
+    inset 0 0 0 2.6px rgba(207, 185, 142, 0.45);
+}
+html .eye-dim:not(.in-picture):not(.in-card) .eye-sq {
+  display: none;
+}
+/* Not on the welcome and measuring pages, which are fitted to one screen: there the room would squeeze the picture,
+   and the words end short of the corner anyway (one left edge, 1B). */
+html:is([data-ground='wall'], [data-dim='on']) .main:not(:has(.welcome-card))::after {
+  content: '';
+  display: block;
+  height: 64px;
+}
+
+/* 4B: one main button, one second button, one link. Main: champagne fill, 16 px spaced capitals at 0.1em on every
+   screen, while it waits too. Second: a 1 px champagne outline, 15 px sentence case in champagne, never a fill. Link:
+   champagne, the size of its line, never muted grey. */
+button.primary,
+.primary {
+  font-size: 16px !important; /* four screens set their own size and spacing with !important */
+  font-weight: 500 !important;
+  letter-spacing: 0.1em !important;
+}
+button.secondary,
+.secondary {
+  min-height: 48px;
+  border: 1px solid #cfb98e !important; /* Make this look and Print's outlines were drawn their own way */
+  background: transparent !important;
+  color: #cfb98e !important;
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+.main button.later:not(.how-link) {
+  color: #cfb98e;
+}
+html[data-ground='wall'] .main button.later:not(.how-link) {
+  color: #f1e3c0;
+}
+button.secondary + :is(p, .muted, small) {
+  margin-top: 8px;
+}
+
+/* 5B: the wall's words stand on a sharp 1 px shadow rather than a soft smudge. */
+html[data-ground='wall'] body {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55) !important; /* over each wall screen's own soft shadow */
+}
+
+/* 6B: dark comes from the wall itself, falling off into deep shadow at its edges and foot like a lit room, never from
+   black boxes (Cat: "too many random black dots, we need to bring in dark some other way"). The header's own copy of
+   the wall takes the same shade, or it shows as a light band. */
+html[data-ground='wall'] body::after,
+html[data-ground='wall'] .topbar.steady::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 95% at 50% 38%, transparent 30%, rgba(0, 0, 0, 0.85) 100%);
+}
+html[data-ground='wall'] body::after {
+  z-index: 0;
+}
+html[data-ground='wall'] .main,
+html[data-ground='wall'] .topbar.steady > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 7B: one slider everywhere: a hairline track and a fine champagne needle with a small square head, no round browser
+   knob. The fabric colour bars keep their painted tracks (they carry a gradient). */
+input[type='range']:not([style*='gradient']) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px; /* the whole bar takes the drag, 44 px tall like every tap target */
+  margin: 0;
+  background: linear-gradient(rgba(239, 228, 204, 0.55), rgba(239, 228, 204, 0.55)) center / 100% 1px no-repeat;
+  cursor: ew-resize;
+}
+input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 30px;
+  margin-top: 7px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#cfb98e, #cfb98e) top / 12px 8px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center / 2px 100% no-repeat;
+}
+input[type='range']:not([style*='gradient'])::-moz-range-thumb {
+  width: 12px;
+  height: 30px;
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(#cfb98e, #cfb98e) top / 12px 8px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center / 2px 100% no-repeat;
+}
