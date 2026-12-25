@@ -114,8 +114,8 @@ async function extras() {
       await back.click();
       await wait(500);
     }
-    for (let i = 0; i < 16 && !(await main.locator('.shopfab-tile.photo').filter({ visible: true }).count()) && !/Fabric/.test(await n().textContent().catch(() => '')); i++) { await n().click(); await wait(250); }
-    if (!(await main.locator('.shopfab-tile.photo').filter({ visible: true }).count()) && /Fabric/.test(await n().textContent().catch(() => ''))) await n().click();
+    for (let i = 0; i < 16 && !(await main.locator('.shopfab-tile.photo').filter({ visible: true }).count()) && !/Fabric/.test(`${await n().getAttribute('aria-label').catch(() => '')} ${await n().textContent().catch(() => '')}`); i++) { await n().click(); await wait(250); }
+    if (!(await main.locator('.shopfab-tile.photo').filter({ visible: true }).count()) && /Fabric/.test(`${await n().getAttribute('aria-label').catch(() => '')} ${await n().textContent().catch(() => '')}`)) await n().click();
   }
   await main.locator('.shopfab-tile.photo').filter({ visible: true }).first().waitFor({ timeout: 30000 });
   await wait(2500);
@@ -828,7 +828,32 @@ t0 = Date.now();
 await wait(1600);
 mark('calico');
 const QUICK = !WIDE && process.env.TOUR_QUICK !== '0'; // A computer keeps the enlarge: there the drawing tool is small without it.
+// Since mid-December the phone Style page is a list of folding rows in steps (Shape, Neck & sleeves, ...), not one
+// question at a time: open the row, then press its choice, then Next for the neckline's step.
+const FOLDS = PHONE_QS && (await main.locator('fieldset.fold').count()) > 0;
+const styleFold = (label) => main.locator(`fieldset.fold[data-label="${label}"] button.fold-head`).first();
+const openFold = async (label, ms = 900) => { const f = styleFold(label); if ((await f.count()) && (await f.getAttribute('aria-expanded')) !== 'true') await press(f, ms); };
 if (PHONE_QS) {
+ if (FOLDS) {
+  await openFold('Silhouette');
+  // The app opens the Darts row by itself once the cut is picked; the editor dissolves from the tap (1.3 s before the
+  // waist mark) to the waist row, as a phone's Style ends before the darts (Cat, Dec 15).
+  mark('cut');
+  await press(chip(CUT), 1300);
+  // The waist seam brings in its own Waist height row: open it and drop the waist on camera. The darts are left as
+  // they are on a phone, whose Style ends before them (Cat, Dec 15).
+  if (PLAIN_DRESS) {
+    const at = WAIST_AT === 'low' ? 'Low' : 'Dropped';
+    await styleFold('Waist height').waitFor({ timeout: 4000 }).catch(() => {});
+    mark('waist');
+    await openFold('Waist height');
+    await press(chip(at), 1600);
+  } else {
+    await openFold('Darts');
+    await press(chip(DARTS), 1200);
+  }
+  if (!PLAIN_DRESS) { await press(next(), 900); await openFold('Neckline'); await press(chip(NECK), 1500); }
+ } else {
   // One question at a time (Cat's B + K, live Nov 8): Cut, then the darts, then the neckline.
   await press(next(), 700);
   await press(chip(CUT), 1300);
@@ -838,13 +863,16 @@ if (PHONE_QS) {
   for (let i = 0; i < 3 && !/Darts/.test(await asked()); i++) { await press(next(), 600); if (/Waist height/.test(await asked())) { if (PLAIN_DRESS) await press(chip(WAIST_AT === 'low' ? 'Low' : 'Dropped'), 1600); else await wait(1400); } }
   await press(chip(DARTS), 1200);
   if (!PLAIN_DRESS) { await press(next(), 700); await press(chip(NECK), 1500); }
+ }
   mark('questions done');
   // On to the fabric through a short dip to black: the questions between (collar, back, sleeves, skirt) stay as
   // they are, and stepping through them would only be app text.
   await dip(1); await wait(450);
   cut(true);
-  for (let i = 0; i < 14 && !/Fabric/.test(await next().textContent().catch(() => '')) ; i++) { await next().click(); await wait(250); }
-  if (/Fabric/.test(await next().textContent().catch(() => ''))) { await next().click(); await wait(600); }
+  // The step's name is in the button's label now ("Next: Fabric"), not its words.
+  const nextName = async () => `${await next().getAttribute('aria-label').catch(() => '')} ${await next().textContent().catch(() => '')}`;
+  for (let i = 0; i < 14 && !/Fabric/.test(await nextName()) ; i++) { await next().click(); await wait(250); }
+  if (/Fabric/.test(await nextName())) { await next().click(); await wait(600); }
   await p.evaluate(() => window.scrollTo(0, 0));
   await wait(600);
   cut(false);

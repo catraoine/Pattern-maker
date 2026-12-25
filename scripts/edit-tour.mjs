@@ -198,7 +198,7 @@ const eased = (stops, i) => {
 // notes: captions, each [picture, when it fades in, when it fades out], so a first-time viewer knows what each tap does.
 // onWall: the take is of one of the app's wall screens (the measuring pages, What to make), shown whole on the film's
 // wall; otherwise the take is a black screen, set on the wall as a screen (SCREEN).
-async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, sink = 0, crop = SHOT_CROP[shot] }) {
+async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, sink = 0, crop = SHOT_CROP[shot], hold = 0 }) {
   // A screen on the wall is cut to what it shows (crop), so no band of black is laid over it (Cat, Dec 8: "a big dumb"
   // black band, left over from where the narration used to sit).
   const edge = frame && onWall ? await mask(frame, onWall) : undefined;
@@ -226,7 +226,8 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   const [z0, z1] = zoom;
   const z = cam ? eased(cam, 1) : `(${z0}+(${z1 - z0})*on/${frames})`;
   const [ax, ay] = cam ? [eased(cam, 2), eased(cam, 3)] : at;
-  let v = `[0:v]setpts=(PTS-STARTPTS)/${speed},fps=${FPS},scale=${2 * W}:${2 * H},zoompan=z='${z}':x='max(0,min(iw-iw/zoom,(${ax})*iw-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${ay})*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${FPS},trim=end_frame=${frames},setsar=1${reverse ? ',reverse' : ''}`;
+  // hold: the take's last frame held still that long at the end of the piece (a choice the app moves on from too quickly to read).
+  let v = `[0:v]${hold ? `trim=duration=${((dur - hold) * speed).toFixed(3)},` : ''}setpts=(PTS-STARTPTS)/${speed},${hold ? `tpad=stop_mode=clone:stop_duration=${(hold + 0.2).toFixed(2)},` : ''}fps=${FPS},scale=${2 * W}:${2 * H},zoompan=z='${z}':x='max(0,min(iw-iw/zoom,(${ax})*iw-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${ay})*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${FPS},trim=end_frame=${frames},setsar=1${reverse ? ',reverse' : ''}`;
   // bold: thin dark lines on light paper thickened, so a pattern sheet's lines read at film size (dark-on-light only:
   // on black it would thin light lines).
   if (bold) v = v.replace(`scale=${2 * W}:${2 * H},`, `scale=${2 * W}:${2 * H},erosion,`);
@@ -331,7 +332,9 @@ const MARKS = existsSync(join(SHOTS, 'marks.json')) ? JSON.parse(readFileSync(jo
 const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as the Cut row opens, not on the Shape summary (Fable, Nov 15) */ : Number(process.env.JOURNEY_FROM ?? 2.1);
 // It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
-const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
+// A phone take from the folding Style rows (Dec 25) marks the waist row: it ends once the waist is dropped, before the
+// summary that shows the darts row, and holds Dropped still (STYLE_LAST_HOLD) so the pick can be seen.
+const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.waist != null ? MARKS.questions - 1.5 /* the page starts to fold back to the summary (with the Darts row) 0.2 s after Dropped is tapped, 1.4 s before this mark */ : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
 const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? (WIDE ? 2.7 : 1.8 /* the phone's shorter journey at a pace that leaves time to read Pick every detail. (Dec 15) */))) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
@@ -417,7 +420,11 @@ function styleGaps() {
   // (Fable's review, Nov 15).
   // The second goes through black, as the computer's does: from the whole screen to just the form a dissolve would
   // show two dresses.
-  return [[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black]);
+  // The folding rows open Darts by themselves after the cut is picked: dissolve from the picked cut to the waist row.
+  // The cut is tapped 1.3 s before the waist mark (the recorder holds each tap that long) and Darts opens 0.2 s after it.
+  // The picked Waist seam shows only 0.2 s before Darts opens, so it is held still for 1 s (the dissolve takes part of it).
+  const darts = MARKS.cut != null && MARKS.waist != null ? [[MARKS.waist - 1.3, MARKS.waist + 0.65 /* the waist row is up 0.6 s after the mark */, false, 1.0]] : [];
+  return [...darts, ...[[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black])];
 }
 // The dress turning all round, Seams meet. Hem sits level. (Cat, Dec 9: "scene too long"; it was 8.8 s).
 const TURN_DUR = Number(process.env.TURN_DUR ?? 5.6);
@@ -437,12 +444,15 @@ const styleJourney = async () => {
   for (const [end, next] of cuts) { parts.push([s0, end]); s0 = next; }
   // Each gap's way across: through black (true) or a dissolve.
   const black = cuts.map(([, , b]) => !!b);
+  const holds = cuts.map(([, , , h]) => h ?? 0);
+  if (!WIDE && MARKS.waist != null) holds[cuts.length] = Number(process.env.STYLE_LAST_HOLD ?? 0.8);
   parts.push([s0, JOURNEY.to]);
   const camAt = (t) => { const u = (t - JOURNEY.from) / (JOURNEY.to - JOURNEY.from); return STYLE_CAM.length > 1 ? [STYLE_CAM[0][1] + (STYLE_CAM[1][1] - STYLE_CAM[0][1]) * u, 0.5, STYLE_CAM[0][3] + (STYLE_CAM[1][3] - STYLE_CAM[0][3]) * u] : [1, 0.5, 0.5]; };
   const liftAt = JOURNEY.from + (JOURNEY.dur - 2.4) * speed;
   const pieces = [];
   for (const [i, [a, b]] of parts.entries()) {
-    const dur = Math.round(((b - a) / speed) * 100) / 100;
+    const hold = holds[i] ?? 0;
+    const dur = Math.round(((b - a) / speed + hold) * 100) / 100;
     const inPart = (t) => (t - a) / speed;
     // A line that runs on past the part's end stays fully up to it, so the dissolve hands it over unbroken; a band
     // that starts the journey is already up as the page fades in, so the app's header never shows (Fable, Nov 15).
@@ -455,7 +465,7 @@ const styleJourney = async () => {
     const lifting = LIFT && liftAt < b ? { lift: [LIFT, inPart(liftAt), 1.6] } : {};
     // On a computer the drawing comes up centred on black, away from where the dress stood beside the steps, so a
     // dissolve would show two dresses: it goes through a short fade to black instead.
-    pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting }));
+    pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting, hold }));
   }
   let out = pieces[0];
   for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : 0.6);
