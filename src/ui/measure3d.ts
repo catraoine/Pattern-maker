@@ -393,10 +393,20 @@ export function formShot(id: string, surf: Surface, joints: Record<string, V3>, 
       const z = waistS()[2] - 0.2;
       let x = 0;
       // Clear of the body across the ruler's whole width, not only its middle (seated, the hip bulged through its edge).
-      for (let y = WY; y <= c[1]; y += 0.02) for (const dz of [-w, -w / 2, 0, w / 2, w]) x = Math.max(x, along([5, y, z + dz], [-1, 0, 0], 'body')?.[0] ?? 0);
+      // The ruler the steps stand on the seat stands just in front of the tape, so it is cleared too.
+      const rz = z + w * 1.25;
+      for (let y = WY; y <= c[1]; y += 0.02) for (const dz of [-w, -w / 2, 0, w / 2, w, w * 1.75]) x = Math.max(x, along([5, y, z + dz], [-1, 0, 0], 'body')?.[0] ?? 0);
       const steps = Math.ceil((c[1] - WY) / 0.006);
       const straight = Array.from({ length: steps + 1 }, (_, i): TapePt => ({ p: [x + lift, WY + ((c[1] - WY) * i) / steps, z], n: [1, 0, 0] }));
-      return make(straight, SIDE_TURN, { string: true }, undefined, true);
+      // The words say to stand a ruler upright on the seat to mark it, then read the tape where it meets the seat (bug
+      // hunt fix, Dec 23), and the clip showed no ruler (cold walk, Dec 23). Seated, it stands on the chair from the
+      // seat to a little above the waist; standing, from the crotch's level.
+      const top = WY - 0.12;
+      // Above the waist the torso can stand out further, so the ruler is kept clear up to its own top.
+      let xr = x;
+      for (let y = top; y < WY; y += 0.02) for (const dz of [w * 0.75, w * 1.25, w * 1.75]) xr = Math.max(xr, along([5, y, z + dz], [-1, 0, 0], 'body')?.[0] ?? 0);
+      const bar = Array.from({ length: 41 }, (_, i): TapePt => ({ p: [xr + lift, c[1] - ((c[1] - top) * i) / 40, rz], n: [1, 0, 0] }));
+      return make(straight, SIDE_TURN, { string: true, bar }, undefined, true);
     }
     case 'crotch_length':
       // Cut on one line, not across the tape's width: the width's outer cuts caught the thighs and held the tape about
