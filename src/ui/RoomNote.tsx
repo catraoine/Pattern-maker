@@ -127,7 +127,7 @@ export function NoteTag({ id, at, label, stands, pinned }: { id: NoteId; at: [nu
     <>
       <button
         type="button"
-        className="note-tag"
+        className={pinned ? 'note-tag pinned' : 'note-tag'}
         style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }}
         aria-label={label}
         {...lc('the tag', ...stands)}
