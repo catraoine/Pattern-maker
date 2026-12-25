@@ -17,6 +17,7 @@ older one-off threads it used to list are closed and their work sits with the de
 | Fit (Head Pattern Cutter) | Product Dev: CLO overnight tests 3 (to be "Fit: CLO tests") | CLO checks of every pattern; owns the open findings list |
 | Fit (Head Pattern Cutter) | Fit: Tester pattern review | Independent review of tester and era pieces, and the fixes it finds |
 | Design (Creative Director) | Design: Build full era garment lines | The era pieces and their fit-week fixes |
+| Product Dev (Creative Director) | Product Dev: Deepen era pieces and mixable details | Era stories, the From history details mixed into modern tops and dresses with their Amount dial, new period details (gigot first), older eras and the great cutters shelf (spare capacity, behind the fit gate) |
 | Creative (Creative Director) | Creative: Shoot The Fitting film | Shoots and films |
 | Marketing (Head of Marketing & Growth) | Marketing: Grow the waitlist to 1,000 | The waitlist and thank-you emails |
 | Marketing (Head of Marketing & Growth) | Marketing: Plan social to launch | Social on every channel, launch week posts, the giveaway |
@@ -54,7 +55,7 @@ report reader, nightly bug hunt (3:30 am), CLO nights only when a real check is 
 round eye check (Wed 11:13am), Monday code review of the week's merges, Monday social + community actions (one message,
 carrying the social scroll sweep's gaps), weekly SR&ED log, weekly Drive backup and storage archive, Sunday department
 connect rounds and Monday settle, fabric catalogue and tech stack map monthly until early March then weekly, Jan 1 + Aug 1
-trend check for the next collection, Jan 18 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
+trend check for the next collection, Jan 25 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
 Sunday "waiting on Cat" digest and the nightly All round sweep read (both replaced in November).
 
 ## Build in feedback loops (Cat, Dec 18)

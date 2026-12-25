@@ -92,7 +92,7 @@ can say which post brought which sign-up.
   files, Dec 16, 2026), built from Cision's and Muck Rack's journalist surveys, Ad Standards Canada's Oct 2025
   disclosure guidelines and the CRTC's CASL guidance. In short: one writer, one email, under about 150 words; a 6 to 10
   word subject line about the reader, not us; one angle that fits the outlet (the how-it-is-run angle only for startup
-  and business press); something only we have (the grouped tester result after the Jan 18 re-pull, never under 5
+  and business press); something only we have (the grouped tester result after the Jan 25 re-pull, never under 5
   testers, a look turning in 3D, early access once it is on the promises list); one ask; no attachments, the press page
   instead; one follow-up at most, 3 to 7 days later, and only if it adds something new. Creators hear the deal and the
   disclosure ask in the first email, and are never told what to say. Each pitch scores 10 of 12 on the playbook's
@@ -108,6 +108,10 @@ and Ad Standards Canada's disclosure guidelines.
 Human review: not worth paying for before launch. Revisit a paid growth adviser only if the waitlist is under the
 Jan 25 checkpoint.
 
+Test set (Cat's yes, Dec 23): every outward draft (waitlist page, captions, creator and partner messages, press) is
+scored by the marketing facts check in the project files (marketing/test-set/), 24 real cases of dates, prices, names
+and claims that went wrong or nearly did. A new miss becomes a new case.
+
 ## Expert standard: Customer Support
 
 The bar: a support lead at a well-loved small brand, where answers are fast, warm and right the first time and each
@@ -118,7 +122,7 @@ repeated question gets fixed at its source.
   true in the app is not sent.
 - **Low effort for the person:** they never have to explain twice or be sent somewhere else to get the answer; one
   reply should close it.
-- **Fix the cause:** a question asked twice becomes a help page or an app fix (the learning path's top 10 by Jan 18),
+- **Fix the cause:** a question asked twice becomes a help page or an app fix (the learning path's top 10 by Jan 25),
   and the count of repeat questions is kept.
 - **Nothing private in drafts or the repo,** and every promise made in a reply goes on the promises list that day.
 

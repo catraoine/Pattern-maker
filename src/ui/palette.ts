@@ -24,7 +24,8 @@ export const CHALK: Tone = { ground: '#dcd5c7', groundRgb: '220,213,199', gild: 
 /** The measuring pages' dress form in the colour drawing style (colour list place 9, Dec 2026): a calico form with an ink outline,
  *  standing on a chalk sheet like the Style window's. `ground` is the calico, which fills the form and the head; the
  *  sheet behind is CHALK's ground. */
-export const CALICO_FORM: Tone = { ground: '#efe6d2', groundRgb: '239,230,210', gild: '#1d1a17', glow: '#1d1a17', muted: '#6c6250' };
+// The form's cover: a pale, cool linen like the museum forms (Cat's 1C, Dec 25; was calico #efe6d2).
+export const CALICO_FORM: Tone = { ground: '#e7e2d7', groundRgb: '231,226,215', gild: '#1d1a17', glow: '#1d1a17', muted: '#6c6250' };
 /** Small marks drawn straight on Cat's cement wall (the floor line, "Seen from the back"): the calico's own light colour,
  *  which reads on the mid grey wall where the ink outline would not. */
 export const WALL_INK = '#efe6d2';

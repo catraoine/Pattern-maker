@@ -215,6 +215,8 @@ const SECTIONS: Record<string, string> = {
   'Peplum size': LENGTH,
   'Front pleats': DETAILS,
   'Belt loops': DETAILS,
+  // Details from past eras sit with the other details, not on a step of their own (Cat's era picks, Dec 25).
+  'From history': DETAILS,
 };
 /** A garment's own grouping on top of the usual one, such as the dress's skirt choices on one Skirt tab. */
 const Sections = createContext<Record<string, string>>({});

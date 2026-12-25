@@ -1,10 +1,12 @@
 /* All round in the quiet house (Cat picked D4, Dec 2: "Which way should the 3D dress in All round get more
    beautiful?"). The canvas no longer paints its flat chalk ground, so the same pool of light as the Front and Flat
    windows falls round the dress (no dots: they would swim behind a turning garment), and the stone form stands in it.
-   No floor shadow: the form's legs run off the bottom of the window, and a shadow there read as a smudge. */
+   No floor shadow: the form's legs run off the bottom of the window, and a shadow there read as a smudge.
+   The ground is a plain pale grey, as behind a gown in a museum photograph (Cat's pick 1C, Dec 25, with the linen
+   form): the warm chalk ground had the linen and an ivory dress melt into it. */
 section[aria-label='Preview'] > .preview:has(canvas.all-round-canvas) {
-  background-color: var(--chalk, #dcd5c7);
-  background-image: radial-gradient(ellipse 62% 58% at 50% 42%, #ebe6dc 0%, #dfd8cb 55%, #d4ccbd 100%);
+  background-color: #e7e5e1;
+  background-image: radial-gradient(ellipse 70% 70% at 50% 40%, #f1efeb 0%, #e6e3de 60%, #d9d6d0 100%);
 }
 
 /* The quiet type's misses (open finding B2, Dec 1): "Drag to turn" and the drawing's corner words (what a dot is set

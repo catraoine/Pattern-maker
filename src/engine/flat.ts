@@ -12,7 +12,7 @@ import { BodiceDraft, DRAWSTRING, blockOf } from './bodice';
 import { slantStart } from './seams';
 import { BANDS, EXTENSION_CM, RUFFLE, isBandCollar } from './collar';
 import type { BodiceEdges } from './instructions';
-import { BAND_CM, SleeveDraft, isBishop } from './sleeve';
+import { BAND_CM, SleeveDraft, intoBand, isBishop } from './sleeve';
 import type { DressDraft } from './dress';
 import type { TrousersDraft } from './trousers';
 import { loopPlaces, loopShape } from './trouserPleats';
@@ -67,6 +67,8 @@ export function frontOf(flat: Flat): Flat {
 const GAP = 12; // cm between the front and back views
 /** The least a trouser leg's inner edge stays from the centre, so the legs read as two. */
 const LEG_GAP = 0.6;
+/** Worn on the form, how far each leg's inner edge stands from the centre at the hem at the least, in cm. */
+export const WORN_PART = 3;
 /** How far a full-length trouser's front hem drops at the middle of the leg, where it breaks over the shoe, in cm. */
 const BREAK_CM = 1;
 
@@ -957,7 +959,7 @@ function sleeveSide(h: Half, sl: SleeveDraft, yoke?: RaglanYoke, trueWidth = fal
   const Oh = add(S, mul(sub(Os, S), out / Math.max(gap, 1e-6)));
   const head = out > 0.3 ? quad(S, add(Oh, mul(a, -out * 0.3)), add(Oh, mul(a, out * 2.5)), 8) : [S];
   const top = head[head.length - 1];
-  const gathered = !!sl.gathers;
+  const gathered = intoBand(sl);
   // A cuff is drawn as the band it is, as deep as it is finished; elastic as its casing.
   const ruffle = sl.cuff?.kind === 'ruffle' ? sl.cuff.depth : 0;
   // A turned-back cuff lies over the sleeve's own length: only its top edge is drawn, across the sleeve.
@@ -1400,11 +1402,22 @@ function withPeplumView(d: BodiceDraft, h: Half, v: RawView & { foot: number }, 
   const per = 8;
   const amp = flared ? 1.2 : 0.4;
   const hem: P[] = [];
+  // The folds fall unevenly, as cloth does: each its own width and depth. Even folds drew the hem as a row of
+  // scallops, like a cupcake case (look review, Dec 23). Every fold meets the next at the hem's lowest line, so the
+  // edge runs on unbroken; the half is mirrored, so the two sides still match.
+  const WIDE = [1.15, 0.85, 1.05, 0.9, 1.1];
+  const DEEP = [1, 0.55, 0.85, 0.65, 0.95];
+  const spans = Array.from({ length: folds }, (_, f) => WIDE[f % WIDE.length]);
+  const total = spans.reduce((a, b) => a + b, 0);
   for (let s = 0; s <= folds * per; s++) {
     const t = s / (folds * per);
+    // Which fold this point lies in, and how far through it, by the folds' own widths.
+    let at = t * total, f = 0;
+    while (f < folds - 1 && at > spans[f]) at -= spans[f++];
+    const u = at / spans[f];
     // A high-low peplum's back drops from the side to its longest at the centre back.
     const tail = isBack && d.peplum.backCm ? d.peplum.backCm * t * t * (3 - 2 * t) : 0;
-    hem.push(p(H * (1 - t), ws.y + D + tail + amp * Math.cos(t * folds * 2 * Math.PI)));
+    hem.push(p(H * (1 - t), ws.y + D + tail + amp * (1 - DEEP[f % DEEP.length] * (1 - Math.cos(u * 2 * Math.PI)))));
   }
   const shape = whole([...waist, ...hem]);
   const lines: FlatView['lines'] = [...v.lines];
@@ -1737,7 +1750,7 @@ export function trousersFlat(d: TrousersDraft, m: { waist_to_hip: number; crotch
 }
 
 /** One view of the trousers as worn, the waist at y = 0 and the centre front at x = 0: the Style page draws the front on the form. */
-export function trousersView(d: TrousersDraft, m: { waist_to_hip: number; crotch_depth: number }, back = false): { shapes: P[][]; lines: FlatView['lines'] } {
+export function trousersView(d: TrousersDraft, m: { waist_to_hip: number; crotch_depth: number }, back = false, worn = false): { shapes: P[][]; lines: FlatView['lines'] } {
   const W = d.finishedWaist / 4;
   const hw = d.finishedHip / 4 + 0.5;
   // Drawn from the line the waistband sits on, then moved up or down onto your own waist (a high or low rise).
@@ -1753,6 +1766,11 @@ export function trousersView(d: TrousersDraft, m: { waist_to_hip: number; crotch
   // and a gap stays between them at the knee and hem.
   const xk = Math.max(xc, knee + LEG_GAP);
   const xh = Math.max(xk, hem + LEG_GAP);
+  // Worn, two wide legs part below the crotch: each hangs round its own leg, so the split between them opens toward the
+  // hem, as it does sewn in the All round view. Drawn as on the table, edge to edge with a hairline between, the Gold
+  // Python Bermuda read as a skirt on the form (Dec 24). The sides stay where they are; only the inner edges part.
+  const partHem = worn ? Math.max(xh - hem, WORN_PART) : xh - hem;
+  const partKnee = worn ? Math.max(xk - knee, (WORN_PART * Math.max(0, kn - cd)) / Math.max(1, L - cd)) : xk - knee;
   {
     const top = back ? -0.8 : 0;
     const out = xk + knee;
@@ -1777,9 +1795,9 @@ export function trousersView(d: TrousersDraft, m: { waist_to_hip: number; crotch
       // A barrel leg curves back in from the knee to the hem: the long taper over the calf reads as a full leg, where
       // its widest point low on the calf read as a cropped balloon.
       ...(d.leg === 'barrel' ? bend(p(out, kn), p(out, kn + (L - kn) * 0.5), p(xh + hem, L)).slice(1, -1) : []),
-      ...(breaks ? bend(p(xh + hem, L), p(xh, L + BREAK_CM * 2), p(xh - hem, L)) : [p(xh + hem, L), p(xh - hem, L)]),
-      p(xk - knee, kn),
-      ...bend(p(xk - knee, kn), p(Math.min(0.4, xk - knee), cd + 2), p(0, cd)).slice(1),
+      ...(breaks ? bend(p(xh + hem, L), p(xh, L + BREAK_CM * 2), p(partHem, L)) : [p(xh + hem, L), p(partHem, L)]),
+      p(partKnee, kn),
+      ...bend(p(partKnee, kn), p(Math.min(0.4, partKnee), cd + 2), p(0, cd)).slice(1),
     ];
     const shapes = [whole(run), whole([p(0, top), p(W, 0), p(W, -WAISTBAND_CM), p(0, top - WAISTBAND_CM)])];
     const lines: FlatView['lines'] = [
