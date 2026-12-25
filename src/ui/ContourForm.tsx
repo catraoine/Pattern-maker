@@ -1372,6 +1372,39 @@ function calicoSide(y: number) {
   return hipX - (hipX - kneeX) * Math.pow(clamp((y - 0.82) / (KNEE - 0.82), 0, 1), 1.55);
 }
 
+let weave: CanvasPattern | null | undefined;
+/** A tile of fine linen: warp and weft a thread apart in device pixels, each thread a little uneven, as real linen is. */
+function linenWeave(g: CanvasRenderingContext2D): CanvasPattern | null {
+  if (weave === undefined) weave = makeWeave(g);
+  const pat = weave;
+  // one thread per device pixel, however this canvas is scaled
+  pat?.setTransform(new DOMMatrix().scale(1 / g.getTransform().a));
+  return pat;
+}
+function makeWeave(g: CanvasRenderingContext2D): CanvasPattern | null {
+  // big enough that its repeat is never seen on the form
+  const n = 256, t = document.createElement('canvas');
+  t.width = t.height = n;
+  const c = t.getContext('2d');
+  if (!c) return null;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Each warp and each weft thread its own weight, and a little grain in every crossing: an even crosshatch, not lines.
+  const row = Array.from({ length: n }, () => rnd() - 0.5), col = Array.from({ length: n }, () => rnd() - 0.5);
+  const im = c.createImageData(n, n);
+  const [dr, dg, db] = [70, 64, 54];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      // over-under: at each crossing either the warp or the weft is on top
+      const v = ((x + y) % 2 ? row[y] : col[x]) * 0.8 + (rnd() - 0.5) * 0.4;
+      const i = (y * n + x) * 4;
+      if (v < 0) [im.data[i], im.data[i + 1], im.data[i + 2], im.data[i + 3]] = [dr, dg, db, Math.round(-v * 44)];
+      else [im.data[i], im.data[i + 1], im.data[i + 2], im.data[i + 3]] = [255, 253, 248, Math.round(v * 44)];
+    }
+  c.putImageData(im, 0, 0);
+  return g.createPattern(t, 'repeat');
+}
+
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
   const outer = calicoSide;
@@ -1392,13 +1425,14 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     ...[...ys, ...down].reverse().map((y): Pt => [sideX(1, y), Y(y)]),
   ];
   g.globalAlpha = 1;
+  const stood = onStand || filmStand();
   g.fillStyle = ink.ground;
   g.beginPath();
   outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
   g.fill();
   // Standing as a dress form (Cat's 1I, Dec 17): a soft light, a smooth neck with its cap, the legs giving way to a stand.
-  const stand = onStand || filmStand();
+  const stand = stood;
   if (stand) {
     // A soft light from the upper left: each row shaded across its own width, so the cloth reads round.
     g.save();
@@ -1430,11 +1464,20 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     sh.addColorStop(1, 'rgba(60,48,32,0)');
     g.fillStyle = sh;
     g.fillRect(cx - S, Y(-0.7), 2 * S, Y(0.5) - Y(-0.7));
+    // The cover a fine woven linen, its threads just seen, like the Grès and Charles James forms (Cat's 1C, Dec 25).
+    {
+      const weave = linenWeave(g);
+      if (weave) {
+        g.fillStyle = weave;
+        g.fillRect(cx - S, Y(ys[0]) - 2, 2 * S, Y(STAND_CUT) - Y(ys[0]) + 4);
+      }
+    }
     g.restore();
     paintNeckCap(g, cx, Y(ys[0]), R(ys[0]) * S, lw);
   }
-  g.strokeStyle = ink.gild;
-  g.lineWidth = Math.max(1.1, lw * 0.95);
+  // On its stand the edge is finer and softer, as a photographed linen form has no hard line round it (Cat's 1C, Dec 25).
+  g.strokeStyle = stood ? '#4a4237' : ink.gild;
+  g.lineWidth = stood ? Math.max(0.8, lw * 0.6) : Math.max(1.1, lw * 0.95);
   for (const sx of [-1, 1]) {
     path(g, [...ys, ...down].map((y): Pt => [sideX(sx, y), Y(y)]));
     // The inner leg, from the round of the crotch down to the floor.
@@ -1518,7 +1561,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
  *  and a pen stroke of shine. `nr` is the neck's half width at its top, `y0` where the top sits. */
 function paintNeckCap(g: CanvasRenderingContext2D, cx: number, y0: number, nr: number, lw: number) {
   const ry = nr * DEPTH * 2.2;
-  g.fillStyle = '#ddd2ba';
+  g.fillStyle = '#d6d0c3';
   g.strokeStyle = ink.gild;
   g.lineWidth = Math.max(1, lw * 0.8);
   g.beginPath();
