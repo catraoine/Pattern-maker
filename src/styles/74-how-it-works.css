@@ -263,13 +263,14 @@
   align-items: center;
   text-align: center;
   font-family: 'Reenie Beanie', var(--sans);
-  font-size: 6.4cqw;
-  line-height: 0.95;
+  /* "Your skirt" big enough to read at a glance on the cement (Cat, Dec 25: too small to read). */
+  font-size: 9cqw;
+  line-height: 0.92;
   color: #f2ece0;
   text-shadow: 1px 0 0 rgba(0, 0, 0, 0.6), -1px 0 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.6), 0 0 3px rgba(0, 0, 0, 0.5);
 }
 .sew-finished-big {
-  font-size: 11cqw;
+  font-size: 13cqw;
 }
 .sew-finished-piece {
   flex: 1;
@@ -323,10 +324,10 @@
     height: 20%;
   }
   .sew-finished-words {
-    font-size: 2cqw;
+    font-size: 2.9cqw;
   }
   .sew-finished-big {
-    font-size: 3.4cqw;
+    font-size: 4.2cqw;
   }
 }
 /* A phone narrower than the drawing: the whole room's width shows, standing on the foot of the screen, and its top

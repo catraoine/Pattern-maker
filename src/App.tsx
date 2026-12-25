@@ -80,6 +80,7 @@ import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
+import { HousePet } from './ui/HousePet';
 import { openClosetAgain } from './ui/ClosetOpening';
 import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
@@ -1406,21 +1407,24 @@ export default function App() {
               name={CHAPTER_PAGE[cover].name}
               room={atHour(CHAPTER_PAGE[cover].room)}
               inRoom={
-                cover === 'style' ? (
+                <>
+                  <HousePet room={cover} />
+                  {cover === 'style' ? (
                   <>
                     <ArtNote />
                     <RoomSecrets room="style-cover" onRail={openClosetFromRail} />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.535, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
+                    <NoteTag id="style" at={[0.568, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.643, 0.25]} label="The pin in the form" stands={[100, 'the form']} pin />
+                  <NoteTag id="measure" at={[0.655, 0.113]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
                   <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (
                   <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
-                )
+                )}
+                </>
               }
               onClose={() => setCover(undefined)}
               places={(cover === 'measure'

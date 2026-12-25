@@ -6,7 +6,7 @@ import { lc } from './layerTags';
 // stay on their object at any size. Only rooms the app shows as pictures have them: the Style cover's square and the
 // Sew room behind Finished. Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
 
-type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'chair' | 'dress' | 'rail' | 'cat';
+type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'chair' | 'dress' | 'rail';
 type Box = [number, number, number, number]; // left, top, width, height, as fractions of the picture
 interface Secret {
   kind: Kind;
@@ -37,9 +37,9 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
     { kind: 'chair', label: 'The chair', box: [0.06, 0.64, 0.281, 0.33], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] }, stands: [150, 'floor'] },
     // The shift on the rail swings, then the closet opens into the collection (Cat, Dec 25: a tap on a collection piece
     // opens the closet view and the collection).
-    { kind: 'dress', label: 'The pink dress', box: [481 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
+    { kind: 'dress', label: 'The pink dress', box: [517 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
     // The other pieces on the rail, drawn in the room itself: the blouse, the vest and the slip.
-    { kind: 'rail', label: 'The collection on the rail', box: [0.6, 0.29, 0.375, 0.355], stands: [50, 'the rail'] },
+    { kind: 'rail', label: 'The collection on the rail', box: [0.61, 0.29, 0.365, 0.355], stands: [50, 'the rail'] },
     { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16], stands: [120, 'floor'] },
   ],
   // public/rooms/sew-tall.webp and sew-wide.webp
@@ -57,28 +57,6 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   ],
 };
 
-// The little ink cat sits in one room a visit, a different one each time, and strolls off when tapped.
-const CAT_SPOTS: Partial<Record<SecretRoom, Box>> = {
-  'style-cover': [0.592, 0.17, 0.07, 0.11], // on the rail's top bar, between the shift's and the blouse's hangers
-  'sew-tall': [0.12, 0.83, 0.11, 0.08], // on the floor under the window
-  'sew-wide': [0.6, 0.79, 0.045, 0.1], // on the floor beside the table
-};
-const CAT_KEY = 'maison-trace-cat-room';
-const CAT_GONE = 'maison-trace-cat-gone';
-function catRoom(): string | undefined {
-  try {
-    let at = sessionStorage.getItem(CAT_KEY);
-    if (!at) {
-      // Style or Sew, chosen afresh each visit (the wide and tall Sew rooms count as one place).
-      at = Math.random() < 0.5 ? 'style' : 'sew';
-      sessionStorage.setItem(CAT_KEY, at);
-    }
-    return sessionStorage.getItem(CAT_GONE) ? undefined : at;
-  } catch {
-    return undefined;
-  }
-}
-
 const at = ([l, t, w, h]: Box) => ({ left: `${l * 100}%`, top: `${t * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
 // A tap place stops at the picture's edge: one running past it (the chair, cut by the cover's square) was scrolled into
 // view when tapped, shifting the whole room inside its frame.
@@ -88,8 +66,6 @@ const inside = ([l, t, w, h]: Box) => ({ width: `${(Math.min(w, 1 - l) / w) * 10
 export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () => void }) {
   // Each tap restarts its thing, so a second tap plays it again.
   const [played, setPlayed] = useState<Record<string, number>>({});
-  const [catOff, setCatOff] = useState(false);
-  const [cat] = useState(() => catRoom() === room.split('-')[0] && CAT_SPOTS[room]);
   const [season] = useState(seasonNow);
   // The shift's swing before the closet opens: one wait at a time, and none left running once the room has gone.
   const toRail = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -119,27 +95,6 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
           <button type="button" className="secret-tap" aria-label={s.label} style={inside(s.box)} onClick={play(s.kind)} />
         </div>
       ))}
-      {cat && (
-        <div className={catOff ? 'secret secret-cat off' : 'secret secret-cat'} style={at(cat)} {...(room === 'style-cover' ? lc('the cat', 50, 'the rail') : lc('the cat', 160))}>
-          <InkCat />
-          {!catOff && (
-            <button
-              type="button"
-              className="secret-tap"
-              aria-label="The cat"
-              onClick={(e) => {
-                e.stopPropagation();
-                setCatOff(true);
-                try {
-                  sessionStorage.setItem(CAT_GONE, '1');
-                } catch {
-                  // Storage blocked: the cat may sit there again on this visit, which does no harm.
-                }
-              }}
-            />
-          )}
-        </div>
-      )}
     </div>
   );
 }
@@ -183,18 +138,3 @@ function Effect({ kind, season }: { kind: Kind; season: Season }) {
   );
 }
 
-// A small cat drawn in ink, sitting, its tail curled round.
-function InkCat() {
-  return (
-    <svg className="ink-cat" viewBox="-40 -110 100 112" aria-hidden="true">
-      <g fill="#1d1b19">
-        <path d="M-30 0 C -34 -40, -20 -62, 0 -64 C 20 -62, 30 -40, 26 0 Z" />
-        <circle cx="0" cy="-78" r="18" />
-        <path d="M-15 -90 L-12 -106 L-3 -94 Z M15 -90 L12 -106 L3 -94 Z" />
-      </g>
-      <path className="ink-cat-tail" d="M24 -4 C 50 -6, 56 -30, 44 -48" fill="none" stroke="#1d1b19" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="-6" cy="-80" r="2.4" fill="#f1d5d0" />
-      <circle cx="6" cy="-80" r="2.4" fill="#f1d5d0" />
-    </svg>
-  );
-}
