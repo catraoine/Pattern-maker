@@ -1393,11 +1393,22 @@ function withPeplumView(d: BodiceDraft, h: Half, v: RawView & { foot: number }, 
   const per = 8;
   const amp = flared ? 1.2 : 0.4;
   const hem: P[] = [];
+  // The folds fall unevenly, as cloth does: each its own width and depth. Even folds drew the hem as a row of
+  // scallops, like a cupcake case (look review, Dec 23). Every fold meets the next at the hem's lowest line, so the
+  // edge runs on unbroken; the half is mirrored, so the two sides still match.
+  const WIDE = [1.15, 0.85, 1.05, 0.9, 1.1];
+  const DEEP = [1, 0.55, 0.85, 0.65, 0.95];
+  const spans = Array.from({ length: folds }, (_, f) => WIDE[f % WIDE.length]);
+  const total = spans.reduce((a, b) => a + b, 0);
   for (let s = 0; s <= folds * per; s++) {
     const t = s / (folds * per);
+    // Which fold this point lies in, and how far through it, by the folds' own widths.
+    let at = t * total, f = 0;
+    while (f < folds - 1 && at > spans[f]) at -= spans[f++];
+    const u = at / spans[f];
     // A high-low peplum's back drops from the side to its longest at the centre back.
     const tail = isBack && d.peplum.backCm ? d.peplum.backCm * t * t * (3 - 2 * t) : 0;
-    hem.push(p(H * (1 - t), ws.y + D + tail + amp * Math.cos(t * folds * 2 * Math.PI)));
+    hem.push(p(H * (1 - t), ws.y + D + tail + amp * (1 - DEEP[f % DEEP.length] * (1 - Math.cos(u * 2 * Math.PI)))));
   }
   const shape = whole([...waist, ...hem]);
   const lines: FlatView['lines'] = [...v.lines];
