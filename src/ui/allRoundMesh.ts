@@ -139,13 +139,16 @@ function fitColour(v: number): [number, number, number] {
   return [a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t];
 }
 
-/** The form under the garment in All round: a matte stone mannequin, the same as the Front view's (Cat, Dec 2, D4). It
- *  was charcoal to match the measuring films (Nov 11), but in the round a dark form filled every neckline and armhole
- *  as a black hole and read as a stump above the cloth; stone sits quietly under any fabric. */
+/** The form under the garment in All round: a matte calico dress form (Cat's pick 2B, Dec 24). It was charcoal to match
+ *  the measuring films (Nov 11), but in the round a dark form filled every neckline and armhole as a black hole and read
+ *  as a stump above the cloth; then stone, as the Front view's (Dec 2, D4), which read as grey putty beside the cloth
+ *  (the Dec 23 look review). Calico is what a real dress form is covered in. The view's shading darkens the far side of
+ *  every surface to under half, which left a calico colour alone looking grey, so the form gives off a little of its own
+ *  colour to stay calico in the shade. */
 function formFinish(m: RoundMaterial): RoundMaterial {
-  m.color.set(0xa0988b);
-  m.emissive.set(0x000000);
-  m.roughness = 0.92;
+  m.color.set(0xcfc3a9);
+  m.emissive.set(0xcfc3a9).multiplyScalar(0.35);
+  m.roughness = 1;
   m.metalness = 0;
   return m;
 }
