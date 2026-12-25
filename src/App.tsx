@@ -87,6 +87,7 @@ import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
+import { RoomGallery } from './ui/RoomGallery';
 import { ChapterFilm, doorFilmDue, markDoorFilmSeen } from './ui/ChapterFilm';
 import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
 import { WingFilm, type Wing } from './ui/WingFilm';
@@ -1419,10 +1420,14 @@ export default function App() {
                 ) : cover === 'measure' ? (
                   <NoteTag id="measure" at={[0.648, 0.29]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
-                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                  <>
+                    <RoomGallery wall="print" />
+                    <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                  </>
                 ) : (
                   <>
                     {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
+                    <RoomGallery wall="sew" />
                     <RoomSecrets room="sew-cover" />
                     <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>

@@ -1,0 +1,30 @@
+/* The house gallery (src/gallery.ts): this visit's piece in the room's frame, and its museum card. The piece's picture is
+   cut to its frame (public/rooms/gallery/<id>-wall.webp), so it only needs placing. The card is the house's cream note
+   card with the piece above its words. */
+.room-gallery {
+  position: absolute;
+  z-index: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.room-gallery img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.room-gallery:focus-visible {
+  outline: 1.5px solid #f2ece0;
+  outline-offset: 2px;
+}
+/* The picture sits under the close mark, never behind it, and keeps its whole shape at any size. */
+.room-art-card img {
+  display: block;
+  width: 100%;
+  max-height: 38vh;
+  object-fit: contain;
+  margin: 18px 0 14px;
+  background: #e9dfcb;
+  border: 1px solid #2b2418;
+}
