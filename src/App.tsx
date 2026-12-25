@@ -1407,7 +1407,6 @@ export default function App() {
               room={atHour(CHAPTER_PAGE[cover].room)}
               inRoom={
                 <>
-                  <HousePet room={cover} />
                   {cover === 'style' ? (
                   <>
                     <ArtNote />
@@ -1427,6 +1426,8 @@ export default function App() {
                     <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
                 )}
+                  {/* Last, as it walks in front of everything in the room (the layering check reads paint order from here). */}
+                  <HousePet room={cover} />
                 </>
               }
               onClose={() => setCover(undefined)}

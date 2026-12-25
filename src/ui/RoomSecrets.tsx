@@ -64,16 +64,22 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
   // The shift's swing before the closet opens: one wait at a time, and none left running once the room has gone.
   const toRail = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(toRail.current), []);
+  // Once a place on the cover is picked the room walks in to it; the closet must not open over that walk, even when the
+  // shift's swing was tapped just before (its wait would end first and take the visitor to the collection instead).
+  const root = useRef<HTMLDivElement>(null);
+  const toCloset = () => {
+    if (onRail && !root.current?.closest('.walking')) onRail();
+  };
   const play = (k: string) => (e: MouseEvent) => {
     // A tap on a secret plays it and goes no further (Finished, where the Sew room once was, closed on any tap).
     e.stopPropagation();
     setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
     // A piece on the rail: the shift first swings on its hanger, then the closet opens; the others open it at once.
-    if (onRail && k === 'rail') onRail();
-    else if (onRail && k === 'dress' && toRail.current === undefined) toRail.current = setTimeout(onRail, 700);
+    if (onRail && k === 'rail') toCloset();
+    else if (onRail && k === 'dress' && toRail.current === undefined) toRail.current = setTimeout(toCloset, 700);
   };
   return (
-    <div className="room-secrets">
+    <div className="room-secrets" ref={root}>
       {SECRETS[room].map((s) => (
         <div key={s.kind} className={`secret secret-${s.kind}`} style={at(s.box)} {...lc(s.label.replace(/^The /, 'the '), ...s.stands)}>
           {s.prop && (
