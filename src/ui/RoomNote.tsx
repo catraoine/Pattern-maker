@@ -124,8 +124,8 @@ export function NoteCard({ id, onClose, from, lesson }: { id: NoteId; onClose: (
 /** stands: where the tag hangs, for the layering check: [depth in cm from the back wall, what it hangs on]. */
 export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, number]; label: string; stands: [number, string] }) {
   const [open, setOpen] = useState(false);
-  // Read once, when the room opens, so the card stays the same however often it's tapped on this visit.
-  const [lesson] = useState(() => (id === 'maison' ? undefined : lessonFor(id as RoomId)));
+  // Found when the tag is opened, so a visit that never opens it doesn't move its deck on.
+  const [lesson, setLesson] = useState<Lesson>();
   return (
     <>
       <button
@@ -136,8 +136,10 @@ export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, nu
         {...lc('the tag', ...stands)}
         onClick={(e) => {
           e.stopPropagation();
+          const now = id === 'maison' ? undefined : lessonFor(id as RoomId);
+          setLesson(now);
           setOpen(true);
-          if (lesson) keep('lessons', lesson.id);
+          if (now) keep('lessons', now.id);
         }}
       >
         <svg viewBox="0 0 24 44" aria-hidden="true">

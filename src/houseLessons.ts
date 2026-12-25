@@ -79,9 +79,10 @@ export const lessonsOn = ownerViewOn;
 const SEEN = 'maison-trace-lesson-visit';
 const AT = 'maison-trace-lesson-at';
 
-/** The lesson a room's tag shows on this visit, or undefined for the room's own note. The first visit shows the room's
- *  own note; each later visit moves one along the deck, and once round, the room's note comes back before it starts
- *  again. Moves once a visit, not once a tap, so the card stays the same while you're in. */
+/** The lesson a room's tag shows when it is opened on this visit, or undefined for the room's own note. Call it when the
+ *  tag is opened, never sooner, so a visit that never opens the tag skips no note. The first opening ever shows the
+ *  room's own note; each later visit's first opening moves one along the deck, and once round, the room's note comes
+ *  back before it starts again. Moves once a visit, not once a tap, so the card stays the same while you're in. */
 export function lessonFor(room: RoomId): Lesson | undefined {
   if (!lessonsOn) return undefined;
   const deck = DECKS[room];

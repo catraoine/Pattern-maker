@@ -74,7 +74,18 @@ export function Term({ word, after, children }: { word: Word; after?: string; ch
         {children}
       </button>
       {after}
-      {open && <span className="term-say">{MEANING[word]}</span>}
+      {open && (
+        <span
+          className="term-say"
+          onClick={(e) => {
+            // Inside a sewing step's label, a tap on the meaning neither ticks the step nor goes further.
+            e.stopPropagation();
+            e.preventDefault();
+          }}
+        >
+          {MEANING[word]}
+        </span>
+      )}
     </>
   );
 }
