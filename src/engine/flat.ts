@@ -61,7 +61,7 @@ const GAP = 12; // cm between the front and back views
 /** The least a trouser leg's inner edge stays from the centre, so the legs read as two. */
 const LEG_GAP = 0.6;
 /** Worn on the form, how far each leg's inner edge stands from the centre at the hem at the least, in cm. */
-const WORN_PART = 3;
+export const WORN_PART = 3;
 /** How far a full-length trouser's front hem drops at the middle of the leg, where it breaks over the shoe, in cm. */
 const BREAK_CM = 1;
 

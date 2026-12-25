@@ -8,6 +8,7 @@
 // on the welcome screen, while measuring and while styling.
 import { useId, useMemo, useRef } from 'react';
 import type { P } from '../engine/geometry';
+import { WORN_PART } from '../engine/flat';
 import { isBishop } from '../engine/sleeve';
 import type { SkirtMeasurements } from '../engine/skirt';
 import { bodyOutline } from './bodyOutline';
@@ -1042,7 +1043,9 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   const cx = frame.half;
   // The dot sits on the hem as drawn at the centre, where the cloth has one there near the length picked.
   const picked = hem?.free?.cm !== undefined ? hem.free.zero + hem.free.cm : hem?.marks.find((k) => k.id === hem.value)?.y;
-  const centre = (worn ?? []).flat().filter((q) => Math.abs(q.x) < 2);
+  // "At the centre" reaches as far out as two worn legs part at the hem: looked for closer in, the dot found the inside
+  // leg seam partway up instead of the hem (Dec 24).
+  const centre = (worn ?? []).flat().filter((q) => Math.abs(q.x) < WORN_PART + 1);
   const low = centre.length ? Math.max(...centre.map((q) => q.y)) : undefined;
   const hemAt = picked !== undefined && low !== undefined && Math.abs(low - picked) < 6 ? low : undefined;
   // Enlarged, the garment fills the screen (Cat's E2, 2026-10-25): from a little above it (the neck at most) to a
