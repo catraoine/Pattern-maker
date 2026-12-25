@@ -38,6 +38,9 @@ const MEDIA: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jp
 const args = process.argv.slice(2);
 const site = args.includes('--site') ? args[args.indexOf('--site') + 1] : undefined;
 const rescore = args.includes('--rescore');
+// Read again only these photos (--only a,b): the reader allows a few reads a day, so a prompt change is checked on the
+// photos it is about first.
+const only = args.includes('--only') ? args[args.indexOf('--only') + 1].split(',') : undefined;
 const fresh = args.includes('--fresh');
 
 async function read(file: string): Promise<PhotoResponse> {
@@ -49,6 +52,13 @@ async function read(file: string): Promise<PhotoResponse> {
     body: JSON.stringify({ image: readFileSync(file).toString('base64'), mediaType: MEDIA[extname(file).toLowerCase()] ?? '' }),
   });
   return (await res.json()) as PhotoResponse;
+}
+
+/** What the reader itself said about the seam, before the app drafts anything: the app can add a seam the reader didn't
+ *  see (a button front, Dec 23) or hide one it missed (a wrap dress, which the app always seams), so both are scored. */
+function said(r: PhotoReading): 'seam' | 'none' {
+  const t = r.top;
+  return t && (t.waistSeamAt === 'none' || (!!t.dressCut && t.dressCut !== 'seam')) ? 'none' : 'seam';
 }
 
 /** What the app drafts from a reading: a waist seam, or a dress cut in one. Not a dress at all counts as wrong. */
@@ -66,7 +76,7 @@ async function main() {
   for (const id of Object.keys(saved)) if (!cases.some((c) => c.id === id)) delete saved[id];
   for (const c of cases) {
     const file = join(DIR, 'photos', c.photo);
-    if (rescore || !existsSync(file) || (saved[c.id]?.ok && !fresh)) continue;
+    if (rescore || !existsSync(file) || (only ? !only.includes(c.id) : saved[c.id]?.ok && !fresh)) continue;
     saved[c.id] = await read(file);
     console.log(c.id, saved[c.id].ok ? 'read' : `error: ${(saved[c.id] as { error: string }).error}`);
   }
@@ -77,20 +87,21 @@ async function main() {
     const r = saved[c.id];
     const got = r?.ok ? drafted(r.reading) : r ? `error: ${(r as { error: string }).error}` : 'not read';
     const scored = !!r?.ok && (c.seam === 'seam' || c.seam === 'none');
-    return { id: c.id, photo: c.photo, readAs: r?.ok ? r.reading.garment : '', answer: c.seam, answeredBy: c.answeredBy, why: c.why ?? '', got, unsure: r?.ok ? seamUnsure(r.reading) : false, scored, right: scored && got === c.seam };
+    return { id: c.id, photo: c.photo, readAs: r?.ok ? r.reading.garment : '', answer: c.seam, answeredBy: c.answeredBy, why: c.why ?? '', got, unsure: r?.ok ? seamUnsure(r.reading) : false, scored, right: scored && got === c.seam, readerRight: scored && r?.ok ? said(r.reading) === c.seam : false };
   });
   const scored = rows.filter((x) => x.scored);
   const right = scored.filter((x) => x.right).length;
-  writeFileSync(join(DIR, 'results', 'score.json'), JSON.stringify({ right, of: scored.length, rows }, null, 2));
+  const readerRight = scored.filter((x) => x.readerRight).length;
+  writeFileSync(join(DIR, 'results', 'score.json'), JSON.stringify({ right, readerRight, of: scored.length, rows }, null, 2));
   const word = (s: string) => ({ seam: 'Waist seam', none: 'No waist seam', cant_tell: "Can't tell", '': 'Not answered' })[s] ?? s;
   const report = [
     '# Waist seam check',
     '',
-    `**${right} of ${scored.length} right.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not quite". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
+    `**${right} of ${scored.length} right as drafted; the reader itself ${readerRight} of ${scored.length}.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not quite". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
     '',
-    '| Photo | Right answer | By | Read as | Drafted as a dress | Best guess | Right? |',
-    '| --- | --- | --- | --- | --- | --- | --- |',
-    ...[...rows].sort((a, b) => Number(a.right) - Number(b.right) || Number(b.scored) - Number(a.scored)).map((x) => `| ${x.id} | ${word(x.answer)} | ${x.answeredBy} | ${x.readAs} | ${word(x.got)} | ${x.unsure ? 'yes' : ''} | ${x.scored ? (x.right ? 'yes' : '**no**') : 'not scored'} |`),
+    '| Photo | Right answer | By | Read as | Drafted as a dress | Best guess | Right? | Reader right? |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- |',
+    ...[...rows].sort((a, b) => Number(a.right) - Number(b.right) || Number(a.readerRight) - Number(b.readerRight) || Number(b.scored) - Number(a.scored)).map((x) => `| ${x.id} | ${word(x.answer)} | ${x.answeredBy} | ${x.readAs} | ${word(x.got)} | ${x.unsure ? 'yes' : ''} | ${x.scored ? (x.right ? 'yes' : '**no**') : 'not scored'} | ${x.scored ? (x.readerRight ? 'yes' : '**no**') : ''} |`),
     '',
   ].join('\n');
   writeFileSync(join(DIR, 'results', 'report.md'), report);
