@@ -81,10 +81,12 @@ const FINISH: Record<string, { rough: number; sheen?: number; sheenRough?: numbe
   satin: { rough: 0.32, sheen: 0.3, sheenRough: 0.3 },
   // (Silk a little rougher, its sheen a little stronger: at 0.36 a plain silk shone hard and wet, like vinyl, How it works
   // film 2, Dec 10.)
-  silk: { rough: 0.5, sheen: 0.45, sheenRough: 0.35 },
-  viscose: { rough: 0.6 },
-  modal: { rough: 0.65 },
-  polyester: { rough: 0.62 },
+  // (The smooth plain cloths matte, with only a soft sheen left on silk: at 0.5 to 0.65 they caught the lamps in hard
+  // white streaks and read as plastic, the Dec 23 look review; Cat's pick C, Dec 24. Satin and leather keep their shine.)
+  silk: { rough: 0.8, sheen: 0.27, sheenRough: 0.35 },
+  viscose: { rough: 0.8 },
+  modal: { rough: 0.8 },
+  polyester: { rough: 0.8 },
   velvet: { rough: 1, sheen: 0.7, sheenRough: 0.5 },
   corduroy: { rough: 0.95, sheen: 0.6, sheenRough: 0.5 },
   wool: { rough: 0.97, sheen: 0.45, sheenRough: 0.75 },
