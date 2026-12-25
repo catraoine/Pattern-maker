@@ -17,8 +17,8 @@ Tester names, emails and codes live there and in Cat's Gmail, never in this repo
 | Nov 13 | Full-round invites |
 | Nov 16 to Dec 6 | Full round: accept 24 so 20 finish, spread over six hip bands; each tester sews a dress, skirt or top of their choice; the call shows two example SS27 looks, a dress and a skirt with a top, and testers can change the length or style (Cat, Nov 1); plus one tester sews a boxy dress (Cat, Oct 30: Boxy launches untagged) |
 | Dec 7 to 11 | Fix week (sign-in switches on) |
-| Jan 4 to 17 | Round 2 |
-| **Mon Jan 18, 2027** | **Fit gate**: 20 sewists have sewn a toile; scored per piece across the five tester pieces (Blush Shift, Ice Peplum Top, Black Pleated Skirt, Chocolate Barrel Trouser, Black Vest). A piece launches only if its own average fit score is 4 of 5 or better; the rest stay In testing (Cat, Nov 16), and testing carries on past the gate: there is no stop rule (Cat, Dec 11) |
+| Jan 4 to 24 | Round 2 (forms and photos due Sun Jan 24, as the invites say) |
+| **Mon Jan 25, 2027** | **Fit gate** (moved from Jan 18 by Cat on Dec 25, so it falls after the round 2 photos are due): 20 sewists have sewn a toile; scored per piece across the five tester pieces (Blush Shift, Ice Peplum Top, Black Pleated Skirt, Chocolate Barrel Trouser, Black Vest). A piece launches only if its own average fit score is 4 of 5 or better; the rest stay In testing (Cat, Nov 16), and testing carries on past the gate: there is no stop rule (Cat, Dec 11) |
 | Tue Mar 16, 2027 | Early access for founding members and testers |
 | Thu Mar 18, 2027 | Launch (moved from Feb 11 by Cat on Nov 25, 2026); testers' free year of Premium runs to Mar 18, 2028 |
 
@@ -90,7 +90,7 @@ after and come back for the next pattern.
   happens to their photos, all on one page before they say yes.
 - **Questions that don't lead:** the fit form asks what happened ("Where did it pull?", "What did you change?"), not
   what we hope ("Did it fit well?"), and never asks people to predict what they would pay. Scores use one fixed scale
-  with words for each point, the same in every round, so the Jan 18 gate compares like with like.
+  with words for each point, the same in every round, so the Jan 25 gate compares like with like.
 - **Testers kept going:** a check-in before anyone falls behind, replies within a day, dropouts counted with a reason,
   and every tester thanked personally when the round ends with what changed because of them.
 - **Fairness and care:** thank-yous paid on time and logged; content used only with a signed agreement and the

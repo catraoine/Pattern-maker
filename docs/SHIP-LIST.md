@@ -1,7 +1,7 @@
-# What ships before 18 January 2027
+# What ships before 25 January 2027
 
 **Adopted by Cat on 20 October 2026.** The app is frozen to this list until the stage 1 fit gate (20 sewists
-averaging 4 of 5 on a skirt or bodice toile, decision on 18 January 2027; Cat moved it from 21 December 2026 on 22 October 2026, launch now Thursday 18 March 2027, moved from 11 February on 25 November 2026). Everything else is either built
+averaging 4 of 5 on a skirt or bodice toile, decision on 25 January 2027; Cat moved it from 21 December 2026 on 22 October 2026 and from 18 January on 25 December 2026, so it falls after round 2's forms and photos are due on 24 January, launch now Thursday 18 March 2027, moved from 11 February on 25 November 2026). Everything else is either built
 already, and labelled **In testing** in the app, or waits.
 
 Why: every new feature adds support load, fit-test surface and things to explain, and none adds
@@ -47,7 +47,7 @@ Each carries the "In testing" tag. The list below is the registry in `src/launch
 `LAUNCH_GARMENTS` for garments); `src/launch.test.ts` fails the build if a tag on any screen is missing from it, an
 entry is on no screen, or this table no longer names them all. The Account page shows the same list under "Still in
 testing". A tag comes off by hand, once its proof is in: delete the entry and the tag (or move the garment to
-`LAUNCH_GARMENTS`). The fit gate release on 18 Jan 2027 does the batch.
+`LAUNCH_GARMENTS`). The fit gate release on 25 Jan 2027 does the batch.
 
 | Still in testing | Where the tag shows | Comes off when |
 | --- | --- | --- |

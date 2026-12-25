@@ -26,24 +26,24 @@ rate (All round quality), pockets, jacket and trouser options (styling options),
 ## Next collections
 
 - **Spring 2027 house drop, designed by Cat's partner** (Cat, Nov 16): about three pieces, credited "Designed by" him,
-  in the house drop slot before the sewist open call (Drop 01, Jun 24, 2027, unchanged). It starts after the Jan 18
+  in the house drop slot before the sewist open call (Drop 01, Jun 24, 2027, unchanged). It starts after the Jan 25
   fit gate with a one-hour kickoff in late January: he brings a mood board and about ten rough sketches, and Design
   turns his picks into drawings, still mock-ups until Cat says "apply". Contributor terms are signed first. Nothing
   goes to him until Cat sends it.
 
 - **Kids collection** (Cat, Nov 29): its own collection, not small copies of the launch pieces, for ages 2 to 10.
   Babies are out of made-to-measure, because a baby changes size every few weeks. Work starts now, on spare capacity
-  only, never ahead of fit week or the Jan 18 gate: four basic blocks (top, skirt, trouser, dress) to mid December,
+  only, never ahead of fit week or the Jan 25 gate: four basic blocks (top, skirt, trouser, dress) to mid December,
   each checked on CLO's kid bodies behind adult work; collection and styling options as an option sheet in December;
   kids era pieces in January. Safety is built in: no drawstrings anywhere (Health Canada, sizes newborn to 12 at the
   hood and neck, 2T to 16 at the waist and hem), no buttons that can come off for under-3s, no sleepwear, no photo
   reading for children. Kids drafting goes in its own files and starts In testing. No kids fit testers before
-  Jan 18. Body numbers, groundwork and sources are in project files, kids/ (kids-and-baby-groundwork.md).
+  Jan 25. Body numbers, groundwork and sources are in project files, kids/ (kids-and-baby-groundwork.md).
 
 - **Home** (Cat, Dec 5): in the same app, drafted to the buyer's own window, seat or bed, and made for the unusual
   shapes shops can't serve (pointed, raked, arched and sloped windows; bay seats, van and boat cushions; odd mattresses).
-  Run like kids: spare capacity only, never ahead of fit week or the Jan 18 gate, hidden behind the owner view and In
-  testing, nothing tester-facing before Jan 18. Home skips body measuring: you pick the window's shape and give 3 to 6
+  Run like kids: spare capacity only, never ahead of fit week or the Jan 25 gate, hidden behind the owner view and In
+  testing, nothing tester-facing before Jan 25. Home skips body measuring: you pick the window's shape and give 3 to 6
   numbers taken from the floor, and get a cutting table, metres to buy, where every join falls (inside a fold for
   sheers) and a full-size printed template for a shaped top. Order (Cat picked Dec 5): curtains and sheers, then Roman
   blinds, then odd-shaped cushions, then bedding for odd beds; chair and sofa slipcovers later; plain cushion

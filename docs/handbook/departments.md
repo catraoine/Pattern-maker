@@ -55,7 +55,7 @@ report reader, nightly bug hunt (3:30 am), CLO nights only when a real check is 
 round eye check (Wed 11:13am), Monday code review of the week's merges, Monday social + community actions (one message,
 carrying the social scroll sweep's gaps), weekly SR&ED log, weekly Drive backup and storage archive, Sunday department
 connect rounds and Monday settle, fabric catalogue and tech stack map monthly until early March then weekly, Jan 1 + Aug 1
-trend check for the next collection, Jan 18 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
+trend check for the next collection, Jan 25 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
 Sunday "waiting on Cat" digest and the nightly All round sweep read (both replaced in November).
 
 ## Build in feedback loops (Cat, Dec 18)
