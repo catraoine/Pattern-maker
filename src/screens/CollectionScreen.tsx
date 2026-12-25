@@ -228,8 +228,9 @@ export function CollectionScreen({ values, onMake, start = 'house', fitTest }: P
                         {/* Drawn on a chalk sheet with the cloth pinned under it (the H8 Atelier Sheet, Nov 14); a dark cloth keeps pale lines. */}
                         <div className={darkCloth(cloth) ? 'house-flat dark-cloth' : 'house-flat'}>{flat ? <GarmentFabric fabric={cloth}><HouseFlat flat={flat} title={describePattern(piece.choices).toLowerCase()} widest={widest} /><ClothSwatch name={piece.fabric} /></GarmentFabric> : <p className="muted small">The drawing for this look isn&rsquo;t showing just now.</p>}</div>
                         {set ? <h3>{piece.name}</h3> : <h2>{piece.name}</h2>}
-                        {/* Nothing said which looks were being tested, among the season's nine (pretend-tester walk, Dec 22). */}
-                        {fitTest?.includes(piece.id) && <p className="fit-test-tag">Your fit test</p>}
+                        {/* Nothing said which looks were being tested, among the season's nine (pretend-tester walk, Dec 22). "In",
+                            not "Your": each tester sews only one of the four (Cat's 4B, Dec 24). */}
+                        {fitTest?.includes(piece.id) && <p className="fit-test-tag">In the fit test</p>}
                         <p className="muted">{piece.line}</p>
                         <p className="muted small">Cut in {piece.fabric[0].toLowerCase() + piece.fabric.slice(1)}.</p>
                         <button type="button" className="secondary make-look" onClick={() => onMake(piece)}>
