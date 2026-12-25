@@ -1,0 +1,311 @@
+/* Composition audit (Cat, Dec 24: "we must fall in love with every element"; Dec 25: "intentional design systems").
+   Each rule below puts one screen back on the written system in docs/handbook/design-system.md: one left edge per
+   column, words on one baseline when they share a row, labels that keep their line, one cream for words on the wall. */
+
+/* Fabric step: its contents started 14 px in from the step's heading, from the padding of a box that has no fill or
+   edge any more (--fill is transparent everywhere), so the step looked indented for no reason. */
+.style-panel .fabric {
+  padding-inline: 0;
+}
+
+/* Draw, in the style window's lower corner, sat between the two lines of the size words beside it. It now sits on the
+   last line's baseline, still 32 px tall to tap. */
+.preview-corner.preview-low {
+  align-items: flex-end;
+}
+.preview-corner.preview-low > .drawmenu > summary {
+  align-items: flex-end;
+  min-height: 32px;
+  padding: 0;
+  line-height: 1.35;
+}
+
+/* Your account on a phone: the right-hand summary crowded the row's name onto two lines ("Help & / feedback",
+   "Body / Double"). The name keeps its line and the summary wraps instead, in even lines. */
+.account .folds > .fold :is(summary, button) h2 {
+  flex: none;
+  white-space: nowrap;
+}
+.account .folds > .fold .fold-sum {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+/* A garment name keeps a short hyphenated word whole ("A-line", "T-shirt"): see KeepHyphens.tsx. An inline block, so the
+   word's box is its own line's height: as a plain span in the envelope's tight 0.95 leading, its letters' box reached
+   into the next line's (screen check, Dec 25). */
+.no-break {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+/* Save this pattern sat straight on its note, with no gap: 8 px, the system's small step. */
+.keep-note {
+  margin-top: 8px;
+}
+
+/* One cream for words on the wall (#f2ece0, the wall's --muted). The header steps had a third cream. */
+html[data-ground='wall'] .topbar .step {
+  color: #f2ece0;
+}
+
+/* ---- Cat's picks on the Composition and one design system sheet (Dec 25): 1B 2B 3C 4B 5B 6B 7B. ---- */
+
+/* 1B: the words under a measuring page's Next start on Next's left edge, all at 14 px, Change at its line's size
+   (Cat, Dec 24: three alignments and three sizes under one button). */
+.measure-step .step-words > :is(.start-count, .extra-intro, .who-line, button.later.skip-link, button.later) {
+  align-self: flex-start !important; /* the measuring layouts centre these with !important in three files */
+  justify-content: flex-start;
+  margin-left: 0;
+  padding-left: 0;
+  padding-right: 0;
+  text-align: left;
+}
+.measure-step .step-words > .who-line {
+  gap: 6px;
+  margin-top: 14px;
+}
+.measure-step .step-words > :is(.start-count, .who-line, button.later.skip-link),
+.measure-step .step-words > .who-line :is(span, button) {
+  font-size: 14px;
+}
+.who-line button.later.who-change {
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+.measure-step .step-words > .who-line + button.later.skip-link {
+  margin-top: 4px;
+}
+/* On the narrowest phones (320 wide) "Measuring you for womenswear Change" is 10 px too wide for its column, and the
+   extra line pushed Next's page past the screen: the whole foot steps down to 13 px together, so it stays one size. */
+@media (max-width: 340px) {
+  .measure-step .step-words > :is(.start-count, .who-line, button.later.skip-link),
+  .measure-step .step-words > .who-line :is(span, button) {
+    font-size: 13px;
+  }
+}
+/* On the cream welcome card a second button is in dark ink, as the card's own words (83-waitlist-swap.css): champagne on
+   cream read as switched off. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code button.secondary:not(:disabled):not(:active) {
+  border-color: #2b2418 !important;
+  color: #1d1912 !important;
+}
+
+/* 2B: no word alone on its last line. Reading lines wrap evenly; short lines (titles, labels, buttons, table cells)
+   balance. */
+:is(p, li, dd, dt, figcaption, label, small, td, th, .muted, .later, .link, summary) {
+  text-wrap: pretty;
+}
+:is(h1, h2, h3, h4, .drop-button, button, .eyebrow, .sew-tile *, figcaption) {
+  text-wrap: balance;
+}
+
+/* 3C: one home for the eye, the bottom-right corner of every screen, under the house button and drawn like it (Cat:
+   "make it match the shape of the house button"): the same 40 x 30 black frame with its fine champagne line inside.
+   The copies in the measuring picture and on the account card go, and every page keeps room under its last line so
+   nothing sits behind it. */
+html .eye-dim.in-picture,
+html .eye-dim.in-card {
+  display: none !important; /* over the copies' own display rules in 66-eye-dim.css */
+}
+html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in-card) {
+  display: block !important; /* over the rules that hid it on the welcome card, the house and while a card had a copy */
+  top: auto;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 7px 2px;
+}
+/* While typing on a phone the keyboard lifts the page's foot to just above it: the eye still steps away until the
+   typing is done (66-eye-dim.css), and still tucks while the page scrolls down under it. */
+@media (pointer: coarse) {
+  html body:has(.main :is(input, textarea):focus) .eye-dim {
+    display: none !important;
+  }
+}
+/* On a computer the header's margin grows with the screen (13-wide-and-tape.css); the eye keeps the house's column.
+   The button's 2 px side padding matches the house's, so the two frames share one right edge. */
+@media (min-width: 761px) {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in-card) {
+    right: 20px;
+  }
+}
+@media (min-width: 1100px) {
+  html:is([data-ground='wall'], [data-dim='on']) .eye-dim:not(.in-picture):not(.in-card) {
+    right: clamp(20px, 3vw, 56px);
+  }
+}
+html .eye-dim:not(.in-picture):not(.in-card) svg {
+  box-sizing: border-box;
+  width: 40px;
+  height: 30px;
+  border: 1px solid #2b2b2b;
+  background: #050505;
+  box-shadow:
+    inset 0 0 0 2px #050505,
+    inset 0 0 0 2.6px rgba(207, 185, 142, 0.45);
+}
+html .eye-dim:not(.in-picture):not(.in-card) .eye-sq {
+  display: none;
+}
+/* Not on the welcome and measuring pages, which are fitted to one screen: there the room would squeeze the picture,
+   and the words end short of the corner anyway (one left edge, 1B). */
+html:is([data-ground='wall'], [data-dim='on']) .main:not(:has(.welcome-card))::after {
+  content: '';
+  display: block;
+  height: 64px;
+}
+
+/* 4B: one main button, one second button, one link. Main: champagne fill, 16 px spaced capitals at 0.1em on every
+   screen, while it waits too. Second: a 1 px champagne outline, 15 px sentence case in champagne, never a fill. Link:
+   champagne, the size of its line, never muted grey. */
+button.primary,
+.primary {
+  font-size: 16px !important; /* four screens set their own size and spacing with !important */
+  font-weight: 500 !important;
+  letter-spacing: 0.1em !important;
+}
+/* Its look is held with !important over the screens that drew their own (Make this look's fill, Print's outlines), but
+   only at rest: a disabled one keeps its grey, a pressed one its ink press (Cat's 1A, Dec 24), a hovered one its glow. */
+button.secondary:not(:disabled):not(:active),
+.secondary:not(:disabled):not(:active) {
+  border: 1px solid #cfb98e !important;
+  background: transparent !important;
+  color: #cfb98e !important;
+}
+@media (hover: hover) {
+  button.secondary:hover:not(:disabled):not(:active) {
+    border-color: var(--gild-glow) !important;
+    color: var(--gild-glow) !important;
+  }
+}
+button.secondary,
+.secondary {
+  font-family: var(--sans) !important; /* outside the page (sheets, the header) it still took the caps face */
+  font-size: 15px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+button.secondary.sm {
+  font-size: 14px !important; /* the small second button keeps its smaller size */
+}
+.main button.later:not(.how-link) {
+  color: #cfb98e;
+}
+/* On the grey wall, links are the wall's cream with a fine cream underline (Cat's 2C, round 2, Dec 25: champagne on the
+   grey looked dated). The underline says it's a link; on black they stay champagne. */
+html[data-ground='wall'] .main :is(button.later:not(.how-link), a, .link, .inline-link) {
+  color: #f2ece0;
+  text-decoration: underline;
+  text-decoration-color: rgb(242 236 224 / 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+button.secondary + :is(p, .muted, small) {
+  margin-top: 8px;
+}
+
+/* 5B: the wall's words stand on a sharp 1 px shadow rather than a soft smudge. */
+html[data-ground='wall'] body {
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55) !important; /* over each wall screen's own soft shadow */
+}
+
+/* 6B: dark comes from the wall itself, falling off into deep shadow at its edges and foot like a lit room, never from
+   black boxes (Cat: "too many random black dots, we need to bring in dark some other way"). The header's own copy of
+   the wall takes the same shade, or it shows as a light band. */
+html[data-ground='wall'] body::after,
+html[data-ground='wall'] .topbar.steady::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(130% 95% at 50% 38%, transparent 30%, rgba(0, 0, 0, 0.85) 100%);
+}
+/* Under the page, just over the wall photo (body::before, also at -1): the page itself keeps no stacking layer of its
+   own, so its sheets and menus still open over the header. */
+html[data-ground='wall'] body::after {
+  z-index: -1;
+}
+html[data-ground='wall'] .topbar.steady > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 7B: one slider everywhere: a hairline track and a fine champagne needle, no round browser knob. Its head is a small
+   pearl pin like the pins on the measuring form (Cat's 4B, round 2, Dec 25, "much smaller"). The fabric colour bars
+   keep their painted tracks (they carry a gradient). */
+input[type='range']:not([style*='gradient']) {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 44px; /* the whole bar takes the drag, 44 px tall like every tap target */
+  margin: 0;
+  background: linear-gradient(rgba(239, 228, 204, 0.55), rgba(239, 228, 204, 0.55)) center / 100% 1px no-repeat;
+  cursor: ew-resize;
+}
+input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 26px;
+  margin-top: 9px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 17px no-repeat;
+}
+input[type='range']:not([style*='gradient'])::-moz-range-thumb {
+  width: 10px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 17px no-repeat;
+}
+
+/* The blur behind words on the wall (Cat's 10A, Dec 15) fades out softly round the words instead of ending in a box edge
+   round each line, which read as sloppy up close (Cat's 1B, composition round 3, Dec 25). Each patch reaches a little
+   past its words so the fade happens on bare wall, and stays solid over every word however long the line (an oval fade
+   left a long line's end words on bare cement). Up and down, neighbouring lines' patches meet only in their fading
+   edges, so the gap between lines is blurred once, not left as a bare stripe nor blurred and brightened twice. */
+.wall-blur > div {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent), linear-gradient(to bottom, transparent, #000 0.3em, #000 calc(100% - 0.3em), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 0.6em, #000 calc(100% - 0.6em), transparent), linear-gradient(to bottom, transparent, #000 0.3em, #000 calc(100% - 0.3em), transparent);
+  mask-composite: intersect;
+  box-sizing: content-box;
+  margin: -0.2em -0.6em;
+  padding: 0.2em 0.6em;
+}
+
+/* Projector mode's panels sit on a sideways phone with no room to spare (projector-cutting.spec): there its slider keeps
+   the browser's own slim height, the needle shortened to match. Taller screens keep the full 44 px drag. */
+@media (max-height: 500px) {
+  .pj-thick input[type='range']:not([style*='gradient']),
+  .pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
+    height: 22px;
+  }
+  .pj-thick input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
+    height: 20px;
+    margin-top: 1px;
+    background:
+      radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+      radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+      linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 11px no-repeat;
+  }
+}
