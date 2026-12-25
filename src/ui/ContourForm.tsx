@@ -1372,6 +1372,50 @@ function calicoSide(y: number) {
   return hipX - (hipX - kneeX) * Math.pow(clamp((y - 0.82) / (KNEE - 0.82), 0, 1), 1.55);
 }
 
+/** Trial only (Cat, Dec 25): localStorage maison-trace-linen = 'weave' (the calico as a fine woven linen) or 'museum'
+ *  (a paler, cooler linen with a finer edge, like the museum forms). Anything else draws the form as it is. */
+function linenTrial(): '' | 'weave' | 'museum' {
+  try {
+    const v = localStorage.getItem('maison-trace-linen');
+    return v === 'weave' || v === 'museum' ? v : '';
+  } catch {
+    return '';
+  }
+}
+const LINEN_MUSEUM = '#e7e2d7';
+const weaves = new Map<string, CanvasPattern | null>();
+/** A tile of fine linen: warp and weft a thread apart in device pixels, each thread a little uneven, as real linen is. */
+function linenWeave(g: CanvasRenderingContext2D, pale: boolean): CanvasPattern | null {
+  const key = pale ? 'pale' : 'warm';
+  if (!weaves.has(key)) weaves.set(key, makeWeave(g, pale));
+  const pat = weaves.get(key) ?? null;
+  // one thread per device pixel, however this canvas is scaled
+  pat?.setTransform(new DOMMatrix().scale(1 / g.getTransform().a));
+  return pat;
+}
+function makeWeave(g: CanvasRenderingContext2D, pale: boolean): CanvasPattern | null {
+  const n = 64, t = document.createElement('canvas');
+  t.width = t.height = n;
+  const c = t.getContext('2d');
+  if (!c) return null;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Each warp and each weft thread its own weight, and a little grain in every crossing: an even crosshatch, not lines.
+  const row = Array.from({ length: n }, () => rnd() - 0.5), col = Array.from({ length: n }, () => rnd() - 0.5);
+  const im = c.createImageData(n, n);
+  const [dr, dg, db] = pale ? [70, 64, 54] : [84, 70, 48];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      // over-under: at each crossing either the warp or the weft is on top
+      const v = ((x + y) % 2 ? row[y] : col[x]) * 0.8 + (rnd() - 0.5) * 0.4;
+      const i = (y * n + x) * 4;
+      if (v < 0) [im.data[i], im.data[i + 1], im.data[i + 2], im.data[i + 3]] = [dr, dg, db, Math.round(-v * 44)];
+      else [im.data[i], im.data[i + 1], im.data[i + 2], im.data[i + 3]] = [255, 253, 248, Math.round(v * 44)];
+    }
+  c.putImageData(im, 0, 0);
+  return g.createPattern(t, 'repeat');
+}
+
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
   const outer = calicoSide;
@@ -1392,7 +1436,9 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     ...[...ys, ...down].reverse().map((y): Pt => [sideX(1, y), Y(y)]),
   ];
   g.globalAlpha = 1;
-  g.fillStyle = ink.ground;
+  const stood = onStand || filmStand();
+  const look = stood ? linenTrial() : '';
+  g.fillStyle = look === 'museum' ? LINEN_MUSEUM : ink.ground;
   g.beginPath();
   outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
@@ -1430,11 +1476,20 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     sh.addColorStop(1, 'rgba(60,48,32,0)');
     g.fillStyle = sh;
     g.fillRect(cx - S, Y(-0.7), 2 * S, Y(0.5) - Y(-0.7));
+    // Trial (Cat, Dec 25, the Grès and Charles James forms): the cover as a fine woven linen, its threads just seen.
+    if (look) {
+      const weave = linenWeave(g, look === 'museum');
+      if (weave) {
+        g.fillStyle = weave;
+        g.fillRect(cx - S, Y(ys[0]) - 2, 2 * S, Y(STAND_CUT) - Y(ys[0]) + 4);
+      }
+    }
     g.restore();
     paintNeckCap(g, cx, Y(ys[0]), R(ys[0]) * S, lw);
   }
-  g.strokeStyle = ink.gild;
-  g.lineWidth = Math.max(1.1, lw * 0.95);
+  // The museum linen trial draws its edge finer and softer, as a photographed form has no hard line round it.
+  g.strokeStyle = look === 'museum' ? '#4a4237' : ink.gild;
+  g.lineWidth = look === 'museum' ? Math.max(0.8, lw * 0.6) : Math.max(1.1, lw * 0.95);
   for (const sx of [-1, 1]) {
     path(g, [...ys, ...down].map((y): Pt => [sideX(sx, y), Y(y)]));
     // The inner leg, from the round of the crotch down to the floor.
