@@ -129,6 +129,9 @@ five points before it goes live:
 - **Hands-on.** Every lesson links to something to try in the app, such as a sleeve, a dial or a draping move.
 - **A test set.** Twenty real questions from students and sewists, scored against the content each round; every miss
   becomes a fix.
+- **Stories people want to hear** (Cat, Dec 25: "The cool stories people want to hear"). Vault and Archive stories
+  lead with the surprising, human part, such as Warhol starting out drawing shoes or one gingham dress drawing over
+  17,000 orders. Dates and names support the story; they are never the whole of it.
 
 Human review: not worth paying for before launch. Cat's eye is the brand's taste; a paid brand consultant would argue
 with it rather than raise it. Revisit for the first paid campaign.
