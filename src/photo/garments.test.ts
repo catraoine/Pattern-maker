@@ -133,6 +133,12 @@ describe('a button-front dress cut in one (Dec 23)', () => {
     expect(isDress(c) && c.bodice.closure).toBe('front_buttons');
     expect(isDress(c) && c.skirt.shiftButtons).toBe(true);
   });
+  it('keeps the shirt collar of a shirt dress worn open at the neck', () => {
+    const r: PhotoReading = { ...dress, fit: { value: 'relaxed', confidence: 'high' }, top: { ...top, fit: { value: 'relaxed', confidence: 'high' }, neckline: 'v', opening: 'front_buttons', collar: 'shirt', waistSeam: false, waistSeamAt: 'none', dressCut: 'shift' } };
+    const c = choicesFor(r, 'dress');
+    expect(isDress(c) && c.bodice.collar).toBe('shirt');
+    expect(isDress(c) && c.bodice.neckline).toBe('crew');
+  });
   it('keeps its seam when it is shaped close, a sheath', () => {
     const r: PhotoReading = { ...dress, top: { ...top, opening: 'front_buttons', waistSeam: false, waistSeamAt: 'none', dressCut: 'sheath' } };
     const c = choicesFor(r, 'dress');

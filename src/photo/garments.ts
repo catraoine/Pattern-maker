@@ -168,7 +168,9 @@ function bodiceChoices(t: TopReading | null | undefined, garment: 'bodice' | 'dr
   const raw: BodiceChoices = {
     garment: 'bodice',
     fit,
-    neckline: t.neckline,
+    // A shirt collar worn open reads as a V, but the app sets a shirt collar on a crew neck only, so the V would drop the
+    // collar the photo shows (the denim shirt dress in the seam test set, Dec 23).
+    neckline: t.collar === 'shirt' && t.opening === 'front_buttons' && t.neckline === 'v' ? 'crew' : t.neckline,
     length: garment === 'dress' ? 'waist' : BODICE_LENGTH[t.length],
     darts,
     sleeve: t.sleeve,
