@@ -43,6 +43,8 @@ test('in the owner view the pincushion teaches a line, and the notebook in the h
   const book = page.getByRole('dialog', { name: 'Your notebook' });
   await expect(book).toContainText('The pincushion');
   await expect(book).toContainText(/1 of \d+ notes/);
+  // Past the card's fade-in, so the still shows it whole.
+  await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath('notebook.png') });
 });
 
