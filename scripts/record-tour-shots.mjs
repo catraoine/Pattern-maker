@@ -1174,18 +1174,19 @@ await wait(800);
 await p.waitForFunction(() => document.querySelector('.all-round-canvas')?.dataset.sewn !== 'pending', null, { timeout: 60000 });
 await wait(600);
 const CLOSEST = 1.45;
-await p.evaluate((K) => {
+await p.evaluate(([K, fadeFoot]) => {
   const c = document.querySelector('.all-round-canvas');
   // The view's buttons (Fit map, Feel) hidden first: the view keeps the figure clear of where they lie over it, and
   // with the canvas lifted out over the whole screen it read them as covering all of it and drew nothing (Dec 1).
   document.querySelector('.all-round-quiet')?.setAttribute('hidden', '');
   document.body.appendChild(c);
   const w = innerWidth * K, h = (innerHeight + 96) * K;
-  // On black, the whole screen black round it; the legs fade out at the canvas's foot rather than stopping on a line
-  // (Cat, Nov 14: close-ups like All round may leave things out).
-  const fade = 'linear-gradient(to bottom, #000 0, #000 93%, transparent 100%)';
+  // On black, the whole screen black round it. ROUND_FADE=1 fades the legs out at the canvas's foot rather than stopping
+  // on a line (Cat, Nov 14: close-ups like All round may leave things out); off since the dress stands whole on the wall
+  // at the end (Cat's A, Dec 25), where the fade read as a hem cut off flat.
+  const fade = fadeFoot ? 'linear-gradient(to bottom, #000 0, #000 93%, transparent 100%)' : 'none';
   Object.assign(c.style, { position: 'fixed', zIndex: 9999, background: '#000000', maxWidth: 'none', maxHeight: 'none', aspectRatio: 'auto', margin: 0, width: `${w}px`, height: `${h}px`, left: `${innerWidth / 2 - w / 2}px`, maskImage: fade, webkitMaskImage: fade });
-}, CLOSEST);
+}, [CLOSEST, process.env.ROUND_FADE === '1']);
 const zoomTo = (from, to, ms, delay = 0) => p.evaluate(([from, to, ms, K, delay]) => new Promise((done) => {
   const c = document.querySelector('.all-round-canvas');
   const h = (innerHeight + 96) * K;

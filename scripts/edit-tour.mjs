@@ -74,6 +74,20 @@ const END_TURN = Number(process.env.END_TURN ?? 6.6);
 // The dress starts fainter and comes up more solid as it turns (Cat, Dec 11: "Have 3d start more faded and end more
 // opaque"); was 0.4 all through. TURN_O0, TURN_O1 = its strength at the start and the end.
 const TURN_O0 = Number(process.env.TURN_O0 ?? 0.1), TURN_O1 = Number(process.env.TURN_O1 ?? 0.7);
+// TURN_LOOK (Dec 25, Cat: the 3D turn at the end looked lacklustre): 'faint' = the dress screen-blended faintly on the
+// wall (Dec 11 to 25); 'solid' = the dress itself, fully there, standing on the wall with a soft shadow behind it;
+// 'spot' = the dress under a soft spotlight on black. The take is the dress on black, so black becomes see-through;
+// the edge is pulled in 2 px and softened so no dark rim shows against the wall. The shadow fades in with the dress, so no
+// dark shape shows on the wall before it.
+const TURN_LOOK = process.env.TURN_LOOK ?? 'solid'; // Cat's A, Dec 25
+function solidTurn(dur, { tw, top, x }) {
+  const keyed = `scale=${tw}:-2:flags=lanczos,unsharp=5:5:0.8,format=rgba,colorkey=0x000000:0.03:0.10,split[k1][k2];[k2]alphaextract,erosion,erosion,gblur=sigma=1.2[ka];[k1][ka]alphamerge,pad=${W}:${H}:${x}-iw/2:${top}:color=black@0,split[ds][dm]`;
+  const shadow = `[dm]fade=t=in:st=0:d=1.2:alpha=1,alphaextract,boxblur=${Math.round(W / 40)}:2,lutyuv=y=val*0.55,format=gray[sa];color=c=0x14120f:s=${W}x${H}:d=${dur}:r=${FPS},format=rgba[sc];[sc][sa]alphamerge[sh]`;
+  const ground = TURN_LOOK === 'spot'
+    ? `color=c=black:s=${W}x${H}:d=${dur}:r=${FPS},geq=lum='255*0.20*exp(-pow((X-W/2)/(W*(0.16+0.22*Y/H)),2))*min(1,Y/(H*0.15))':cb=128:cr=128,format=rgba[g]`
+    : `[0:v]scale=${W}:${H},format=rgba[g]`;
+  return `${keyed};${shadow};${ground};[g][sh]overlay=${Math.round(W / 45)}:${Math.round(W / 70)}[gs];[ds]fade=t=in:st=0:d=1.2:alpha=1[df];[gs][df]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`;
+}
 async function fadedTurn(dur) {
   const out = join(work, `faded-turn-${k++}.mp4`);
   const wall = await wallPic();
@@ -81,13 +95,17 @@ async function fadedTurn(dur) {
   // far, the very close one "scary"). The crop starts just under the form's neck so no neck shows (Cat: "why did you add
   // neck?"): the form's grey neck is keyed out to black, which the screen blend leaves as bare wall; the take's frame is 1080x1920 on a phone, 1920x1080 on a computer. TURN_CROP=x,y,w,h in take pixels.
   const [cx, cy, cw, ch] = (process.env.TURN_CROP ?? (WIDE ? '560,140,800,920' : '140,350,800,1400')).split(',').map(Number);
+  // The wall is read at the film's 30 frames a second (a still loops at 25 by default, and the solid dress laid on it
+  // then showed every sixth frame twice), and the slowed turn is blended up to 30 rather than padded with repeats (Dec 25).
   // One clean boat neckline drawn over the take's wavy 3D neck edge and the key's flecks (Cat, Dec 15: "Dress collar
   // needs fixing"): scripts/tour/neck-cut.py paints black above a smooth curve, in the crop's pixels. TURN_NECK=cx,half,top,dip.
   const neck = join(work, 'neck-cut.png');
-  execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
+  execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (TURN_LOOK !== 'faint' ? (WIDE ? '404,72,4,36' : '400,104,28,72') /* just the form's neck, so the solid dress keeps its own round shoulders (Cat, Dec 25: the shoulders looked ill drawn) */ : WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
   const [tw, top] = WIDE ? [Math.round(H * 0.9 * cw / ch), Math.round(H * 0.07)] : [Math.round(W * 0.9), Math.round(H * 0.1)];
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '6.0' /* turning slowly round to face front behind the words (Cat, Dec 15) */, '-i', join(SHOTS, 'round.mp4'), '-i', neck,
-    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`,
+  // The solid dress stands clear of the closing line: lower and smaller on a phone (the line above it), to the right on a computer (the line beside it).
+  const solidAt = TURN_LOOK === 'faint' ? null : WIDE ? { tw: Math.round(H * 0.86 * cw / ch), top: Math.round(H * 0.08), x: Math.round(W * 0.75) } : { tw: Math.round(W * 0.62), top: Math.round(H * 0.3), x: Math.round(W / 2) };
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '6.0' /* turning slowly round to face front behind the words (Cat, Dec 15) */, '-i', join(SHOTS, 'round.mp4'), '-i', neck,
+    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},framerate=fps=${FPS},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,${!solidAt ? `scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]` : solidTurn(dur, solidAt)}`,
     '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '16', out]);
   return out;
 }
@@ -797,7 +815,7 @@ async function note(line0, where) {
   if (hands[key]) return hands[key];
   // Beside lines a little higher than before (Dec 18): with the stand form at the welcome's size the tape slides in at
   // its waist, under "Measure once." rather than through it (BESIDE_TOP=401 was where they sat).
-  const pos = beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  const pos = beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? (TURN_LOOK === 'faint' ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : WIDE ? 'left:4%;right:50%;top:40%;text-align:center' : 'left:0;right:0;top:5%;text-align:center' /* clear of the solid dress (Dec 25) */) : HAND.css;
   const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
