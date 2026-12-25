@@ -1,5 +1,6 @@
 {
-  "right": 16,
+  "right": 18,
+  "readerRight": 17,
   "of": 18,
   "rows": [
     {
@@ -12,7 +13,8 @@
       "got": "none",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "smocked-handkerchief-dress",
@@ -24,7 +26,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "floral-wrap-dress",
@@ -36,7 +39,8 @@
       "got": "seam",
       "unsure": false,
       "scored": false,
-      "right": false
+      "right": false,
+      "readerRight": false
     },
     {
       "id": "black-turtleneck-shift",
@@ -48,7 +52,8 @@
       "got": "none",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "striped-shift",
@@ -60,7 +65,8 @@
       "got": "none",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "striped-belted-shirt-dress",
@@ -72,7 +78,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "green-wrap-dress",
@@ -84,7 +91,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": false
     },
     {
       "id": "pink-check-shirtwaist-dress",
@@ -96,7 +104,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "pale-floral-a-line-dress",
@@ -108,7 +117,8 @@
       "got": "none",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "aqua-halter-dress",
@@ -120,7 +130,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "red-ruffle-neck-dress",
@@ -132,7 +143,8 @@
       "got": "none",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "rainbow-stripe-sundress",
@@ -144,7 +156,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "orange-print-wrap-dress",
@@ -156,7 +169,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "pale-blue-shirt-dress",
@@ -168,7 +182,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "denim-shirt-dress",
@@ -177,10 +192,11 @@
       "answer": "none",
       "answeredBy": "claude",
       "why": "A straight shirt dress hanging loose from the shoulders, with no waist join.",
-      "got": "seam",
+      "got": "none",
       "unsure": false,
       "scored": true,
-      "right": false
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "white-t-shirt-dress",
@@ -189,10 +205,11 @@
       "answer": "none",
       "answeredBy": "claude",
       "why": "A loose T-shirt shape from shoulder to hem.",
-      "got": "seam",
+      "got": "none",
       "unsure": false,
       "scored": true,
-      "right": false
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "red-knit-skater-dress",
@@ -204,7 +221,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "black-fit-and-flare-dress",
@@ -216,7 +234,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     },
     {
       "id": "blue-print-tulip-dress",
@@ -228,7 +247,8 @@
       "got": "seam",
       "unsure": false,
       "scored": true,
-      "right": true
+      "right": true,
+      "readerRight": true
     }
   ]
 }
