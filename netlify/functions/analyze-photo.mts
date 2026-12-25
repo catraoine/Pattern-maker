@@ -40,8 +40,11 @@ export default async (req: Request, context: { ip?: string }) => {
   if (key) {
     let allowance: Allowance = 'ok';
     try {
-      // A fit tester's code (sent from Your account) counts them in the testers' own, larger allowance.
-      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES'), blobCounts('wrong-code-limits'), visitorId(context.ip));
+      // A fit tester's code (sent from Your account) counts them in the testers' own, larger allowance. So does a code
+      // kept for the photo reader's own test sets (EVAL_CODES, Cat Dec 24), which only reads photos: it opens nothing
+      // else a tester code does, and is kept apart so it can be taken out without touching any tester's code.
+      const codes = [Netlify.env.get('TESTER_CODES'), Netlify.env.get('EVAL_CODES')].filter(Boolean).join(',');
+      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), codes, blobCounts('wrong-code-limits'), visitorId(context.ip));
       allowance = tester
         ? await takeAllowance(blobCounts(store), visitorId(context.ip), new Date(), TESTER_CAPS, TESTER_POOL)
         : await takeAllowance(blobCounts(store), visitorId(context.ip));
