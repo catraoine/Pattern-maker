@@ -18,6 +18,7 @@ test('a button-front shift from a photo is drafted in one, buttoned to the hem',
   await openPhoto(page);
   await main.locator('input[type=file]').first().setInputFiles({ name: 'dress.jpg', mimeType: 'image/jpeg', buffer: PHOTO });
   await expect(main.getByRole('heading', { name: /button-front shift dress/i })).toBeVisible();
+  await expect(main.getByRole('heading', { name: /shirt collar/i })).toBeVisible();
   await expect(main.getByText(/We draft this one with a seam/)).toHaveCount(0);
   if (dir) await page.screenshot({ path: `${dir}/${info.project.name}-1-photo.png`, fullPage: true });
   await main.getByRole('button', { name: /^Next: where it ends|^Draft my dress/ }).first().click();
