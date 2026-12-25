@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react';
 import { HouseLook, lookFabric, lookFlat, lookValues } from '../collection';
 import { ERAS } from '../engine/eras';
 import { ERA_PIECES, eraLine } from '../eraLines';
+import { eraStory } from '../eraStories';
 import type { MeasurementValues } from '../measurements';
 import { describePattern } from './describe';
 import { GarmentFabric } from '../ui/FabricFill';
 import { HouseFlat, widestView } from '../ui/HouseFlat';
 import { darkCloth } from '../ui/clothTone';
+
+const list = (w: string[]) => (w.length < 2 ? w.join('') : `${w.slice(0, -1).join(', ')} and ${w[w.length - 1]}`);
 
 interface Props {
   values: MeasurementValues;
@@ -18,6 +21,7 @@ interface Props {
 export function EraShelf({ values, onMake }: Props) {
   const [eraId, setEraId] = useState(ERAS[0].id);
   const era = ERAS.find((e) => e.id === eraId) ?? ERAS[0];
+  const story = eraStory(era.id);
   const pieces = useMemo(
     () =>
       eraLine(era.id).map((look) => {
@@ -41,6 +45,17 @@ export function EraShelf({ values, onMake }: Props) {
       <p className="muted small">
         {era.years}. {era.about}
       </p>
+      {/* The era's story and its signature details (Cat's era picks, Dec 25), which any top or dress can borrow. */}
+      {story && (
+        <div className="era-story">
+          <p>{story.story}</p>
+          {story.details.length > 0 && (
+            <p className="muted small">
+              Its signature details, {list(story.details.map((d) => d.name.toLowerCase()))}, go onto any top or dress from From history, in the Details step.
+            </p>
+          )}
+        </div>
+      )}
       <ol className="lookbook" aria-label={`The ${era.name} line`}>
         {pieces.map(({ look, flat }) => (
           <li key={look.id} className="house-look">

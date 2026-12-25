@@ -49,11 +49,15 @@ export function standPuffCrown({ extra, sp, B, res }: Pick<DrapeState, 'extra' |
     const arm = sp.arm;
     const ab = [arm.b[0] - arm.a[0], arm.b[1] - arm.a[1], arm.b[2] - arm.a[2]];
     const L2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
-    const P = Math.min(3.2, extra.puff * 0.22) * (knob("__puff") ?? 1);
     for (const p of B.panels.filter((q) => q.role === 'sleeve')) {
       const ys = p.mesh.pts.map((q) => q.y);
       const y0 = Math.min(...ys);
-      const H = Math.max(...ys) - y0;
+      // A gigot (sleeveGigot.ts) stands out only over its head, from the crown down to its fitted elbow: stood out down
+      // its whole length as a short puff is, its fullest point fell at the elbow and stretched the close forearm (Cat's
+      // era picks, Dec 25). Its bigger head stands further out.
+      const elbow = p.pc.meta.gigotElbow as number | undefined;
+      const H = elbow ? elbow - y0 : Math.max(...ys) - y0;
+      const P = (elbow ? Math.min(5, extra.puff * 0.12) : Math.min(3.2, extra.puff * 0.22)) * (knob("__puff") ?? 1);
       // (The seam into the armhole stays where it is sewn: on a short puff the underarm is well down the sleeve, and
       // stood out with the crown it pulled 3 cm off the bodice's armhole, All round quality 2026-11-07.)
       const seam = knob('__puffSeam') === 0 ? [] : (p.mesh.runs.armhole ?? []).flat().map((i) => p.mesh.pts[i]);

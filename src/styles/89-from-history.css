@@ -1,0 +1,41 @@
+/* The From history row (Cat's era picks, Dec 25): each detail's era sits under its name as a small label, so the chip
+   reads "Gigot sleeve / 1830s and 1890s"; each group of details is introduced by its small label too. */
+.history-group + .history-group {
+  margin-top: 12px;
+}
+.history-group > p {
+  margin: 0 0 6px;
+}
+.chip .history-era {
+  display: block;
+  font-size: 14px;
+}
+.history-amount {
+  margin-top: 14px;
+}
+.history-amount > p {
+  margin: 0 0 8px;
+}
+
+/* An era's story on the Eras shelf, under its years: reading text, then its signature details as a help line. */
+.era-story {
+  max-width: 70ch;
+  margin: 8px 0 18px;
+}
+.era-story > p {
+  margin: 0 0 8px;
+}
+
+/* The Amount dial reads as one scale: its four steps sit in one row, two by two on a phone so Runway doesn't wrap onto
+   a line of its own, with room before the help line under it. */
+.history-amount .chips[role='group'] {
+  display: grid;
+  grid-template-columns: repeat(4, max-content);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+@media (max-width: 760px) {
+  .history-amount .chips[role='group'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
