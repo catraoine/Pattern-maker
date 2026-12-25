@@ -62,6 +62,7 @@ export type TestingTool =
   | 'trouser_ruffle'
   | 'slip_slit'
   | 'shift_waist'
+  | 'button_shift'
   | 'oversized_cuff'
   | 'trouser_pleats'
   | 'belt_loops'
@@ -155,6 +156,8 @@ export const TESTING_TOOLS: Record<TestingTool, { name: string; where: string; p
   // For the SS27 lavender bias slip (Cat, 2026-11-02: "Can the lavender skirt have a high side slit").
   slip_slit: { name: 'Bias slip side slit', where: 'the Side chip under Slit on a bias slip skirt', proof: 'two testers sew a slit bias slip and the slit edges hang straight without stretching or flaring, the top holding' },
   shift_waist: { name: 'Shift waist darts', where: 'the Waist darts chip under Waist on a shift dress', proof: 'two testers sew a shift with the waist darts and the front hangs clean under the bust, the back skimming, the hem level' },
+  // The seam test set, Dec 23: a denim shirt dress and a T-shirt dress, read right as shifts, were drawn with a waist seam (Cat: apply).
+  button_shift: { name: 'Button-front shift', where: 'the Buttons chip under Closure on a shift dress', proof: 'two testers sew a button-front shift and the front hangs straight and closed, the facings lying flat to the hem' },
   // For the SS27 gold python Bermuda, loose and pleated like the season's runway shorts (Cat, 2026-11-05: "R1 with pleats").
   trouser_pleats: { name: 'Front pleats on trousers', where: 'the Front pleats chips on trousers', proof: 'two testers sew a pleated front and the pleats lie flat and even from the waistband, releasing into the leg without pulling' },
   // Cat's styling options round 1 (Nov 7 2026: "Apply your picks", P1 and P3).
