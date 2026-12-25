@@ -14,8 +14,7 @@ test('the orchid on Style’s cover drops petals, and the cat strolls off when t
   const room = page.getByRole('main').locator('.chapter-cover .cover-room');
   // The chair and the dress are drawn on their own and move themselves.
   await room.getByRole('button', { name: 'The chair' }).click();
-  await room.getByRole('button', { name: 'The pink dress' }).click();
-  await expect(room.locator('.secret-prop.moved')).toHaveCount(2);
+  await expect(room.locator('.secret-prop.moved')).toHaveCount(1);
   await room.getByRole('button', { name: 'The orchid' }).click();
   await expect(room.locator('.petal')).toHaveCount(3);
   await page.waitForTimeout(700);
@@ -26,6 +25,21 @@ test('the orchid on Style’s cover drops petals, and the cat strolls off when t
   await stepButton(page, 'Print').click();
   await stepButton(page, 'Style').click();
   await expect(room.locator('.ink-cat')).toHaveCount(0);
+  // A piece on the rail: the dress swings on its hanger, then the closet opens into the collection (Cat, Dec 25).
+  await room.getByRole('button', { name: 'The pink dress' }).click();
+  await expect(room.locator('.secret-prop.moved')).toHaveCount(1);
+  await expect(page.locator('.closet-open')).toBeVisible();
+  await expect(page.getByRole('main').locator('.chapter-cover')).toHaveCount(0);
+});
+
+test('the other pieces on the Style rail open the closet too, even after it has played once this visit', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('maison-trace-closet-seen', '1'));
+  await startWithExample(page);
+  await goPrint(page);
+  await stepButton(page, 'Style').click();
+  const room = page.getByRole('main').locator('.chapter-cover .cover-room');
+  await room.getByRole('button', { name: 'The collection on the rail' }).click();
+  await expect(page.locator('.closet-open')).toBeVisible();
 });
 
 test('the Sew room behind Finished has weather at the window and a pin that pops, and stays open', async ({ page }, info) => {

@@ -80,6 +80,8 @@ import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
+import { openClosetAgain } from './ui/ClosetOpening';
+import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
@@ -939,6 +941,11 @@ export default function App() {
     setStep('collection');
     window.scrollTo(0, 0);
   };
+  /** A piece on the Style room's rail: the closet opens, then the collection (Cat, Dec 25). */
+  const openClosetFromRail = () => {
+    openClosetAgain();
+    openCollectionFromTitle();
+  };
   /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
   // Style's Next on to Print lands on Print's page; back from choosing the fabric goes straight back to Cut it.
   const toPrintOrSew = () => (fabricReturning() ? setStep('sew') : nextChapter('export'));
@@ -1397,18 +1404,18 @@ export default function App() {
             <ChapterCover
               key={cover}
               name={CHAPTER_PAGE[cover].name}
-              room={CHAPTER_PAGE[cover].room}
+              room={atHour(CHAPTER_PAGE[cover].room)}
               inRoom={
                 cover === 'style' ? (
                   <>
                     <ArtNote />
-                    <RoomSecrets room="style-cover" />
+                    <RoomSecrets room="style-cover" onRail={openClosetFromRail} />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
+                    <NoteTag id="style" at={[0.535, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" stands={[100, 'the form']} />
+                  <NoteTag id="measure" at={[0.643, 0.25]} label="The pin in the form" stands={[100, 'the form']} pin />
                 ) : cover === 'export' ? (
                   <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (

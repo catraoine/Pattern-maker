@@ -6,7 +6,7 @@ import { lc } from './layerTags';
 // stay on their object at any size. Only rooms the app shows as pictures have them: the Style cover's square and the
 // Sew room behind Finished. Things that move a drawn object (the chair, the dress) wait for the rooms' own layers.
 
-type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'chair' | 'dress' | 'cat';
+type Kind = 'petal' | 'window' | 'pin' | 'machine' | 'chair' | 'dress' | 'rail' | 'cat';
 type Box = [number, number, number, number]; // left, top, width, height, as fractions of the picture
 interface Secret {
   kind: Kind;
@@ -32,26 +32,34 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   // The chair and the dress are their own pictures (from the films thread's layers, Dec 9) over the room with them taken
   // out: the chair's shell swivels round on its base, the dress swings on its hanger from the hook.
   'style-cover': [
-    { kind: 'chair', label: 'The chair', box: [86 / 1080, 837 / 1080, 402 / 1080, 472 / 1080], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] }, stands: [150, 'floor'] },
+    // The chair stands whole on the floor under the art, at its true size beside the rail (Dec 25, finer rooms: it used
+    // to run off the foot of the square, which hid its new swivel base).
+    { kind: 'chair', label: 'The chair', box: [0.06, 0.64, 0.281, 0.33], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] }, stands: [150, 'floor'] },
+    // The shift on the rail swings, then the closet opens into the collection (Cat, Dec 25: a tap on a collection piece
+    // opens the closet view and the collection).
     { kind: 'dress', label: 'The pink dress', box: [481 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
+    // The other pieces on the rail, drawn in the room itself: the blouse, the vest and the slip.
+    { kind: 'rail', label: 'The collection on the rail', box: [0.6, 0.29, 0.375, 0.355], stands: [50, 'the rail'] },
     { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16], stands: [120, 'floor'] },
   ],
   // public/rooms/sew-tall.webp and sew-wide.webp
+  // Both drawn Dec 25 for the finer rooms: the tall one closer, so its table runs off the right edge and the pincushion
+  // sits at the table's left end; in the wide one it sits at the right end, past the thread.
   'sew-tall': [
-    { kind: 'window', label: 'The window', box: [0, 0, 0.3, 0.72], stands: [0, 'wall'] },
-    { kind: 'pin', label: 'The pincushion', box: [0.46, 0.49, 0.09, 0.06], stands: [100, 'the sewing table'] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.57, 0.4, 0.3, 0.12], stands: [100, 'the sewing table'] },
+    { kind: 'window', label: 'The window', box: [0, 0, 0.22, 0.73], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.295, 0.48, 0.08, 0.045], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.48, 0.36, 0.45, 0.16], stands: [100, 'the sewing table'] },
   ],
   'sew-wide': [
-    { kind: 'window', label: 'The window', box: [0.035, 0, 0.22, 0.69], stands: [0, 'wall'] },
-    { kind: 'pin', label: 'The pincushion', box: [0.36, 0.42, 0.045, 0.06], stands: [100, 'the sewing table'] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.4, 0.31, 0.11, 0.14], stands: [100, 'the sewing table'] },
+    { kind: 'window', label: 'The window', box: [0.05, 0, 0.145, 0.7], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.485, 0.395, 0.04, 0.06], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.295, 0.24, 0.185, 0.2], stands: [100, 'the sewing table'] },
   ],
 };
 
 // The little ink cat sits in one room a visit, a different one each time, and strolls off when tapped.
 const CAT_SPOTS: Partial<Record<SecretRoom, Box>> = {
-  'style-cover': [0.88, 0.17, 0.07, 0.11], // on the rail's top bar
+  'style-cover': [0.592, 0.17, 0.07, 0.11], // on the rail's top bar, between the shift's and the blouse's hangers
   'sew-tall': [0.12, 0.83, 0.11, 0.08], // on the floor under the window
   'sew-wide': [0.6, 0.79, 0.045, 0.1], // on the floor beside the table
 };
@@ -76,7 +84,8 @@ const at = ([l, t, w, h]: Box) => ({ left: `${l * 100}%`, top: `${t * 100}%`, wi
 // view when tapped, shifting the whole room inside its frame.
 const inside = ([l, t, w, h]: Box) => ({ width: `${(Math.min(w, 1 - l) / w) * 100}%`, height: `${(Math.min(h, 1 - t) / h) * 100}%` });
 
-export function RoomSecrets({ room }: { room: SecretRoom }) {
+/** onRail: a tap on a collection piece on the Style rail opens the closet and the collection. */
+export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () => void }) {
   // Each tap restarts its thing, so a second tap plays it again.
   const [played, setPlayed] = useState<Record<string, number>>({});
   const [catOff, setCatOff] = useState(false);
@@ -86,6 +95,8 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
     // The Sew room behind Finished closes on a tap: a tap on a secret stays in the room.
     e.stopPropagation();
     setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+    // A piece on the rail: the shift first swings on its hanger, then the closet opens; the others open it at once.
+    if (onRail && (k === 'dress' || k === 'rail')) setTimeout(onRail, k === 'dress' ? 700 : 0);
   };
   return (
     <div className="room-secrets">

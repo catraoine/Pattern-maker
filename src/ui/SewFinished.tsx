@@ -6,6 +6,7 @@ import { lc } from './layerTags';
 import { GarmentFabric } from './FabricFill';
 import type { MyFabric } from '../engine/fabrics';
 import { TESTER_REPORT_URL } from '../testerReport';
+import { atHour } from './roomHour';
 
 // Finished in the Sew room (Cat's 6A, Dec 9): Done on the last step shows the piece you made, in your own cloth, on
 // the wall of the Sew room from the chapter films, with "Finished" written above it in the same handwriting as How it
@@ -34,12 +35,12 @@ export function SewFinished({ flat, fabric, name, tester, onClose }: { flat: Rea
     <div className="sew-finished" role="dialog" aria-modal="true" aria-label="Finished" ref={box} tabIndex={-1} onKeyDown={keep} onClick={() => Date.now() - opened.current > 700 && onClose()}>
       <div className="sew-finished-room">
         <picture>
-          <source media="(min-aspect-ratio: 1/1)" srcSet="/rooms/sew-wide.webp" />
-          <img src="/rooms/sew-tall.webp" alt="" />
+          <source media="(min-aspect-ratio: 1/1)" srcSet={atHour('/rooms/sew-wide.webp')} />
+          <img src={atHour('/rooms/sew-tall.webp')} alt="" />
         </picture>
         <RoomSecrets room={wide ? 'sew-wide' : 'sew-tall'} />
-        {/* The tag hangs off the sewing table's front edge, clear of the pin and the chair. */}
-        <NoteTag id="sew" at={wide ? [0.555, 0.505] : [0.93, 0.553]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+        {/* The tag hangs off the sewing table's front edge, clear of the pincushion and the stool. */}
+        <NoteTag id="sew" at={wide ? [0.46, 0.455] : [0.93, 0.553]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
         <div className="sew-finished-board">
           <p className="sew-finished-words">
             <span className="sew-finished-big">Finished</span>
