@@ -1,4 +1,5 @@
 import type { Flat } from '../engine/flat';
+import { KeepHyphens } from './KeepHyphens';
 import { TechFlatView } from './TechFlatView';
 
 // The front of a pattern envelope (Cat's pick with D1, 2026-10-18): the house name, the garment's technical
@@ -30,7 +31,9 @@ export function Envelope({ name, flat, mark, foot, size = 'large', house = true 
       )}
       <div className="env-art">{flat ? <TechFlatView flat={flat} title={name.toLowerCase()} /> : null}</div>
       <figcaption>
-        <span className="env-name">{name}</span>
+        <span className="env-name">
+          <KeepHyphens text={name} />
+        </span>
         {foot && <span className="env-foot">{foot}</span>}
       </figcaption>
     </figure>

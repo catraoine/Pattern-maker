@@ -1168,7 +1168,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {/* A garment matched to a photo says so above its first question, with a way to try another; the way in
               is "Start from a photo" in the name's drop-down (Cat, Nov 12). */}
           {active === steps[0] && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
-          {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
@@ -1242,6 +1241,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               ])}
             </div>
           </div>
+          {/* Under the step's name, not over it: a help line read before its heading put the page out of order
+              (composition audit, Dec 25). */}
+          {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {/* Said before a choice is tapped: the steps had looked open, and only a tap said the style was set (cold read,
               Dec 22; Cat's 1B, Dec 23). The tap still asks first, as before. */}
           {lookSet && active !== FABRIC && active !== PRO && (

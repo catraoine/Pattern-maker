@@ -1,0 +1,51 @@
+/* Composition audit (Cat, Dec 24: "we must fall in love with every element"; Dec 25: "intentional design systems").
+   Each rule below puts one screen back on the written system in docs/handbook/design-system.md: one left edge per
+   column, words on one baseline when they share a row, labels that keep their line, one cream for words on the wall. */
+
+/* Fabric step: its contents started 14 px in from the step's heading, from the padding of a box that has no fill or
+   edge any more (--fill is transparent everywhere), so the step looked indented for no reason. */
+.style-panel .fabric {
+  padding-inline: 0;
+}
+
+/* Draw, in the style window's lower corner, sat between the two lines of the size words beside it. It now sits on the
+   last line's baseline, still 32 px tall to tap. */
+.preview-corner.preview-low {
+  align-items: flex-end;
+}
+.preview-corner.preview-low > .drawmenu > summary {
+  align-items: flex-end;
+  min-height: 32px;
+  padding: 0;
+  line-height: 1.35;
+}
+
+/* Your account on a phone: the right-hand summary crowded the row's name onto two lines ("Help & / feedback",
+   "Body / Double"). The name keeps its line and the summary wraps instead, in even lines. */
+.account .folds > .fold :is(summary, button) h2 {
+  flex: none;
+  white-space: nowrap;
+}
+.account .folds > .fold .fold-sum {
+  min-width: 0;
+  text-wrap: balance;
+}
+
+/* A garment name keeps each hyphenated word whole ("A-line", "low-rise"): see KeepHyphens.tsx. */
+.no-break {
+  white-space: nowrap;
+}
+
+/* Save this pattern sat straight on its note, with no gap: 8 px, the system's small step. */
+.keep-note {
+  margin-top: 8px;
+}
+
+/* One cream for words on the wall (#f2ece0, the wall's --muted) and one champagne for its links (#f1e3c0, the lighter
+   one the Dec 6 readability sweep chose). The header steps had a third cream and other links a darker champagne. */
+html[data-ground='wall'] .topbar .step {
+  color: #f2ece0;
+}
+html[data-ground='wall'] .main :is(a, .link, .how-link, .inline-link) {
+  color: #f1e3c0;
+}
