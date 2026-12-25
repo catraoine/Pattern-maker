@@ -3,6 +3,7 @@ import { HouseLook, lookFlat } from '../collection';
 import { isBodice, isDress, isOuter, isTee, isTrousers } from '../garments';
 import { EXAMPLE_VALUES } from '../measurements';
 import { styleOnly } from './feedbackStyle';
+import { skirtDetailOf } from '../engine/skirtVolume';
 import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
 import type { PhotoReading, TopReading } from './types';
 
@@ -254,8 +255,14 @@ describe('shapes the reader learnt from the retail photo set', () => {
     expect(c.pockets).toBeUndefined();
   });
   it('keeps a pleated skirt read as a wrap pleated, as the style screen would', () => {
-    const c = skirtChoices({ ...skirt, extras: { ...skirt.extras!, volume: 'knife' } }, 'skirt');
+    const c = skirtChoices({ ...skirt, extras: { ...skirt.extras!, asymHem: 'none', volume: 'knife' } }, 'skirt');
     expect(c.wrap).toBeUndefined();
+    expect(skirtDetailOf(c)).toBe('knife');
+  });
+  it('keeps the uneven hem of a skirt read as a wrap that can\'t be drafted as one', () => {
+    const c = skirtChoices({ ...skirt, silhouette: { value: 'trumpet', confidence: 'medium' } }, 'skirt');
+    expect(c.wrap).toBeUndefined();
+    expect(c.asymHem).toBe('diagonal');
   });
   it('never wraps a dress skirt from this field', () => {
     expect(skirtChoices(skirt, 'dress').wrap).toBeUndefined();

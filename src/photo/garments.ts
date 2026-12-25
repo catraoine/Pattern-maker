@@ -143,8 +143,7 @@ export function skirtChoices(r: PhotoReading, garment: 'skirt' | 'dress' = 'skir
   let c: Choices = { fit: fitOf(r), silhouette: r.silhouette.value, length: r.length.value, shape: shapeOf(r) };
   const x = r.extras;
   if (!x) return c;
-  // (A wrap skirt's crossing edge can look like a diagonal hem: the wrap, below, wins over one.)
-  if (x.asymHem !== 'none' && !(garment === 'skirt' && x.wrap)) c = { ...c, asymHem: x.asymHem };
+  if (x.asymHem !== 'none') c = { ...c, asymHem: x.asymHem };
   c = validCut({ ...c, ...(garment === 'dress' ? { joinTo: true } : {}) });
   delete (c as { joinTo?: unknown }).joinTo;
   if (x.volume !== 'none') {
@@ -158,9 +157,10 @@ export function skirtChoices(r: PhotoReading, garment: 'skirt' | 'dress' = 'skir
   if (c.asymHem || volumeOf(c) !== 'none') delete c.shape;
   // A wrap skirt (retail photo set, Dec 24: the reader had no word for one). It is drafted from the plain block, so
   // the photo's exact proportions give way to it, as tapping Wrap does; a pleat or flounce read with it keeps the skirt
-  // as it was. (Pockets go: one side seam is the wrap's free edge.)
+  // as it was. (Pockets go: one side seam is the wrap's free edge. So does an uneven hem: the crossing edge can look
+  // like a diagonal one.)
   if (garment === 'skirt' && x.wrap) {
-    const { shape: _s, pockets: _p, ...plain } = c;
+    const { shape: _s, pockets: _p, asymHem: _h, ...plain } = c;
     const wrapped = { ...plain, wrap: true, ...(plain.waist === 'elastic' ? { waist: undefined } : {}) };
     if (wrapSkirtAllowed(wrapped)) c = wrapped;
   }
