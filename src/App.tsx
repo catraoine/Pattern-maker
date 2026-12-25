@@ -72,9 +72,9 @@ import { type FitFeedback, fitReport, fitSummary, sendFitReport } from './fit';
 import { toileMatches } from './fitToToile';
 import type { FitMatch } from './fitWords';
 import { ImportedPattern, importedGuide } from './engine/importDxf';
-import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
+import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
 import { archiveCut } from './archive';
-import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
+import { CollectionLink, ExampleTag, GarmentPick, LookName, LookSet, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
@@ -1823,6 +1823,7 @@ export default function App() {
               start={lookShelf}
               values={values}
               onMake={(look) => makeLook(look)}
+              fitTest={account.testerCode ? FIT_TEST_LOOKS : undefined}
             />
           )}
           {/* On Style it sits under the garment's name (Cat's K3, 2026-10-28), so StyleLayout draws it. */}
@@ -1852,6 +1853,7 @@ export default function App() {
           <ExampleTag.Provider value={step === 'style' ? exampleTag : undefined}>
           <LookName.Provider value={step === 'style' ? lookName : undefined}>
           <LaidFabric.Provider value={laidFabric}>
+          <LookSet.Provider value={onOwnLook && step === 'style'}>
           <TesterLook.Provider value={testerLook && { name: testerLook.name, open: () => makeLook(testerLook, true, true), lengthStays: lookDropsLength(testerLook, current, GARMENT_DRAFTING[garment].choices({ ...saved, ...firstVisit(garment) })) }}>
           <CollectionLink.Provider value={step === 'style' ? openCollectionFromTitle : undefined}>
           {/* Switched in place from the title's drop-down: no new step in history, so ← still leaves the style screen. */}
@@ -2055,6 +2057,7 @@ export default function App() {
           </GarmentPick.Provider>
           </CollectionLink.Provider>
           </TesterLook.Provider>
+          </LookSet.Provider>
           </LaidFabric.Provider>
           </LookName.Provider>
           </ExampleTag.Provider>

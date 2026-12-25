@@ -113,6 +113,8 @@ test('a first dress asks seven more measurements, not thirteen', async ({ page }
   await main.getByRole('button', { name: 'Choose what to make' }).click();
   await pickToMake(page, 'Dress');
   await expect(main.getByRole('heading', { level: 1, name: 'Your high bust' })).toBeVisible();
+  // The count says the page in front of you is the first of the seven.
+  await expect(main.getByText('7 more measurements for your dress, starting with this one')).toBeVisible();
   expect(await fillStepPages(page)).toBe(7);
   await expectStyle(page, 'Dress');
   await openReview(page);

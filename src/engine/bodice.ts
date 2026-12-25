@@ -12,6 +12,7 @@ import { finishDart } from './darts';
 import { shiftWaistDart } from './shiftWaist';
 import { slipRise } from './slipRise';
 import { hipToHem, levelSideHem, squareHem } from './dressHem';
+import { shiftLastButton } from './buttonShift';
 import { aLineFlare, aLineShare, straighter } from './aLineSide';
 import { SHIFT_HIP_FORWARD } from './evenHip';
 import { fullCupFront } from './fullCupLength';
@@ -76,6 +77,8 @@ export interface DressHem {
   /** The side seam runs straight from the hip to the hem: a bias slip's, which the bias-cut drawing (biasFair.ts)
    *  settles as a straight seam, so the bent seam of a shift (hipToHem) pulled its front and back apart in 3D. */
   straightSide?: boolean;
+  /** A button-front shift's knee, in cm below the waist: its buttons stop at or above it (see shiftLastButton). */
+  kneeBelowWaist?: number;
 }
 /** How far a dress cut with no waist seam narrows (sheath) or widens (shift) from the hip to the hem, a quarter. */
 const DRESS_HEM_TAPER: Record<DressHem['shape'], number> = { sheath: -1.5, shift: 2 };
@@ -755,7 +758,8 @@ function finish(d: BodiceDraft, s: BodiceStyle, m: BodiceMeasurements & { arm_le
   if (closure === 'front_buttons') {
     const cfNeck = bf.outline.start;
     const foot = Math.max(...bf.outline.points(4).filter((q) => Math.abs(q.x) < 1e-6).map((q) => q.y));
-    buttons = buttonPlaces(cfNeck.y, foot, isBandCollar(collar) || collar === 'shirt', !needsHip(s.length), d.front.apex.y, s.shirtCut === 'house');
+    const lowest = s.dressHem?.kneeBelowWaist !== undefined ? shiftLastButton(foot, d.front.waistCentre.y, s.dressHem.kneeBelowWaist) : undefined;
+    buttons = buttonPlaces(cfNeck.y, foot, isBandCollar(collar) || collar === 'shirt', !needsHip(s.length), d.front.apex.y, s.shirtCut === 'house', lowest);
     pieces = pieces.map((pc) => (pc.fold && /front/i.test(pc.name) ? openFront(pc, buttons) : /back/i.test(pc.name) ? backOnFold(pc) : pc));
     const openBlock = openFront(bf);
     const foldBlock = backOnFold(bb);
