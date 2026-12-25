@@ -30,6 +30,39 @@ inventing a new one. The shared rules live in `src/styles/47-clarity.css`.
 | Phone margin | 16 px on every screen. | `.main` |
 | Help under a pick | The same short line on a phone and a computer. | `.explain-short` |
 
+## The rules under every screen
+
+The composition audit (Cat, Dec 24: "we must fall in love with every element"; Dec 25: "I really want to as much as
+possible have intentional design systems") found that the role table above was kept, but nothing said how the roles
+sit together: where a column's edge is, which sizes may share a block, how lines end, how far apart things sit. Each
+screen had settled that its own way. These are the rules now. Since Dec 24 every new or changed screen, from any
+department, follows them; anything that doesn't fit gets a change to this page for Cat's pick, never a one-off.
+
+**Type scale.** Headings 40 / 28 / 22 (page, part, section). A garment's description 17. Reading 16. Controls
+(buttons, choices, views) 15 to 16, as in the table. Help lines and notes 14. Small labels 12 to 14. Nothing under 11.
+One block (a column of things read together, such as the words under a button) uses at most two of these sizes: its
+words and its link share one.
+
+**Alignment.** One left edge per column. Everything in a column starts on that edge: heading, help line, choices,
+notes, links. Only a whole card that is centred as one (the welcome card) centres its contents, and then all of them.
+Nothing inside a step is indented unless it sits in a box that is drawn (a fill or an edge); an invisible box gets no
+padding. Words that share a row share a baseline (Draw beside the size words, view tabs side by side).
+
+**Line endings.** A row's name keeps its line; the words beside it wrap instead. A hyphenated word ("A-line",
+"low-rise") never breaks at its hyphen (`KeepHyphens`).
+
+**Spacing.** Steps of 4, 8, 12, 16, 24, 32 and 48 px. 8 between a control and its own note, 16 between items in a
+list, 24 between groups, 32 to 48 between parts of a page. The phone margin is 16.
+
+**Colour roles.** On black: words in ink cream (`--ink`, #efe4cc), quiet words muted, links and picks champagne
+(`--gild`). On the wall: words in the wall cream (#f2ece0) and links in the wall champagne (#f1e3c0), one of each.
+No other creams.
+
+**How it's checked.** The composition checker (project files `composition-audit/tools/zzComposition.ts`) reads every
+still and flags a block with mixed edges, more than two sizes, a link bigger than its line, a colour change inside a
+group, a word alone on its last line, or a row that isn't on one baseline. Each find is fixed or written here as an
+exception with its reason. The rules are in `src/styles/89-composition.css`.
+
 ## Where controls sit in the drawing window
 
 Cat applied this on Nov 28, 2026 ("We don't want things bouncing around too much, requiring the user to hunt for
