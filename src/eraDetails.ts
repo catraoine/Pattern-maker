@@ -215,10 +215,10 @@ export const ERA_DETAILS: EraDetail[] = [
   // Shape
   {
     id: 'corset',
-    name: 'Corset bodice',
+    name: 'Corset',
     group: 'shape',
     era: '1700s to 1900s',
-    line: 'Boned to hold its own shape, as fashionable bodices were all through the 1800s.',
+    line: 'Boned to hold its own shape, as fashionable dresses were all through the 1800s.',
     amounts: { era: { structure: 'boned' } },
     on: (c) => c.structure === 'boned',
     // A sweetheart or strapless top stays boned to stay up, so taking it off goes back to a crew neck.
