@@ -1,0 +1,66 @@
+/* The closets drawn finer, like the rooms (Cat, Dec 25: the finer drawing reaches every placement, the closet opening
+   too): the real stone floor of the rooms instead of dotted chips, a rail held on two wall flanges, and pulls standing
+   off the doors on two small posts, the way real wardrobe pulls are fixed. Both the collection's closet and your own. */
+.closet-floor,
+.saved-closet-floor {
+  background: linear-gradient(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0) 40%), #b5afa7 url('/wall/floor-tile.webp') center top / 220px auto;
+}
+.closet-rail::before,
+.closet-rail::after,
+.saved-closet-rail::before,
+.saved-closet-rail::after {
+  content: '';
+  position: absolute;
+  top: -5px;
+  width: 4px;
+  height: 15px;
+  background: #111;
+  border-radius: 1px;
+  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+.closet-rail::before,
+.saved-closet-rail::before {
+  left: -2px;
+}
+.closet-rail::after,
+.saved-closet-rail::after {
+  right: -2px;
+}
+/* the bar itself: round steel, lit along its top */
+.closet-rail,
+.saved-closet-rail {
+  background: linear-gradient(#5a5753, #141312 45%, #0b0a09);
+}
+/* the pull: a champagne bar with a post at each end, standing off the door */
+.closet-door::after,
+.saved-closet-door::after {
+  background: linear-gradient(90deg, #a8926a, #e3d1a8 45%, #b59f75);
+  box-shadow: 0 -1px 0 0 #8a7a5a, 0 1px 0 0 #8a7a5a, 1px 0 2px rgba(0, 0, 0, 0.5);
+}
+.closet-door::before,
+.saved-closet-door::before {
+  content: '';
+  position: absolute;
+  top: calc(46% + 6px);
+  width: 5px;
+  height: 32px;
+  border-top: 2px solid #8a7a5a;
+  border-bottom: 2px solid #8a7a5a;
+  box-sizing: border-box;
+}
+.saved-closet-door::before {
+  top: calc(44% + 5px);
+  height: 26px;
+}
+.closet-door.left::before {
+  right: 11px;
+}
+.closet-door.right::before {
+  left: 11px;
+}
+.saved-closet-door.left::before {
+  right: 9px;
+}
+.saved-closet-door.right::before {
+  left: 9px;
+}

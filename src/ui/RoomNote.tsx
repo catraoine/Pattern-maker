@@ -120,13 +120,14 @@ export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => voi
 
 /** A little paper swing tag in a room drawing, hung at [x, y] (fractions of the drawing); a tap opens its note. */
 /** stands: where the tag hangs, for the layering check: [depth in cm from the back wall, what it hangs on]. */
-export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, number]; label: string; stands: [number, string] }) {
+/** pinned: the tag's string is held by a pearl-head pin, as on the form's shoulder (Cat, Dec 25), not tied to a rail or table. */
+export function NoteTag({ id, at, label, stands, pinned }: { id: NoteId; at: [number, number]; label: string; stands: [number, string]; pinned?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button
         type="button"
-        className="note-tag"
+        className={pinned ? 'note-tag pinned' : 'note-tag'}
         style={{ left: `${at[0] * 100}%`, top: `${at[1] * 100}%` }}
         aria-label={label}
         {...lc('the tag', ...stands)}
@@ -139,6 +140,19 @@ export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, nu
           <path d="M12 0 L12 14" stroke="#2b2418" strokeWidth="1" />
           <path d="M5 14 L19 14 L22 20 L22 42 L2 42 L2 20 Z" fill="#efe4cc" stroke="#2b2418" strokeWidth="1.2" />
           <circle cx="12" cy="19" r="1.8" fill="none" stroke="#2b2418" />
+          {pinned && (
+            <>
+              <defs>
+                <radialGradient id="note-pearl" cx="0.38" cy="0.35" r="0.7">
+                  <stop offset="0" stopColor="#ffffff" />
+                  <stop offset="0.55" stopColor="#efe9dc" />
+                  <stop offset="1" stopColor="#c4bba8" />
+                </radialGradient>
+              </defs>
+              <circle cx="12" cy="3.2" r="3" fill="url(#note-pearl)" stroke="#5f594d" strokeWidth="0.6" />
+              <circle cx="11.1" cy="2.3" r="0.8" fill="#fff" opacity="0.9" />
+            </>
+          )}
         </svg>
       </button>
       {open && <NoteCard id={id} onClose={() => setOpen(false)} />}

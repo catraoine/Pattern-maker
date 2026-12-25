@@ -23,6 +23,16 @@ const SEEN = 'maison-trace-closet-seen';
 const SCROLL_KEYS = new Set([' ', 'ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End']);
 const LENGTH = 4600; // ms: arrive 0.7 s, doors slide 0.9-2.6 s, step in 3.0-4.2 s, fade to the lookbook by 4.6 s.
 
+/** Lets the opening play again on the next visit to the collection: a tap on a piece on the Style room's rail opens the
+ *  closet itself (Cat, Dec 25), even after it has played once this visit. */
+export function openClosetAgain() {
+  try {
+    sessionStorage.removeItem(SEEN);
+  } catch {
+    // No storage: shouldPlay says no without it, and the collection simply opens straight.
+  }
+}
+
 function shouldPlay(): boolean {
   if (typeof window === 'undefined') return false;
   if (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;

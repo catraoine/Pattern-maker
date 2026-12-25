@@ -6,38 +6,43 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => { localStorage.removeItem('maison-trace-no-covers'); });
 });
 
-test('the orchid on Style’s cover drops petals, and the cat strolls off when tapped', async ({ page }, info) => {
-  await page.addInitScript(() => sessionStorage.setItem('maison-trace-cat-room', 'style'));
+test('the orchid on Style’s cover drops petals, and the dress opens the closet', async ({ page }, info) => {
   await startWithExample(page);
   await goPrint(page);
   await stepButton(page, 'Style').click();
   const room = page.getByRole('main').locator('.chapter-cover .cover-room');
   // The chair and the dress are drawn on their own and move themselves.
   await room.getByRole('button', { name: 'The chair' }).click();
-  await room.getByRole('button', { name: 'The pink dress' }).click();
-  await expect(room.locator('.secret-prop.moved')).toHaveCount(2);
+  await expect(room.locator('.secret-prop.moved')).toHaveCount(1);
   await room.getByRole('button', { name: 'The orchid' }).click();
   await expect(room.locator('.petal')).toHaveCount(3);
   await page.waitForTimeout(700);
   await page.screenshot({ path: info.outputPath('style-petal.png') });
-  await room.getByRole('button', { name: 'The cat' }).click();
-  await expect(room.getByRole('button', { name: 'The cat' })).toHaveCount(0);
-  // Gone for the rest of the visit.
-  await stepButton(page, 'Print').click();
+  // A piece on the rail: the dress swings on its hanger, then the closet opens into the collection (Cat, Dec 25).
+  await room.getByRole('button', { name: 'The pink dress' }).click();
+  await expect(room.locator('.secret-dress .secret-prop.moved')).toHaveCount(1);
+  await expect(page.locator('.closet-open')).toBeVisible();
+  await expect(page.getByRole('main').locator('.chapter-cover')).toHaveCount(0);
+});
+
+test('the other pieces on the Style rail open the closet too, even after it has played once this visit', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('maison-trace-closet-seen', '1'));
+  await startWithExample(page);
+  await goPrint(page);
   await stepButton(page, 'Style').click();
-  await expect(room.locator('.ink-cat')).toHaveCount(0);
+  const room = page.getByRole('main').locator('.chapter-cover .cover-room');
+  await room.getByRole('button', { name: 'The collection on the rail' }).click();
+  await expect(page.locator('.closet-open')).toBeVisible();
 });
 
 // The Sew room's hidden things moved from behind Finished to the Sew page's room when Finished became the bare wall
-// (Cat's 1B, Dec 24): the same weather, pin, stitched K, cat and tag, and a tap on one keeps the page.
+// (Cat's 1B, Dec 24): the same weather, pin, stitched K and tag, and a tap on one keeps the page.
 test('the Sew room on Sew’s page has weather at the window and a pin that pops, and stays open', async ({ page }, info) => {
-  await page.addInitScript(() => sessionStorage.setItem('maison-trace-cat-room', 'sew'));
   await startWithExample(page);
   await goPrint(page);
   await stepButton(page, 'Sew').click();
   const cover = page.getByRole('main').locator('.chapter-cover');
   const room = cover.locator('.cover-room');
-  await expect(room.locator('.ink-cat')).toBeVisible();
   await room.getByRole('button', { name: 'The window' }).click();
   await room.getByRole('button', { name: 'The pincushion' }).click();
   await room.getByRole('button', { name: 'The sewing machine' }).click();
@@ -72,4 +77,21 @@ test('the tag on Style’s rail opens its note, and closing it keeps the cover',
   await page.keyboard.press('Escape');
   await expect(note).toHaveCount(0);
   await expect(cover).toBeVisible();
+});
+
+// The house's pets (Cat, Dec 25): in the room picked for the visit, the sphynx or the dragon walks across once, a moment
+// after the room comes up, and out of sight; it never takes a tap, and it doesn't come back that visit.
+test('a pet walks once through the room picked for this visit, without taking taps', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('maison-trace-pet-room', 'style'));
+  await startWithExample(page);
+  await goPrint(page);
+  await stepButton(page, 'Style').click();
+  const room = page.getByRole('main').locator('.chapter-cover .cover-room');
+  const pet = room.locator('.house-pet-sphynx');
+  await expect(pet).toBeVisible({ timeout: 5000 });
+  await expect(pet).toHaveCSS('pointer-events', 'none');
+  await stepButton(page, 'Print').click();
+  await stepButton(page, 'Style').click();
+  await page.waitForTimeout(3500);
+  await expect(room.locator('.house-pet')).toHaveCount(0);
 });

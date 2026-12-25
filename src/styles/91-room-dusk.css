@@ -1,0 +1,19 @@
+/* Dusk in the rooms (Cat's 4A, Dec 25, after Gattaca): from 5 to 6 pm on the visitor's clock (roomHour.ts duskClass) the
+   room takes a warm amber-green cast, with the last light low from the window side, top left. Laid over everything in
+   the room, its tags and pets too, so all of it sits in the same light; it never takes a tap. */
+.room-dusk::before,
+.room-dusk::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.room-dusk::before {
+  background: rgb(241, 233, 198);
+  mix-blend-mode: multiply;
+}
+.room-dusk::after {
+  background: radial-gradient(ellipse 90% 80% at 8% 18%, rgba(110, 96, 40, 0.5), transparent 70%);
+  mix-blend-mode: screen;
+}
