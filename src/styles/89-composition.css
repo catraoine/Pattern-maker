@@ -187,10 +187,11 @@ html[data-ground='wall'] .topbar.steady::after {
   pointer-events: none;
   background: radial-gradient(130% 95% at 50% 38%, transparent 30%, rgba(0, 0, 0, 0.85) 100%);
 }
+/* Under the page, just over the wall photo (body::before, also at -1): the page itself keeps no stacking layer of its
+   own, so its sheets and menus still open over the header. */
 html[data-ground='wall'] body::after {
-  z-index: 0;
+  z-index: -1;
 }
-html[data-ground='wall'] .main,
 html[data-ground='wall'] .topbar.steady > * {
   position: relative;
   z-index: 1;
