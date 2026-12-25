@@ -845,17 +845,22 @@ export function wornFolds(cloth: P[][], worn: P[][], at?: { waist: number; hip: 
     // or a slit on the Blush Shift (EN walk, Nov 28): such a piece only shows folds once it is truly full.
     const hung = !!at && topY < at.waist - 7;
     if (extra < (hung ? 2 * FOLDS_FROM : FOLDS_FROM)) return;
-    const n = Math.max(1, Math.min(4, Math.round(extra / 6)));
+    // Hung from the shoulders and long past the hip, the folds are fewer, start lower and fall nearly straight: from the
+    // hip, several bowed lines a side gathered at the hem like a smock's (look review, Dec 23; Cat's quieter drawings, 3B Dec 24).
+    // Two a side, never one: a single straight line a side read as a seam or a slit (EN walk, Nov 28).
+    const low = hung && at.hip < hemY - 10;
+    const n = low ? 2 : Math.max(1, Math.min(4, Math.round(extra / 6)));
     const wornHemY = Math.max(...w.map((q) => q.y));
     const wornHem = half(w, wornHemY);
-    const fromY = hung && at.hip < hemY - 10 ? at.hip : topY + 2.5;
+    const fromY = low ? at.hip + (hemY - at.hip) * 0.4 : topY + 2.5;
+    const bow = low ? 0.4 : 1.2;
     const held = Math.max(0.5, half(w, fromY));
     for (const s of [1, -1]) {
       for (let k = 1; k <= n; k++) {
         const u = k / (n + 1);
         const a = { x: s * held * (0.15 + 0.75 * u), y: fromY };
         const b = { x: s * wornHem * (0.12 + 0.8 * u), y: wornHemY - 0.6 };
-        const c = { x: (a.x + b.x) / 2 + s * 1.2, y: (a.y + b.y) / 2 };
+        const c = { x: (a.x + b.x) / 2 + s * bow, y: (a.y + b.y) / 2 };
         out.push(Array.from({ length: 11 }, (_, j) => {
           const t = j / 10;
           return { x: (1 - t) * (1 - t) * a.x + 2 * t * (1 - t) * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * t * (1 - t) * c.y + t * t * b.y };
