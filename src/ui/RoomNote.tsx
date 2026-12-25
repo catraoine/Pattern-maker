@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { lc } from './layerTags';
+import { keep, lessonFor, type Lesson, type RoomId } from '../houseLessons';
 
 // Notes to find in the house (Cat, Dec 9: 1A 2A 3ABCD on "The Maison note and more"): a small paper tag hangs in each
 // room, and the brass plaque by the house's front door; a tap opens a short card on the wall with something worth
@@ -63,8 +64,9 @@ const NOTES: Record<NoteId, Note> = {
 };
 
 /** The card itself, over the whole screen; a tap anywhere, the close mark or Escape closes it. */
-export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => void; from?: HTMLElement | null }) {
-  const n = NOTES[id];
+/** `lesson`: this visit's note from the room's deck (houseLessons.ts), shown in place of the room's own note. */
+export function NoteCard({ id, onClose, from, lesson }: { id: NoteId; onClose: () => void; from?: HTMLElement | null; lesson?: Lesson }) {
+  const n: Note = lesson ? { title: lesson.title, lines: [lesson.line] } : NOTES[id];
   // Opened from something on the wall (the plaque), the card grows out of it, so it's clear where it came from.
   const [origin] = useState(() => {
     if (!from) return undefined;
@@ -122,6 +124,8 @@ export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => voi
 /** stands: where the tag hangs, for the layering check: [depth in cm from the back wall, what it hangs on]. */
 export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, number]; label: string; stands: [number, string] }) {
   const [open, setOpen] = useState(false);
+  // Read once, when the room opens, so the card stays the same however often it's tapped on this visit.
+  const [lesson] = useState(() => (id === 'maison' ? undefined : lessonFor(id as RoomId)));
   return (
     <>
       <button
@@ -133,6 +137,7 @@ export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, nu
         onClick={(e) => {
           e.stopPropagation();
           setOpen(true);
+          if (lesson) keep('lessons', lesson.id);
         }}
       >
         <svg viewBox="0 0 24 44" aria-hidden="true">
@@ -141,7 +146,7 @@ export function NoteTag({ id, at, label, stands }: { id: NoteId; at: [number, nu
           <circle cx="12" cy="19" r="1.8" fill="none" stroke="#2b2418" />
         </svg>
       </button>
-      {open && <NoteCard id={id} onClose={() => setOpen(false)} />}
+      {open && <NoteCard id={id} lesson={lesson} onClose={() => setOpen(false)} />}
     </>
   );
 }

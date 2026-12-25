@@ -1,4 +1,5 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
+import { THING_LINES, keep, lessonsOn } from '../houseLessons';
 import { lc } from './layerTags';
 
 // Hidden things in the house (Cat's picks Dec 9, on the Hidden things sheet): small surprises in the room drawings that
@@ -76,10 +77,22 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
   const [catOff, setCatOff] = useState(false);
   const [cat] = useState(() => catRoom() === room.split('-')[0] && CAT_SPOTS[room]);
   const [season] = useState(seasonNow);
+  // The one line the tapped thing teaches (Learning in the house, Cat's 4B, Dec 25), across the room's foot for a while.
+  const [told, setTold] = useState<string>();
+  useEffect(() => {
+    if (!told) return;
+    const t = setTimeout(() => setTold(undefined), 9000);
+    return () => clearTimeout(t);
+  }, [told, played]);
   const play = (k: string) => (e: MouseEvent) => {
     // A tap on a secret plays it and goes no further (Finished, where the Sew room once was, closed on any tap).
     e.stopPropagation();
     setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+    const lesson = lessonsOn ? THING_LINES[k] : undefined;
+    if (lesson) {
+      setTold(k);
+      keep('lessons', lesson.id);
+    }
   };
   return (
     <div className="room-secrets">
@@ -98,6 +111,11 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
           <button type="button" className="secret-tap" aria-label={s.label} style={inside(s.box)} onClick={play(s.kind)} />
         </div>
       ))}
+      {told && (
+        <p key={`${told}-${played[told]}`} className="secret-line" role="status">
+          {THING_LINES[told].line}
+        </p>
+      )}
       {cat && (
         <div className={catOff ? 'secret secret-cat off' : 'secret secret-cat'} style={at(cat)} {...(room === 'style-cover' ? lc('the cat', 50, 'the rail') : lc('the cat', 160))}>
           <InkCat />

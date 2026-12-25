@@ -7,6 +7,8 @@ import { lc } from './layerTags';
 import type { Account } from '../account';
 import { playSoundLoop } from './eyeKlock';
 import { NoteCard } from './RoomNote';
+import { Notebook } from './Notebook';
+import { lessonsOn } from '../houseLessons';
 import { doorFilmDue } from './ChapterFilm';
 import { WINGS, type Wing } from './WingFilm';
 
@@ -85,6 +87,7 @@ interface Props {
 
 export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
+  const [book, setBook] = useState(false);
   // A wing tapped in the list (Cat, Dec 10: the house is the portal): its entrance lights up on the house, the house
   // leans in to it, then its film takes you in.
   const [lit, setLit] = useState<Wing>();
@@ -293,9 +296,15 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
           <button type="button" className="maison-row" onClick={onHelp}>
             Help and feedback <span aria-hidden="true">›</span>
           </button>
+          {lessonsOn && (
+            <button type="button" className="maison-row" onClick={() => setBook(true)}>
+              Your notebook <span aria-hidden="true">›</span>
+            </button>
+          )}
         </nav>
       </div>
       {note && <NoteCard id="maison" from={plaque.current} onClose={() => setNote(false)} />}
+      {book && <Notebook onClose={() => setBook(false)} />}
       {reel && house.current && projector.current && <AtticFilm house={house.current} projector={projector.current} onClose={stopReel} />}
     </section>
   );
