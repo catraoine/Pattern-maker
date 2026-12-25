@@ -112,7 +112,8 @@ export function RoomSecrets({ room }: { room: SecretRoom }) {
         </div>
       ))}
       {told && (
-        <p key={`${told}-${played[told]}`} className="secret-line" role="status">
+        // In the Sew room the strip sits at the top, clear of the tag on the sewing table.
+        <p key={`${told}-${played[told]}`} className={room === 'sew-cover' ? 'secret-line top' : 'secret-line'} role="status">
           {THING_LINES[told].line}
         </p>
       )}

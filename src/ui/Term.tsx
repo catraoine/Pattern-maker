@@ -138,14 +138,16 @@ const MORE: [RegExp, Word][] = (
 const WORDS = lessonsOn ? [...FIRST, ...MORE] : FIRST;
 
 /** Plain words with the first of each sewing word in them given its meaning on a tap. */
-export function Glossed({ text }: { text: string }) {
+/** `most`: how many words to gloss at most, the first ones found. */
+export function Glossed({ text, most = Infinity }: { text: string; most?: number }) {
   const found = WORDS.map(([re, word]) => ({ m: re.exec(text), word }))
     .filter((f): f is { m: RegExpExecArray; word: Word } => !!f.m)
     .sort((a, b) => a.m.index - b.m.index);
   const out: ReactNode[] = [];
   let from = 0;
+  let n = 0;
   for (const { m, word } of found) {
-    if (m.index < from) continue;
+    if (m.index < from || n++ >= most) continue;
     out.push(text.slice(from, m.index), <Term key={word} word={word}>{m[0]}</Term>);
     from = m.index + m[0].length;
   }
@@ -156,5 +158,6 @@ export function Glossed({ text }: { text: string }) {
 /** Words in the sewing steps and under Style's picks, glossed only where Learning in the house is open (owner view
  *  until the fit gate, Cat's 5A, Dec 25); everyone else sees the plain words, as before. */
 export function HouseGlossed({ text }: { text: string }) {
-  return lessonsOn ? <Glossed text={text} /> : <>{text}</>;
+  // Two at most in one line, so a long step never fills with dotted words.
+  return lessonsOn ? <Glossed text={text} most={2} /> : <>{text}</>;
 }
