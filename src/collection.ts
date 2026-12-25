@@ -157,7 +157,7 @@ export const COLLECTION: HouseLook[] = [
     line: 'Loose pleated Bermudas slung low on the hip, falling straight to just below the knee, with belt loops, in gold python silk.',
     fabric: 'Gold python silk',
     garment: 'trousers',
-    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'wide', length: 'knee', lengthCm: 68, legCm: { knee: 66, hem: 66 }, pockets: 'slant', pleats: 'double', loops: 'loops', backPockets: 'welt', rise: 'low', press: 'soft' },
+    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'wide', length: 'knee', lengthCm: 68, legCm: { knee: 56, hem: 56 }, pockets: 'slant', pleats: 'double', loops: 'loops', backPockets: 'welt', rise: 'low', press: 'soft' },
     // Lined (Cat, Nov 12): in silk the legs cling and the pocket bags show through, so a lining hangs between.
     finish: { skirtLined: true },
   },
