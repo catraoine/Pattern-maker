@@ -496,6 +496,12 @@ button.secondary {
   }
 }
 
+/* The phone's own tap highlight off: on Android it laid a blue box over the black Begin, which read as teal, a colour
+   used nowhere else (cold read, Dec 22). The champagne flash below is the app's own sign of a press. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* A tap flashes champagne while the finger is down, and lets go with it, so nothing sticks; the same on every
    button in the app (Cat, 2026-10-25) */
 button.primary:active:not(:disabled),
