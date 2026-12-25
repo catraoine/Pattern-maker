@@ -460,6 +460,29 @@ function settle(labs: Lab[], poly: P[], marks: P[][] = [], never: Box[] = []) {
       }
     if (!moved) break;
   }
+  // A piece's own word or a line's name still on another word after that, with every near spot taken by a joining
+  // diamond or the piece's edge, goes to the nearest clear spot further off, on the same side of the lines drawn on the
+  // piece: the Eighties slouch top's BICEP LINE was left on the sleeve's FRONT, and the Power blazer's ROLL LINE on its
+  // collar's name (bug hunt, Dec 22). Seam names are not moved this far: one left with no room is left off (below).
+  for (const mv of labs) {
+    if (mv.rank !== 2 && mv.rank !== 4) continue;
+    const stay = labs.find((o) => o !== mv && o.prim.text && o.rank <= mv.rank && o.rank !== 3 && overlaps(o.box, mv.box));
+    if (!stay) continue;
+    const onLine = marks.some((ln) => crossesLine(mv.box, ln));
+    const clear = (m: P) => {
+      const bx = shifted(mv.box, m);
+      // Nor over a line on the way there, so it stays on its own side of the bicep or roll line.
+      const path = lineBox(mv.box.c, bx.c, 0.01);
+      return within(bx, poly) && besides(mv, bx) && !labs.some((o) => o !== mv && !(o.minRank && mv.rank < o.minRank) && overlaps(o.box, bx)) && (onLine || !marks.some((ln) => crossesLine(bx, ln))) && !marks.some((ln) => crossesLine(path, ln)) && !(mv.offArrow && never.some((o) => overlaps(bx, o)));
+    };
+    let best: P | undefined;
+    for (let du = -8; du <= 8; du += 0.5)
+      for (let dn = -3; dn <= 3; dn += 0.25) {
+        const m = add(mul(mv.box.u, du), mul(mv.box.n, dn));
+        if ((!best || Math.hypot(m.x, m.y) < Math.hypot(best.x, best.y)) && clear(m)) best = m;
+      }
+    if (best) moveLab(mv, best);
+  }
 }
 
 /**
