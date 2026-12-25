@@ -114,5 +114,21 @@ Reference works: Robert Bringhurst, *The Elements of Typographic Style* (measure
 *Interaction of Color* (why a colour looks different on black and on chalk); Walter Murch, *In the Blink of an Eye*
 (cutting on emotion and eye trace); W3C WCAG 2.2 (contrast); each platform's own help pages for safe areas and sizes.
 
+### Learning in the house (Cat, Dec 25: "Yes")
+
+The house is a design school (Cat, Dec 25: "This app is a design school"; "The house should honour and cherish fine
+design"). Every learning piece (room notes, hidden thing lines, explained words, Vault case cards, Studio lessons) meets
+five points before it goes live:
+
+- **Real sources only.** Every fact is checked against a museum record, a cutting book or a curator's text, and the
+  piece cites it. Nothing is written from memory.
+- **Expert review.** A paid costume historian or pattern-cutting tutor reads each batch before it goes live. Any cost
+  needs Cat's OK first, priced before anyone is booked.
+- **Teach one thing you'd miss.** No piece restates what the eye already sees. Each shows a detail, says why it
+  matters, and says how you could use it in your own garment.
+- **Hands-on.** Every lesson links to something to try in the app, such as a sleeve, a dial or a draping move.
+- **A test set.** Twenty real questions from students and sewists, scored against the content each round; every miss
+  becomes a fix.
+
 Human review: not worth paying for before launch. Cat's eye is the brand's taste; a paid brand consultant would argue
 with it rather than raise it. Revisit for the first paid campaign.
