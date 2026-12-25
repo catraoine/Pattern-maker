@@ -138,10 +138,8 @@ section[aria-label='Preview'] > .preview .drawmenu-list button + button {
 section[aria-label='Preview'] > .preview .shape .handle circle:not(.hit) {
   fill: none;
   stroke: var(--ink);
-  /* Drawn smaller than the old disc, as on the sheet; the tap place (.hit) keeps its size. */
-  transform-box: fill-box;
-  transform-origin: center;
-  transform: scale(0.62);
+  /* Kept at the old disc's size, not drawn smaller as on the sheet: Cat's Dec 1 phone find was dots too small to find
+     and hold (phone-finds-dec1.spec). The thin open ring is what makes it lighter. */
 }
 section[aria-label='Preview'] > .preview .shape .handle .dot {
   fill: var(--ink);
