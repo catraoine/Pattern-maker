@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HD** (Dec 25, Cat's 9:02 am "ship"): museum linen form everywhere (stand, All round, How it works films re-cut), calmer drawings, the less cartoonish and chicer touches picks, true shoulders and a flat back in All round, no slits in the pleated skirt, the From history era details (In testing), the Gold Python Bermuda straight leg, the tester code out of the web address with a home screen step, fit photo flags (internal) and the privacy policy paragraph, photo reader garment words and its own test code, "In the fit test" tags, era print labels, a pieces-against-steps test, and handbook lines. On top of HC. Rollback = release HC. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HE** (Dec 25, Cat's 10:08 am "Ship"): the composition audit picks (one design system, words under Next on its edge, "Measuring you for womenswear", even line endings, framed eye, one button family, wall darkening to its edges, soft word blur, pearl-pin slider), the finer house rooms (sphynx and bearded dragon, dusk light, day and night Sew window) and the house gallery of public domain art in the Print and Sew frames. On top of HD. Rollback = release HD. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
