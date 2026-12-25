@@ -277,3 +277,16 @@ input[type='range']:not([style*='gradient'])::-moz-range-thumb {
     radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
     linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 17px no-repeat;
 }
+
+/* The blur behind words on the wall (Cat's 10A, Dec 15) fades out softly round the words instead of ending in a box edge
+   round each line, which read as sloppy up close (Cat's 1B, composition round 3, Dec 25). Each patch reaches a little
+   past its words so the fade happens on bare wall. */
+.wall-blur > div {
+  -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent 100%);
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+  box-sizing: content-box;
+  margin: -0.35em -0.6em;
+  padding: 0.35em 0.6em;
+}

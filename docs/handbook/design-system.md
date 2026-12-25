@@ -63,7 +63,7 @@ screen and while it waits. Second button: a 1 px champagne outline, 15 px senten
 never a fill; disabled grey, pressed ink. Link: champagne on black; on the wall, cream with a fine cream underline.
 Slider: a hairline cream track and a fine champagne needle topped by a small pearl pin, 44 px tall to drag, never the
 browser's round knob (the fabric colour bars keep their painted tracks). The eye: bottom right of every wall screen,
-in the same 40 x 30 frame as the house button and on its right edge. Words on the wall: a sharp 1 px shadow, and the
+in the same 40 x 30 frame as the house button and on its right edge. Words on the wall: a sharp 1 px shadow over a soft blur that fades out round them (no box edge), and the
 wall itself darkens towards its edges and foot, never black boxes. The words under a measuring page's Next: one left
 edge (Next's), 14 px.
 
