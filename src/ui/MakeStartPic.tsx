@@ -9,7 +9,8 @@ import { FlatPic, picOf } from './MakePic';
 // the Fifties Peter Pan blouse for the eras. Each sits on chalk at the button's left end, like the collection's
 // drawings; the vest and the blouse are the real pieces, drafted on the example body, so their seams and buttons are
 // the pattern's own. Cat wanted the vest's lines to show (charcoal cloth, calico lines) and the era piece to be an
-// everyday piece at the same scale as the vest, not a gown.
+// everyday piece at the same scale as the vest, not a gown. Since her 2B on the Less cartoonish sheet (Dec 24) all four
+// are drawn finer, in hairline ink and muted colour, and the camera and the bubble became a square camera and a sheet.
 
 type Door = 'photo' | 'describe' | 'house' | 'eras';
 
@@ -21,27 +22,28 @@ const PIECE: Record<'house' | 'eras', () => HouseLook | undefined> = {
 /** The MT monogram from the favicon, drawn in a 512 box. */
 const MT = 'M94.9 168.0H122.6L176.1 288.5H176.6L230.1 168.0H258.1V343.0H230.4V226.0H229.9L185.9 320.8H166.9L123.1 226.0H122.6V343.0H94.9ZM348.1 192.8H295.6V168.0H429.6V192.8H377.1V343.0H348.1Z';
 
-/** Upload a photo: a camera in fine ink line, calico body, one warm dot. */
+/** Upload a photo: a camera in hairline ink, calico body, square corners (Cat's 2B on the Less cartoonish sheet,
+ *  Dec 24: finer and muted; the round-cornered camera with its warm dot read as cartoonish). */
 function Camera() {
   return (
     <svg className="door-ink" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <rect x="8" y="20" width="48" height="30" rx="5" className="calico fine" />
-      <path d="M23 20l2.5-4h9l2.5 4" className="calico fine" />
-      <path d="M12 20v-2h5v2" className="fine" fill="none" />
-      <circle cx="32" cy="35" r="9.5" className="calico fine" />
-      <circle cx="32" cy="35" r="6" className="ink" />
-      <circle cx="30" cy="33" r="1.4" className="glint" />
-      <circle cx="48" cy="25" r="1.6" className="warm" />
+      <rect x="9" y="21" width="46" height="28" className="calico hair" />
+      <path d="M9 27h46M14 21v-3h8v3" className="hair" fill="none" />
+      <circle cx="34" cy="35" r="9" className="calico hair" />
+      <circle cx="34" cy="35" r="5.5" className="ink" />
+      <rect x="45" y="23.5" width="6" height="2.5" className="hair" fill="none" />
     </svg>
   );
 }
 
-/** Describe your vision: a square speech bubble in the warm brown with three lines of words. */
-function Bubble() {
+/** Describe your vision: a written sheet with its corner turned, in hairline ink (Cat's 2B, Dec 24: it was an orange
+ *  speech bubble). */
+function Sheet() {
   return (
     <svg className="door-ink" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-      <path d="M8 10h48v32H26l-10 10V42H8z" className="warm bold" />
-      <path d="M15 19h34M15 26h28M15 33h20" className="words" />
+      <path d="M14 9h30l7 7v39H14z" className="calico hair" />
+      <path d="M44 9v7h7" className="hair" fill="none" />
+      <path d="M20 24h24M20 30h24M20 36h18M20 42h21" className="words" />
     </svg>
   );
 }
@@ -66,7 +68,7 @@ export function MakeStartPic({ door }: { door: Door }) {
   return (
     <span className={`make-start-pic door-${door}`} aria-hidden="true">
       {door === 'photo' && <Camera />}
-      {door === 'describe' && <Bubble />}
+      {door === 'describe' && <Sheet />}
       {p && (
         <span className="door-art">
           <FlatPic p={p} className="make-pic" />

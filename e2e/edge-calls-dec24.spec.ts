@@ -1,4 +1,4 @@
-import { expect, goCut, openAccount, startWithExample, test } from './fixtures';
+import { expect, fillStepPages, goCut, measureMe, openAccount, openFresh, startWithExample, test } from './fixtures';
 
 // Less cartoonish, more edge (Cat's picks on the sheet, Dec 24): Finished is the front of the piece alone on the bare
 // wall, the easier reading eye a thin champagne line on black, Your account plain rows on black.
@@ -42,4 +42,26 @@ test('the eye is a thin champagne line on black, and Your account is plain rows'
   await expect(row).toBeVisible();
   expect(await row.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
   expect(await row.locator('h2').evaluate((e) => getComputedStyle(e).textTransform)).toBe('none');
+});
+
+// The four ways in on What would you like to make? keep their colour, drawn finer (Cat's 2B, second round, Dec 24): no
+// orange speech bubble, no warm dot, no round corners on the camera, hairline edges on the garments.
+test('the pictures on What to make are drawn finer, in muted colour', async ({ page }) => {
+  const main = page.getByRole('main');
+  await openFresh(page);
+  await main.getByRole('button', { name: 'Begin' }).click();
+  await measureMe(page);
+  await fillStepPages(page);
+  await main.getByRole('button', { name: 'Choose what to make' }).click();
+  const pics = main.locator('.make-start-pic');
+  await expect(pics).toHaveCount(4);
+  const look = await pics.evaluateAll((els) =>
+    els.map((el) => {
+      const fills = [...el.querySelectorAll('svg *')].map((n) => getComputedStyle(n).fill);
+      const edges = [...el.querySelectorAll('.pic-edge')].map((n) => parseFloat(getComputedStyle(n).strokeWidth));
+      return { orange: fills.includes('rgb(181, 104, 63)'), rounded: el.querySelector('rect[rx]') !== null, edge: Math.max(0, ...edges) };
+    }),
+  );
+  for (const p of look) expect(p).toEqual({ orange: false, rounded: false, edge: expect.any(Number) });
+  for (const p of look) expect(p.edge).toBeLessThanOrEqual(0.8);
 });
