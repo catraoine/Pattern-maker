@@ -1418,7 +1418,7 @@ export default function App() {
                     <NoteTag id="style" at={[0.568, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.642, 0.276]} label="The tag on the form" stands={[100, 'the form']} pinned />
+                  <NoteTag id="measure" at={[0.648, 0.29]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
                   <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (
