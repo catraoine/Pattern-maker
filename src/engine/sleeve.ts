@@ -319,7 +319,13 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
 
   // Length from the crown point for each named length, and the hem width before any shaping.
   const longCm = arm + 1 + (s.outer === 'coat' ? 2.5 : s.outer ? 1.5 : 0) - (s.shorter ?? 0);
-  const namedAt = (h: number): Record<Named, number> => ({ short: h + 6, elbow: Math.max(elbowY + 2, h + 6), three_quarter: Math.max(arm * 0.8, h + 6), long: Math.max(longCm, h + 6) });
+  // A gigot's head is cut taller than a plain crown, and that height is gathered up into the puff over the shoulder, not
+  // let down the arm: its lengths and its elbow are measured from where a plain crown's top would be, so the underseam
+  // keeps the arm's length. Measured from the tall crown's top, the elbow narrowing sat up on the upper arm and the
+  // sleeve ended short of the wrist, and in All round the forearm crumpled (Dec 25, open findings ED1).
+  let plainCrown: number | undefined;
+  const headUp = (h: number) => (gigot ? Math.max(0, h - (plainCrown ??= solve(armW).h)) : 0);
+  const namedAt = (h: number): Record<Named, number> => ({ short: h + 6, elbow: Math.max(elbowY + 2, h + 6), three_quarter: Math.max(arm * 0.8 + headUp(h), h + 6), long: Math.max(longCm + headUp(h), h + 6) });
   const cap_ = shape === 'cap';
   const flutter = shape === 'flutter';
   const bell = shape === 'bell';
@@ -461,7 +467,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
   // (weekly review, Dec 14: the length slider goes to 3 cm below it, and a flare starting above it folded the sleeve back).
   const flareFrom = (L: number, under: number) => Math.max(under + 1, Math.min(elbowY, L - TRUMPET_FLARE_MIN));
   // Where a gigot's head has narrowed to the fitted forearm: at the elbow, and always a little below the underarm.
-  const gigotElbowAt = (L: number, under: number) => Math.max(under + 4, Math.min(elbowY, L - 3));
+  const gigotElbowAt = (L: number, under: number) => Math.max(under + 4, Math.min(elbowY + headUp(under), L - 3));
   let { h, cx } = fitCrown();
   // Second pass, with the underseams as they really run. A gigot's tall crown moves the underarm a long way toward its
   // elbow, which turns its underseams, so it takes two more passes to settle.

@@ -32,12 +32,12 @@ test('a detail from history goes onto a top and a dress, its amount changes, and
     await page.setViewportSize({ width: 1280, height: 2400 });
     await row.screenshot({ path: `${shots}/from-history-row.png` });
     await page.setViewportSize({ width: 1280, height: 800 });
-    // All round at Subtle: from True to era up, a gigot's gathered head still creases in the turning view, which shows
-    // the drawing in its place for now (open findings, Dec 25).
-    await dial.getByRole('button', { name: 'Subtle' }).click();
+    // All round at True to era: on a dress, Bold and Runway's gathered heads still crease in the turning view, which
+    // shows the drawing in their place for now (open findings ED1, Dec 25).
+    await dial.getByRole('button', { name: 'True to era' }).click();
     await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
     await expect(main.getByText('Drag to turn', { exact: true })).toBeVisible({ timeout: 60_000 });
-    await still('top-gigot-subtle-all-round');
+    await still('top-gigot-true-to-era-all-round');
     await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'Front', exact: true }).click();
   }
   // The Sleeve fullness chip still counts after the dial: picking Full lets go of the dial's head size.

@@ -57,7 +57,8 @@ export function standPuffCrown({ extra, sp, B, res }: Pick<DrapeState, 'extra' |
       // era picks, Dec 25). Its bigger head stands further out.
       const elbow = p.pc.meta.gigotElbow as number | undefined;
       const H = elbow ? elbow - y0 : Math.max(...ys) - y0;
-      const P = (elbow ? Math.min(5, extra.puff * 0.12) : Math.min(3.2, extra.puff * 0.22)) * (knob("__puff") ?? 1);
+      // (Stood out by 0.12 of its gathers, a Bold gigot's head stretched its cloth; 0.1 keeps it smooth, Dec 25.)
+      const P = (elbow ? Math.min(4.25, extra.puff * 0.1) : Math.min(3.2, extra.puff * 0.22)) * (knob("__puff") ?? 1);
       // (The seam into the armhole stays where it is sewn: on a short puff the underarm is well down the sleeve, and
       // stood out with the crown it pulled 3 cm off the bodice's armhole, All round quality 2026-11-07.)
       const seam = knob('__puffSeam') === 0 ? [] : (p.mesh.runs.armhole ?? []).flat().map((i) => p.mesh.pts[i]);
