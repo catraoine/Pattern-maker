@@ -236,12 +236,35 @@ export function FormHead({ head, cx }: { head: { outline: string; lines: string[
  *  charcoal (her M2 Matte Jersey, 2026-10-30): inside a scoop or a V the charcoal filled the opening like a hole, and
  *  in the How it works film the neckline read as cut out of the dress. Stone reads as a dress form there. (It was
  *  satin from her F5 Satin and Light, 2026-10-25; the names below keep the word.) */
-const SATIN_STOPS: [number, string][] = [
+const STONE_STOPS: [number, string][] = [
   [0, '#9b9387'],
   [0.3, '#b1a99c'],
   [0.6, '#968e82'],
   [1, '#6f685e'],
 ];
+/** Trial (Cat's museum linen, Dec 25): localStorage maison-trace-linen-front = 1 draws this form in the stand form's
+ *  pale linen, light from the left as there, with its fine weave. */
+const LINEN_FRONT = (() => {
+  try {
+    return localStorage.getItem('maison-trace-linen-front') ?? '';
+  } catch {
+    return '';
+  }
+})();
+const LINEN_STOPS: [number, string][] = [
+  [0, '#cfc9bd'],
+  [0.3, '#ece7dc'],
+  [0.6, '#e1dbcf'],
+  [1, '#bbb4a6'],
+];
+// a deeper oatmeal linen, so the form still stands out on the Style page's pale paper
+const OAT_STOPS: [number, string][] = [
+  [0, '#bdb5a6'],
+  [0.3, '#d6cfc1'],
+  [0.6, '#c9c1b2'],
+  [1, '#a59d8e'],
+];
+const SATIN_STOPS = LINEN_FRONT === '1' ? LINEN_STOPS : LINEN_FRONT === '2' ? OAT_STOPS : STONE_STOPS;
 /** The satin across a drawing whose centre line is at `cx`. With arms, each arm gets the same light across its own
  *  width (`${id}0` the right arm, `${id}1` the left), so it rounds like the body instead of sitting in the body's
  *  shadow as a flat dark slab. */
@@ -308,6 +331,20 @@ export function FormSatin({ body, cx, arms, uid, bottom = body.bottom, edge = 0.
         <path key={`armfill${i}`} d={`${a.d} Z`} fill={`url(#${id}${i})`} stroke="none" />
       ))}
       <path d={silhouette} fill={`url(#${id})`} stroke="none" />
+      {LINEN_FRONT && (
+        <>
+          <defs>
+            <pattern id={`weave${uid}`} patternUnits="userSpaceOnUse" width="0.36" height="0.36">
+              <rect width="0.36" height="0.12" fill="#463f35" opacity="0.07" />
+              <rect y="0.18" width="0.12" height="0.18" fill="#fffdf8" opacity="0.1" />
+            </pattern>
+          </defs>
+          <path d={silhouette} fill={`url(#weave${uid})`} stroke="none" />
+          {armLines.map((a, i) => (
+            <path key={`armweave${i}`} d={`${a.d} Z`} fill={`url(#weave${uid})`} stroke="none" />
+          ))}
+        </>
+      )}
       {armLines.map((a, i) => (
         <path key={`arm${i}`} d={a.d} className="form-line" fill="none" strokeWidth={edgeW} opacity={edgeOn} />
       ))}
