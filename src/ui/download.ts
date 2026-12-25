@@ -25,19 +25,20 @@ function homeScreen(): boolean {
   return !!window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 }
 
-export function download(data: BlobPart, type: string, name: string) {
+/** A download straight from the person's tap on a ready file (Print's Download buttons). Only from the tap itself, with
+ *  nothing awaited first: a phone opens the share sheet only then, and only one at a time. */
+export function downloadFromTap(data: BlobPart, type: string, name: string) {
   if (canShareFiles && saveMayFail()) {
-    // (Called straight from the tap, so the share sheet may open. Closed by the person, nothing more happens; refused by
-    // the phone, the ordinary download is tried after all.)
+    // (Closed by the person, nothing more happens; refused by the phone, the ordinary download is tried after all.)
     navigator.share({ files: [new File([data], name, { type })], title: name }).catch((e: Error) => {
-      if (e.name !== 'AbortError') save(data, type, name);
+      if (e.name !== 'AbortError') download(data, type, name);
     });
     return;
   }
-  save(data, type, name);
+  download(data, type, name);
 }
 
-function save(data: BlobPart, type: string, name: string) {
+export function download(data: BlobPart, type: string, name: string) {
   const url = URL.createObjectURL(new Blob([data], { type }));
   const a = document.createElement('a');
   a.href = url;
