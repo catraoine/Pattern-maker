@@ -21,7 +21,6 @@ import { OpenDetail } from './FabricHeadsUp';
 import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
-import { RoomLight } from './RoomLight';
 
 /** Whether the style window has lit up yet in this visit. */
 let litOnce = false;
@@ -216,6 +215,8 @@ const SECTIONS: Record<string, string> = {
   'Peplum size': LENGTH,
   'Front pleats': DETAILS,
   'Belt loops': DETAILS,
+  // Details from past eras sit with the other details, not on a step of their own (Cat's era picks, Dec 25).
+  'From history': DETAILS,
 };
 /** A garment's own grouping on top of the usual one, such as the dress's skirt choices on one Skirt tab. */
 const Sections = createContext<Record<string, string>>({});
@@ -1147,7 +1148,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
         <div
           // A fit tester's own look: its choices are faded, as they are set (Cat's 1B, Dec 23). Not the Fabric step,
           // where the cloth is theirs to choose, nor the pro tools.
-          className={['style-panel lit-host', lookSet && active !== FABRIC && active !== PRO && 'look-set'].filter(Boolean).join(' ')}
+          className={['style-panel', lookSet && active !== FABRIC && active !== PRO && 'look-set'].filter(Boolean).join(' ')}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1171,8 +1172,6 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {active === steps[0] && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
           {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
-          {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
-          {active === steps[0] && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}

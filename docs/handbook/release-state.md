@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HC** (Dec 24, Cat's 11:09 pm "ship"): photo reader fixes (wrap dresses have a waist seam, shirt dress keeps its collar, a straight print change at the waist is a seam), the button-front shift's last button 15 cm above the hem, matte silk-type fabrics and a plain Fit map mark in All round, softer barrel sheen and shift hem folds, the crotch depth clip with the ruler on the chair, the first measuring page count, the waitlist founding band on laptops, and a true black home-screen bar. On top of HB. Rollback = release HB. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HD** (Dec 25, Cat's 9:02 am "ship"): museum linen form everywhere (stand, All round, How it works films re-cut), calmer drawings, the less cartoonish and chicer touches picks, true shoulders and a flat back in All round, no slits in the pleated skirt, the From history era details (In testing), the Gold Python Bermuda straight leg, the tester code out of the web address with a home screen step, fit photo flags (internal) and the privacy policy paragraph, photo reader garment words and its own test code, "In the fit test" tags, era print labels, a pieces-against-steps test, and handbook lines. On top of HC. Rollback = release HC. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
@@ -206,7 +206,7 @@ no Tests run on GitHub, so merge main in first.
 
 ## Dates
 
-- Feature freeze and fit gate: Mon Jan 18, 2027. Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
+- Feature freeze and fit gate: Mon Jan 25, 2027 (gate moved from Jan 18 by Cat on Dec 25, 2026; the freeze runs to the gate). Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
 - Sign-in switch-on: fix week, Dec 7 to 11, 2026.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.

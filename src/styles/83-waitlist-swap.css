@@ -69,6 +69,46 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-doo
   text-underline-offset: 3px;
 }
 
+/* Smooth code entry (Cat's 3B, Dec 24): the box opens ready to type in, and while the code is checked a fine ink line
+   draws along it, in place of a grey wait. The code itself stays in plain type, not the hand: in any hand O and 0, S and
+   5 look alike, and a tester has to check the code letter by letter (Dec 22). */
+.waitlist-code > .field {
+  position: relative;
+}
+.waitlist-code.checking > .field::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  animation: code-check-line 1.6s ease-in-out infinite;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code.checking > .field::after {
+  background: #1d1912;
+}
+@keyframes code-check-line {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waitlist-code.checking > .field::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
 /* The founding line ran two lines on a laptop with "Premium." alone on the second (Dec 25 still-looks-off sweep).
    Balancing the two lines keeps the words together the same way the phone already breaks them. */
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {

@@ -26,7 +26,7 @@ export const FabricLookContext = createContext<FabricLook | undefined>(undefined
 export const useFabricLook = () => useContext(FabricLookContext);
 
 /** How much of the cloth's colour a sheer piece shows: at half, the form barely showed and Sheer read as flat pink (Cat,
- *  Nov 28), so it is laid thinner, and its doubled edges and seams (SheerEdges) say it is cloth. */
+ *  Nov 28), so it is laid thinner, and its doubled edges (SheerEdges) say it is cloth. */
 const SHEER_OPACITY = 0.32;
 /** And a cloth that is only faintly see-through. */
 export const FAINT_OPACITY = 0.85;
@@ -165,10 +165,10 @@ export function ClothOverlay({ d, uid, look, hemY, k }: { d: string; uid: string
   );
 }
 
-/** A sheer's edges and seams lie double, so in a real chiffon they show as narrow, more solid bands: the rolled hem,
- *  the bound neck, the seam allowances seen through the cloth. Drawn just inside each piece's edge (and along any seams
- *  given), they are what makes a thin colour read as sheer cloth and not a pale wash (Cat, Nov 28). */
-export function SheerEdges({ d, uid, k, look, seams = [], band = 1.1 }: { d: string; uid: string; k: string; look: FabricLook | undefined; seams?: string[]; band?: number }) {
+/** A sheer's edges lie double, so in a real chiffon they show as narrow, more solid bands: the rolled hem, the bound
+ *  neck. Drawn just inside each piece's edge, they are what makes a thin colour read as sheer cloth and not a pale wash
+ *  (Cat, Nov 28). The seams seen through it are no longer drawn (look review, Dec 23: a murky stack on the form). */
+export function SheerEdges({ d, uid, k, look, band = 1.1 }: { d: string; uid: string; k: string; look: FabricLook | undefined; band?: number }) {
   if (look?.special !== 'sheer') return null;
   const clip = `sheeredge${uid}${k}`;
   return (
@@ -179,10 +179,9 @@ export function SheerEdges({ d, uid, k, look, seams = [], band = 1.1 }: { d: str
         </clipPath>
       </defs>
       <g clipPath={`url(#${clip})`} style={{ stroke: 'var(--garment)' }} fill="none" strokeLinejoin="round">
-        <path d={d} strokeWidth={band * 2} strokeOpacity={0.75} />
-        {seams.map((sd, i) => (
-          <path key={i} d={sd} strokeWidth={band * 0.9} strokeOpacity={0.5} strokeLinecap="round" />
-        ))}
+        {/* Faint, under the ink outline: at three quarters the doubled edge read as a bright coloured outline (look
+            review, Dec 23: the peplum's "bright blue outline"). */}
+        <path d={d} strokeWidth={band * 2} strokeOpacity={0.3} />
       </g>
     </>
   );

@@ -56,3 +56,42 @@ test('a tester link on a phone let in before replaces an old saved code, once th
   await page.waitForTimeout(500);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pattern-maker:account') ?? '{}').testerCode)).toBe('new-code');
 });
+
+// Cat picked clean addresses (Dec 24): the code is in the address only while a tester adds the app to their home screen,
+// because the icon opens the address it was added from, in storage of its own. Done, or leaving, takes it out again.
+test('the home-screen step puts the code in the address for the icon, and Done takes it out', async ({ page }) => {
+  await page.route('**/.netlify/functions/tester', async (route) => {
+    const { code } = route.request().postDataJSON() as { code: string };
+    await route.fulfill({ json: { ok: true, tester: code.toLowerCase() === 'atelier26' } });
+  });
+  await startWithExample(page);
+  await openAccount(page);
+  const fold = await openFold(page, 'Tester');
+  await fold.getByLabel('Tester code').fill('atelier26');
+  await fold.getByRole('button', { name: 'Use code' }).click();
+  await expect(fold.getByRole('button', { name: 'Put it on your home screen' })).toBeVisible();
+  expect(new URL(page.url()).searchParams.get('tester')).toBeNull();
+  await fold.getByRole('button', { name: 'Put it on your home screen' }).click();
+  await expect(fold.getByRole('region', { name: 'Put it on your home screen' })).toContainText('Add to Home Screen');
+  expect(new URL(page.url()).searchParams.get('tester')).toBe('ATELIER26');
+  await fold.getByRole('button', { name: 'Done' }).click();
+  expect(new URL(page.url()).searchParams.get('tester')).toBeNull();
+  await expect(fold.getByRole('button', { name: 'Put it on your home screen' })).toBeVisible();
+  // Left open, going back off the account page takes the code out too.
+  await fold.getByRole('button', { name: 'Put it on your home screen' }).click();
+  expect(new URL(page.url()).searchParams.get('tester')).toBe('ATELIER26');
+  await page.getByRole('banner').getByRole('button', { name: 'Back', exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get('tester')).toBeNull();
+});
+
+// An icon already on a home screen keeps its saved address with the code: opened in storage of its own, it still lets
+// the device straight in, and then the code comes out of the address.
+test('an older home-screen icon with the code in its address still opens straight in', async ({ page }) => {
+  await page.route('**/.netlify/functions/tester', async (route) => {
+    const { code } = route.request().postDataJSON() as { code: string };
+    await route.fulfill({ json: { ok: true, tester: code.toLowerCase() === 'atelier26' } });
+  });
+  await page.goto('/?fresh&tester=ATELIER26');
+  await expect(page.getByRole('main').getByRole('button', { name: 'Begin' })).toBeVisible({ timeout: 30_000 });
+  await expect.poll(() => new URL(page.url()).searchParams.get('tester')).toBeNull();
+});

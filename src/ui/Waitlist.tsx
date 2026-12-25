@@ -170,14 +170,16 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
         )}
       </form>
       {coding ? (
-        <form className="waitlist-code" onSubmit={useCode}>
+        <form className={checking ? 'waitlist-code checking' : 'waitlist-code'} onSubmit={useCode}>
           <div className="field plain">
             <label htmlFor="wl-code" className="visually-hidden">
               Tester code
             </label>
             {/* Shown in capitals as it is typed, as the codes are written, so nobody wonders whether case matters (Cat, Nov 15).
                 It doesn't: the check ignores case (isTesterCode). */}
-            <input id="wl-code" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Tester code" value={code} onChange={typeCaps(setCode)} />
+            {/* Opened by a tap on Use your code, the box is ready to type in at once (Cat's 3B, Dec 24: smooth entry); opened
+                by a code link it waits, as the link's own message comes first. */}
+            <input id="wl-code" autoFocus={!linkMessage} autoComplete="off" autoCapitalize="characters" spellCheck={false} enterKeyHint="go" placeholder="Tester code" value={code} onChange={typeCaps(setCode)} />
           </div>
           <button type="submit" className="secondary sm" disabled={checking || !cleanCode(code)}>
             {checking ? 'Checking…' : 'Use code'}

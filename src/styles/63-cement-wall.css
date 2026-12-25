@@ -326,3 +326,23 @@ html[data-ground='wall'] button.category-row.off .category-word {
 html[data-ground='wall'] .welcome-card h1 .t-label {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
+
+/* The wall's light falls on the box where the measurement is written (Cat's 8B, Dec 24: "pointed to where the user text
+   appears"): a soft pool, warm and faint, centred on the entry row; the wall elsewhere is as it was. */
+/* Behind everything on the page but the wall, so the words round the box are never washed over. */
+html[data-ground='wall'] .measure-entry .entry-row {
+  position: relative;
+}
+html[data-ground='wall'] .measure-entry .entry-row::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  /* No wider than the row: the card clips its sides, so a wider pool would end in a hard edge. */
+  width: 100%;
+  height: 360px;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, rgba(255, 246, 228, 0.26), rgba(255, 246, 228, 0.1) 55%, transparent);
+  z-index: -1;
+  pointer-events: none;
+}

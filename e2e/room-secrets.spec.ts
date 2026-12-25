@@ -1,4 +1,4 @@
-import { expect, goCut, goPrint, startWithExample, stepButton, test } from './fixtures';
+import { expect, goPrint, startWithExample, stepButton, test } from './fixtures';
 
 // Hidden things in the house (Cat's picks, Dec 9): small things in the room pictures move or appear when tapped, and a
 // tap on one never closes the room it sits in.
@@ -35,37 +35,32 @@ test('the other pieces on the Style rail open the closet too, even after it has 
   await expect(page.locator('.closet-open')).toBeVisible();
 });
 
-test('the Sew room behind Finished has weather at the window and a pin that pops, and stays open', async ({ page }, info) => {
+// The Sew room's hidden things moved from behind Finished to the Sew page's room when Finished became the bare wall
+// (Cat's 1B, Dec 24): the same weather, pin, stitched K and tag, and a tap on one keeps the page.
+test('the Sew room on Sew’s page has weather at the window and a pin that pops, and stays open', async ({ page }, info) => {
   await startWithExample(page);
-  await goCut(page);
-  const main = page.getByRole('main');
-  await main.getByRole('button', { name: /^Next: Sew it/ }).click();
-  await main.getByRole('button', { name: /^Start sewing/ }).click();
-  const mode = page.getByRole('dialog', { name: /^Sewing your / });
-  await mode.getByRole('button', { name: /^Close/ }).click();
-  await main.getByRole('list').filter({ has: page.locator('.sew-index-pic') }).getByRole('button').last().click();
-  await mode.getByRole('button', { name: 'Done' }).click();
-  const finished = page.getByRole('dialog', { name: 'Finished' });
-  await expect(finished).toBeVisible();
-  await page.waitForTimeout(800);
-  await finished.getByRole('button', { name: 'The window' }).click();
-  await finished.getByRole('button', { name: 'The pincushion' }).click();
-  await finished.getByRole('button', { name: 'The sewing machine' }).click();
-  await expect(finished.locator('.secret-fx.stitch')).toBeVisible();
-  await expect(finished.locator('.weather')).toBeVisible();
-  await expect(finished.locator('.secret-fx.pin')).toBeVisible();
+  await goPrint(page);
+  await stepButton(page, 'Sew').click();
+  const cover = page.getByRole('main').locator('.chapter-cover');
+  const room = cover.locator('.cover-room');
+  await room.getByRole('button', { name: 'The window' }).click();
+  await room.getByRole('button', { name: 'The pincushion' }).click();
+  await room.getByRole('button', { name: 'The sewing machine' }).click();
+  await expect(room.locator('.secret-fx.stitch')).toBeVisible();
+  await expect(room.locator('.weather')).toBeVisible();
+  await expect(room.locator('.secret-fx.pin')).toBeVisible();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: info.outputPath('sew-weather-pin.png') });
-  await expect(finished).toBeVisible();
-  // The tag on the table opens Sew along; closing it leaves the room open.
-  await finished.getByRole('button', { name: 'The tag on the sewing table' }).click();
+  await expect(cover).toBeVisible();
+  // The tag on the table opens Sew along; closing it leaves the page open.
+  await room.getByRole('button', { name: 'The tag on the sewing table' }).click();
   const note = page.getByRole('dialog', { name: 'Sew along' });
   await expect(note).toBeVisible();
   await page.waitForTimeout(500);
   await page.screenshot({ path: info.outputPath('sew-note.png') });
   await note.getByRole('button', { name: 'Close' }).click();
   await expect(note).toHaveCount(0);
-  await expect(finished).toBeVisible();
+  await expect(cover).toBeVisible();
 });
 
 // Notes to find in the house (Cat, Dec 9): the tag on Style's rail opens a note on where to start; the cover stays.

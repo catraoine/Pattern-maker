@@ -87,7 +87,7 @@ export function TrousersStyleScreen({ onPhoto, photo, choices, onChoices: setCho
   const formBody = useMemo(() => (values.waist && values.full_hip && values.waist_to_hip ? skirtForm({ waist: values.waist, full_hip: values.full_hip, waist_to_hip: values.waist_to_hip }) : undefined), [values.waist, values.full_hip, values.waist_to_hip]);
   const onForm = useMemo(() => {
     if (!draft || !values.waist_to_hip || !values.crotch_depth) return { cloth: [], lines: [] };
-    const v = trousersView(draft, { waist_to_hip: values.waist_to_hip, crotch_depth: values.crotch_depth });
+    const v = trousersView(draft, { waist_to_hip: values.waist_to_hip, crotch_depth: values.crotch_depth }, false, true);
     return { cloth: v.shapes, lines: v.lines.map((l) => l.pts) };
   }, [draft, values.waist_to_hip, values.crotch_depth]);
   // The length is set on the drawing, with the hem dot (Cat, 2026-10-24); culottes keep their own.

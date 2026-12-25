@@ -1,5 +1,6 @@
-/* The eye in the bottom-left corner of the wall's screens (Cat, Dec 6, G2): a chalk square with a green eye; tapped,
-   the wall darkens and the square turns black with the eye shut in white. The wall itself stays the same flat photo,
+/* The eye in the bottom-left corner of the wall's screens (Cat, Dec 6, G2): tapped, the wall darkens and the eye shuts.
+   A thin champagne eye on black, no lashes, like the app's other lines on black (Cat's 4B, Dec 24: the chalk square
+   with a green lashed eye read as cartoonish). The wall itself stays the same flat photo,
    only shaded, so it never reads as a different wall. */
 .eye-dim {
   position: fixed;
@@ -19,31 +20,21 @@
   display: block;
 }
 .eye-dim .eye-sq {
-  fill: #dcd5c7;
-  stroke: #1d1a17;
-}
-.eye-dim .eye-white {
-  fill: #f4efe4;
-  stroke: #1d1a17;
-}
-.eye-dim .eye-iris {
-  fill: #3f7a52;
-  stroke: #1d1a17;
-}
-.eye-dim .eye-pupil {
-  fill: #1d1a17;
-}
-.eye-dim .eye-ink {
-  stroke: #1d1a17;
-}
-.eye-dim.on .eye-sq {
   fill: #050505;
-  /* No white edge round the black square (Cat, Dec 6); a fine champagne one, like the app's other lines on black, so
-     it can still be found once the wall has gone. */
+  /* No white edge round the black square (Cat, Dec 6); a fine champagne one, so it can still be found once the wall
+     has gone. */
   stroke: #cfb98e;
 }
-.eye-dim.on .eye-ink {
-  stroke: #f4efe4;
+.eye-dim .eye-white,
+.eye-dim .eye-iris {
+  fill: none;
+  stroke: #cfb98e;
+}
+.eye-dim .eye-pupil {
+  fill: #cfb98e;
+}
+.eye-dim .eye-ink {
+  stroke: #cfb98e;
 }
 .eye-dim:focus-visible {
   outline: 2px solid #cfb98e;

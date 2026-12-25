@@ -35,6 +35,7 @@ import type { TeeLength, TeeNeck, TeeSleeve } from '../engine/tee';
 import { setSkirtDetail, skirtDetailOf, volumeOf } from '../engine/skirtVolume';
 import { validCut } from '../engine/slip';
 import { slitAllowed } from '../engine/slit';
+import { wrapSkirtAllowed } from '../engine/wrapSkirt';
 import { backBlocked } from '../engine/backNeck';
 import { elasticAllowed, pocketsAllowed } from '../skirtChoices';
 import { BODICE_FIT_EASE, BUST_EASE_RANGE, NECKLINES } from '../engine/bodice';
@@ -154,6 +155,15 @@ export function skirtChoices(r: PhotoReading, garment: 'skirt' | 'dress' = 'skir
   if (x.pockets && pocketsAllowed(c) && !c.ruched) c = { ...c, pockets: 'inseam' };
   if (x.slit && x.slit !== 'none' && slitAllowed(c) && !(c.ruched && x.slit === 'side')) c = { ...c, slit: x.slit };
   if (c.asymHem || volumeOf(c) !== 'none') delete c.shape;
+  // A wrap skirt (retail photo set, Dec 24: the reader had no word for one). It is drafted from the plain block, so
+  // the photo's exact proportions give way to it, as tapping Wrap does; a pleat or flounce read with it keeps the skirt
+  // as it was. (Pockets go: one side seam is the wrap's free edge. So does an uneven hem: the crossing edge can look
+  // like a diagonal one.)
+  if (garment === 'skirt' && x.wrap) {
+    const { shape: _s, pockets: _p, asymHem: _h, ...plain } = c;
+    const wrapped = { ...plain, wrap: true, ...(plain.waist === 'elastic' ? { waist: undefined } : {}) };
+    if (wrapSkirtAllowed(wrapped)) c = wrapped;
+  }
   return c;
 }
 
@@ -293,7 +303,8 @@ function teeChoices(t: TopReading | null | undefined): TeeChoices {
  */
 function measuredLeg(r: PhotoReading, leg: TrousersChoices['leg'], body: PhotoBody | undefined): { legCm: { knee: number; hem: number } } | Record<string, never> {
   const m = r.measures;
-  if (!m || !body?.full_hip || leg === 'culotte' || !num(m.kneeRoom) || !num(m.legHemRoom)) return {};
+  // (Nor a barrel leg: measured widths would draft a straight seam through the knee, losing the curve that makes it one.)
+  if (!m || !body?.full_hip || leg === 'culotte' || leg === 'barrel' || !num(m.kneeRoom) || !num(m.legHemRoom)) return {};
   const H = body.full_hip;
   const knee = clamp(m.kneeRoom, 0.36, 0.72) * H;
   let hem = clamp(m.legHemRoom, 0.28, 0.8) * H;

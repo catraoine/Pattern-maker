@@ -21,7 +21,6 @@ import { MAX_IDEA_CHARS, type IdeaReading, type IdeaResponse, type PhotoError } 
 import { testerHeaders } from '../ui/testerHeaders';
 import { carriedForm, doneArrival, doneCarry, isArrival } from '../categories';
 import { fmtMeasure, measureInches, typedLength } from '../units';
-import { RoomLight } from '../ui/RoomLight';
 import { FIT_TEST_PIECES } from '../collection';
 
 /** A sheet that closes with a short fade back to the page, not a cut from black to the wall (cold walk, Dec 20).
@@ -1407,8 +1406,7 @@ export function MeasurePage({
           else onNext();
         }}
       >
-        <div className={note ? 'entry-box error lit-host' : 'entry-box lit-host'}>
-          <RoomLight />
+        <div className={note ? 'entry-box error' : 'entry-box'}>
           {/* The title already names it (Cat, 2026-10-20): the label is kept for screen readers only. */}
           <label htmlFor="step-value" className="visually-hidden">
             {fieldLabel}

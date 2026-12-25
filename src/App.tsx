@@ -43,7 +43,7 @@ import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, Patte
 import type { PrintAt, Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
 import { WelcomeScreen } from './screens/WelcomeScreen';
-import { CODE_MESSAGE, checkCode, hasAccess, rememberAccess, testerFromLink, withoutTester } from './access';
+import { CODE_MESSAGE, checkCode, hasAccess, holdingCode, rememberAccess, testerFromLink, withoutTester } from './access';
 import { cleanCode } from './photo/limit';
 import { atNewScreen, keepOffline } from './swUpdate';
 import { extra, preloadScreens, screen } from './screens/load';
@@ -421,14 +421,13 @@ export default function App() {
     void checkLink(code);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: the tester link is read and then taken out of the address
   }, []);
-  // The tester code stays in the address once this device is in (journey review, Nov 10): an iPhone's home-screen
-  // icon opens the address it was added from, in storage of its own, so without the code it opened the waitlist.
+  // Once this device is in, a tester link's code comes out of the address, so a link copied or shared from here doesn't
+  // carry it (Cat, Dec 24). An icon already on a home screen keeps its own saved address with the code, so it still
+  // opens straight in; a new icon is added from the Tester fold's home-screen step, which puts the code back for that.
   useEffect(() => {
-    if (!access || !account.testerCode || testerFromLink(window.location.search) || window.location.hash) return;
-    const params = new URLSearchParams(window.location.search);
-    params.set('tester', account.testerCode);
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
-  }, [access, account.testerCode, step]);
+    if (!access || holdingCode() || !testerFromLink(window.location.search)) return;
+    window.history.replaceState(window.history.state, '', withoutTester(window.location.pathname, window.location.search, window.location.hash));
+  }, [access, step]);
   // Where Plans goes back to: the screen it was opened from.
   const [beforePlans, setBeforePlans] = useState<View>('account');
   const openPlans = () => {
@@ -1422,7 +1421,11 @@ export default function App() {
                 ) : cover === 'export' ? (
                   <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
                 ) : (
-                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                  <>
+                    {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
+                    <RoomSecrets room="sew-cover" />
+                    <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                  </>
                 )}
                 </>
               }

@@ -15,10 +15,11 @@ import { legPoint } from './formLegs';
 import type { DrapedLite } from '../engine/drape/run';
 import type { ClothTiles } from './allRoundCloth';
 import { hangInFolds } from './allRoundFolds';
+import { linenTexture, LINEN } from './allRoundLinen';
 import { bandTexture, sleeveBandGeometry } from './allRoundBand';
 import { bandPhoto, bandTile } from './bandTile';
 import { FAINT_OPACITY } from './ClothLook';
-import { RoundShape, WAIST } from './allRoundShape';
+import { BUST_Y, RoundShape, WAIST } from './allRoundShape';
 import { hex, CHALK, SHADOW as SHADOW_HEX, type Tone } from './palette';
 
 const TAU = Math.PI * 2;
@@ -139,13 +140,17 @@ function fitColour(v: number): [number, number, number] {
   return [a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t];
 }
 
-/** The form under the garment in All round: a matte stone mannequin, the same as the Front view's (Cat, Dec 2, D4). It
- *  was charcoal to match the measuring films (Nov 11), but in the round a dark form filled every neckline and armhole
- *  as a black hole and read as a stump above the cloth; stone sits quietly under any fabric. */
+/** The form under the garment in All round: a museum linen dress form with black tape (Cat's pick 1C, Dec 25), as the
+ *  stand form. It was charcoal to match the measuring films (Nov 11), but in the round a dark form filled every neckline
+ *  and armhole as a black hole and read as a stump above the cloth; then stone, as the Front view's (Dec 2, D4), which
+ *  read as grey putty beside the cloth (the Dec 23 look review); then calico (Dec 24). The body carries the linen's weave
+ *  and tape (allRoundLinen.ts); the neck cap and legs are the plain cloth. The view's shading darkens the far side of
+ *  every surface to under half, which left the cloth alone looking grey, so the form gives off a little of its own
+ *  colour to stay linen in the shade. */
 function formFinish(m: RoundMaterial): RoundMaterial {
-  m.color.set(0xa0988b);
-  m.emissive.set(0x000000);
-  m.roughness = 0.92;
+  m.color.set(LINEN);
+  m.emissive.set(LINEN).multiplyScalar(0.3);
+  m.roughness = 1;
   m.metalness = 0;
   return m;
 }
@@ -1400,39 +1405,38 @@ export function createRoundView(): RoundView | undefined {
       }
     }
     const slimFrom = Math.min(NECK_SLIM_TOP + NECK_SLIM_EASE, clothTop - 0.02);
-    // The form's shoulders slope in at the sides to a slim rounded cap, as a dress form's do (Cat's pick C, Dec 5): the
-    // body's own shoulder width read as broad and blocky under a sleeveless top. Half-widths at the side, from the neck
-    // down to below the underarm, eased back to the body's own width over the last 0.12.
-    const SHOULDER: [number, number][] = [[-1.47, 0.29], [-1.42, 0.34], [-1.36, 0.47], [-1.3, 0.57], [-1.22, 0.62], [-1.12, 0.645], [-1.0, 0.665], [-0.9, 0.685]];
-    const shoulderIn = (y: number) => {
-      const t = SHOULDER;
-      if (y <= t[0][0] || y >= t[t.length - 1][0] + 0.12) return 1;
-      let w = t[t.length - 1][1];
-      for (let i = 1; i < t.length; i++) if (y <= t[i][0]) { const u = (y - t[i - 1][0]) / (t[i][0] - t[i - 1][0]); w = t[i - 1][1] + (t[i][1] - t[i - 1][1]) * u * u * (3 - 2 * u); break; }
-      const f = Math.min(1, w / bodyHalf(y));
-      const tail = y > t[t.length - 1][0] ? 1 - smooth((y - t[t.length - 1][0]) / 0.12) : 1;
-      return 1 - (1 - f) * tail;
-    };
-    /** The form's distance from its centre at angle a and height y: `shaped` false gives the body as the cloth settled on it. */
-    const formR = (a: number, y: number, shaped = true) => {
+    /** The form's distance from its centre at angle a and height y. */
+    const formR = (a: number, y: number) => {
       const slim = 1 - (1 - NECK_SLIM) * smooth(clamp((slimFrom - y) / NECK_SLIM_EASE, 0, 1));
       const yy = Math.min(y, 1.3), hh = bodyHalf(yy);
       let rr = bodyReach(hh, a, y);
       const sn = Math.sin(a);
-      if (shaped) {
-        // Round the shoulders and upper arm the cross-section is a smooth oval from the front's and back's own depth to
-        // the side, in place of the scanned arm's lumps.
-        const roundW = smooth(clamp((y + 1.46) / 0.08, 0, 1)) * (1 - smooth(clamp((y + 0.95) / 0.2, 0, 1)));
-        if (roundW > 0) {
-          const cs = Math.cos(a), d = bodyReach(hh, cs >= 0 ? 0 : Math.PI, yy);
-          rr += (1 / Math.sqrt((sn / hh) ** 2 + (cs / d) ** 2) - rr) * roundW;
-        }
-        rr *= 1 - (1 - shoulderIn(y)) * sn * sn;
+      // Round the shoulders and upper arm the cross-section is a smooth oval from the front's and back's own depth to
+      // the side, in place of the scanned arm's lumps. Only ever inward, so the form never stands out through cloth
+      // that settled on the body itself.
+      const roundW = smooth(clamp((y + 1.46) / 0.08, 0, 1)) * (1 - smooth(clamp((y + 0.95) / 0.2, 0, 1)));
+      if (roundW > 0) {
+        const cs = Math.cos(a), d = bodyReach(hh, cs >= 0 ? 0 : Math.PI, yy);
+        rr += (Math.min(1 / Math.sqrt((sn / hh) ** 2 + (cs / d) ** 2), rr) - rr) * roundW;
       }
       return slim * rr * (o.formK?.(Math.abs(wrap(a)), y) ?? 1);
     };
+    // The scanned body's rows showed as steps over the neck and shoulders in the matte light (Cat, Dec 25): there the
+    // drawn form is smoothed up and down. Not the neck itself, which is already smooth and would flare at its cut top.
+    // The cloth still settles on the form as before: the steps are a millimetre or so.
+    const formRDrawn = (a: number, y: number) => {
+      const w0 = (1 - smooth(clamp((y + 0.85) / 0.2, 0, 1))) * smooth(clamp((y - NECK_TOP - 0.12) / 0.12, 0, 1));
+      if (w0 <= 0) return formR(a, y);
+      let r = 0, n = 0;
+      for (let j = -4; j <= 4; j++) {
+        const w = 5 - Math.abs(j);
+        r += w * formR(a, Math.max(NECK_TOP, y + j * 0.03));
+        n += w;
+      }
+      return formR(a, y) * (1 - w0) + (r / n) * w0;
+    };
     const bodyAt = (a: number, y: number): V3 => {
-      const q = P(a, formR(a, y), y);
+      const q = P(a, formRDrawn(a, y), y);
       if (o.formX) q[0] = o.formX(q[0], y, q[2]);
       return q;
     };
@@ -1464,7 +1468,14 @@ export function createRoundView(): RoundView | undefined {
       const u = j / n;
       return u <= 0.5 ? (u / 0.5) * SHOULDER_BAND : SHOULDER_BAND + ((u - 0.5) / 0.5) * (1 - SHOULDER_BAND);
     };
-    add(sweep({ at: (a, t) => bodyAt(a, NECK_TOP + (BODY_BOTTOM - NECK_TOP) * t), out: radial, rowT: bodyRow }, -Math.PI, Math.PI, 96, 120), satin, 0, 'body');
+    // The linen and its tape lie on the body; the cloth takes the light as the plain cover does, through white.
+    const vOf = (y: number) => (y - NECK_TOP) / (BODY_BOTTOM - NECK_TOP);
+    const linen = linenTexture(vOf(WAIST), vOf(BUST_Y));
+    satin.map = linen;
+    satin.emissiveMap = linen;
+    satin.color.set(0xffffff);
+    satin.emissive.set(0xffffff).multiplyScalar(0.3);
+    add(sweep({ at: (a, t) => bodyAt(a, NECK_TOP + (BODY_BOTTOM - NECK_TOP) * t), out: radial, rowT: bodyRow, uv: (a, t) => [(a + Math.PI) / TAU, t] }, -Math.PI, Math.PI, 96, 120), satin, 0, 'body');
     const neck = formFinish(material('satin'));
     add(cap((a) => bodyAt(a, NECK_TOP), [0, -1, 0]), neck, 0, 'body');
     for (const leg of [-1, 1]) {
@@ -1484,22 +1495,45 @@ export function createRoundView(): RoundView | undefined {
     if (o.draped && o.draped !== 'pending') {
       const sewn = o.draped;
       const toForm0 = sewn.toForm;
+      // A fitted back lies on the form down to the waist seam. The settled cloth came out a little long down the back
+      // over the shoulder blades, and the extra stood off the back in a soft pouch, about 2 cm at its fullest a hand above
+      // the waist, before the seam pulled it in: from the side the back read as rounded, like a stoop (Cat, Dec 24).
+      // Where the garment has a waist seam at the waist, the cloth over the back between the blades and the seam is
+      // eased back to lie about as close as it does over the blades. Loose tops and dresses with no waist seam hang from
+      // the blades as they should, and a dropped waist is left as it is.
+      const waistY = (() => {
+        const ids = sewn.d.lines.filter((l) => l.kind === 'waist').flatMap((l) => l.ids);
+        if (!ids.length) return null;
+        let sy = 0;
+        for (const id of ids) sy += toForm0(sewn.d.pos[id * 3], sewn.d.pos[id * 3 + 1], sewn.d.pos[id * 3 + 2])[1];
+        const y = sy / ids.length;
+        return Math.abs(y - WAIST) < 0.2 ? y : null;
+      })();
       sewAs = (fit: boolean) => {
         const into = new THREE.Group();
         turning.add(into);
-        // The cloth was settled on the body at its own width: over the slimmer shoulders it is moved in by as much as the
-        // form was, so a strap or a shoulder seam lies on the form rather than standing off it (Cat, Dec 5).
-        const toForm: DrapedView['toForm'] = (x, c, z, scale) => {
-          const q = toForm0(x, c, z, scale);
+        // The form's shoulders are the wearer's own (Cat's pick B, Dec 25), as the cloth was fitted to: drawn slimmer
+        // (her pick C, Dec 5), the cloth over them had to be squeezed in after it settled, and the squeeze, most at the
+        // sides and none at the front and back, kinked the shoulder line and left small tabs at the tips.
+        const toForm = toForm0;
+        /** Where the cloth over the shoulder blades lies, out from the form, and how much of the pouch below is eased. */
+        const BLADE = -1.05, LIE = 0.016, LIE_K = 0.85;
+        const toFormBack: DrapedView['toForm'] = (x, c, z, scale) => {
+          const q = toForm(x, c, z, scale);
           const y = q[1];
-          if (y <= SHOULDER[0][0] - 0.05 || y >= SHOULDER[SHOULDER.length - 1][0] + 0.12) return q;
+          if (waistY === null || y <= BLADE || y >= waistY) return q;
           const a = Math.atan2(q[0], q[2]), r = Math.hypot(q[0], q[2]);
-          if (r < 1e-6) return q;
-          const by = formR(a, y) - formR(a, y, false);
-          const s = Math.max(0, r + by) / r;
-          return [q[0] * s, y, q[2] * s];
+          // Most at the centre back, none from the side seams forward; eased in under the blades and out again just
+          // above the seam, so the cloth still meets the seam where it was sewn.
+          const back = smooth(clamp((-Math.cos(a) - 0.2) / 0.6, 0, 1));
+          const u = (y - BLADE) / (waistY - BLADE);
+          const along = smooth(clamp(u / 0.35, 0, 1)) * (1 - smooth(clamp((u - 0.75) / 0.25, 0, 1)));
+          const f = formR(a, y), gap = r - f, w = LIE_K * back * along;
+          if (w <= 0 || gap <= LIE) return q;
+          const k = (f + LIE + (gap - LIE) * (1 - w)) / r;
+          return [q[0] * k, y, q[2] * k];
         };
-        buildDraped({ ...sewn, toForm }, cloth, adder(into), (style) => {
+        buildDraped({ ...sewn, toForm: toFormBack }, cloth, adder(into), (style) => {
           const l = new Lines(style, into);
           lineSets.push(l);
           return l;

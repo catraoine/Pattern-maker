@@ -23,7 +23,7 @@ const reading = {
   length: { value: 'midi', confidence: 'high' },
   fit: { value: 'regular', confidence: 'medium' },
   shape: { hemAt: 0.74, hemFullness: 1.4, flareAt: null, confidence: 'medium' },
-  extras: { volume: 'none', asymHem: 'none', pockets: false, elasticWaist: false, slit: 'none' },
+  extras: { volume: 'none', asymHem: 'none', pockets: false, elasticWaist: false, slit: 'none', wrap: false },
   top: null,
   trousers: null,
   outer: null,

@@ -643,7 +643,7 @@ export async function toTiledPdf(sheet: Sheet, paper: Paper, extras?: PdfExtras)
   if (extras?.summary?.lays?.length) addLayPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.summary.lays);
   if (extras?.summary?.byHand?.length) addHandPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.byHand);
   if (extras?.summary?.drafting?.length) addDraftingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.summary.drafting);
-  if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide, extras.colour);
+  if (extras?.guide) addSewingPages(doc, fonts, paper === 'a0' ? 'a4' : paper, extras.title, extras.guide, extras.colour, extras.name);
   const checks = extras?.summary?.checks;
   if (checks?.length && checks.every((c) => c.ok)) addCheckListPage(doc, fonts, paper === 'a0' ? 'a4' : paper, checks);
   const cover = extras?.summary;
@@ -1217,7 +1217,7 @@ function wrapText(text: string, size: number, f: PDFFont, w: number) {
 }
 
 /** Sewing steps after the pattern pages, so the tiled pages keep their numbers. */
-function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, guide: SewingGuide, colour?: string) {
+function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', title: string, guide: SewingGuide, colour?: string, name?: string) {
   const sides = sideFills(colour);
   const [sr, sg, sb] = [1, 3, 5].map((i) => parseInt(STITCH.slice(i, i + 2), 16) / 255);
   const fillOf = (hex: string) => rgb(...([1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]));
@@ -1226,13 +1226,28 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
   st.y -= 26;
   // Mid-sentence, the description's capital goes: "How to sew your Hip-length vest" (pretend tester, Nov 18).
   // Only a plain first word is lowered, so a name stays a name ("Peter Pan-collar top", "Bermuda Shorts").
-  write(`How to sew your ${/^[A-Z][a-z-]*(?=[ ,][a-z]|$)/.test(title) ? title[0].toLowerCase() + title.slice(1) : title}`, 20, fonts.bodyMedium, 0, 18);
+  const described = /^[A-Z][a-z-]*(?=[ ,][a-z]|$)/.test(title) ? title[0].toLowerCase() + title.slice(1) : title;
+  // A house look is called by its name, with what it is underneath: the whole description as the heading ran to two
+  // or three lines on the barrel trousers ("39 in low-rise barrel-leg trousers with a fly front, ...", Dec 22 walk).
+  if (name) {
+    write(`How to sew your ${name}`, 20, fonts.bodyMedium, 0, 6);
+    write(described[0].toUpperCase() + described.slice(1), 10, fonts.body, 0, 18, 0.4);
+  } else write(`How to sew your ${described}`, 20, fonts.bodyMedium, 0, 18);
   if (guide.fabric?.length) {
     label('YOUR FABRIC');
     // A note the steps below repeat word for word is left to the steps: "Before cutting" was also step 1 in every
     // booklet, and a sheer's cutting paragraph was also its own step (pretend tester FQ walk, Dec 9).
     const inSteps = (l: string) => guide.steps.some((s) => s.text.includes(l.slice(l.indexOf(': ') + 2)));
-    guide.fabric.filter((l) => !/^(Before cutting|Cut): /.test(l) || !inSteps(l)).forEach((l) => write(l, 10, fonts.body, 0, 1));
+    for (const l of guide.fabric.filter((l) => !/^(Before cutting|Cut): /.test(l) || !inSteps(l))) {
+      // The muslin note one sentence a line, as Cut it shows it: as one paragraph it was a wall of text on the first
+      // sewing page (Dec 25 sweep of old flags; the screen was split on Dec 22).
+      const muslin = /^Sewing in muslin \(calico\): /.exec(l);
+      if (!muslin) write(l, 10, fonts.body, 0, 1);
+      else {
+        write('Sewing in muslin (calico):', 10, fonts.body, 0, 1);
+        for (const line of l.slice(muslin[0].length).split(/(?<=\.)\s+/)) write(`- ${line[0].toUpperCase()}${line.slice(1)}`, 10, fonts.body, 0, 1);
+      }
+    }
     st.y -= 14;
   }
   label('YOU WILL NEED');

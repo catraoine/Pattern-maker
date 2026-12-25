@@ -157,7 +157,7 @@ export const COLLECTION: HouseLook[] = [
     line: 'Loose pleated Bermudas slung low on the hip, falling straight to just below the knee, with belt loops, in gold python silk.',
     fabric: 'Gold python silk',
     garment: 'trousers',
-    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'wide', length: 'knee', lengthCm: 68, legCm: { knee: 66, hem: 66 }, pockets: 'slant', pleats: 'double', loops: 'loops', backPockets: 'welt', rise: 'low', press: 'soft' },
+    choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'wide', length: 'knee', lengthCm: 68, legCm: { knee: 56, hem: 56 }, pockets: 'slant', pleats: 'double', loops: 'loops', backPockets: 'welt', rise: 'low', press: 'soft' },
     // Lined (Cat, Nov 12): in silk the legs cling and the pocket bags show through, so a lining hangs between.
     finish: { skirtLined: true },
   },
@@ -256,6 +256,14 @@ const MINI_CLEAR = 10.5;
  * ended 1 to 18 cm below the knee, and its 66 cm leg pinched in under a fuller hip). So a trouser's drawn length goes
  * with the waist to knee and its drawn leg with the hip; on the sample body, or without those measurements, nothing changes.
  */
+/**
+ * Extra round a look's drawn leg on a fuller hip, in cm. Scaled by the hip alone, the Gold Python Bermuda's straight leg
+ * hung straight on a 105 cm hip but bowed over the seat and came back in to the hem on a 124 cm hip, reading pegged from
+ * the back; about 4 cm more at the hem hung straight, and 7 cm began to flare (3D drapes, Dec 24).
+ */
+const seatRoom = (m: MeasurementValues) => Math.max(0, ((m.full_hip ?? 0) - SEAT_ROOM.from) * SEAT_ROOM.perCm);
+const SEAT_ROOM = { from: 105, perCm: 0.2 };
+
 export function lookChoices(look: Pick<HouseLook, 'choices'>, m: MeasurementValues): PatternChoices {
   const c = look.choices;
   // A mini dress is never so short that it ends within MINI_CLEAR of the judged crotch level: the named mini came to 4 cm
@@ -272,7 +280,7 @@ export function lookChoices(look: Pick<HouseLook, 'choices'>, m: MeasurementValu
   return {
     ...c,
     ...(c.lengthCm !== undefined ? { lengthCm: half(c.lengthCm * long) } : {}),
-    ...(c.legCm ? { legCm: { knee: half(c.legCm.knee * round), hem: half(c.legCm.hem * round) } } : {}),
+    ...(c.legCm ? { legCm: { knee: half(c.legCm.knee * round + seatRoom(m)), hem: half(c.legCm.hem * round + seatRoom(m)) } } : {}),
   };
 }
 
@@ -321,12 +329,12 @@ function choicesPatch(garment: Garment, choices: PatternChoices): { garment: Gar
 }
 
 function sleeveFor(b: BodiceDraft, c: BodiceChoices, own: MeasurementValues): SleeveDraft | undefined {
-  const { length, shape, cm, cuff, fullness, headGather } = sleeveOf(c);
+  const { length, shape, cm, cuff, fullness, headGather, volume } = sleeveOf(c);
   // Measured for the body but not the arms yet: the drawing borrows the sample arms, so a shirt still shows its
   // sleeves (it came out sleeveless; 2026-10-30).
   const m = needsArms(own as never) ? { ...EXAMPLE_BODY, ...own } : own;
   if (length === 'none' || needsArms(m as never)) return undefined;
-  return draftSleeve(b, m as never, { length, shape, ...(cm !== undefined ? { lengthCm: cm } : {}), ...(cuff ? { cuff } : {}), ...(fullness ? { fullness } : {}), ...(headGather ? { headGather } : {}), fit: c.fit, seamAllowance: b.pieces[0].seamAllowance, armholeAllowance: b.pieces[0].allowances.armhole ?? 1, hemAllowance: 2.5 });
+  return draftSleeve(b, m as never, { length, shape, ...(cm !== undefined ? { lengthCm: cm } : {}), ...(cuff ? { cuff } : {}), ...(fullness ? { fullness } : {}), ...(headGather ? { headGather } : {}), ...(volume ? { volume } : {}), fit: c.fit, seamAllowance: b.pieces[0].seamAllowance, armholeAllowance: b.pieces[0].allowances.armhole ?? 1, hemAllowance: 2.5 });
 }
 
 /** The arm measurements a look's sleeves are drafted from, and still not given: a top or dress with sleeves made from the
@@ -398,7 +406,7 @@ function lengthless(garment: Garment, c: PatternChoices): unknown {
 /** The look each fit tester sews, by its garment: one per garment. A tester who picked "Top" from the garment list
  *  rather than the Ice Peplum Top from the collection drafted a plain top, with no peplum to pick and the plain top's
  *  questions (testers, Nov 18), so Style points a tester on the plain garment to the look itself. */
-/** The pieces in the fit test now (round 2, Jan 4 to 17, 2027): marked in the collection for testers, so they find
+/** The pieces in the fit test now (round 2, Jan 4 to 24, 2027): marked in the collection for testers, so they find
  *  theirs among the season's looks (Cat's 2B, Dec 23). The Black Vest is a tester look but not in this round. */
 export const FIT_TEST_LOOKS: readonly string[] = ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel'];
 export const TESTER_LOOK: Partial<Record<Garment, string>> = { dress: 'blush-shift', bodice: 'ice-peplum', skirt: 'black-pleated-skirt', trousers: 'chocolate-barrel', jacket: 'black-vest' };

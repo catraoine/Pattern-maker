@@ -52,12 +52,13 @@ import { FormSketch } from '../ui/FormSketch';
 import { armFor } from '../ui/DrawOnForm';
 import { orSeam, readSeamLine } from '../ui/formSeams';
 import { orNeckline, readUnevenNeckline, unevenNecklineLines } from '../ui/formBodice';
-import { NECK_NAMES, REPLACES, drawnNeck } from './BodiceStyleScreen';
+import { NECK_NAMES, REPLACES, VOLUME_GROUPS, drawnNeck } from './BodiceStyleScreen';
 import { FormLine, bodiceLines, landmarks, readDrape, readDressSide, readFit, readNeckline, readSeam, readSkirtHem, readWaistSeam, seamCm, seamWords, skirtLines, standingBand } from '../ui/formLines';
 import { BANDS, isBandCollar } from '../engine/collar';
 import { ChoicePic, chipsClass } from '../ui/ChoicePic';
 import { Explain } from '../ui/Explain';
 import { PiecesList, SummaryActions, formViews } from '../ui/StyleSummary';
+import { FromHistory } from '../ui/FromHistory';
 
 /** Moving the shaping is a pro tool, so these groups sit on the Pro tab. */
 const PRO_GROUPS: string[] = ['princess', 'bustDart'];
@@ -391,6 +392,13 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
     const bodice = { ...choices.bodice, fit, ...(id === 'fit' ? {} : { [id]: opt }) } as BodiceChoices;
     // A chip lets go of what was drawn on the form for it.
     for (const k of REPLACES[id] ?? []) delete bodice[k];
+    // A sleeve shape or fullness picked here lets go of a head size set on the From history dial.
+    if (VOLUME_GROUPS.includes(id)) delete bodice.sleeveVolume;
+    chooseBodice(bodice, id, opt);
+  };
+  /** A new bodice for the dress, from a chip (`id`, `opt`) or a detail from history, made valid for a dress. */
+  const chooseBodice = (bodice: BodiceChoices, id?: string, opt?: string) => {
+    const fit = bodice.fit;
     // A tighter fit needs more shaping, and each sleeve length allows only some shapes.
     const darts = DARTS_FOR_FIT[fit].includes(bodice.darts) ? bodice.darts : DARTS_FOR_FIT[fit][0];
     // A boned or draped bodice, a button front or a wrap takes the waist seam back to the natural waist.
@@ -658,6 +666,7 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
                   {g.id === 'sleeveFullness' && id === 'full' && <TestingTag tool="full_sleeve" />}
                   {g.id === 'sleeveShape' && (id === 'bell' || id === 'trumpet') && <TestingTag tool="flared_sleeves" />}
                   {g.id === 'sleeveShape' && id === 'lantern' && <TestingTag tool="lantern_sleeves" />}
+                  {g.id === 'sleeveShape' && id === 'gigot' && <TestingTag tool="gigot_sleeves" />}
                   {g.id === 'gathers' && <TestingTag tool="fullness" />}
                   {g.id === 'pockets' && (id === 'patch' || id === 'slant') && <TestingTag tool="front_pockets" />}
                 </button>
@@ -774,6 +783,8 @@ export function DressStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
             )}
           </TabPanel>
         )}
+        {/* Details from past eras to mix into this dress (Cat's era picks, Dec 25), on the Details step. */}
+        <FromHistory choices={choices.bodice} garment="dress" onChoices={(b) => chooseBodice(b)} />
       </section>
 
       <section className="card grow" aria-label="Preview">

@@ -29,14 +29,15 @@ export const KIMONO = { angle: 30, under: 6, ease: 12, hem: 2.5, past: 8 };
 export type KimonoLength = 'short' | 'elbow' | 'three_quarter';
 
 /** Which shapes each length allows: puff, cap and flutter sleeves are short, bishop sleeves long, a bell elbow or
- * longer, a trumpet (which flares from the elbow) and a lantern (seamed halfway down) three-quarter or long. Kept
+ * longer, a trumpet (which flares from the elbow), a lantern (seamed halfway down) and a gigot (wide at the head, close from
+ * the elbow) three-quarter or long. Kept
  * here, and re-exported by sleeve.ts, so the bodice can read it without importing the sleeve. */
 export const SHAPES_FOR_LENGTH: Record<SleeveLength, SleeveShape[]> = {
   none: [],
   short: ['straight', 'puff', 'cap', 'flutter'],
   elbow: ['fitted', 'straight', 'puff', 'bell'],
-  three_quarter: ['fitted', 'straight', 'bishop', 'bell', 'trumpet', 'lantern'],
-  long: ['fitted', 'straight', 'bishop', 'bell', 'trumpet', 'lantern'],
+  three_quarter: ['fitted', 'straight', 'bishop', 'bell', 'trumpet', 'lantern', 'gigot'],
+  long: ['fitted', 'straight', 'bishop', 'bell', 'trumpet', 'lantern', 'gigot'],
 };
 
 const LENGTH_WORDS: Record<SleeveLength, string> = { none: 'no', short: 'short', elbow: 'elbow-length', three_quarter: 'three-quarter', long: 'long' };

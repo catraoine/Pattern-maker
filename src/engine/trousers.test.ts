@@ -5,7 +5,7 @@ import { inInches } from '../units';
 import { randomBody, randomCrotch, rng } from './randomBodies';
 import { DEFAULT_TROUSERS, Leg, TROUSER_LENGTHS, TrouserClosure, TrousersMeasurements, draftTrousers, risen, trousersWaistband } from './trousers';
 import { trousersGuide } from './trousersGuide';
-import { trousersFlat } from './flat';
+import { trousersFlat, trousersView } from './flat';
 import { trousersSpec } from './spec';
 import { withAllowances } from './allowances';
 import { layPlans } from './layplan';
@@ -190,5 +190,21 @@ describe('the crotch seam check', () => {
     const check = checkPattern(d.pieces, { finishedWaist: d.finishedWaist }).find((c) => c.label === 'Crotch seam to your crotch length')!;
     expect(check.detail).toMatch(/with ease, within 0\.5 cm$/);
     expect(inInches(check.detail)).toMatch(/within ¼ in$/);
+  });
+  // Worn, wide shorts were drawn as on the table, the two legs edge to edge, and read as a skirt on the form (Dec 24).
+  it('parts the two legs toward the hem in the worn front drawing, and leaves the sides where they were', () => {
+    const d = draftTrousers(EX, { leg: 'wide', length: 'shorts', legCm: { knee: 56, hem: 56 } });
+    const at = { waist_to_hip: EX.waist_to_hip, crotch_depth: EX.crotch_depth };
+    const hemEdges = (worn: boolean) => {
+      const leg = trousersView(d, at, false, worn).shapes[0].filter((q) => q.x >= 0);
+      const low = Math.max(...leg.map((q) => q.y));
+      const xs = leg.filter((q) => q.y > low - 0.5).map((q) => q.x);
+      return { inner: Math.min(...xs), outer: Math.max(...xs) };
+    };
+    const table = hemEdges(false);
+    const worn = hemEdges(true);
+    expect(table.inner).toBeLessThan(1);
+    expect(worn.inner).toBeGreaterThanOrEqual(3);
+    expect(worn.outer).toBeCloseTo(table.outer, 6);
   });
 });

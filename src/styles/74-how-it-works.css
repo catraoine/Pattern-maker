@@ -217,8 +217,8 @@
   visibility: hidden;
 }
 
-/* Finished in the Sew room (Cat's 6A): the films' Sew room fills the screen, the piece pinned on the bare wall above
-   the machine, "Finished" written over it. Places are fractions of the drawing, so they hold at any screen size. */
+/* Finished on the bare wall (Cat's 1B, Dec 24): the front of the piece large on the cement, FINISHED over it in the
+   house's heading type, nothing drawn round it. The board fills what the cross and a tester's form link leave. */
 .sew-finished {
   position: fixed;
   inset: 0;
@@ -231,52 +231,46 @@
 .sew-finished:focus {
   outline: none;
 }
-.sew-finished-room {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100vw, 100dvh * 1080 / 1920);
-  aspect-ratio: 1080 / 1920;
-  translate: -50% -50%;
-  container-type: inline-size;
-}
-.sew-finished-room img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-/* Words and piece in one column on the bare wall above the machine, the piece taking what the words leave. */
 .sew-finished-board {
   position: absolute;
-  left: 33%;
-  width: 51%;
-  top: 10%;
-  height: 25%;
+  top: max(72px, calc(env(safe-area-inset-top) + 60px));
+  bottom: max(40px, env(safe-area-inset-bottom));
+  left: 6%;
+  right: 6%;
   display: flex;
   flex-direction: column;
   align-items: center;
+}
+/* Clear of the tester form link at the foot. */
+.sew-finished-board.has-report {
+  bottom: calc(max(24px, env(safe-area-inset-bottom)) + 120px);
 }
 .sew-finished-words {
   margin: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 10px;
   text-align: center;
-  font-family: 'Reenie Beanie', var(--sans);
-  /* "Your skirt" big enough to read at a glance on the cement (Cat, Dec 25: too small to read). */
-  font-size: 9cqw;
-  line-height: 0.92;
-  color: #f2ece0;
-  text-shadow: 1px 0 0 rgba(0, 0, 0, 0.6), -1px 0 0 rgba(0, 0, 0, 0.6), 0 1px 0 rgba(0, 0, 0, 0.6), 0 -1px 0 rgba(0, 0, 0, 0.6), 0 0 3px rgba(0, 0, 0, 0.5);
+  font: 400 18px/1.3 var(--sans);
+  color: #efe4cc;
+  text-shadow: 0 0 1px rgba(0, 0, 0, 0.55);
 }
 .sew-finished-big {
-  font-size: 13cqw;
+  font-family: var(--display);
+  font-stretch: var(--display-width);
+  font-weight: 800;
+  font-size: clamp(56px, 16vw, 120px);
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: #f2ece0;
 }
 .sew-finished-piece {
   flex: 1;
   align-self: stretch;
   min-height: 0;
-  margin-top: 2%;
+  margin-top: clamp(24px, 6vh, 64px);
   display: flex;
   animation: sew-finished-pin 0.9s 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -293,7 +287,7 @@
   width: 100%;
   height: 100%;
 }
-/* FRONT and BACK are for the pattern, not a finished piece on the wall. */
+/* FRONT is for the pattern, not a finished piece on the wall. */
 .sew-finished-piece .flat-label {
   display: none;
 }
@@ -306,40 +300,15 @@
   filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 3px rgba(0, 0, 0, 0.5));
 }
 @media (min-aspect-ratio: 1/1) {
-  .sew-finished-room {
-    width: max(100vw, 100dvh * 1920 / 1080);
-    aspect-ratio: 1920 / 1080;
-  }
-  /* The wide room is drawn from further back: brought closer, so the piece on the wall reads. The finer room (Dec 25)
-     keeps its wall clear between the lamp and the art, right of the machine; brought in about the middle, the board sits
-     just right of centre and the window still shows at the left. */
-  .sew-finished-room {
-    transform: scale(1.3);
-    transform-origin: 50% 0;
-  }
   .sew-finished-board {
-    left: 40%;
-    width: 29%;
-    top: 3%;
-    height: 27%;
+    left: 22%;
+    right: 22%;
   }
   .sew-finished-words {
-    font-size: 3.3cqw;
+    font-size: 22px;
   }
   .sew-finished-big {
-    font-size: 4.8cqw;
-  }
-}
-/* A phone narrower than the drawing: the whole room's width shows, standing on the foot of the screen, and its top
-   fades into the same cement above (covering the screen cut its sides off, FQ walk). */
-@media (max-aspect-ratio: 1080/1920) {
-  .sew-finished-room {
-    width: 100vw;
-    top: auto;
-    bottom: 0;
-    translate: -50% 0;
-    -webkit-mask-image: linear-gradient(transparent, #000 14%);
-    mask-image: linear-gradient(transparent, #000 14%);
+    font-size: clamp(72px, 6.4vw, 120px);
   }
 }
 @keyframes sew-finished-in {
@@ -399,44 +368,8 @@
   }
 }
 
-/* The room's light on each chapter's first spot (Cat's 9B): a still, soft pool that comes on just after the page loads,
-   lifting the wall or the black a little where it lands. :where() keeps a host's own fixed or sticky place. */
-:where(.lit-host) {
-  position: relative;
-}
-.room-light {
-  position: absolute;
-  /* A little past the spot above and below, never past it sideways: wider, it made the phone's page scroll sideways. */
-  inset: -45% 0;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 232, 180, 0.24), rgba(255, 226, 170, 0.09) 55%, transparent);
-  mix-blend-mode: screen;
-  pointer-events: none;
-  animation: room-light-on 1.6s 0.6s ease-out both;
-}
-/* On the cement the same light reads fainter than on black, so the measuring box's pool is a touch stronger. */
-.entry-box > .room-light {
-  background: radial-gradient(closest-side, rgba(255, 232, 180, 0.36), rgba(255, 226, 170, 0.13) 55%, transparent);
-}
-/* In the phone's Download bar the pool stays inside the bar. */
-.print-go > .room-light {
-  inset: 0;
-}
-/* Style's first choices sit under the step's name, not in the middle of the panel. */
-.style-panel > .room-light {
-  inset: 10px 0 auto;
-  height: 170px;
-}
-@keyframes room-light-on {
-  from {
-    opacity: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .room-light {
-    animation: none;
-  }
-}
+/* The room's light (Cat's 9B, Dec 9), a soft pool on each chapter's first spot, is gone: the glow read as cartoonish
+   (Cat's 6B on the Less cartoonish sheet, Dec 24). */
 
 /* The chapter films: the house on the wall, filling the screen, tall on a phone and wide on a laptop. A screen of
    another shape shows the whole film on the same cement, its edges fading into it. */
