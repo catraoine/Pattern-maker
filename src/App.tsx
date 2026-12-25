@@ -80,7 +80,6 @@ import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
-import { HousePet } from './ui/HousePet';
 import { openClosetAgain } from './ui/ClosetOpening';
 import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
@@ -1431,8 +1430,6 @@ export default function App() {
                     <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
                 )}
-                  {/* Last, as it walks in front of everything in the room (the layering check reads paint order from here). */}
-                  <HousePet room={cover} />
                 </>
               }
               onClose={() => setCover(undefined)}
