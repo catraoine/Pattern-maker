@@ -41,13 +41,9 @@
   margin-top: 8px;
 }
 
-/* One cream for words on the wall (#f2ece0, the wall's --muted) and one champagne for its links (#f1e3c0, the lighter
-   one the Dec 6 readability sweep chose). The header steps had a third cream and other links a darker champagne. */
+/* One cream for words on the wall (#f2ece0, the wall's --muted). The header steps had a third cream. */
 html[data-ground='wall'] .topbar .step {
   color: #f2ece0;
-}
-html[data-ground='wall'] .main :is(a, .link, .how-link, .inline-link) {
-  color: #f1e3c0;
 }
 
 /* ---- Cat's picks on the Composition and one design system sheet (Dec 25): 1B 2B 3C 4B 5B 6B 7B. ---- */
@@ -185,8 +181,14 @@ button.secondary.sm {
 .main button.later:not(.how-link) {
   color: #cfb98e;
 }
-html[data-ground='wall'] .main button.later:not(.how-link) {
-  color: #f1e3c0;
+/* On the grey wall, links are the wall's cream with a fine cream underline (Cat's 2C, round 2, Dec 25: champagne on the
+   grey looked dated). The underline says it's a link; on black they stay champagne. */
+html[data-ground='wall'] .main :is(button.later:not(.how-link), a, .link, .inline-link) {
+  color: #f2ece0;
+  text-decoration: underline;
+  text-decoration-color: rgb(242 236 224 / 0.55);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
 button.secondary + :is(p, .muted, small) {
   margin-top: 8px;
@@ -218,8 +220,9 @@ html[data-ground='wall'] .topbar.steady > * {
   z-index: 1;
 }
 
-/* 7B: one slider everywhere: a hairline track and a fine champagne needle with a small square head, no round browser
-   knob. The fabric colour bars keep their painted tracks (they carry a gradient). */
+/* 7B: one slider everywhere: a hairline track and a fine champagne needle, no round browser knob. Its head is a small
+   pearl pin like the pins on the measuring form (Cat's 4B, round 2, Dec 25, "much smaller"). The fabric colour bars
+   keep their painted tracks (they carry a gradient). */
 input[type='range']:not([style*='gradient']) {
   -webkit-appearance: none;
   appearance: none;
@@ -236,21 +239,23 @@ input[type='range']:not([style*='gradient'])::-webkit-slider-runnable-track {
 input[type='range']:not([style*='gradient'])::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 12px;
-  height: 30px;
-  margin-top: 7px;
+  width: 10px;
+  height: 26px;
+  margin-top: 9px;
   border: 0;
   border-radius: 0;
   background:
-    linear-gradient(#cfb98e, #cfb98e) top / 12px 8px no-repeat,
-    linear-gradient(#cfb98e, #cfb98e) center / 2px 100% no-repeat;
+    radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 17px no-repeat;
 }
 input[type='range']:not([style*='gradient'])::-moz-range-thumb {
-  width: 12px;
-  height: 30px;
+  width: 10px;
+  height: 26px;
   border: 0;
   border-radius: 0;
   background:
-    linear-gradient(#cfb98e, #cfb98e) top / 12px 8px no-repeat,
-    linear-gradient(#cfb98e, #cfb98e) center / 2px 100% no-repeat;
+    radial-gradient(circle at 3.6px 3.6px, rgb(255 253 246 / 0.95) 0 0.9px, transparent 1.7px) top / 10px 10px no-repeat,
+    radial-gradient(circle at 5px 5px, #f3ecdc 0 1.8px, #d9cfb8 3.7px, #b9ae95 4.3px, transparent 4.8px) top / 10px 10px no-repeat,
+    linear-gradient(#cfb98e, #cfb98e) center bottom / 1.5px 17px no-repeat;
 }

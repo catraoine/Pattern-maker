@@ -16,10 +16,10 @@ test('with menswear open, Begin asks what you are sewing first, and the pick set
   await expect(rows.locator('.category-word')).toHaveText(['Womenswear', 'Menswear']);
   await expect(rows.nth(1).locator('.category-tag')).toHaveText('In testing');
   await main(page).getByRole('button', { name: /^Menswear/ }).click();
-  await expect(main(page).locator('.who-line')).toContainText('Menswear, for me');
+  await expect(main(page).locator('.who-line')).toContainText('Measuring you for menswear');
   // Back from the first measurement returns to the question, not the welcome.
   await page.goBack();
   await expect(page.getByRole('heading', { name: 'What are you sewing?' })).toBeVisible();
   await main(page).getByRole('button', { name: /^Womenswear/ }).click();
-  await expect(main(page).locator('.who-line')).toContainText('Womenswear, for me');
+  await expect(main(page).locator('.who-line')).toContainText('Measuring you for womenswear');
 });
