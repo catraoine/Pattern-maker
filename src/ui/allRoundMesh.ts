@@ -1484,6 +1484,20 @@ export function createRoundView(): RoundView | undefined {
     if (o.draped && o.draped !== 'pending') {
       const sewn = o.draped;
       const toForm0 = sewn.toForm;
+      // A fitted back lies on the form down to the waist seam. The settled cloth came out a little long down the back
+      // over the shoulder blades, and the extra stood off the back in a soft pouch, about 2 cm at its fullest a hand above
+      // the waist, before the seam pulled it in: from the side the back read as rounded, like a stoop (Cat, Dec 24).
+      // Where the garment has a waist seam at the waist, the cloth over the back between the blades and the seam is
+      // eased back to lie about as close as it does over the blades. Loose tops and dresses with no waist seam hang from
+      // the blades as they should, and a dropped waist is left as it is.
+      const waistY = (() => {
+        const ids = sewn.d.lines.filter((l) => l.kind === 'waist').flatMap((l) => l.ids);
+        if (!ids.length) return null;
+        let sy = 0;
+        for (const id of ids) sy += toForm0(sewn.d.pos[id * 3], sewn.d.pos[id * 3 + 1], sewn.d.pos[id * 3 + 2])[1];
+        const y = sy / ids.length;
+        return Math.abs(y - WAIST) < 0.2 ? y : null;
+      })();
       sewAs = (fit: boolean) => {
         const into = new THREE.Group();
         turning.add(into);
@@ -1495,11 +1509,37 @@ export function createRoundView(): RoundView | undefined {
           if (y <= SHOULDER[0][0] - 0.05 || y >= SHOULDER[SHOULDER.length - 1][0] + 0.12) return q;
           const a = Math.atan2(q[0], q[2]), r = Math.hypot(q[0], q[2]);
           if (r < 1e-6) return q;
-          const by = formR(a, y) - formR(a, y, false);
+          // How far the form moved in here, taken as a soft average of the nearby heights and angles: read at the one
+          // point, it stepped with the shoulder table and the scanned arm's lumps under it, and the moved cloth's
+          // neckline and shoulder edges came out ragged, with small teeth (Cat, Dec 24).
+          let by = 0, n = 0;
+          for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
+            const w = (3 - Math.abs(i)) * (3 - Math.abs(j)), aa = a + i * 0.05, yy = y + j * 0.02;
+            by += w * (formR(aa, yy) - formR(aa, yy, false));
+            n += w;
+          }
+          by /= n;
           const s = Math.max(0, r + by) / r;
           return [q[0] * s, y, q[2] * s];
         };
-        buildDraped({ ...sewn, toForm }, cloth, adder(into), (style) => {
+        /** Where the cloth over the shoulder blades lies, out from the form, and how much of the pouch below is eased. */
+        const BLADE = -1.05, LIE = 0.016, LIE_K = 0.85;
+        const toFormBack: DrapedView['toForm'] = (x, c, z, scale) => {
+          const q = toForm(x, c, z, scale);
+          const y = q[1];
+          if (waistY === null || y <= BLADE || y >= waistY) return q;
+          const a = Math.atan2(q[0], q[2]), r = Math.hypot(q[0], q[2]);
+          // Most at the centre back, none from the side seams forward; eased in under the blades and out again just
+          // above the seam, so the cloth still meets the seam where it was sewn.
+          const back = smooth(clamp((-Math.cos(a) - 0.2) / 0.6, 0, 1));
+          const u = (y - BLADE) / (waistY - BLADE);
+          const along = smooth(clamp(u / 0.35, 0, 1)) * (1 - smooth(clamp((u - 0.75) / 0.25, 0, 1)));
+          const f = formR(a, y), gap = r - f, w = LIE_K * back * along;
+          if (w <= 0 || gap <= LIE) return q;
+          const k = (f + LIE + (gap - LIE) * (1 - w)) / r;
+          return [q[0] * k, y, q[2] * k];
+        };
+        buildDraped({ ...sewn, toForm: toFormBack }, cloth, adder(into), (style) => {
           const l = new Lines(style, into);
           lineSets.push(l);
           return l;
