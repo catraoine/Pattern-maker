@@ -504,13 +504,16 @@ button.secondary {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* A tap flashes champagne while the finger is down, and lets go with it, so nothing sticks; the same on every
-   button in the app (Cat, 2026-10-25) */
+/* A press turns the button to ink with champagne words and edge while the finger is down, and lets go with it, so
+   nothing sticks; the same on every button in the app. It was a champagne flash (Cat, 2026-10-25), which showed
+   nothing on the buttons already champagne, so only the phone's blue flicker was left (Cat's 1A, Dec 24). */
 button.primary:active:not(:disabled),
 button.secondary:active:not(:disabled) {
-  background: var(--gild);
-  color: var(--paper);
+  background: #050505;
+  color: var(--gild);
+  -webkit-text-fill-color: var(--gild);
   border-color: var(--gild);
+  filter: none;
 }
 
 button.primary:disabled,

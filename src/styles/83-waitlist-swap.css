@@ -68,3 +68,54 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-doo
   text-decoration-color: rgba(29, 25, 18, 0.45);
   text-underline-offset: 3px;
 }
+
+/* Smooth code entry (Cat's 3B, Dec 24): the code is written in the figures' clear hand as it is typed, dark on the cream
+   card, every letter and figure plain to check, and while it is checked a fine ink line draws along the box, in place of a
+   grey wait. Use code keeps its dark ink words and edge (Dec 22), which read as ready once a code is typed. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code input {
+  font-family: 'Scribble Figures', var(--sans);
+  font-size: 22px;
+  letter-spacing: 0.08em;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code input::placeholder {
+  font-family: var(--sans);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+}
+.waitlist-code > .field {
+  position: relative;
+}
+.waitlist-code.checking > .field::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: currentColor;
+  transform-origin: left;
+  animation: code-check-line 1.6s ease-in-out infinite;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-code.checking > .field::after {
+  background: #1d1912;
+}
+@keyframes code-check-line {
+  0% {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  60% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waitlist-code.checking > .field::after {
+    animation: none;
+    opacity: 0.6;
+  }
+}
