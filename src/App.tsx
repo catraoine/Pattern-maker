@@ -1405,7 +1405,7 @@ export default function App() {
                     <RoomSecrets room="style-cover" />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
+                    <NoteTag id="style" at={[0.535, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
                   <NoteTag id="measure" at={[0.656, 0.25]} label="The pin in the form" stands={[100, 'the form']} pin />
