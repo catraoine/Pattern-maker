@@ -58,6 +58,15 @@ list, 24 between groups, 32 to 48 between parts of a page. The phone margin is 1
 (`--gild`). On the wall: words in the wall cream (#f2ece0) and links in the wall champagne (#f1e3c0), one of each.
 No other creams.
 
+**Controls (Cat's picks, Dec 25).** Main button: champagne fill, 16 px spaced capitals at 0.1em, the same on every
+screen and while it waits. Second button: a 1 px champagne outline, 15 px sentence case in champagne (14 px small),
+never a fill; disabled grey, pressed ink. Link: champagne on black; on the wall, cream with a fine cream underline.
+Slider: a hairline cream track and a fine champagne needle topped by a small pearl pin, 44 px tall to drag, never the
+browser's round knob (the fabric colour bars keep their painted tracks). The eye: bottom right of every wall screen,
+in the same 40 x 30 frame as the house button and on its right edge. Words on the wall: a sharp 1 px shadow, and the
+wall itself darkens towards its edges and foot, never black boxes. The words under a measuring page's Next: one left
+edge (Next's), 14 px.
+
 **How it's checked.** The composition checker (project files `composition-audit/tools/zzComposition.ts`) reads every
 still and flags a block with mixed edges, more than two sizes, a link bigger than its line, a colour change inside a
 group, a word alone on its last line, or a row that isn't on one baseline. Each find is fixed or written here as an
