@@ -45,7 +45,7 @@ const Fabric = z.object({
 
 const Trousers = z.object({
   fit,
-  leg: z.enum(['straight', 'wide', 'tapered', 'culotte']),
+  leg: z.enum(['straight', 'wide', 'tapered', 'culotte', 'flare', 'bootcut', 'barrel']),
   length: z.enum(['shorts', 'knee', 'capri', 'cropped', 'ankle', 'full']),
   elasticWaist: z.boolean(),
   opening: z.enum(['fly', 'side_zip']),
@@ -113,6 +113,7 @@ export const Reading = z.object({
     pockets: z.boolean(),
     elasticWaist: z.boolean(),
     slit: z.enum(['none', 'front', 'side', 'back']),
+    wrap: z.boolean().catch(false),
   }),
   top: Top.nullable(),
   trousers: Trousers.nullable(),
@@ -156,6 +157,7 @@ Pick the closest option in each group:
   - pockets: true when there are pockets in the side seams.
   - elasticWaist: true for a pull-on, gathered elastic waist.
   - slit: an open slit up from the hem: "front" (at the centre front), "side" (up a side seam) or "back" (at the centre back, when it shows), otherwise "none".
+  - wrap: for a skirt, true when one front crosses over the other to a free edge and ties or fastens at the waist (a wrap or sarong skirt). The crossing edge that runs down to the hem is not an uneven hem. false otherwise, and false for a dress.
 
 top: fill this in for a top, a T-shirt, the bodice of a dress, or a top worn under an open jacket; otherwise null.
 - fit: how close it sits round the bust and waist: "fitted" when shaped close to the body, "regular" with some ease but still following the body, "relaxed" when it is loose or blousy and not shaped in at the waist (a shirt dress worn loose, a draped or cowled bodice, a column that skims the body). A dress's bodice and skirt usually share the same fit.
@@ -183,7 +185,7 @@ fabric: fill this in for the main garment whenever there is one; null only when 
 
 trousers: fill this in for trousers, shorts or culottes; otherwise null.
 - fit: "fitted" only when close through the hip and thigh; "regular" when it sits closely at the hip and seat, even if the leg below is wide (most jeans and wide-leg trousers); "relaxed" only when loose and baggy through the hip and seat as well.
-- leg: "straight", "wide" (widening toward the hem), "tapered" (narrowing toward the ankle) or "culotte" (wide and cut off below the knee). length: "shorts" (mid-thigh), "knee", "capri" (below the calf), "cropped" (a hand above the ankle), "ankle" (just above the ankle bone) or "full".
+- leg: "straight", "wide" (widening toward the hem from the hip), "tapered" (narrowing toward the ankle), "flare" (close to the knee, then widening out to the hem), "bootcut" (close to the knee, then widening a little to the hem), "barrel" (curving out round the knee, its widest, and back in to a narrow ankle) or "culotte" (wide and cut off below the knee). length: "shorts" (mid-thigh), "knee", "capri" (below the calf), "cropped" (a hand above the ankle), "ankle" (just above the ankle bone) or "full".
 - elasticWaist: true for a pull-on elastic waist. opening: "fly" (a front zip under a flap) or "side_zip". pockets: "none", "inseam" (in the side seams) or "slant" (angled openings at the front hip).
 
 outer: fill this in for a jacket or a coat; otherwise null.

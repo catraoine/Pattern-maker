@@ -9,7 +9,7 @@ const reading = {
   fit: { value: 'regular', confidence: 'low' },
   shape: { hemAt: 0.74, hemFullness: 1.6, flareAt: null, confidence: 'medium' },
   pieces: [{ garment: 'skirt', x: 0.5, y: 0.6 }],
-  extras: { volume: 'box', asymHem: 'none', pockets: false, elasticWaist: false, slit: 'none' },
+  extras: { volume: 'box', asymHem: 'none', pockets: false, elasticWaist: false, slit: 'none', wrap: false },
   top: null,
   trousers: null,
   outer: null,
