@@ -37,8 +37,10 @@ export default defineConfig({
         name: 'Maison Tracé',
         short_name: 'Maison Tracé',
         description: 'Sewing patterns drafted to your own measurements.',
-        theme_color: '#120805',
-        background_color: '#120805',
+        // True black, as the app and its theme-color tag are: the oxblood was taken back on Nov 6 (Cat, "No oxblood", Nov 22),
+        // but the home-screen app's bar and opening screen still showed it.
+        theme_color: '#000000',
+        background_color: '#000000',
         display: 'standalone',
         start_url: '/',
         icons: [
