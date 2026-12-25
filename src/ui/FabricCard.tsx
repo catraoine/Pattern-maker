@@ -1,5 +1,6 @@
 import { FabricAdvice, MyFabric, describeFabric, pickTag } from '../engine/fabrics';
-import { ReactNode, createContext } from 'react';
+import { ReactNode, createContext, useContext } from 'react';
+import { widthWords } from '../engine/layplan';
 import { FabricGuide } from './FabricGuide';
 
 interface Props {
@@ -64,12 +65,18 @@ export function FabricCard({ metres, advice, look, fabric, knit, lined, children
   );
 }
 
+/** The amount the cutting layout on Cut it and the booklet give, with its width: the Style screens read their own
+ *  layout of the pieces without seam allowances, so Style said 1.5 m where Cut it said 1.8 m (cold tester walks, Dec 23:
+ *  on every trouser walk and two tops). */
+export const LaidFabric = createContext<{ metres: number; width: number } | undefined>(undefined);
+
 /** The Review page's one line on fabric, now that choosing it happens on the Fabric tab. */
 export function FabricSummary({ metres, fabric }: { metres: number; fabric?: MyFabric }) {
   const mine = describeFabric(fabric);
+  const laid = useContext(LaidFabric);
   return (
     <p className="small fabric-summary">
-      <b>Fabric</b> {metres.toFixed(1)} m{mine ? ` of ${mine}` : ''}. Change it under Fabric in Style.
+      <b>Fabric</b> {(laid?.metres ?? metres).toFixed(1)} m{mine ? ` of ${mine}` : ''}{laid ? `, ${widthWords(laid.width)} wide` : ''}. Change it under Fabric in Style.
     </p>
   );
 }

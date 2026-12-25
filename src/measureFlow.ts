@@ -184,6 +184,12 @@ const STEPS: Partial<Record<MeasurementId, [string[], string[]]>> = {
     ['Find the fullest part of your hip, as for your hips.', 'Hold the tape at your waist (at the string, if you tied one), at your side.', 'Run it down over the curve of your hip to that fullest part.', 'Read the number there.'],
     ['Find the fullest part of their hip, as for their hips.', 'Hold the tape at their waist (at the string, if you tied one), at their side.', 'Run it down over the curve of their hip to that fullest part.', 'Read the number there.'],
   ],
+  // Its own steps: from the tip they read "Hold a ruler" then "Keep the tape straight", and testers asked which (cold
+  // tester walks, Dec 23). The ruler only stands upright; the tape measures.
+  crotch_depth: [
+    ['Sit up straight on a hard, flat chair.', 'Stand a ruler upright against your hip, its end on the seat, to mark where the seat is.', 'Hold the tape at your waist (at the string, if you tied one), at your side, and run it straight down beside the ruler.', 'Read the number on the tape where it meets the seat.'],
+    ['Ask them to sit up straight on a hard, flat chair.', 'Stand a ruler upright against their hip, its end on the seat, to mark where the seat is.', 'Hold the tape at their waist (at the string, if they tied one), at their side, and run it straight down beside the ruler.', 'Read the number on the tape where it meets the seat.'],
+  ],
   waist_to_knee: [
     ['Stand straight with your knees relaxed.', 'Hold the tape at your waist (at the string, if you tied one), at your side.', 'Run it straight down to the middle of your knee.', 'Read the number there.'],
     ['Ask them to stand straight with their knees relaxed.', 'Hold the tape at their waist (at the string, if you tied one), at their side.', 'Run it straight down to the middle of their knee.', 'Read the number there.'],

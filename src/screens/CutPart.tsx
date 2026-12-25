@@ -2,6 +2,7 @@ import { type ReactNode, useId } from 'react';
 import { DropMenu } from '../ui/DropMenu';
 import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
+import { LayEnlarge } from '../ui/LayEnlarge';
 import { CLOTHS, seamFinish } from '../engine/couture';
 import { FIBRES, Fibre, MyFabric, FabricStyle, adviceFor, checkFabric, clothFor, pickTag, printRepeat } from '../engine/fabrics';
 import { colourWords } from '../engine/houseColours';
@@ -20,6 +21,8 @@ import type { Finish } from '../savedWork';
 import type { Fitting } from '../engine/fitting';
 import { ExtrasSignup } from '../ui/ExtrasSignup';
 import { Glossed } from '../ui/Term';
+import { stepPicture } from '../engine/stepPictures';
+import { isNote, stepLines } from '../engine/stepLines';
 import type { Printable } from './ExportScreen';
 
 // Cut it, the first page of the Sew chapter (Cat, Nov 28: "Doesn't the cut step make more sense for the sew chapter?").
@@ -125,13 +128,15 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
             <div key={lay.fabric} className="lay">
               {lays.length > 1 && <p className="eyebrow">{lay.fabric === 'lining' ? 'Lining' : lay.fabric === 'interlining' ? 'Coutil' : 'Fabric'}</p>}
               <div className="lay-box">
-                <LayPlanView
-                  lay={lay}
-                  size={lays.length > 1}
-                  cloth={lay.fabric === 'self' ? (flatId(finish.fabric) ?? 'default') : lay.fabric === 'lining' ? 'silk' : 'cotton'}
-                  tint={lay.fabric === 'self' ? clothTint(finish.fabric, 'tile') : undefined}
-                  print={lay.fabric === 'self' && print ? { kind: print, repeat: printRepeat(finish.fabric), stripes: finish.fabric?.checks?.stripes, gingham: finish.fabric?.checks?.gingham } : undefined}
-                />
+                <LayEnlarge length={lay.length} label={`cutting layout${lays.length > 1 ? ` for the ${lay.fabric === 'lining' ? 'lining' : lay.fabric === 'interlining' ? 'coutil' : 'fabric'}` : ''}`}>
+                  <LayPlanView
+                    lay={lay}
+                    size={lays.length > 1}
+                    cloth={lay.fabric === 'self' ? (flatId(finish.fabric) ?? 'default') : lay.fabric === 'lining' ? 'silk' : 'cotton'}
+                    tint={lay.fabric === 'self' ? clothTint(finish.fabric, 'tile') : undefined}
+                    print={lay.fabric === 'self' && print ? { kind: print, repeat: printRepeat(finish.fabric), stripes: finish.fabric?.checks?.stripes, gingham: finish.fabric?.checks?.gingham } : undefined}
+                  />
+                </LayEnlarge>
                 {lay.fabric === 'self' && <InfoButton page="fabric" />}
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
@@ -245,6 +250,8 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
           </div>
         </section>
       )}
+
+      {onNext && made && <CutAndMark made={made} />}
 
       {onNext && (
         <button type="button" className="primary chapter-next" onClick={onNext}>
@@ -447,5 +454,31 @@ function Deadstock({ style, lays, title }: { style: FabricStyle; lays: Lay[]; ti
         )}
       </dl>
     </InterestCard>
+  );
+}
+
+// The cutting steps' own words, here where the cutting happens. Sew it starts after them (EM walk, Nov 28), so the chalk
+// marks, the notches and the interfacing pieces they name were met only by going back a step: on the cold tester walks
+// (Dec 23) walkers cut with nothing marked, then were told to "fold along the chalked fold line".
+function CutAndMark({ made }: { made: NonNullable<CutProps['made']> }) {
+  const cuts = made.guide.steps.filter((st) => stepPicture(st, made.pieces).kind === 'cut');
+  if (!cuts.length) return null;
+  return (
+    <section className="card cut-and-mark" aria-labelledby="cutmarkhead">
+      <h2 id="cutmarkhead">Cut and mark</h2>
+      <p className="muted small">Mark as you cut, while the pattern is still pinned to the cloth. Sew it starts once these are done.</p>
+      {cuts.map((st) => (
+        <div key={st.title} className="cut-mark-step">
+          <h3>{st.title}</h3>
+          <ul>
+            {stepLines(inCm(st.text)).map((ln, i) => (
+              <li key={i} className={isNote(ln) ? 'muted' : undefined}>
+                <Glossed text={ln} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
   );
 }

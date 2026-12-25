@@ -583,7 +583,9 @@ export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeas
                   seemed to happen (cold read, Dec 22). */}
               {kept && (
                 <p className="small muted" role="status">
-                  Saved in Your account, under Saved patterns.
+                  {/* Not signed in, "Your account" read as an account they hadn't made (cold tester walks, Dec 23): it is kept
+                      on this device, with no sign-in. */}
+                  {emailTo?.signedIn ? 'Downloaded. Saved in Your account, under Saved patterns.' : 'Downloaded. A copy is kept on this device, under Saved patterns. No sign-in needed.'}
                 </p>
               )}
               {/* Printed with Saved patterns full: it isn't kept, and the person should know (Nov 19 bug hunt: the

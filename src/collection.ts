@@ -398,7 +398,21 @@ function lengthless(garment: Garment, c: PatternChoices): unknown {
 /** The look each fit tester sews, by its garment: one per garment. A tester who picked "Top" from the garment list
  *  rather than the Ice Peplum Top from the collection drafted a plain top, with no peplum to pick and the plain top's
  *  questions (testers, Nov 18), so Style points a tester on the plain garment to the look itself. */
+/** The pieces in the fit test now (round 2, Jan 4 to 17, 2027): marked in the collection for testers, so they find
+ *  theirs among the season's looks (Cat's 2B, Dec 23). The Black Vest is a tester look but not in this round. */
+export const FIT_TEST_LOOKS: readonly string[] = ['blush-shift', 'ice-peplum', 'black-pleated-skirt', 'chocolate-barrel'];
 export const TESTER_LOOK: Partial<Record<Garment, string>> = { dress: 'blush-shift', bodice: 'ice-peplum', skirt: 'black-pleated-skirt', trousers: 'chocolate-barrel', jacket: 'black-vest' };
+
+/** The pieces this fit round sews, in the words the invite used ("the shift dress", Round 2 invite, Dec 17): the cold
+ *  tester walks (Dec 23) found all 24 walkers stuck on "What would you like to make?", which never named their piece,
+ *  so most picked the plain Dress, Top, Skirt or Trousers block and drafted the wrong garment. The vest is not in this
+ *  round. */
+export const FIT_TEST_PIECES: { look: string; name: string }[] = [
+  { look: 'blush-shift', name: 'The shift dress' },
+  { look: 'ice-peplum', name: 'The peplum top' },
+  { look: 'black-pleated-skirt', name: 'The pleated skirt' },
+  { look: 'chocolate-barrel', name: 'The barrel trousers' },
+];
 
 /** The collection look these choices still are, for the print's title card ("Mini Shirt Dress" over the long
  *  description; Cat, Nov 12). Undefined once any option is changed, but not the length: a Blush Shift tester who

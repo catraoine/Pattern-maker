@@ -53,20 +53,34 @@ export function draftJumpsuit(m: JumpsuitMeasurements, style: JumpsuitStyle): Ju
   const side = (which: 'front' | 'back') => bodice.pieces.filter((pc) => !pc.kind && new RegExp(which, 'i').test(pc.name));
   const waistOf = (pcs: Piece[]) => pcs.reduce((t, pc) => t + taggedLength(pc.outline, 'waist') / (pc.meta.whole ? 2 : 1), 0);
   const want = { front: waistOf(side('front')), back: waistOf(side('back')) };
-  const body: TrousersMeasurements = { ...m, crotch_depth: m.crotch_depth + BODY_RISE.depth, crotch_length: m.crotch_length + BODY_RISE.crotch };
+  let body: TrousersMeasurements = { ...m, crotch_depth: m.crotch_depth + BODY_RISE.depth, crotch_length: m.crotch_length + BODY_RISE.crotch };
   // Shorts are measured from the crotch: pinned to where they'd land on the body, so the lower crotch doesn't lengthen them.
   const shortsCm = style.legs.length === 'shorts' && style.legs.leg !== 'culotte' && style.legs.lengthCm === undefined ? trouserLength(m, { leg: style.legs.leg ?? 'straight', length: 'shorts' }) : style.legs.lengthCm;
   const legsOf = (j: { front: number; back: number }) => draftTrousers(body, { ...style.legs, lengthCm: shortsCm, closure: buttoned ? 'fly' : 'side_zip', joinTo: j, loops: 'none', pleats: style.legs.pleats });
-  const join = { ...want };
-  let legs = legsOf(join);
   const legWaist = (d: TrousersDraft, i: 0 | 1) => taggedLength(d.pieces[i].outline, 'waist');
-  for (let i = 0; i < 5; i++) {
-    const df = want.front - legWaist(legs, 0);
-    const db = want.back - legWaist(legs, 1);
-    if (Math.abs(df) < 0.05 && Math.abs(db) < 0.05) break;
-    join.front += df;
-    join.back += db;
-    legs = legsOf(join);
+  /** The legs, their waists walked until they meet the bodice's. */
+  const joined = () => {
+    const join = { ...want };
+    let d = legsOf(join);
+    for (let i = 0; i < 5; i++) {
+      const df = want.front - legWaist(d, 0);
+      const db = want.back - legWaist(d, 1);
+      if (Math.abs(df) < 0.05 && Math.abs(db) < 0.05) break;
+      join.front += df;
+      join.back += db;
+      d = legsOf(join);
+    }
+    return d;
+  };
+  let legs = joined();
+  // On a slim hip with a long crotch, the 4 cm a jumpsuit adds to sit in can take the fork past the widest it is cut
+  // (trousers.ts), leaving the seam short of it (1 cm on a man in the Dec 23 sweep, whose trousers were fine). The
+  // crotch is then cut a little lower instead, the other way a jumpsuit gives room to sit, until the seam is long enough.
+  for (let i = 0; i < 4 && legs.crotchCapped; i++) {
+    const short = legs.crotch.target - legs.crotch.front - legs.crotch.back;
+    if (short <= 0) break;
+    body = { ...body, crotch_depth: body.crotch_depth + short };
+    legs = joined();
   }
   const waistDiff = { front: r1(want.front - legWaist(legs, 0)), back: r1(want.back - legWaist(legs, 1)) };
   // The legs' pieces less the waistband (the bodice is sewn on in its place); the leg halves get their names.

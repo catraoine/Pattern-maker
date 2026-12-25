@@ -343,3 +343,49 @@ describe('the page map', () => {
       }
     });
 });
+
+// A full page of "front 90° + back 90.1° = 180.1°" came before anything a sewist could use, and testers read it as
+// pattern-cutter talk (cold tester walks, Dec 23). When every check passes, the summary says so in a line and the list
+// goes to the back of the booklet; when one needs looking at, the list stays where it is.
+describe('the seam check list', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const booklet = async (id: (typeof IDS)[number], fail: boolean) => {
+    const { look, print } = made(id, EXAMPLE_BODY);
+    const found = checkPattern(print.pieces.filter((pc) => !pc.kind || pc.kind === 'collar' || pc.kind === 'pocket'));
+    const checks = fail ? found.map((c, i) => (i === 0 ? { ...c, ok: false } : c)) : found;
+    const summary = { rows: print.spec.filter((r) => typeof r.finished === 'number'), checks, flat: print.flat, fabric: print.guide.fabric, lays: print.lays, madeFor: 'Tester' };
+    const sheet = layout(print.pieces, `Maison Tracé: ${look.name}`, print.notes, { pattern: look.name, madeFor: 'Tester' });
+    const pages: PDFPage[] = [];
+    const texts = new Map<PDFPage, string[]>();
+    const real = PDFPage.prototype.drawText;
+    vi.spyOn(PDFPage.prototype, 'drawText').mockImplementation(function (this: PDFPage, text: string, o?: unknown) {
+      if (!texts.has(this)) texts.set(this, []);
+      texts.get(this)!.push(text);
+      return real.call(this, text, o as never);
+    });
+    await toTiledPdf(sheet, 'a4', { title: look.name, guide: print.guide, summary, unit: 'cm', part: 'booklet' });
+    vi.restoreAllMocks();
+    pages.push(...texts.keys());
+    return { texts, pages, checks };
+  };
+  for (const id of IDS)
+    it(`${id}: one line on the summary when all pass, the list at the back; the list in place when one doesn't`, async () => {
+      const all = await booklet(id, false);
+      expect(all.checks.every((c) => c.ok), 'every check passes on the example body').toBe(true);
+      const summaryAll = [...all.texts.values()].find((t) => t.includes('FINISHED MEASUREMENTS'))!;
+      expect(summaryAll.some((l) => /at the back of this booklet/.test(l))).toBe(true);
+      expect(summaryAll).not.toContain('OK');
+      const withOk = [...all.texts.values()].filter((t) => t.includes('OK'));
+      expect(withOk).toHaveLength(1);
+      // After the sewing steps (only the cover, put in at the front, is drawn later).
+      const at = all.pages.findIndex((pg) => all.texts.get(pg)!.includes('OK'));
+      const lastStep = all.pages.map((pg) => all.texts.get(pg)!.some((l) => /^\d+\. /.test(l))).lastIndexOf(true);
+      expect(at).toBeGreaterThan(lastStep);
+      // One to look at: the list comes with the summary, before the sewing steps, as it always did.
+      const one = await booklet(id, true);
+      const checkAt = one.pages.findIndex((pg) => one.texts.get(pg)!.includes('CHECK'));
+      const firstStep = one.pages.findIndex((pg) => one.texts.get(pg)!.some((l) => /^\d+\. /.test(l)));
+      expect(checkAt).toBeGreaterThanOrEqual(0);
+      expect(checkAt).toBeLessThan(firstStep);
+    });
+});

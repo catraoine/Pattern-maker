@@ -682,7 +682,7 @@ export function StyleScreen({ choices, onChoices, values, draft, error, onEditMe
             <li>
               {/* A curved band is an outer band and a facing, not one folded strip: the list said cut 1, 9 cm wide. */}
               {curvedBandOf(draft)
-                ? `Waistband (curved): cut 2, band and facing, each ${draft.waistband.cutLength} at the waist seam × ${Math.round((draft.waistband.cutWidth - WAISTBAND_CM) * 10) / 10} cm`
+                ? `Waistband (curved): cut 2, band and facing, each ${Math.round(draft.waistband.cutLength * 10) / 10} cm at the waist seam × ${Math.round((draft.waistband.cutWidth - WAISTBAND_CM) * 10) / 10} cm`
                 : `Waistband${draft.elastic ? ' (elastic casing)' : ''}: cut 1, ${draft.waistband.cutLength} × ${draft.waistband.cutWidth} cm`}
             </li>
           )}

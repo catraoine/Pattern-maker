@@ -25,7 +25,12 @@ interface SeamCase {
   /** Who wrote the answer, and why, in a few words. */
   answeredBy: 'cat' | 'claude' | '';
   why?: string;
+  /** Someone looked and the photo passes UPLOAD_RULE. Cat found the first set odd (Dec 22): runway, museum and dress-up shots are not what testers send, so they say little about real readings. */
+  looksLikeUpload: boolean;
 }
+
+// What a photo must look like to join the set: what testers actually send.
+const UPLOAD_RULE = 'one person wearing the dress, full length or nearly, everyday clothes at home or outdoors in plain light; no runway, museum, mannequin, costume, styled shoot or computer-made picture';
 
 const DIR = 'evals/seams';
 const SAVED = join(DIR, 'results', 'readings.json');
@@ -54,7 +59,11 @@ function drafted(r: PhotoReading): 'seam' | 'none' | 'not a dress' {
 
 async function main() {
   const { cases } = JSON.parse(readFileSync(join(DIR, 'cases.json'), 'utf8')) as { cases: SeamCase[] };
+  const odd = cases.filter((c) => c.looksLikeUpload !== true).map((c) => c.id);
+  if (odd.length) throw new Error(`Not checked against the upload rule (${UPLOAD_RULE}): ${odd.join(', ')}`);
   const saved: Record<string, PhotoResponse> = existsSync(SAVED) ? JSON.parse(readFileSync(SAVED, 'utf8')) : {};
+  // Readings of photos that left the set would otherwise linger in the saved file.
+  for (const id of Object.keys(saved)) if (!cases.some((c) => c.id === id)) delete saved[id];
   for (const c of cases) {
     const file = join(DIR, 'photos', c.photo);
     if (rescore || !existsSync(file) || (saved[c.id]?.ok && !fresh)) continue;
@@ -77,7 +86,7 @@ async function main() {
   const report = [
     '# Waist seam check',
     '',
-    `**${right} of ${scored.length} right.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not right?". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
+    `**${right} of ${scored.length} right.** Wrong ones first. Read as is the garment the reader named; a dress read as something else is drafted as a dress here, as the sewist would from "Not quite". A best guess is a reading whose seam answers disagreed, so the app marks it for the sewist to check.`,
     '',
     '| Photo | Right answer | By | Read as | Drafted as a dress | Best guess | Right? |',
     '| --- | --- | --- | --- | --- | --- | --- |',

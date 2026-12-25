@@ -46,7 +46,7 @@ test('a printed pattern is kept in Saved patterns', async ({ page }) => {
   await main(page).getByRole('button', { name: 'Print the example anyway' }).click();
   await waiting;
   // The example body isn't kept: only a pattern drafted to someone.
-  await expect(main(page)).not.toContainText('Saved in Your account');
+  await expect(main(page)).not.toContainText('under Saved patterns');
 
   // Measured: printing keeps it.
   test.setTimeout(150_000);
@@ -63,7 +63,7 @@ test('a printed pattern is kept in Saved patterns', async ({ page }) => {
   const again = page.waitForEvent('download');
   await download.click();
   await again;
-  await expect(main(page).getByRole('status').filter({ hasText: 'Saved in Your account' })).toBeVisible();
+  await expect(main(page).getByRole('status').filter({ hasText: 'A copy is kept on this device, under Saved patterns.' })).toBeVisible();
   await openAccount(page);
   await expect(main(page).getByRole('region', { name: 'Saved patterns' })).toContainText('1 of 3');
 });
