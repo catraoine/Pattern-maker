@@ -253,11 +253,12 @@ const BACK_GUIDE = `
 export interface AnalyzeInput {
   image: string; // base64, no data: prefix
   mediaType: string;
-  /** "back" for a second photo of the garment from behind, read for its back details only; "check" to compare the drawing with the photo. */
-  view?: 'front' | 'back' | 'check';
-  /** With a back photo: the garment the front was read as. */
+  /** "back" for a second photo of the garment from behind, read for its back details only; "check" to compare the drawing with the photo;
+   *  "fit" for a fit tester's toile photos, flagged for Fit (fitFlags.ts). */
+  view?: 'front' | 'back' | 'check' | 'fit';
+  /** With a back photo: the garment the front was read as. With fit photos: the piece the toile is, such as "shift dress". */
   garment?: string;
-  /** With a front photo: up to two close-ups of details of the same garment, read with it in the same reading. */
+  /** With a front photo: up to two close-ups of details of the same garment, read with it in the same reading. With fit photos: the other two views. */
   closeups?: { image: string; mediaType: string }[];
 }
 
