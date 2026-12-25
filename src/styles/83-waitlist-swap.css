@@ -68,3 +68,9 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) > .stack > .bring-doo
   text-decoration-color: rgba(29, 25, 18, 0.45);
   text-underline-offset: 3px;
 }
+
+/* The founding line ran two lines on a laptop with "Premium." alone on the second (Dec 25 still-looks-off sweep).
+   Balancing the two lines keeps the words together the same way the phone already breaks them. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-line.waitlist-soon {
+  text-wrap: balance;
+}
