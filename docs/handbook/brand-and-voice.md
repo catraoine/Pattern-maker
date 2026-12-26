@@ -88,6 +88,39 @@
   people** (the AI-model promo film is parked; Cat is the face).
 - The dress form is the same shape everywhere in the app; menswear keeps its own form.
 
+## The Vault bar: drawn rooms, art and films (Dec 26)
+
+Cat, Dec 25 to 26: every drawn room and asset in the house comes up to the level of the Vault drawings (the tunnel she
+loves, `app-beauty/vault/drawings/` in project files), and nothing below that bar reaches her. It covers the chapter
+rooms, the wing rooms (men's, Lingerie, Swim, Home, Kids), the Vault, the house films, the compact film and any new
+room. Each line comes from one of her notes. A drawing passes only when every line holds, on phone and laptop.
+
+1. **Fine ink, never cartoon.** Lines are hairlines in a deeper shade of the material they edge, varied in weight
+   where the form turns. No even dark outline round an object (Cat, Dec 24 "too cartoonish", Dec 25 Kids "less cartoon").
+2. **No shine stripes.** No painted white streaks on glass, lacquer, leather or metal. Only water, mirror and glass
+   reflect, and they reflect the room, softly.
+3. **Real material at true scale.** Every surface carries its real texture (cement, terrazzo, oak grain, boucle,
+   linen, stone), sized to the room: a cement pit is never the size of a cup, a terrazzo chip never the size of a book.
+4. **Light from one place.** Each room has one light source (its window or light from above). Walls and floor fall off
+   away from it, light lands in pools, and everything that stands has a fading contact shadow. Nothing floats. (This is about walls drawn inside a room; the
+   app's own cement wall behind the screens stays flat and even, as Cat set on Dec 5.)
+5. **Every element earns its place.** Each object says what the room is for or carries its story; filler and
+   afterthoughts come out (Cat, Dec 25: "every line should earn its place as art", "details that look like
+   afterthoughts").
+6. **Art first.** The fine drawn look beats glossy realism or 3D render gloss, every time (Cat, Dec 25: "the realism
+   can't overtake art").
+7. **Real shapes from real parts.** Furniture, chairs, garments and hangers are drawn from their real parts and sit
+   properly (hook round the bar, shoulders on the hanger arms, chair base, column and glides).
+8. **One calm composition.** One focal point, the whole frame composed, nothing cropped that isn't meant to run off,
+   and no window shows mountains.
+9. **Muted, chosen colour.** British meets French meets Japanese: no harsh greens, no colour without a reason.
+10. **No blur.** Crisp at full size: no blur filter over a drawn object, no upscaled still.
+11. **No flicker in films.** The film shimmer check passes (playbook `vault-bar-check.md`), the camera moves
+    cinematically, and words stay on screen long enough to read.
+
+How it's checked: `playbooks/vault-bar-check.md` in project files, run by the owning thread before any still, sheet
+or film reaches Cat. Owner of the bar and the house-wide audit: Creative: Raise every room to Vault standard.
+
 ## Expert standard: Creative Director
 
 The bar: a fashion house's creative director signing off a lookbook, a campaign film and the brand's own app.

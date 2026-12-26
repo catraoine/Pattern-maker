@@ -67,6 +67,9 @@ in the same 40 x 30 frame as the house button and on its right edge. Words on th
 wall itself darkens towards its edges and foot, never black boxes. The words under a measuring page's Next: one left
 edge (Next's), 14 px.
 
+**Drawn rooms.** The drawings inside the rooms (chapter rooms, wings, the Vault, house films) follow the Vault bar in
+[brand-and-voice.md](brand-and-voice.md#the-vault-bar-drawn-rooms-art-and-films-dec-26); this page covers the screens around them.
+
 **How it's checked.** The composition checker (project files `composition-audit/tools/zzComposition.ts`) reads every
 still and flags a block with mixed edges, more than two sizes, a link bigger than its line, a colour change inside a
 group, a word alone on its last line, or a row that isn't on one baseline. Each find is fixed or written here as an
