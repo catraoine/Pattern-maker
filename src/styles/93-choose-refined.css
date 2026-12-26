@@ -1,0 +1,102 @@
+/* What would you like to make?, refined to the design system (Cat's 1B 2C on the choose page sheet, Dec 25: "more
+   refined to match the style of the app", the block drawings "elevated"). The !important marks win over the earlier
+   sheets for this page (59 make starts, 61 chalk, 71 laptop spread), which set these with !important themselves. */
+
+/* The four ways in as index rows: no boxes, a fine cream rule between them, a small linen swatch, words in the light
+   reading weight. The whole row is still the button, at least 68 px tall. */
+.make-starts {
+  gap: 0 !important;
+}
+main .make-starts > button.make-start {
+  grid-template-columns: 44px minmax(0, 1fr) auto !important;
+  column-gap: 18px !important;
+  min-height: 68px !important;
+  padding: 12px 4px 12px 0 !important;
+  border: 0 !important;
+  border-top: 1px solid rgb(242 236 224 / 0.28) !important;
+  background: transparent !important;
+}
+/* Each group's last row closes with a rule too: the row just before the next heading (a tester's own pieces, then the
+   ways in, each end so). */
+main .make-starts > button.make-start:has(+ p.make-or) {
+  border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
+}
+main .make-starts > button.make-start:hover {
+  background: rgb(242 236 224 / 0.04) !important;
+}
+main .make-starts > .make-start .make-start-pic {
+  align-self: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  background: #e7e2d7 !important;
+}
+main .make-starts > button.make-start .make-start-name {
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.01em !important;
+  color: #f2ece0 !important;
+}
+main .make-starts > button.make-start .make-start-go {
+  color: var(--gild) !important;
+  font-weight: 300 !important;
+}
+/* Side by side on a laptop: the two columns apart, and the last row of each column closed. */
+@media (min-width: 1100px) {
+  .make-starts {
+    column-gap: 48px !important;
+  }
+  main .make-starts > button.make-start:has(+ button.make-start + p.make-or) {
+    border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
+  }
+}
+@media (min-width: 1500px) {
+  main .make-starts > button.make-start:is(:has(+ * + * + p.make-or), :has(+ * + * + * + p.make-or)) {
+    border-bottom: 1px solid rgb(242 236 224 / 0.28) !important;
+  }
+}
+
+/* The blocks as white paper laid on a woven linen card (Cat's 2C, then 1C on round 3, Dec 25: "more beautiful"): the
+   form's museum linen with a faint weave, lit from the top left; each piece in fine warm-brown line, with a crisp
+   offset and a soft shadow under it as paper casts. The garment you are on keeps its champagne frame. */
+.make-grid > button .make-pic {
+  padding: 16px 10% !important;
+  background:
+    repeating-linear-gradient(0deg, rgb(74 66 55 / 0.035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgb(74 66 55 / 0.035) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 90% at 40% 25%, #eeeae2, #e2dcd0) !important;
+  box-shadow: inset 0 0 0 1px rgb(74 66 55 / 0.18);
+}
+/* Couture hairline (Cat's 1B, round 4, Dec 25: "chicer lines, more grown up"): sharp corners and square ends, as a
+   technical flat is drawn, a near-black edge at half weight, seams finer still, topstitching barely there. */
+.make-grid > button .make-pic path {
+  stroke-linejoin: miter !important;
+  stroke-linecap: butt !important;
+}
+.make-grid > button .make-pic .pic-edge,
+.make-grid > button.on .make-pic .pic-edge {
+  fill: #f8f6f1 !important;
+  stroke: #221e19 !important;
+  stroke-width: 0.5 !important;
+}
+.make-grid > button .make-pic :is(.pic-seam, .pic-dart) {
+  stroke: #221e19 !important;
+  stroke-width: 0.25 !important;
+  opacity: 0.55 !important;
+}
+.make-grid > button .make-pic :is(.pic-stitch, .pic-zip, .pic-plus) {
+  stroke: #221e19 !important;
+  stroke-width: 0.2 !important;
+  opacity: 0.3 !important;
+}
+.make-grid > button .make-pic > :is(path, g) {
+  filter: drop-shadow(1.5px 2px 0 rgb(74 66 55 / 0.1)) drop-shadow(0 3px 5px rgb(40 34 26 / 0.16));
+}
+.make-grid > button.on .make-pic {
+  outline: 1px solid var(--gild) !important;
+  outline-offset: 4px !important;
+}
+.make-grid > button > :not(svg) {
+  font-weight: 400 !important;
+}

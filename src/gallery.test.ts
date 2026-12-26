@@ -45,7 +45,15 @@ describe('house gallery', () => {
   it('never shows the same piece two visits running while the show has another', () => {
     const d = new Date(2027, 1, 10); // Drape: four Sew pieces
     for (const last of showAt(d).sew) for (const r of [0, 0.5, 0.999]) expect(pickPiece('sew', d, last, () => r)).not.toBe(last);
-    // A show with one piece for a wall keeps it.
-    expect(pickPiece('print', new Date(2027, 0, 5), 'worth-two-gowns', () => 0.3)).toBe('worth-two-gowns');
+    // Every show now hangs at least two pieces on each wall (Silhouette Print and Pattern Sew had one until Dec 25), so
+    // no month falls back to showing the same piece every visit.
+    for (const [k, show] of SHOWS.entries()) {
+      const when = new Date(2026, 11 + k, 10);
+      expect(showAt(when).name).toBe(show.name);
+      for (const wall of ['print', 'sew'] as const) {
+        expect(show[wall].length, `${show.name} ${wall}`).toBeGreaterThanOrEqual(2);
+        for (const last of show[wall]) for (const r of [0, 0.5, 0.999]) expect(pickPiece(wall, when, last, () => r)).not.toBe(last);
+      }
+    }
   });
 });

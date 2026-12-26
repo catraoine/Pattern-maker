@@ -56,7 +56,7 @@ export const PIECES = {
   'lace-collar': {
     title: 'Collar',
     who: `Silk bobbin lace, early 19th century. ${MET}`,
-    line: 'A collar is a curve, not a strip. This one was worked to its shape, so it lies flat around the neck with no seam and no gathers. A cut collar works the same way: the curve of its inner edge is the neckline.',
+    line: 'A collar is a curve, not a strip. This one was worked to its shape, so it lies flat around the neck with no seam and no gathers. A cut collar works the same way. The curve of its inner edge is the neckline.',
   },
   chemise: {
     title: 'Chemise',
@@ -103,6 +103,26 @@ export const PIECES = {
     who: `Jean-François Millet, 1853. Etching. ${MET}`,
     line: 'Her work is held close and high, near the light. Good hand sewing is mostly steady tension on the thread, and holding the cloth up keeps it taut.',
   },
+  'seurat-grande-jatte': {
+    title: 'Study for A Sunday on La Grande Jatte',
+    who: `Georges Seurat, 1884. Oil on canvas. ${MET}`,
+    line: 'His last study before the big canvas, still in loose patches where the final painting is in tight dots. Look at the woman on the right, set in strict profile, the one angle that shows the whole line of a bustle.',
+  },
+  'worth-bustle-to-train': {
+    title: 'Where the fullness went',
+    who: `House of Worth, Paris. Dress, 1883 to 85, and afternoon dress, 1889. Silk. ${MET}`,
+    line: 'Same house, a few years apart. On the left the fullness stands out behind on a bustle. On the right it has fallen into a long smooth train, the first step toward the slim skirts of the 1890s. The cut moved the volume.',
+  },
+  'whitework-sampler': {
+    title: 'Whitework sampler',
+    who: `Silk on linen, 17th century. ${MET}`,
+    line: 'For the open squares she cut threads out of the linen and rebuilt the holes with buttonhole stitch, so every motif follows the weave. Samplers were a maker\'s own record, kept to copy a pattern again later.',
+  },
+  'combing-jacket': {
+    title: 'Dressing jacket',
+    who: `Linen, British, 1725 to 50. ${MET}`,
+    line: 'Cord quilting with no padding, so the pattern is all texture and no warmth. A summer jacket, worn while her hair was dressed, and cut like a man\'s dressing gown of the time.',
+  },
   'linen-handkerchief': {
     title: 'Handkerchief',
     who: `Embroidered linen, probably French, 1825 to 50. ${MET}`,
@@ -125,9 +145,9 @@ interface Show {
 // The shows, in the order they come round. The making opens (Cat's 4C, Dec 25), then the others, one a month.
 export const SHOWS: Show[] = [
   { name: 'The making', print: ['degas-milliner', 'braekel-dressmaker', 'alcega-layout'], sew: ['alcega-title', 'millet-seamstress', 'chemise'] },
-  { name: 'Silhouette', print: ['worth-two-gowns'], sew: ['worth-ball-gown', 'corset'] },
+  { name: 'Silhouette', print: ['worth-two-gowns', 'seurat-grande-jatte', 'worth-bustle-to-train'], sew: ['worth-ball-gown', 'corset'] },
   { name: 'Drape', print: ['prudhon-drapery', 'bartolomeo-drapery'], sew: ['tanagra-woman', 'wicar-drapery', 'moore-drapery', 'neferu-linen'] },
-  { name: 'Pattern', print: ['hokusai-wave', 'lace-collar'], sew: ['linen-handkerchief'] },
+  { name: 'Pattern', print: ['hokusai-wave', 'lace-collar'], sew: ['linen-handkerchief', 'whitework-sampler', 'combing-jacket'] },
 ];
 
 const OPENS = 2026 * 12 + 11; // December 2026, on the visitor's own calendar.

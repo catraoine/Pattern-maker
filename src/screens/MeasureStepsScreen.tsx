@@ -42,6 +42,7 @@ function useSoftClose(close: () => void): [boolean, () => void] {
 }
 import { Term } from '../ui/Term';
 import { LooksLikeYou } from '../ui/LooksLikeYou';
+import { TypeRow } from '../ui/TypeRow';
 
 interface Props {
   /** Opens the Maison collection from "What would you like to make?": the fit testers sew a house look (Nov 11). It opens
@@ -255,6 +256,10 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   const [helperPick, setHelperPick] = useState(!!theirs);
   const [who, setWho] = useState(false);
   const [whoGoing, shutWho] = useSoftClose(() => setWho(false));
+  // The measuring page "Type all at once" was tapped on: these pages' numbers in a box each, on one page (BH15, a round 1
+  // tester, Dec 25: "one page for all measurements instead of going back and forth"). Kept as the page itself, so going
+  // back, or to any other page, leaves the boxes.
+  const [boxes, setBoxes] = useState<Page>();
   // The who line shows on a first waist page opened with nothing measured, and stays while the waist is typed (the
   // values change on every key, Nov 15 code review).
   const [freshStart] = useState(() => !Object.keys(values).length);
@@ -703,6 +708,53 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
     else setPage({ ...page, at: at + 1 });
   };
 
+  if (boxes === page && (page.kind === 'base' || page.kind === 'extra')) {
+    // The height keeps its own page, in feet and inches as most people know it.
+    const own = ids.filter((m) => m !== 'height');
+    const errors = checkMeasurements(values, unit, g && g !== 'other' ? g : current, form).filter((c) => c.level === 'error' && ids.includes(c.id) && values[c.id] !== undefined);
+    // (An empty box isn't wrong here: Next goes to its page, which asks for it.)
+    const heightNext = ids.includes('height') && values.height === undefined;
+    // On as the pages' own last Next would go, once every number is in and none is wrong; else to the first page that
+    // still needs one, which says why.
+    const done = () => {
+      const open = ids.findIndex((m) => values[m] === undefined || errors.some((c) => c.id === m));
+      if (open >= 0) setPage({ ...page, at: open });
+      else if (page.kind === 'base') setPage(onWeight ? { kind: 'weight' } : { kind: 'check' });
+      else if (more.length) setPage({ ...page, ids: [...ids, ...more], at: ids.length, added: more });
+      else if (page.garment === 'other') setPage({ kind: 'saved' });
+      else onDone(page.garment, page.then, page.as && MAKE_STARTS[page.as].choices);
+    };
+    return (
+      <Shell eyebrow={page.kind === 'base' ? 'To start' : g === 'other' ? 'Full set' : cap(called)} title="Type your numbers">
+        <ul className="check-list type-list">
+          {own.map((m) => (
+            <TypeRow
+              key={m}
+              id={m}
+              label={labelOf(m, form)}
+              value={values[m]}
+              unit={unit}
+              error={errors.find((c) => c.id === m)?.message}
+              onType={(cm) => {
+                const v = { ...values };
+                if (cm === undefined) delete v[m];
+                else v[m] = cm;
+                onValues(v, helped.filter((h) => h !== m));
+              }}
+            />
+          ))}
+        </ul>
+        {heightNext && <p className="muted step-tip">Your height is on the next page, in {unit === 'cm' ? 'cm' : 'feet and inches'}.</p>}
+        <button type="button" className="primary" onClick={done}>
+          Next
+        </button>
+        <button type="button" className="later type-back" onClick={() => setBoxes(undefined)}>
+          One page each
+        </button>
+      </Shell>
+    );
+  }
+
   // Back to the high bust from a page it added. Asked straight after it, that is a few pages back; after a reload the
   // pages open on the one still to take, with no high bust page behind them, and going back left the app for Welcome
   // (cold read EJ, Nov 27). Then it opens on its own, and Save comes back here.
@@ -808,6 +860,7 @@ export function MeasureStepsScreen({ testerCode, garment: current, unit, values,
   return (
     <MeasurePage
       key={`${page.kind}-${id}`}
+      typeAll={at === 0 && ((page.kind === 'base' && !page.back) || (page.kind === 'extra' && !page.redo)) ? () => setBoxes(page) : undefined}
       who={(page.kind === 'base' && at === 0 && !page.back && (
         // Said up front, so the garment's own measurements after What to make don't read as the goalposts moving (Cat's
         // 3B, Dec 21; cold walk, Dec 20: "5 measurements", then 7 more for a dress).
@@ -1218,7 +1271,10 @@ export function MeasurePage({
   who,
   whoWindow,
   tapeFirst,
+  typeAll,
 }: {
+  /** On the first page: opens Measure's list with a box for every number, for someone who has them already. */
+  typeAll?: () => void;
   /** Who it is for and the form, a quiet line over the first measurement, and the window Change opens. */
   who?: ReactNode;
   whoWindow?: ReactNode;
@@ -1395,6 +1451,14 @@ export function MeasurePage({
         <button type="button" className="later go how-link" aria-expanded={how} onClick={() => setHow(true)}>
           How to do it <span aria-hidden="true">›</span>
         </button>
+        {/* For someone who has their numbers already, one page with a box for each, not a page each (a round 1
+            tester, Dec 25: "one page for all measurements instead of going back and forth"). In this row, beside How to
+            do it, so the first page still fits a short phone without scrolling. */}
+        {typeAll && (
+          <button type="button" className="later type-all" onClick={typeAll}>
+            Type all at once
+          </button>
+        )}
       </p>
       <form
         className="measure-entry"

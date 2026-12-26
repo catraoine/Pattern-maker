@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ExplainSet, SKILL_WORDS, explainLine, shortLine } from '../explain';
 import { BigDrawing, Drawing } from './Drawing';
 import { detailPic } from './detailPics';
+import { HouseGlossed } from './Term';
 
 /**
  * The line under a Style section that says what its picked choice does (Cat's E2 Line Under Pick). It
@@ -19,7 +20,9 @@ export function Explain({ set, group, options, pick, say }: { set: ExplainSet; g
   const pic = detailPic(set, group, String(pick));
   const words = (
     <span>
-      <span className="explain-name visually-hidden">{option[1]}:</span> <span className="explain-full">{text}</span>
+      <span className="explain-name visually-hidden">{option[1]}:</span> <span className="explain-full">
+        <HouseGlossed text={text} />
+      </span>
       <span className="explain-short">{say ? say.split(/(?<=\.)\s/)[0] : shortLine(set, group, String(pick), text)}</span>
       {skill && <span className={`skill-tag ${skill}`}>{SKILL_WORDS[skill]}</span>}
     </span>

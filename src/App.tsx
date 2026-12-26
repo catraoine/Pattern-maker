@@ -80,7 +80,6 @@ import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
-import { HousePet } from './ui/HousePet';
 import { openClosetAgain } from './ui/ClosetOpening';
 import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
@@ -247,6 +246,8 @@ export default function App() {
   // The last photo matched to a skirt, shown beside "Matched to your photo" while the app is open. Never saved.
   const [photoPreview, setPhotoPreview] = useState<string>();
   // The garment the photo was drafted as, so only that garment's style screen shows it.
+  // Measure's list with a box for every number (Type all at once, or the link under the list), until it is left.
+  const [typeAll, setTypeAll] = useState(false);
   const [photoFor, setPhotoFor] = useState<Garment>();
   // The photo and its reading, for the self-check on the style screen just after drafting. Never saved.
   const [photoSource, setPhotoSource] = useState<PhotoSource>();
@@ -337,6 +338,9 @@ export default function App() {
   // The categories this device can sew for, picked before the first measurement (src/categories.ts).
   const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', owner: ownerViewOn, lingerie: lingerieShown });
   const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account' || to === 'maison');
+  useEffect(() => {
+    if (step !== 'measure') setTypeAll(false);
+  }, [step]);
   // A look just made opens on itself on Style, after any measurements it asks for first; gone anywhere else, it doesn't
   // carry over to the next garment's Style.
   useEffect(() => {
@@ -1431,8 +1435,6 @@ export default function App() {
                     <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
                 )}
-                  {/* Last, as it walks in front of everything in the room (the layering check reads paint order from here). */}
-                  <HousePet room={cover} />
                 </>
               }
               onClose={() => setCover(undefined)}
@@ -1820,6 +1822,14 @@ export default function App() {
               onMeasureMe={measureMe}
               onExample={() => tryWithExample()}
               onMeasure={(ids) => openSteps({ kind: 'redo', garment, ids })}
+              onType={(id, cm) => {
+                const next = { ...measured };
+                if (cm === undefined) delete next[id];
+                else next[id] = cm;
+                setValues(next);
+              }}
+              typing={typeAll}
+              onTyping={setTypeAll}
               onChangeForm={() => openSteps({ kind: 'form' })}
               onNext={() => {
                 countStep('measured', garment);

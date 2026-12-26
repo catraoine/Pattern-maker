@@ -8,9 +8,10 @@ import { lc } from './layerTags';
 
 type Box = [number, number, number, number]; // left, top, width, height, as fractions of the room picture
 // Where each piece's picture sits, in public/rooms/print.webp and sew.webp (drawn on a 900 grid, rendered 1800 px square; empty-frame versions from the
-// finer rooms, Dec 25). Print's is the wide mat, so a piece of any shape sits centred on it; Sew's is the opening itself.
+// finer rooms, Dec 25). Print's is the whole mat (each picture brings its own mat colour and margin, so squarer pieces fill
+// more of it); Sew's is the opening itself.
 const FRAME: Record<GalleryWall, Box> = {
-  print: [475 / 900, 88 / 900, 292 / 900, 150 / 900],
+  print: [451 / 900, 67 / 900, 340 / 900, 194 / 900],
   sew: [788 / 900, 18 / 900, 104 / 900, 204 / 900],
 };
 

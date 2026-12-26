@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { lc } from './layerTags';
+import { keep, lessonFor, sourceSite, type Lesson, type RoomId } from '../houseLessons';
 
 // Notes to find in the house (Cat, Dec 9: 1A 2A 3ABCD on "The Maison note and more"): a small paper tag hangs in each
 // room, and the brass plaque by the house's front door; a tap opens a short card on the wall with something worth
@@ -63,8 +64,9 @@ const NOTES: Record<NoteId, Note> = {
 };
 
 /** The card itself, over the whole screen; a tap anywhere, the close mark or Escape closes it. */
-export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => void; from?: HTMLElement | null }) {
-  const n = NOTES[id];
+/** `lesson`: this visit's note from the room's deck (houseLessons.ts), shown in place of the room's own note. */
+export function NoteCard({ id, onClose, from, lesson }: { id: NoteId; onClose: () => void; from?: HTMLElement | null; lesson?: Lesson }) {
+  const n: Note = lesson ? { title: lesson.title, lines: [lesson.line] } : NOTES[id];
   // Opened from something on the wall (the plaque), the card grows out of it, so it's clear where it came from.
   const [origin] = useState(() => {
     if (!from) return undefined;
@@ -112,6 +114,14 @@ export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => voi
           <p key={l}>{l}</p>
         ))}
         {n.sign && <p className="room-note-sign">{n.sign}</p>}
+        {lesson && (
+          <p className="room-note-source">
+            Checked against{' '}
+            <a href={lesson.source} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}>
+              {sourceSite(lesson.source)}
+            </a>
+          </p>
+        )}
       </div>
     </div>,
     document.body,
@@ -123,6 +133,8 @@ export function NoteCard({ id, onClose, from }: { id: NoteId; onClose: () => voi
 /** pinned: the tag's string is held by a pearl-head pin, as on the form's shoulder (Cat, Dec 25), not tied to a rail or table. */
 export function NoteTag({ id, at, label, stands, pinned }: { id: NoteId; at: [number, number]; label: string; stands: [number, string]; pinned?: boolean }) {
   const [open, setOpen] = useState(false);
+  // Found when the tag is opened, so a visit that never opens it doesn't move its deck on.
+  const [lesson, setLesson] = useState<Lesson>();
   return (
     <>
       <button
@@ -133,7 +145,10 @@ export function NoteTag({ id, at, label, stands, pinned }: { id: NoteId; at: [nu
         {...lc('the tag', ...stands)}
         onClick={(e) => {
           e.stopPropagation();
+          const now = id === 'maison' ? undefined : lessonFor(id as RoomId);
+          setLesson(now);
           setOpen(true);
+          if (now) keep('lessons', now.id);
         }}
       >
         <svg viewBox="0 0 24 44" aria-hidden="true">
@@ -155,7 +170,7 @@ export function NoteTag({ id, at, label, stands, pinned }: { id: NoteId; at: [nu
           )}
         </svg>
       </button>
-      {open && <NoteCard id={id} onClose={() => setOpen(false)} />}
+      {open && <NoteCard id={id} lesson={lesson} onClose={() => setOpen(false)} />}
     </>
   );
 }

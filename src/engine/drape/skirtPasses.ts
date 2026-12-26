@@ -68,10 +68,16 @@ export function levelWaistAndHem({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
       // end, a sawtooth as wide as the pleat, which a few passes don't even out. The cloth above follows its hem.)
       const pressedHem = tags[0] === 'hem' && !!p.pc.meta.pleatFolds;
       const before = pressedHem ? ids.map((I) => res[I]) : [];
-      for (let pass = 0; pass < (pressedHem ? 80 : 8); pass++) {
-        const was = ids.map((I) => res[I]);
-        for (let j = 1; j < ids.length - 1; j++) res[ids[j]] = (was[j - 1] + 2 * was[j] + was[j + 1]) / 4;
-      }
+      // (A plain hem is evened along each of its runs in their own order, their ends held where the side seams sew them.
+      // Taken across the piece instead, a full circle's back hem, which curls round past its side seam's foot, put the
+      // seam's corner mid-row, and evening it drew that corner 2 cm off the front's: a slit of light at the hem of
+      // every silk circle dress, so All round showed the drawing (bug hunt, Dec 25).)
+      const rows = tags[0] === 'hem' && !pressedHem ? (p.mesh.runs.hem ?? []).map((r) => r.map((i) => (p.base + i) * 3 + 1)) : [ids];
+      for (let pass = 0; pass < (pressedHem ? 80 : 8); pass++)
+        for (const row of rows) {
+          const was = row.map((I) => res[I]);
+          for (let j = 1; j < row.length - 1; j++) res[row[j]] = (was[j - 1] + 2 * was[j] + was[j + 1]) / 4;
+        }
       if (pressedHem && at.length) {
         // (Its ends too, at the side seams, which the evening above leaves where the sim put them: all at one level.)
         // (Only a panel that already hangs within 3 cm of the shared level: one cut to end higher or lower keeps its own.)

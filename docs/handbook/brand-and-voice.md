@@ -88,6 +88,46 @@
   people** (the AI-model promo film is parked; Cat is the face).
 - The dress form is the same shape everywhere in the app; menswear keeps its own form.
 
+## The Vault bar: drawn rooms, art and films (Dec 26)
+
+Cat, Dec 25 to 26: every drawn room and asset in the house comes up to the level of the Vault drawings (the tunnel she
+loves, `app-beauty/vault/drawings/` in project files), and nothing below that bar reaches her. It covers the chapter
+rooms, the wing rooms (men's, Lingerie, Swim, Home, Kids), the Vault, the house films, the compact film and any new
+room. Each line comes from one of her notes. A drawing passes only when every line holds, on phone and laptop.
+
+1. **Fine ink, never cartoon.** Lines are hairlines in a deeper shade of the material they edge, varied in weight
+   where the form turns. No even dark outline round an object (Cat, Dec 24 "too cartoonish", Dec 25 Kids "less cartoon").
+2. **No shine stripes.** No painted white streaks on glass, lacquer, leather or metal. Only water, mirror and glass
+   reflect, and they reflect the room, softly.
+3. **Real material at true scale.** Every surface carries its real texture (cement, terrazzo, oak grain, boucle,
+   linen, stone), sized to the room. The front-view rooms (chapter rooms and wings) keep today's cement scale (Cat's 1A, Dec 26).
+4. **Light that makes sense.** In the Vault and other rooms drawn in depth, light comes from one place (a window or
+   light from above), falls off across walls and floor and lands in pools. The front-view rooms (chapter rooms and
+   wings) stay evenly lit: Cat saw them lit that way on Dec 26 and kept them as they are (1A). In every room, nothing
+   floats. The app's own cement wall behind the screens stays flat and even, as Cat set on Dec 5.
+5. **Every element earns its place.** Each object says what the room is for or carries its story; filler and
+   afterthoughts come out (Cat, Dec 25: "every line should earn its place as art", "details that look like
+   afterthoughts").
+6. **Art first.** The fine drawn look beats glossy realism or 3D render gloss, every time (Cat, Dec 25: "the realism
+   can't overtake art").
+7. **Real shapes from real parts.** Furniture, chairs, garments and hangers are drawn from their real parts and sit
+   properly (hook round the bar, shoulders on the hanger arms, chair base, column and glides).
+8. **One calm composition.** One focal point, the whole frame composed, nothing cropped that isn't meant to run off,
+   and no window shows mountains.
+9. **Muted, chosen colour.** British meets French meets Japanese: no harsh greens, no colour without a reason.
+10. **No blur.** Crisp at full size: no blur filter over a drawn object, no upscaled still.
+11. **No flicker in films.** The film shimmer check passes (playbook `vault-bar-check.md`), the camera moves
+    cinematically, and words stay on screen long enough to read.
+12. **No stamped foliage (Cat, Dec 26: "green plant not refined enough, can we set a pixel min").** Plants, flowers and
+    any mass of small things (moss, ivy, blossom, reeds) are drawn leaf by leaf, across the whole app and every film:
+    each leaf or petal is a real outline (pointed, lobed or strap-shaped, edged in a deeper shade of its own colour),
+    at least 6 px long at phone size (the picture as it shows on a 390 px wide screen), in at least three sizes and
+    turned at different angles. No circles, dots or one repeated stamp (disc, star). Where leaves would fall under
+    6 px, the mass is drawn as one shaped clump with a leafy edge and light and shade inside, never as dots.
+
+How it's checked: `playbooks/vault-bar-check.md` in project files, run by the owning thread before any still, sheet
+or film reaches Cat. Owner of the bar and the house-wide audit: Creative: Raise every room to Vault standard.
+
 ## Expert standard: Creative Director
 
 The bar: a fashion house's creative director signing off a lookbook, a campaign film and the brand's own app.
@@ -113,6 +153,26 @@ The bar: a fashion house's creative director signing off a lookbook, a campaign 
 Reference works: Robert Bringhurst, *The Elements of Typographic Style* (measure, scale, rhythm); Josef Albers,
 *Interaction of Color* (why a colour looks different on black and on chalk); Walter Murch, *In the Blink of an Eye*
 (cutting on emotion and eye trace); W3C WCAG 2.2 (contrast); each platform's own help pages for safe areas and sizes.
+
+### Learning in the house (Cat, Dec 25: "Yes")
+
+The house is a design school (Cat, Dec 25: "This app is a design school"; "The house should honour and cherish fine
+design"). Every learning piece (room notes, hidden thing lines, explained words, Vault case cards, Studio lessons) meets
+five points before it goes live:
+
+- **Real sources only.** Every fact is checked against a museum record, a cutting book or a curator's text, and the
+  piece cites it. Nothing is written from memory.
+- **Expert review.** A paid costume historian or pattern-cutting tutor reads each batch before it goes live. Any cost
+  needs Cat's OK first, priced before anyone is booked.
+- **Teach one thing you'd miss.** No piece restates what the eye already sees. Each shows a detail, says why it
+  matters, and says how you could use it in your own garment.
+- **Hands-on.** Every lesson links to something to try in the app, such as a sleeve, a dial or a draping move.
+- **A test set.** Twenty real questions from students and sewists, scored against the content each round; every miss
+  becomes a fix.
+- **Stories people want to hear** (Cat, Dec 25: "The cool stories people want to hear"). Vault and Archive stories
+  lead with the surprising, human part, such as Warhol starting out drawing shoes or one gingham dress drawing over
+  17,000 orders. Dates and names support the story; they are never the whole of it. Each story also carries its city's
+  culture (Cat: "The culture the cities"): what London, Paris, Tokyo or New York was like when it happened.
 
 Human review: not worth paying for before launch. Cat's eye is the brand's taste; a paid brand consultant would argue
 with it rather than raise it. Revisit for the first paid campaign.

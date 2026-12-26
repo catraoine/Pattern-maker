@@ -78,20 +78,3 @@ test('the tag on Style’s rail opens its note, and closing it keeps the cover',
   await expect(note).toHaveCount(0);
   await expect(cover).toBeVisible();
 });
-
-// The house's pets (Cat, Dec 25): in the room picked for the visit, the sphynx or the dragon walks across once, a moment
-// after the room comes up, and out of sight; it never takes a tap, and it doesn't come back that visit.
-test('a pet walks once through the room picked for this visit, without taking taps', async ({ page }) => {
-  await page.addInitScript(() => sessionStorage.setItem('maison-trace-pet-room', 'style'));
-  await startWithExample(page);
-  await goPrint(page);
-  await stepButton(page, 'Style').click();
-  const room = page.getByRole('main').locator('.chapter-cover .cover-room');
-  const pet = room.locator('.house-pet-sphynx');
-  await expect(pet).toBeVisible({ timeout: 5000 });
-  await expect(pet).toHaveCSS('pointer-events', 'none');
-  await stepButton(page, 'Print').click();
-  await stepButton(page, 'Style').click();
-  await page.waitForTimeout(3500);
-  await expect(room.locator('.house-pet')).toHaveCount(0);
-});

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { THING_LINES, keep, lessonsOn } from '../houseLessons';
 import { lc } from './layerTags';
 
 // Hidden things in the house (Cat's picks Dec 9, on the Hidden things sheet): small surprises in the room drawings that
@@ -61,6 +62,13 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
   // Each tap restarts its thing, so a second tap plays it again.
   const [played, setPlayed] = useState<Record<string, number>>({});
   const [season] = useState(seasonNow);
+  // The one line the tapped thing teaches (Learning in the house, Cat's 4B, Dec 25), across the room's foot for a while.
+  const [told, setTold] = useState<string>();
+  useEffect(() => {
+    if (!told) return;
+    const t = setTimeout(() => setTold(undefined), 9000);
+    return () => clearTimeout(t);
+  }, [told, played]);
   // The shift's swing before the closet opens: one wait at a time, and none left running once the room has gone.
   const toRail = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(toRail.current), []);
@@ -74,6 +82,11 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
     // A tap on a secret plays it and goes no further (Finished, where the Sew room once was, closed on any tap).
     e.stopPropagation();
     setPlayed((p) => ({ ...p, [k]: (p[k] ?? 0) + 1 }));
+    const lesson = lessonsOn ? THING_LINES[k] : undefined;
+    if (lesson) {
+      setTold(k);
+      keep('lessons', lesson.id);
+    }
     // A piece on the rail: the shift first swings on its hanger, then the closet opens; the others open it at once.
     if (onRail && k === 'rail') toCloset();
     else if (onRail && k === 'dress' && toRail.current === undefined) toRail.current = setTimeout(toCloset, 700);
@@ -95,6 +108,12 @@ export function RoomSecrets({ room, onRail }: { room: SecretRoom; onRail?: () =>
           <button type="button" className="secret-tap" aria-label={s.label} style={inside(s.box)} onClick={play(s.kind)} />
         </div>
       ))}
+      {told && (
+        // In the Sew room the strip sits at the top, clear of the tag on the sewing table.
+        <p key={`${told}-${played[told]}`} className={room === 'sew-cover' ? 'secret-line top' : 'secret-line'} role="status">
+          {THING_LINES[told].line}
+        </p>
+      )}
     </div>
   );
 }

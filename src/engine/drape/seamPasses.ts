@@ -9,13 +9,21 @@ import type { DrapeState } from './drapeState';
 // (A bodice sewn to a gathered skirt can settle with its waist several cm off the skirt's, the gathers standing it
 // out and up. Closed by its edge alone, the bodice's last row of cloth was drawn up to twice its cut, torn along the
 // waist; its move is carried up into the bodice instead, fading out over a few cm.)
+// (A plain skirt's too, where it pulls the waist well down: a full circle maxi's weight hung a boned sweetheart's waist
+// 3 cm below its bodice, and its last row read as torn, so All round showed the drawing; bug hunt, Dec 25. Only past
+// HEAVY_CM: a waist that settles where it was sewn is left as the sim drew it.)
+const HEAVY_CM = 1.5;
 export function closeSeams({ B, seams, res, seamOf }: Pick<DrapeState, 'B' | 'seams' | 'res' | 'seamOf'>) {
   const ownerOf = (i: number) => B.panels.find((p) => i >= p.base && i < p.base + p.mesh.pts.length);
   const gatheredOf = (p?: Panel) => !!p && !p.hidden && /peplum/.test(p.role) && (((p.pc.meta.gathered as number | undefined) ?? 1) > 1.05 || ((p.pc.meta.gatherShown as number | undefined) ?? 1) > 1.05);
   const carried = new Map<Panel, number[]>();
+  const plain = new Set<Panel>();
   if (!knob('__noCloseCarry')) for (const { i, j } of seams) {
     const pi = ownerOf(i);
-    if (pi && /bodice/i.test(pi.pc.name) && gatheredOf(ownerOf(j))) carried.set(pi, [...(carried.get(pi) ?? []), i]);
+    const pj = ownerOf(j);
+    if (!pi || !/bodice/i.test(pi.pc.name) || !pj || pj.hidden || !/peplum/.test(pj.role)) continue;
+    carried.set(pi, [...(carried.get(pi) ?? []), i]);
+    if (!gatheredOf(pj)) plain.add(pi);
   }
   const before = carried.size ? Float64Array.from(res) : undefined;
   for (let pass = 0; pass < 12; pass++) {
@@ -27,6 +35,7 @@ export function closeSeams({ B, seams, res, seamOf }: Pick<DrapeState, 'B' | 'se
     }
   }
   if (before) for (const [p, edge] of carried) {
+    if (plain.has(p) && !edge.some((e) => Math.hypot(res[e * 3] - before[e * 3], res[e * 3 + 1] - before[e * 3 + 1], res[e * 3 + 2] - before[e * 3 + 2]) > HEAVY_CM)) continue;
     const R = knob('__carryR') ?? 6;
     const on = new Set(edge);
     for (let a = 0; a < p.mesh.pts.length; a++) {

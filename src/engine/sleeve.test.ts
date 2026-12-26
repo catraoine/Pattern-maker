@@ -267,6 +267,24 @@ describe('gigot sleeves', () => {
         expect(checkPattern([...b.pieces, ...d.pieces]).filter((c) => /Sleeve/.test(c.label) && !c.ok), label).toEqual([]);
       }
   });
+  // A gigot's taller crown is gathered up into its head, not let down the arm (open findings ED1, Dec 25): measured from
+  // its tall crown's top, its elbow narrowing sat on the upper arm and it ended short of the wrist.
+  it('keeps the arm under its head: the underseam, the elbow and the slider lengths as a plain sleeve has them', () => {
+    const plain = draftSleeve(b, arms, { ...style, length: 'long', shape: 'straight', fit: 'regular' });
+    for (const volume of [1.5, 1.9, 2.3, 2.8]) {
+      const d = draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume });
+      const up = d.gatheredUp!;
+      expect(up, `${volume}`).toBeGreaterThan(3);
+      expect(d.lengthCm - d.capHeight, `${volume} underseam`).toBeGreaterThan(plain.lengthCm - plain.capHeight - 2.5);
+      expect(d.lengthCm - d.capHeight, `${volume} underseam`).toBeLessThan(plain.lengthCm - plain.capHeight + 2.5);
+      // The slider reads down the arm: its long length is a plain sleeve's, and set there it drafts the named long.
+      expect(d.length.named.long, `${volume} slider`).toBeCloseTo(plain.length.named.long, 0);
+      const set = draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume, lengthCm: d.length.named.long });
+      expect(set.lengthCm, `${volume} set on the slider`).toBeCloseTo(d.lengthCm, 0);
+      // The elbow narrowing falls at the arm's elbow, below the plain crown, not up on the upper arm.
+      expect(d.profile![1].at - up, `${volume} elbow`).toBeGreaterThan(plain.capHeight + 10);
+    }
+  });
   it('grows with the volume set on the From history dial, to no more than its limit', () => {
     const at = (volume: number) => draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume });
     const [subtle, era, bold, runway, past] = [1.5, 1.9, 2.3, 2.8, 9].map(at);
