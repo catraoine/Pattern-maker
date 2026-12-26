@@ -34,7 +34,7 @@ import { countStep } from '../report/report';
 import { patternCode } from '../patternCode';
 import { GarmentFabric } from '../ui/FabricFill';
 import { amazonLink, amazonTagged, kit } from '../engine/projectorKit';
-import { canShareFiles, download } from '../ui/download';
+import { canShareFiles, download, downloadFromTap } from '../ui/download';
 import { TestingTag } from '../ui/TestingTag';
 import { InfoButton } from '../ui/InfoPage';
 import { partFile, reloadPending } from './load';
@@ -415,12 +415,12 @@ export function ExportScreen({ open, example, onNextSew, onMeasureMe, onEditMeas
   const download_ = () => {
     if (!ready) return;
     left();
-    download(ready, 'application/pdf', fileName);
+    downloadFromTap(ready, 'application/pdf', fileName);
   };
   const downloadBooklet = () => {
     if (!booklet) return;
     left();
-    download(booklet.bytes, 'application/pdf', bookletName);
+    downloadFromTap(booklet.bytes, 'application/pdf', bookletName);
   };
   const paperChoice = projector ? 'projector' : paper;
   // On a phone Download rides in a bar at the foot of the screen, and Print only some pieces opened its list under it:
