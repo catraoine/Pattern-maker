@@ -1,4 +1,5 @@
 import { CloseX } from './CloseX';
+import { HouseGlossed } from './Term';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Piece } from '../engine/piece';
@@ -217,12 +218,14 @@ export function SewingMode({ steps, pieces, lays, flat, front, fabric, title, na
             {lines.map((line, i) => {
               const on = (ticks[at] ?? []).includes(i);
               const lit = reading === i ? ' reading-now' : '';
-              if (isNote(line)) return <li key={`${at}-${i}`} className={`note${lit}`}>{line}</li>;
+              if (isNote(line)) return <li key={`${at}-${i}`} className={`note${lit}`}><HouseGlossed text={line} /></li>;
               return (
                 <li key={`${at}-${i}`} className={[on && 'done', lit.trim()].filter(Boolean).join(' ') || undefined}>
                   <label>
                     <input type="checkbox" checked={on} onChange={() => tick(i)} />
-                    <span>{line}</span>
+                    <span>
+                      <HouseGlossed text={line} />
+                    </span>
                   </label>
                 </li>
               );

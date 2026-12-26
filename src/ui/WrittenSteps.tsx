@@ -6,6 +6,7 @@ import { frontOf } from '../engine/flat';
 import { guideDrawings, stepFrames } from '../engine/stepFrames';
 import { stepLines } from '../engine/stepLines';
 import { inCm } from '../units';
+import { HouseGlossed } from './Term';
 import { stepsMark } from '../sewKeep';
 import { DiagramKey, StepDiagram } from './StepDiagram';
 import { partFile } from '../screens/load';
@@ -69,7 +70,9 @@ export function WrittenSteps({ guide, sew }: { guide: SewingGuide; sew?: { made:
           return (
             <li key={st.title}>
               <strong>{st.title}</strong>
-              <p>{inCm(st.text)}</p>
+              <p>
+                <HouseGlossed text={inCm(st.text)} />
+              </p>
               {frames.length > 0 ? (
                 <ol className="sewframes-row" aria-label={`Drawings for ${st.title}`}>
                   {frames.map((d, k) => (
