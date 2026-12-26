@@ -320,8 +320,11 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   if (darken) v += `,eq=eval=frame:brightness='-clip((t-${(darken[0] - darken[1]).toFixed(3)})/${darken[1]},0,1)*lt(t,${(darken[0] + 0.05).toFixed(3)})'`;
   // Fades come up from the wall and go back to it.
   v += ',format=rgba';
-  if (fadeIn) v += `,fade=t=in:st=0:d=${fadeIn}:alpha=1`;
-  if (fadeOut) v += `,fade=t=out:st=${(dur - fadeOut).toFixed(3)}:d=${fadeOut}:alpha=1`;
+  // Each fade rests two frames on the bare wall before it turns (the Vault bar's flicker check, Dec 26): a fade out
+  // straight into a fade in turns every pixel round on one frame, which reads as a flash.
+  const REST = 2 / FPS;
+  if (fadeIn) v += `,fade=t=in:st=${fadeIn > 3 * REST ? REST.toFixed(3) : 0}:d=${fadeIn > 3 * REST ? (fadeIn - REST).toFixed(3) : fadeIn}:alpha=1`;
+  if (fadeOut) v += `,fade=t=out:st=${(dur - fadeOut).toFixed(3)}:d=${fadeOut > 3 * REST ? (fadeOut - REST).toFixed(3) : fadeOut}:alpha=1`;
   v += `[fg];[${wi}:v]fps=${FPS},scale=${W}:${H},setsar=1[wall];[wall][fg]overlay=0:0:shortest=1,format=yuv420p[v]`;
   execFileSync('ffmpeg', [...args, '-filter_complex', v, '-map', '[v]', '-frames:v', String(frames), '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-r', String(FPS), out]);
   return out;
