@@ -1854,9 +1854,11 @@ if (BEAT > 0 && !process.env.ONLY) {
     // frame showed as a ghost of the page on bare wall for a second and a half, Dec 15); the pieces after it find the beat.
     if (i === 0 && T > L) { at += L; continue; }
     if (Math.abs(T - L) > 0.03 && (i === 0 || (T / L >= 0.8 && T / L <= 1.25))) {
+      // A piece eased to the beat is blended onto the 30 fps clock (framerate), not resampled with fps: fps dropped or
+      // doubled one whole frame every second or so, a skip in the laptop's Print and Sew halls (P48, Dec 26).
       const out = join(work, `beat-${i}.mp4`);
       const frames = Math.round(T * FPS);
-      const vf = i === 0 ? (T > L ? `tpad=stop_mode=clone:stop_duration=${(T - L + 0.1).toFixed(3)}` : 'null') : `setpts=PTS*${(T / L).toFixed(5)},fps=${FPS}`;
+      const vf = i === 0 ? (T > L ? `tpad=stop_mode=clone:stop_duration=${(T - L + 0.1).toFixed(3)}` : 'null') : `setpts=PTS*${(T / L).toFixed(5)},framerate=fps=${FPS}`;
       execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', pieces[i], '-vf', `${vf},format=yuv420p`, '-frames:v', String(frames), '-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-r', String(FPS), out]);
       if (beats.turn === pieces[i]) { beats.turnIn *= T / L; beats.turnLen *= T / L; beats.turn = out; }
       if (beats.end === pieces[i]) beats.end = out;
@@ -1887,5 +1889,5 @@ if (process.env.HALL_SOUND !== '0') {
 }
 // A WebM copy beside it, for browsers without H.264.
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', OUT, '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', '0', '-row-mt', '1', '-deadline', 'good', '-c:a', 'libopus', '-b:a', '96k', OUT.replace(/\.mp4$/, '.webm')]);
-rmSync(work, { recursive: true, force: true });
+if (!process.env.KEEP_WORK) rmSync(work, { recursive: true, force: true }); // KEEP_WORK=1 keeps the pieces, to find which step of the cut a fault comes from
 console.log(`${OUT}: ${secs.toFixed(1)} s`);
