@@ -100,10 +100,11 @@ room. Each line comes from one of her notes. A drawing passes only when every li
 2. **No shine stripes.** No painted white streaks on glass, lacquer, leather or metal. Only water, mirror and glass
    reflect, and they reflect the room, softly.
 3. **Real material at true scale.** Every surface carries its real texture (cement, terrazzo, oak grain, boucle,
-   linen, stone), sized to the room: a cement pit is never the size of a cup, a terrazzo chip never the size of a book.
-4. **Light from one place.** Each room has one light source (its window or light from above). Walls and floor fall off
-   away from it, light lands in pools, and everything that stands has a fading contact shadow. Nothing floats. (This is about walls drawn inside a room; the
-   app's own cement wall behind the screens stays flat and even, as Cat set on Dec 5.)
+   linen, stone), sized to the room. The front-view rooms (chapter rooms and wings) keep today's cement scale (Cat's 1A, Dec 26).
+4. **Light that makes sense.** In the Vault and other rooms drawn in depth, light comes from one place (a window or
+   light from above), falls off across walls and floor and lands in pools. The front-view rooms (chapter rooms and
+   wings) stay evenly lit: Cat saw them lit that way on Dec 26 and kept them as they are (1A). In every room, nothing
+   floats. The app's own cement wall behind the screens stays flat and even, as Cat set on Dec 5.
 5. **Every element earns its place.** Each object says what the room is for or carries its story; filler and
    afterthoughts come out (Cat, Dec 25: "every line should earn its place as art", "details that look like
    afterthoughts").
