@@ -5,6 +5,7 @@ import { GARMENT_NAME } from '../measureFlow';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
 import { ME, formOf, type Account, type Person } from '../account';
 import { DoubleChecks, WrongValue } from './MeasureStepsScreen';
+import { TypeRow } from '../ui/TypeRow';
 
 interface Props {
   account: Account & { people: Person[]; active: string };
@@ -38,6 +39,12 @@ interface Props {
   onExample?: () => void;
   /** Measurements this piece's style doesn't use (a vest has no sleeves, so no arms), left off the list. */
   unused?: MeasurementId[];
+  /** Keeps a number typed straight into the list, in cm (undefined when its box is emptied). */
+  onType?: (id: MeasurementId, cm: number | undefined) => void;
+  /** Every number in a box to type (from Type all at once on the first measuring page, or the link under the list).
+   *  Kept by the app, so it holds when the page is drawn afresh as the numbers come in. */
+  typing?: boolean;
+  onTyping?: (on: boolean) => void;
 }
 
 const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
@@ -48,7 +55,11 @@ const show = (id: string, cm: number, unit: Unit) => fmtMeasure(id, cm, unit);
 /** "a", "a and b", "a, b and c". */
 const andList = (names: string[]) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
-export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, onPhoto, onStyle, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample }: Props) {
+export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, garment, onChooseGarment, onPhoto, onStyle, unit, values, checks, canContinue, onNext, onMeasure, notice, onChangeForm, name = GARMENT_NAME[garment], unused = [], example = [], onMeasureMe, onExample, onType, typing: typingAsked = false, onTyping }: Props) {
+  // Every number in its own box on this one page, for someone who has them already (a round 1 tester, Dec 25: one page
+  // for all the measurements, not back and forth between pages). The height keeps its own page: it is asked in feet
+  // and inches there.
+  const typing = typingAsked && !!onType;
   const form = formOf(account.people.find((p) => p.id === account.active)!);
   // A Black Vest tester was sent to measure her arms, and the list was headed Jacket (pretend-tester walk, Nov 18).
   const fields = fieldsFor(garment, form, values).filter((f) => !unused.includes(f.id));
@@ -103,8 +114,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
               </button>
             </li>
           )}
-          {rows.map((f) => {
+          {/* While typing, the closer fit's own ones have boxes too: the row that adds them is a trip to other pages. */}
+          {(typing ? fields : rows).map((f) => {
             const v = values[f.id];
+            if (typing && onType && f.id !== 'height')
+              return <TypeRow key={f.id} id={f.id} label={worded(f.label, form)} note={f.optional ? 'for a closer fit' : undefined} value={v} unit={unit} error={wrong(f.id)?.message} onType={(cm) => onType(f.id, cm)} />;
             return (
               <li key={f.id}>
                 <button type="button" onClick={() => onMeasure([f.id])}>
@@ -115,7 +129,8 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
               </li>
             );
           })}
-          {extra.length > 0 && !missing.length && (
+          {/* Not while typing: its measurements have boxes of their own then. */}
+          {extra.length > 0 && !missing.length && !typing && (
             <li className="closer">
               <button type="button" onClick={() => onMeasure(extra.map((f) => f.id))}>
                 {/* Which ones, by name (clarity review A5, Nov 22: "Add 2 more" left readers hunting for the two). */}
@@ -124,6 +139,11 @@ export function MeasureScreen({ account, onSwitchPerson, onAddPerson, profile, g
             </li>
           )}
         </ul>
+        {onType && onTyping && (
+          <button type="button" className="later type-toggle" onClick={() => onTyping(!typing)}>
+            {typing ? 'Done typing' : 'Type them all on this page'}
+          </button>
+        )}
         {!problem && <DoubleChecks checks={doubts} />}
         {looks.length > 0 && (
           <div className="second-looks" role="status" aria-labelledby="looks-title">
