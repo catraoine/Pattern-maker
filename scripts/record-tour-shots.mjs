@@ -25,7 +25,7 @@ await ctx.addInitScript(() => { window.__filmTape = true; window.__filmTapeFront
 // The chapter covers (Style's room and its rows) are passed, as the app's own test fixtures do: the film goes straight into each
 // chapter's work.
 await ctx.addInitScript(() => { try { localStorage.setItem('maison-trace-no-covers', '1'); } catch { /* storage off: the cover shows */ } });
-await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = '.eye-dim, .testing-why, .testing-tag { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
+await ctx.addInitScript(() => addEventListener('DOMContentLoaded', () => { const st = document.createElement('style'); st.textContent = 'html:root body .eye-dim:not(.in-picture):not(.in-card), .eye-dim, .testing-why, .testing-tag { display: none !important; } html[data-ground="wall"] .measure-step .measure-entry input { color: #f4efe6 !important; -webkit-text-fill-color: #f4efe6 !important; opacity: 1 !important; font-size: 30px !important; }'; document.head.appendChild(st); }));
 const p = await ctx.newPage();
 // The partner shops' cards for polyester cloth (polyester and poly-cotton) are left out of the film (Cat, Dec 8: "don't show polyester fabrics"):
 // the launch pieces are made in natural cloth. Hidden as they appear, so the cards after them close up.
@@ -489,6 +489,8 @@ if (process.env.TOUR_GRID) {
   await stop('choose');
 } else {
   const chooseMarks = {};
+  // The pointer leaves the blocks before the take, so no tile shows a hover as the page glides under it.
+  await p.mouse.move(2, 2);
   await start();
   const ct0 = Date.now();
   const cmark = (what) => { chooseMarks[what] = Number(((Date.now() - ct0) / 1000).toFixed(2)); writeFileSync(join(OUT, 'choose-marks.json'), JSON.stringify(chooseMarks)); };
