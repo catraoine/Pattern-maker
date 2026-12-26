@@ -371,7 +371,8 @@ function roundTop(t: TopInput): RoundGarment {
     flare: t.hemGirth && hipGirth ? t.hemGirth / hipGirth : 1,
     girth: t.girth,
     armhole,
-    sleeve: t.sleeve ? { lengthCm: t.sleeve.lengthCm, bicepCm: t.sleeve.bicep, hemCm: t.sleeve.hemCm } : undefined,
+    // (Down the arm: a gigot's gathered-up head stands over the shoulder, sleeve.ts.)
+    sleeve: t.sleeve ? { lengthCm: t.sleeve.lengthCm - (t.sleeve.gatheredUp ?? 0), bicepCm: t.sleeve.bicep, hemCm: t.sleeve.hemCm } : undefined,
     opening: opening.length ? { buttons: (t.buttons ?? []).map(cmF) } : undefined,
     vent: t.vent ? { fromCm: cmB(napeY + t.vent.top) } : undefined,
     elastic: false,
