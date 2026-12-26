@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HF** (Dec 25, Cat's 6:38 pm "Ship"): the refined choose page and "Type all at once" on the measuring pages, the gigot sleeve (In testing) and full circle dresses turning in All round, a faster Draw your lines on All round, the phone share sheet for Print downloads, the house pets paused, more house gallery art, learning in the house (owner view) and the Vault bar in the handbook. On top of HE. Rollback = release HE. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HG** (Dec 25, Cat's 7:56 pm "ship"): the four chapter rooms redrawn to the Vault bar in even light, and the How it works films ending on the ivory dress solid on the wall, with door films in the finer rooms. On top of HF. Rollback = release HF. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
