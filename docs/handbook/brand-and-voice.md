@@ -87,6 +87,7 @@
 - Editorial imagery is real photography. No line-drawn people on editorial pages, and **no AI
   people** (the AI-model promo film is parked; Cat is the face).
 - The dress form is the same shape everywhere in the app; menswear keeps its own form.
+- One 3D Maison, mixed method (Dec 26, Cat's 1A 2A 3A on the One 3D Maison sheet): the house is planned as one shared 3D model (rooms at their real places, one library of real pieces), but every still keeps the Vault drawing method (photo surfaces, fine SVG ink lines); the 3D model only supplies real light and smooth camera walks between rooms. A Blender-only tunnel was tested beside the locked Vault tunnel and was softer, so it lost. The locked tunnel stays as drawn. Renders stay on the free cloud machine; nothing is rented without Cat's OK. Test files: project files `creative/one-3d-maison/`.
 
 ## The Vault bar: drawn rooms, art and films (Dec 26)
 
