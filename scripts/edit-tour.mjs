@@ -74,6 +74,20 @@ const END_TURN = Number(process.env.END_TURN ?? 6.6);
 // The dress starts fainter and comes up more solid as it turns (Cat, Dec 11: "Have 3d start more faded and end more
 // opaque"); was 0.4 all through. TURN_O0, TURN_O1 = its strength at the start and the end.
 const TURN_O0 = Number(process.env.TURN_O0 ?? 0.1), TURN_O1 = Number(process.env.TURN_O1 ?? 0.7);
+// TURN_LOOK (Dec 25, Cat: the 3D turn at the end looked lacklustre): 'faint' = the dress screen-blended faintly on the
+// wall (Dec 11 to 25); 'solid' = the dress itself, fully there, standing on the wall with a soft shadow behind it;
+// 'spot' = the dress under a soft spotlight on black. The take is the dress on black, so black becomes see-through;
+// the edge is pulled in 2 px and softened so no dark rim shows against the wall. The shadow fades in with the dress, so no
+// dark shape shows on the wall before it.
+const TURN_LOOK = process.env.TURN_LOOK ?? 'solid'; // Cat's A, Dec 25
+function solidTurn(dur, { tw, top, x }) {
+  const keyed = `scale=${tw}:-2:flags=lanczos,unsharp=5:5:0.8,format=rgba,colorkey=0x000000:0.03:0.10,split[k1][k2];[k2]alphaextract,erosion,erosion,gblur=sigma=1.2[ka];[k1][ka]alphamerge,pad=${W}:${H}:${x}-iw/2:${top}:color=black@0,split[ds][dm]`;
+  const shadow = `[dm]fade=t=in:st=0:d=1.2:alpha=1,alphaextract,boxblur=${Math.round(W / 40)}:2,lutyuv=y=val*0.55,format=gray[sa];color=c=0x14120f:s=${W}x${H}:d=${dur}:r=${FPS},format=rgba[sc];[sc][sa]alphamerge[sh]`;
+  const ground = TURN_LOOK === 'spot'
+    ? `color=c=black:s=${W}x${H}:d=${dur}:r=${FPS},geq=lum='255*0.20*exp(-pow((X-W/2)/(W*(0.16+0.22*Y/H)),2))*min(1,Y/(H*0.15))':cb=128:cr=128,format=rgba[g]`
+    : `[0:v]scale=${W}:${H},format=rgba[g]`;
+  return `${keyed};${shadow};${ground};[g][sh]overlay=${Math.round(W / 45)}:${Math.round(W / 70)}[gs];[ds]fade=t=in:st=0:d=1.2:alpha=1[df];[gs][df]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`;
+}
 async function fadedTurn(dur) {
   const out = join(work, `faded-turn-${k++}.mp4`);
   const wall = await wallPic();
@@ -81,13 +95,17 @@ async function fadedTurn(dur) {
   // far, the very close one "scary"). The crop starts just under the form's neck so no neck shows (Cat: "why did you add
   // neck?"): the form's grey neck is keyed out to black, which the screen blend leaves as bare wall; the take's frame is 1080x1920 on a phone, 1920x1080 on a computer. TURN_CROP=x,y,w,h in take pixels.
   const [cx, cy, cw, ch] = (process.env.TURN_CROP ?? (WIDE ? '560,140,800,920' : '140,350,800,1400')).split(',').map(Number);
+  // The wall is read at the film's 30 frames a second (a still loops at 25 by default, and the solid dress laid on it
+  // then showed every sixth frame twice), and the slowed turn is blended up to 30 rather than padded with repeats (Dec 25).
   // One clean boat neckline drawn over the take's wavy 3D neck edge and the key's flecks (Cat, Dec 15: "Dress collar
   // needs fixing"): scripts/tour/neck-cut.py paints black above a smooth curve, in the crop's pixels. TURN_NECK=cx,half,top,dip.
   const neck = join(work, 'neck-cut.png');
-  execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
+  execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (TURN_LOOK !== 'faint' ? (WIDE ? '404,72,4,36' : '400,104,28,72') /* just the form's neck, so the solid dress keeps its own round shoulders (Cat, Dec 25: the shoulders looked ill drawn) */ : WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
   const [tw, top] = WIDE ? [Math.round(H * 0.9 * cw / ch), Math.round(H * 0.07)] : [Math.round(W * 0.9), Math.round(H * 0.1)];
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '6.0' /* turning slowly round to face front behind the words (Cat, Dec 15) */, '-i', join(SHOTS, 'round.mp4'), '-i', neck,
-    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]`,
+  // The solid dress stands clear of the closing line: lower and smaller on a phone (the line above it), to the right on a computer (the line beside it).
+  const solidAt = TURN_LOOK === 'faint' ? null : WIDE ? { tw: Math.round(H * 0.86 * cw / ch), top: Math.round(H * 0.08), x: Math.round(W * 0.75) } : { tw: Math.round(W * 0.62), top: Math.round(H * 0.3), x: Math.round(W / 2) };
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '6.0' /* turning slowly round to face front behind the words (Cat, Dec 15) */, '-i', join(SHOTS, 'round.mp4'), '-i', neck,
+    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},framerate=fps=${FPS},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,${!solidAt ? `scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]` : solidTurn(dur, solidAt)}`,
     '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '16', out]);
   return out;
 }
@@ -198,7 +216,7 @@ const eased = (stops, i) => {
 // notes: captions, each [picture, when it fades in, when it fades out], so a first-time viewer knows what each tap does.
 // onWall: the take is of one of the app's wall screens (the measuring pages, What to make), shown whole on the film's
 // wall; otherwise the take is a black screen, set on the wall as a screen (SCREEN).
-async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, sink = 0, crop = SHOT_CROP[shot] }) {
+async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zoom = [1, 1], at = [0.5, 0.5], cam, frame, tint, fadeIn = 0, fadeOut = 0, over, overIn = 0.4, overAt = 0, overs = [], notes = [], cards = [], strip, reverse = false, lift, drop, pan, darken, bold, soft, glow, onWall = false, sink = 0, crop = SHOT_CROP[shot], hold = 0 }) {
   // A screen on the wall is cut to what it shows (crop), so no band of black is laid over it (Cat, Dec 8: "a big dumb"
   // black band, left over from where the narration used to sit).
   const edge = frame && onWall ? await mask(frame, onWall) : undefined;
@@ -226,7 +244,8 @@ async function piece({ shot, src, slide = 0, still, from = 0, dur, speed = 1, zo
   const [z0, z1] = zoom;
   const z = cam ? eased(cam, 1) : `(${z0}+(${z1 - z0})*on/${frames})`;
   const [ax, ay] = cam ? [eased(cam, 2), eased(cam, 3)] : at;
-  let v = `[0:v]setpts=(PTS-STARTPTS)/${speed},fps=${FPS},scale=${2 * W}:${2 * H},zoompan=z='${z}':x='max(0,min(iw-iw/zoom,(${ax})*iw-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${ay})*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${FPS},trim=end_frame=${frames},setsar=1${reverse ? ',reverse' : ''}`;
+  // hold: the take's last frame held still that long at the end of the piece (a choice the app moves on from too quickly to read).
+  let v = `[0:v]${hold ? `trim=duration=${((dur - hold) * speed).toFixed(3)},` : ''}setpts=(PTS-STARTPTS)/${speed},${hold ? `tpad=stop_mode=clone:stop_duration=${(hold + 0.2).toFixed(2)},` : ''}fps=${FPS},scale=${2 * W}:${2 * H},zoompan=z='${z}':x='max(0,min(iw-iw/zoom,(${ax})*iw-iw/zoom/2))':y='max(0,min(ih-ih/zoom,(${ay})*ih-ih/zoom/2))':d=1:s=${W}x${H}:fps=${FPS},trim=end_frame=${frames},setsar=1${reverse ? ',reverse' : ''}`;
   // bold: thin dark lines on light paper thickened, so a pattern sheet's lines read at film size (dark-on-light only:
   // on black it would thin light lines).
   if (bold) v = v.replace(`scale=${2 * W}:${2 * H},`, `scale=${2 * W}:${2 * H},erosion,`);
@@ -331,7 +350,9 @@ const MARKS = existsSync(join(SHOTS, 'marks.json')) ? JSON.parse(readFileSync(jo
 const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as the Cut row opens, not on the Shape summary (Fable, Nov 15) */ : Number(process.env.JOURNEY_FROM ?? 2.1);
 // It ends before the Fabric step: the swatch grid looked strange in the film, so the fabric shop's own cards stand in for
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
-const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
+// A phone take from the folding Style rows (Dec 25) marks the waist row: it ends once the waist is dropped, before the
+// summary that shows the darts row, and holds Dropped still (STYLE_LAST_HOLD) so the pick can be seen.
+const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.waist != null ? MARKS.questions - 1.5 /* the page starts to fold back to the summary (with the Darts row) 0.2 s after Dropped is tapped, 1.4 s before this mark */ : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
 const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? (WIDE ? 2.7 : 1.8 /* the phone's shorter journey at a pace that leaves time to read Pick every detail. (Dec 15) */))) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
@@ -417,7 +438,11 @@ function styleGaps() {
   // (Fable's review, Nov 15).
   // The second goes through black, as the computer's does: from the whole screen to just the form a dissolve would
   // show two dresses.
-  return [[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black]);
+  // The folding rows open Darts by themselves after the cut is picked: dissolve from the picked cut to the waist row.
+  // The cut is tapped 1.3 s before the waist mark (the recorder holds each tap that long) and Darts opens 0.2 s after it.
+  // The picked Waist seam shows only 0.2 s before Darts opens, so it is held still for 1 s (the dissolve takes part of it).
+  const darts = MARKS.cut != null && MARKS.waist != null ? [[MARKS.waist - 1.3, MARKS.waist + 0.65 /* the waist row is up 0.6 s after the mark */, false, 1.0]] : [];
+  return [...darts, ...[[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black])];
 }
 // The dress turning all round, Seams meet. Hem sits level. (Cat, Dec 9: "scene too long"; it was 8.8 s).
 const TURN_DUR = Number(process.env.TURN_DUR ?? 5.6);
@@ -437,12 +462,15 @@ const styleJourney = async () => {
   for (const [end, next] of cuts) { parts.push([s0, end]); s0 = next; }
   // Each gap's way across: through black (true) or a dissolve.
   const black = cuts.map(([, , b]) => !!b);
+  const holds = cuts.map(([, , , h]) => h ?? 0);
+  if (!WIDE && MARKS.waist != null) holds[cuts.length] = Number(process.env.STYLE_LAST_HOLD ?? 0.8);
   parts.push([s0, JOURNEY.to]);
   const camAt = (t) => { const u = (t - JOURNEY.from) / (JOURNEY.to - JOURNEY.from); return STYLE_CAM.length > 1 ? [STYLE_CAM[0][1] + (STYLE_CAM[1][1] - STYLE_CAM[0][1]) * u, 0.5, STYLE_CAM[0][3] + (STYLE_CAM[1][3] - STYLE_CAM[0][3]) * u] : [1, 0.5, 0.5]; };
   const liftAt = JOURNEY.from + (JOURNEY.dur - 2.4) * speed;
   const pieces = [];
   for (const [i, [a, b]] of parts.entries()) {
-    const dur = Math.round(((b - a) / speed) * 100) / 100;
+    const hold = holds[i] ?? 0;
+    const dur = Math.round(((b - a) / speed + hold) * 100) / 100;
     const inPart = (t) => (t - a) / speed;
     // A line that runs on past the part's end stays fully up to it, so the dissolve hands it over unbroken; a band
     // that starts the journey is already up as the page fades in, so the app's header never shows (Fable, Nov 15).
@@ -455,7 +483,7 @@ const styleJourney = async () => {
     const lifting = LIFT && liftAt < b ? { lift: [LIFT, inPart(liftAt), 1.6] } : {};
     // On a computer the drawing comes up centred on black, away from where the dress stood beside the steps, so a
     // dissolve would show two dresses: it goes through a short fade to black instead.
-    pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting }));
+    pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting, hold }));
   }
   let out = pieces[0];
   for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : 0.6);
@@ -787,7 +815,7 @@ async function note(line0, where) {
   if (hands[key]) return hands[key];
   // Beside lines a little higher than before (Dec 18): with the stand form at the welcome's size the tape slides in at
   // its waist, under "Measure once." rather than through it (BESIDE_TOP=401 was where they sat).
-  const pos = beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : HAND.css;
+  const pos = beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? (TURN_LOOK === 'faint' ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : WIDE ? 'left:4%;right:50%;top:40%;text-align:center' : 'left:0;right:0;top:5%;text-align:center' /* clear of the solid dress (Dec 25) */) : HAND.css;
   const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
