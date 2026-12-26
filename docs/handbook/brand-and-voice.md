@@ -118,6 +118,12 @@ room. Each line comes from one of her notes. A drawing passes only when every li
 10. **No blur.** Crisp at full size: no blur filter over a drawn object, no upscaled still.
 11. **No flicker in films.** The film shimmer check passes (playbook `vault-bar-check.md`), the camera moves
     cinematically, and words stay on screen long enough to read.
+12. **No stamped foliage (Cat, Dec 26: "green plant not refined enough, can we set a pixel min").** Plants, flowers and
+    any mass of small things (moss, ivy, blossom, reeds) are drawn leaf by leaf, across the whole app and every film:
+    each leaf or petal is a real outline (pointed, lobed or strap-shaped, edged in a deeper shade of its own colour),
+    at least 6 px long at phone size (the picture as it shows on a 390 px wide screen), in at least three sizes and
+    turned at different angles. No circles, dots or one repeated stamp (disc, star). Where leaves would fall under
+    6 px, the mass is drawn as one shaped clump with a leafy edge and light and shade inside, never as dots.
 
 How it's checked: `playbooks/vault-bar-check.md` in project files, run by the owning thread before any still, sheet
 or film reaches Cat. Owner of the bar and the house-wide audit: Creative: Raise every room to Vault standard.
