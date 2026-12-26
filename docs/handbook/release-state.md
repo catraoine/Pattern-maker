@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HE** (Dec 25, Cat's 10:08 am "Ship"): the composition audit picks (one design system, words under Next on its edge, "Measuring you for womenswear", even line endings, framed eye, one button family, wall darkening to its edges, soft word blur, pearl-pin slider), the finer house rooms (sphynx and bearded dragon, dusk light, day and night Sew window) and the house gallery of public domain art in the Print and Sew frames. On top of HD. Rollback = release HD. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HF** (Dec 25, Cat's 6:38 pm "Ship"): the refined choose page and "Type all at once" on the measuring pages, the gigot sleeve (In testing) and full circle dresses turning in All round, a faster Draw your lines on All round, the phone share sheet for Print downloads, the house pets paused, more house gallery art, learning in the house (owner view) and the Vault bar in the handbook. On top of HE. Rollback = release HE. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
