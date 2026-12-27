@@ -125,6 +125,10 @@ room. Each line comes from one of her notes. A drawing passes only when every li
     at least 6 px long at phone size (the picture as it shows on a 390 px wide screen), in at least three sizes and
     turned at different angles. No circles, dots or one repeated stamp (disc, star). Where leaves would fall under
     6 px, the mass is drawn as one shaped clump with a leafy edge and light and shade inside, never as dots.
+13. **No stone left unturned (Cat, Dec 26: "every detail must be considered if including").** Every object in a
+    room or film is fully considered: drawn from a real reference with all its parts, at the level of the silver
+    shears in Cat's own making film (both blades, the pivot screw, the finger and thumb bows, the steel's shine in
+    drawn hairlines), or left out. A flat shape, a scribble or a token stand-in for an object fails, however small.
 
 How it's checked: `playbooks/vault-bar-check.md` in project files, run by the owning thread before any still, sheet
 or film reaches Cat. Owner of the bar and the house-wide audit: Creative: Raise every room to Vault standard.
