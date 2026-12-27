@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HH** (Dec 26, Cat's 10:35 am "Ship"): the rooms seen through the open doors (house and welcome journey) match the redrawn rooms, and the handbook records the One 3D Maison picks. On top of HG. Rollback = release HG. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HI** (Dec 27, Cat's 11:37 am "Ship"): the How it works films re-recorded after HF (new choose page, calm room cuts, black sewing machine) with all 8 chapter door films re-rendered, the black sewing machine back in Sew (day, night and door), a welcome walk double tap that no longer skips a page, and Vault bar rule 13. On top of HH. Rollback = release HH. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
