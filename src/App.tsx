@@ -1418,21 +1418,21 @@ export default function App() {
                     <RoomSecrets room="style-cover" onRail={openClosetFromRail} />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.568, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
+                    <NoteTag id="style" at={[0.5598, 0.3681]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.648, 0.29]} label="The tag on the form" stands={[100, 'the form']} pinned />
+                  <NoteTag id="measure" at={[0.5888, 0.3651]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
                   <>
                     <RoomGallery wall="print" />
-                    <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                    <NoteTag id="print" at={[0.5853, 0.6393]} label="The tag on the print table" stands={[100, 'the print table']} />
                   </>
                 ) : (
                   <>
                     {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
                     <RoomGallery wall="sew" />
                     <RoomSecrets room="sew-cover" />
-                    <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                    <NoteTag id="sew" at={[0.4556, 0.6918]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
                 )}
                 </>

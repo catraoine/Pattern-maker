@@ -332,10 +332,10 @@
 /* E + C on the art (Cat's 8A): the art's glass is the tap, the note sticks on its top right corner, faded. */
 .room-art {
   position: absolute;
-  left: 6.4%;
-  top: 4.1%;
-  width: 42.7%;
-  height: 56.5%;
+  left: 11.63%;
+  top: 15.07%;
+  width: 37.58%;
+  height: 49.72%;
   padding: 0;
   border: 0;
   background: none;
@@ -347,9 +347,9 @@
 }
 .art-note {
   position: absolute;
-  left: 36.5%;
-  top: 6.2%;
-  width: 10.5%;
+  left: 38.12%;
+  top: 16.92%;
+  width: 9.24%;
   pointer-events: none;
   opacity: 0.8;
   rotate: 5deg;
