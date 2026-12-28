@@ -129,6 +129,9 @@ room. Each line comes from one of her notes. A drawing passes only when every li
     room or film is fully considered: drawn from a real reference with all its parts, at the level of the silver
     shears in Cat's own making film (both blades, the pivot screw, the finger and thumb bows, the steel's shine in
     drawn hairlines), or left out. A flat shape, a scribble or a token stand-in for an object fails, however small.
+    Scale is part of it (Cat, Dec 27: "we must perfect scale"): every object sits at true size against the room, a
+    person and the other objects, and each room is framed wide enough that floor, walls and ceiling read as a room,
+    not a close-up of one object. A change to how a room is framed in the app is shown to Cat before and after.
 
 How it's checked: `playbooks/vault-bar-check.md` in project files, run by the owning thread before any still, sheet
 or film reaches Cat. Owner of the bar and the house-wide audit: Creative: Raise every room to Vault standard.
