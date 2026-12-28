@@ -34,7 +34,7 @@ export default async (req: Request, context: { ip?: string }) => {
     let allowance: Allowance = 'ok';
     try {
       // A fit tester's code (sent from Your account) counts them in the testers' own, larger allowance.
-      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES'), blobCounts('wrong-code-limits'), visitorId(context.ip));
+      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES'), blobCounts('wrong-code-limits'), visitorId(context.ip), 'fit-words');
       allowance = tester
         ? await takeAllowance(blobCounts('fit-words-limits'), visitorId(context.ip), new Date(), TESTER_CAPS, TESTER_POOL)
         : await takeAllowance(blobCounts('fit-words-limits'), visitorId(context.ip));

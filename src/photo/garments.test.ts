@@ -5,7 +5,7 @@ import { EXAMPLE_VALUES } from '../measurements';
 import { styleOnly } from './feedbackStyle';
 import { skirtDetailOf } from '../engine/skirtVolume';
 import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
-import type { PhotoReading, TopReading } from './types';
+import type { PhotoMeasures, PhotoReading, TopReading } from './types';
 
 const top: TopReading = {
   fit: { value: 'regular', confidence: 'medium' },
@@ -204,7 +204,9 @@ describe("a photo's exact sizes", () => {
 
   it("leaves the wearer's measurements out of the style sent with a \"Did we read it right?\" answer", () => {
     // The policy says that answer carries no measurements; sizes set on her body would give them back.
-    const all = { ...read, measures: { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, breakCm: 20, buttons: 3, buttonGapCm: 10 } };
+    // Every size a photo can read, so a new one that is scaled to her body can't slip past (the type asks for all).
+    const every: Required<PhotoMeasures> = { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, outerHemFullness: 1.2, breakCm: 20, buttons: 3, buttonGapCm: 10, shoulderOutCm: 2, yokeAtCm: 12, buttonSizeCm: 2, collarPointCm: 7, lapelWidthCm: 8, notchCm: 3 };
+    const all = { ...read, measures: every };
     const her = { waist_to_floor: 104, arm_length: 60, full_bust: 92, full_hip: 100, waist_to_knee: 58, front_hps_to_waist: 44 };
     const other = { waist_to_floor: 106, arm_length: 63, full_bust: 95, full_hip: 103, waist_to_knee: 60, front_hps_to_waist: 46 };
     for (const g of ['top', 'dress', 'trousers', 'jacket', 'coat'] as const) {

@@ -300,4 +300,11 @@ describe('gigot sleeves', () => {
     const puff = (volume?: number) => draftSleeve(b, arms, { ...style, length: 'short', shape: 'puff', fit: 'regular', ...(volume ? { volume } : {}) });
     expect(puff(2.4).bicep).toBeGreaterThan(puff().bicep * 1.5);
   });
+  it("keeps a Subtle puff lower and narrower than the period one", () => {
+    const puff = (volume?: number) => draftSleeve(b, arms, { ...style, length: 'short', shape: 'puff', fit: 'regular', ...(volume ? { volume } : {}) });
+    expect(puff(1.2).bicep).toBeLessThan(puff().bicep);
+    expect(puff(1.2).capHeight).toBeLessThan(puff().capHeight);
+    // Runway still stands well above the period puff.
+    expect(puff(2.6).capHeight).toBeGreaterThan(puff().capHeight + 3);
+  });
 });
