@@ -46,9 +46,9 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   // public/rooms/sew.webp (square crop of the Sew room hold), drawn finer Dec 25: the window runs down the left, the
   // machine sits mid-table and the pincushion at the table's right end, past the thread.
   'sew-cover': [
-    { kind: 'window', label: 'The window', box: [-0.0667, -0.2787, 0.2726, 1.1312], stands: [0, 'wall'] },
-    { kind: 'pin', label: 'The pincushion', box: [0.8869, 0.5532, 0.0381, 0.0381], stands: [100, 'the sewing table'] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.5743, 0.4415, 0.2412, 0.1491], stands: [100, 'the sewing table'] },
+    { kind: 'window', label: 'The window', box: [-0.0667, -0.1104, 0.2355, 0.977], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.8504, 0.608, 0.0329, 0.0329], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.5804, 0.5116, 0.2083, 0.1288], stands: [100, 'the sewing table'] },
   ],
 };
 

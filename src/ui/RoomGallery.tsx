@@ -11,8 +11,8 @@ type Box = [number, number, number, number]; // left, top, width, height, as fra
 // finer rooms, Dec 25). Print's is the whole mat (each picture brings its own mat colour and margin, so squarer pieces fill
 // more of it); Sew's is the opening itself.
 const FRAME: Record<GalleryWall, Box> = {
-  print: [340.7 / 900, 280.1 / 900, 249.3 / 900, 142.3 / 900],
-  sew: [752.9 / 900, 147.5 / 900, 88.0 / 900, 172.6 / 900],
+  print: [381.0 / 900, 360.0 / 900, 215.4 / 900, 122.9 / 900],
+  sew: [726.2 / 900, 244.7 / 900, 76.0 / 900, 149.0 / 900],
 };
 
 const NOW = (wall: GalleryWall) => `maison-trace-gallery-${wall}`; // this visit's piece (sessionStorage)

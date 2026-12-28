@@ -1425,14 +1425,14 @@ export default function App() {
                 ) : cover === 'export' ? (
                   <>
                     <RoomGallery wall="print" />
-                    <NoteTag id="print" at={[0.4914, 0.5316]} label="The tag on the print table" stands={[100, 'the print table']} />
+                    <NoteTag id="print" at={[0.5208, 0.5903]} label="The tag on the print table" stands={[100, 'the print table']} />
                   </>
                 ) : (
                   <>
                     {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
                     <RoomGallery wall="sew" />
                     <RoomSecrets room="sew-cover" />
-                    <NoteTag id="sew" at={[0.4596, 0.6039]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                    <NoteTag id="sew" at={[0.4813, 0.6519]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
                   </>
                 )}
                 </>
