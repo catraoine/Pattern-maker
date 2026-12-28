@@ -499,6 +499,10 @@ export function smoothFold({ centre, seams, B, res }: Pick<DrapeState, 'centre' 
       const held = new Set<number>();
       if (p.pc.meta.tier && !knob('__tierHemFree')) for (const i of (p.mesh.runs.hem ?? []).flat()) if (sewnAll.has(p.base + i)) held.add(i);
       if (topCentre && !knob('__topWaistFree')) for (const g of toPeplum) if (g >= p.base && g < p.base + pts.length) held.add(g - p.base);
+      // (Nor a top's neck edge where it runs down beside the centre, a plunge's V: smoothed with the cloth beside it, its
+      // last 8 cm were drawn out to the middle of the band, 1.7 to 2.4 cm off the centre where it is cut 0.5 to 2.3, so
+      // the V read as a slot with a blunt tip, Cat Dec 5.)
+      if (topCentre && !knob('__vNeckFree')) for (const i of (p.mesh.runs.neck ?? []).flat()) held.add(i);
       const band = (i: number) => Math.abs(pts[i].x) < (knob('__foldBand') ?? 2.5) && !onC.has(p.base + i) && pts[i].y > yTop && pts[i].y < ventTop && !held.has(i);
       for (let it = 0; it < (knob('__foldIt') ?? 6); it++)
         pts.forEach((_, i) => {

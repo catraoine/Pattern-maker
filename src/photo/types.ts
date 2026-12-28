@@ -35,7 +35,7 @@ export interface TopReading {
   fit: Pick<'fitted' | 'regular' | 'relaxed'>;
   neckline: 'crew' | 'scoop' | 'v' | 'square' | 'boat' | 'one_shoulder' | 'cowl' | 'strapless' | 'sweetheart' | 'cami' | 'halter';
   sleeve: 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
-  sleeveShape: 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter';
+  sleeveShape: 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter' | 'bell' | 'trumpet' | 'lantern' | 'gigot';
   length: 'cropped' | 'waist' | 'high_hip' | 'hip' | 'tunic';
   seams: 'darts' | 'princess' | 'none';
   opening: 'back' | 'front_buttons' | 'wrap';

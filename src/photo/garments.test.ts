@@ -282,3 +282,18 @@ describe('shapes the reader learnt from the retail photo set', () => {
     expect(isTrousers(c) && c.legCm).toBeUndefined();
   });
 });
+
+// The retail photo set (Dec 27): bell and trumpet sleeves the reader had no words for, though the app makes them.
+describe('sleeve shapes the reader learnt from the retail photo set', () => {
+  const blouse = (sleeve: TopReading['sleeve'], sleeveShape: TopReading['sleeveShape']): PhotoReading => ({ ...dress, garment: 'top', top: { ...top, sleeve, sleeveShape } });
+  it('carries bell and trumpet sleeves through to the top', () => {
+    for (const shape of ['bell', 'trumpet', 'lantern', 'gigot'] as const) {
+      const c = choicesFor(blouse('long', shape), 'top');
+      expect(isBodice(c) && c.sleeveShape).toBe(shape);
+    }
+  });
+  it('falls back to a shape the length allows', () => {
+    const c = choicesFor(blouse('elbow', 'trumpet'), 'top');
+    expect(isBodice(c) && c.sleeveShape).not.toBe('trumpet');
+  });
+});
