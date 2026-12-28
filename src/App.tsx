@@ -1421,7 +1421,7 @@ export default function App() {
                     <NoteTag id="style" at={[0.5689, 0.2791]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.6707, 0.2773]} label="The tag on the form" stands={[100, 'the form']} pinned />
+                  <NoteTag id="measure" at={[0.593, 0.2773]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
                   <>
                     <RoomGallery wall="print" />
