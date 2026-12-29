@@ -82,7 +82,8 @@ export function testerStepNote(step: { title: string; text: string }): string | 
   for (const [re, words] of SKIPS) {
     if (!re.test(step.text)) continue;
     const [what, how] = pair(words);
-    says.push(`In muslin, leave out ${what}${how ? `: ${how}` : ''}.`);
+    // "For your fit test" like the other notes: three names for one thing (muslin, toile, fit test) read as three things (tools walk, Dec 29).
+    says.push(`For your fit test, leave out ${what}${how ? `: ${how}` : ''}.`);
   }
   if (!says.length) return undefined;
   return says.map((s) => s[0].toUpperCase() + s.slice(1)).join(' ');

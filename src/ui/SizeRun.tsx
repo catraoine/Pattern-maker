@@ -86,10 +86,10 @@ export function SizeRun({ garment, values, draftAt, title, fileBase, width, nap,
             </button>
           ))}
         </div>
-        <span className="small">Sizes down</span>
-        {count(down, setDown, 'Sizes down')}
-        <span className="small">up</span>
-        {count(up, setUp, 'Sizes up')}
+        {/* Each stepper keeps its own words beside it: wrapped loose, "Sizes down" landed on the steps row and the second
+            stepper had no name (tools walk, Dec 29). */}
+        <span className="row sizerun-count"><span className="small">Sizes down</span>{count(down, setDown, 'Sizes down')}</span>
+        <span className="row sizerun-count"><span className="small">Sizes up</span>{count(up, setUp, 'Sizes up')}</span>
       </div>
       <div className="nests">
         {nest.map((n) => (

@@ -12,7 +12,7 @@ describe('a fit tester\'s line on a step that muslin changes', () => {
     expect(testerStepNote({ title: 'Make the back welt pockets', text: 'Mark the welt.' })).toMatch(/leave out the welt pockets: chalk where they go/);
   });
   it('says what to do in place of French seams and horsehair braid', () => {
-    expect(testerStepNote({ title: 'Sew the side seams', text: 'Sew French seams.' })).toMatch(/In muslin, leave out the French seams: sew plain seams/);
+    expect(testerStepNote({ title: 'Sew the side seams', text: 'Sew French seams.' })).toMatch(/For your fit test, leave out the French seams: sew plain seams/);
     expect(testerStepNote({ title: 'Hem the peplum', text: 'Lay the horsehair braid along the hem.' })).toMatch(/leave out the horsehair braid/);
   });
   it('leaves a pocket lining alone: it is part of the pocket, sewn in muslin too', () => {
