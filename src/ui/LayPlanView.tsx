@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { type Lay, widthWords } from '../engine/layplan';
+import { type Lay, layLabelSize, widthWords } from '../engine/layplan';
 import { PrintKind, printImage, printTileCm } from '../engine/prints';
 import { TintFilter, tileUrl } from './FabricFill';
 
@@ -19,7 +19,7 @@ export function LayPlanView({ lay, cloth = 'default', tint, print, size: showSiz
   const L = lay.length + 4;
   const H = lay.across;
   const pts = (ps: { x: number; y: number }[]) => ps.map((q) => `${(q.y + 2).toFixed(2)},${q.x.toFixed(2)}`).join(' ');
-  const size = Math.max(1.6, Math.min(2.4, L / 60));
+  const size = layLabelSize(lay);
   const shown = print && print.kind !== 'plain' ? print : undefined;
   const printTile = shown ? printTileCm(shown.kind, shown.repeat, shown.stripes) : TILE;
   // A motif in the middle of the front: the first front piece cut, else the first piece.

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
+import { ExampleBody, whoseNumbers } from '../ui/exampleBody';
 import { layout } from '../engine/export';
 import { LingerieDraft, LingerieFit, LingerieMeasurements, isSwim, lingerieMissing } from '../engine/lingerie';
 import { STRETCH_TEST } from '../engine/tee';
@@ -64,6 +65,7 @@ const WARNINGS: Record<string, string> = {
 
 export function LingerieStyleScreen({ onPhoto, photo, choices, onChoices: setChoices, onChooseGarment, values, draft, error, onEditMeasurements, onNext, saveState, onSave, onAccount, fabric, onFabric, mode = 'all', onMode }: Props) {
   const undo = useUndo(choices, setChoices);
+  const example = useContext(ExampleBody);
   const onChoices = undo.change;
   const pieces = useMemo(() => draft?.pieces ?? [], [draft]);
   const sheet = useMemo(() => (draft ? layout(pieces, '', [], undefined, { upright: true }) : undefined), [draft, pieces]);
@@ -176,7 +178,7 @@ export function LingerieStyleScreen({ onPhoto, photo, choices, onChoices: setCho
           {draft && sheet && <PatternPane><PatternPreview paper sheet={sheet} label={`Pattern pieces for ${title.toLowerCase()}`} /></PatternPane>}
           <UndoToast undo={undo} />
         </div>
-        <p className="muted small">Drafted to your measurements as you choose.</p>
+        <p className="muted small">The pattern is drafted again each time you choose.</p>
         {/* On the first step only, with the way to fix it (as on the top's Style, EH walk). */}
         <OnFirstStep>
           {draft?.warnings.map((w) => (
@@ -194,7 +196,7 @@ export function LingerieStyleScreen({ onPhoto, photo, choices, onChoices: setCho
         <h2 id="sum">Summary</h2>
         <div className="sumgrid">
           <span />
-          <span className="muted">You</span>
+          <span className="muted">{whoseNumbers(example)}</span>
           <span className="muted">Cut</span>
           {rows
             .filter(([, , cut]) => cut !== undefined)

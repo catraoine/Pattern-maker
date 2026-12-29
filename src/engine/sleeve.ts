@@ -16,7 +16,7 @@ import { DraftError } from './skirt';
 import { DROP, RaglanYoke, SHAPES_FOR_LENGTH, SleeveCut } from './sleeveCut';
 import { TRUMPET_ELBOW, TRUMPET_FLARE_MIN, flareHem, isFlared, trumpetSpread } from './sleeveFlare';
 import { LANTERN_AT, lanternBottom, lanternHem, lanternRound } from './sleeveLantern';
-import { GIGOT_CROWN_MAX, GIGOT_ELBOW, gigotHem, gigotRaise, gigotVolume } from './sleeveGigot';
+import { GIGOT_CROWN_MAX, GIGOT_ELBOW, gigotHem, gigotRaise, gigotVolume, puffRaise } from './sleeveGigot';
 
 export type SleeveLength = 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
 /** 'tailored' is the two-piece sleeve of a jacket or coat: long only, and not offered on a bodice. */
@@ -390,7 +390,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     if (shape === 'puff') {
       // A puff sleeve's crown is raised for the fullness and gathered in.
       const base = solve(m.upper_arm! + ease.bicep);
-      return solve(w, Math.min(depth * 1.05, base.h + (s.volume ? gigotRaise(s.volume) : full ? 7 : 4)));
+      return solve(w, Math.min(depth * 1.05, base.h + (s.volume ? puffRaise(gigotVolume(s.fullness, s.volume)) : full ? 7 : 4)));
     }
     if (gigot) {
       // A gigot's head stands taller still, as it did in the 1890s, over a crown gathered in between the notches.

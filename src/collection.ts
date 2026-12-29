@@ -120,7 +120,7 @@ export const COLLECTION: HouseLook[] = [
     line: 'A sleeveless mini shift, with a little room at the bust and a hem that flares just enough.',
     fabric: 'Blush wool crepe',
     garment: 'dress',
-    choices: dress('regular', { neckline: 'crew', sleeve: 'none', darts: 'bust', bustDart: 'french', bustEase: 5, shiftBack: 'shaped' }, { silhouette: 'straight', length: 'mini', noSeam: 'shift', flareCm: 4 }),
+    choices: dress('regular', { neckline: 'crew', sleeve: 'none', darts: 'bust', bustDart: 'french', bustEase: 5, shiftBack: 'shaped', neckLower: 1 }, { silhouette: 'straight', length: 'mini', noSeam: 'shift', flareCm: 4 }),
     // Lined to the hem, the neck and armholes finished with the lining and a deep hand-stitched hem (linedShift.ts).
     finish: { bodiceEdges: 'lined' },
   },
@@ -374,10 +374,46 @@ export function lookValues(look: HouseLook, values: MeasurementValues): { values
  *  name (fit tester walk, Nov 14). Undefined when there is nothing to size again. */
 export function lookResized(garment: Garment, current: PatternChoices, values: MeasurementValues): ({ garment: Garment } & Record<string, unknown>) | undefined {
   const now = JSON.stringify(canon(current));
+  // Compared without the house's own settings, so a look saved before the house changed one is still sized again.
+  const bare = JSON.stringify(canon(houseless(current)));
   for (const look of COLLECTION) {
-    if (look.garment !== garment || !lookValues(look, values).own || JSON.stringify(canon(lookChoices(look, EXAMPLE_BODY))) !== now) continue;
+    if (look.garment !== garment || !lookValues(look, values).own || JSON.stringify(canon(houseless(lookChoices(look, EXAMPLE_BODY)))) !== bare) continue;
     const mine = lookChoices(look, values);
     return JSON.stringify(canon(mine)) === now ? undefined : choicesPatch(garment, mine);
+  }
+  return undefined;
+}
+
+/** A look's settings that the house sets and no control in Style does (the Blush Shift's neck, cut 1 cm lower). */
+const HOUSE_SET = ['neckLower'] as const;
+const topOf = (c: PatternChoices): BodiceChoices | undefined => (isDress(c) ? c.bodice : isBodice(c) ? (c as unknown as BodiceChoices) : undefined);
+
+/** The choices without the house's own settings. Work saved before the house changed one has the old value or none,
+ *  and it is still the look: a Blush Shift saved before its neck was lowered read "Your dress" and kept the old neck
+ *  (code review, Dec 29). */
+function houseless(c: PatternChoices): PatternChoices {
+  const top = topOf(c);
+  if (!top) return c;
+  const bare = Object.fromEntries(Object.entries(top).filter(([k]) => !(HOUSE_SET as readonly string[]).includes(k))) as unknown as BodiceChoices;
+  return (isDress(c) ? { ...c, bodice: bare } : bare) as unknown as PatternChoices;
+}
+
+/** Saved work that is still a look, brought up to the look as the house cuts it now: only the house's own settings
+ *  change, and the maker's length and measurements stay. Undefined when it is not a look any more or is already up to
+ *  date. So a round 2 tester who opens the shift she saved in round 1 sews the neck Cat picked for round 2. */
+export function lookRenewed(garment: Garment, current: PatternChoices, values: MeasurementValues): ({ garment: Garment } & Record<string, unknown>) | undefined {
+  const bare = (c: PatternChoices) => JSON.stringify(canon(lengthless(garment, houseless(c))));
+  const want = bare(current);
+  const mine = topOf(current);
+  if (!mine) return undefined;
+  for (const look of COLLECTION) {
+    if (look.garment !== garment) continue;
+    const made = lookChoices(look, lookValues(look, values).values);
+    const house = topOf(made) as Record<string, unknown> | undefined;
+    if (!house || bare(made) !== want) continue;
+    if (HOUSE_SET.every((k) => house[k] === (mine as unknown as Record<string, unknown>)[k])) return undefined;
+    const top = { ...houseless(mine as unknown as PatternChoices), ...Object.fromEntries(HOUSE_SET.filter((k) => house[k] !== undefined).map((k) => [k, house[k]])) } as unknown as BodiceChoices;
+    return choicesPatch(garment, (isDress(current) ? { ...current, bodice: top } : top) as unknown as PatternChoices);
   }
   return undefined;
 }
@@ -426,8 +462,10 @@ export const FIT_TEST_PIECES: { look: string; name: string }[] = [
  *  description; Cat, Nov 12). Undefined once any option is changed, but not the length: a Blush Shift tester who
  *  dragged her hem to above the knee saw "Your dress" where "Blush Shift" had been (testers, Nov 17). */
 export function lookNameOf(garment: Garment, current: PatternChoices, values: MeasurementValues): string | undefined {
-  const want = JSON.stringify(canon(lengthless(garment, current)));
-  return COLLECTION.find((look) => look.garment === garment && JSON.stringify(canon(lengthless(garment, lookChoices(look, lookValues(look, values).values)))) === want)?.name;
+  // Nor the house's own settings: work saved before the house changed one is still the look (see lookRenewed).
+  const bare = (c: PatternChoices) => JSON.stringify(canon(lengthless(garment, houseless(c))));
+  const want = bare(current);
+  return COLLECTION.find((look) => look.garment === garment && bare(lookChoices(look, lookValues(look, values).values)) === want)?.name;
 }
 
 /** The look's technical flat, drafted to the given measurements; undefined if it can't be drafted for them. */

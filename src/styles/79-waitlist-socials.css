@@ -8,13 +8,15 @@
   gap: 4px;
   margin: 0 0 2px;
 }
-html[data-welcome='wall'] .waitlist-page .social-links a {
+/* Specific enough to beat the wall's link colour (html[data-ground='wall'] .main :is(... a ...)). */
+html .main .waitlist-page .social-links a[href][title] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 36px;
   height: 36px;
-  /* The fine print's ink, set here as the page's link colour is a pale cream meant for the dark wall. */
+  /* The fine print's ink, set here as the page's link colour is a pale cream meant for the dark wall. Not tied to
+     the welcome wall: the waitlist page is its own step, and there the marks came out cream on the cream card. */
   color: #4b4232;
   border-radius: 50%;
   transition: color 0.2s, background-color 0.2s;
@@ -23,8 +25,8 @@ html[data-welcome='wall'] .waitlist-page .social-links a {
   width: 20px;
   height: 20px;
 }
-html[data-welcome='wall'] .waitlist-page .social-links a:hover,
-html[data-welcome='wall'] .waitlist-page .social-links a:focus-visible {
+html .main .waitlist-page .social-links a[href][title]:hover,
+html .main .waitlist-page .social-links a[href][title]:focus-visible {
   color: #1d1912;
   background: rgba(29, 25, 18, 0.07);
 }

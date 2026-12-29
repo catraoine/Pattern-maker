@@ -303,7 +303,7 @@ export function RangeStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           )}
           <UndoToast undo={undo} />
         </div>
-        <p className="muted small">Drafted to your measurements as you choose. In testing: tell us how it sews.</p>
+        <p className="muted small">The pattern is drafted again each time you choose. In testing: tell us how it sews.</p>
         {/* On the first step only, with the way to fix it (as on the top's Style, EH walk). */}
         <OnFirstStep>
           {draft?.warnings.map((w) => (

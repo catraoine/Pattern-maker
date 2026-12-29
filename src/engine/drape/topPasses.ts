@@ -491,7 +491,11 @@ export function openNeckCorners({ o, B, res, sp }: Pick<DrapeState, 'o' | 'B' | 
   const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
   // (Each half on its own, a point on the centre with the first.)
   const onSide = (I: number, side: number) => (side > 0 ? res[I] >= 0 : res[I] < 0);
-  for (const side of [1, -1]) {
+  // (Not a plunge's: its neck is cut wide, the corner out on the shoulder, and laid onto the form there it was drawn
+  // in 1.5 cm toward the neck while the strap's edge just below stayed out, so the strap's top hooked in like a notched
+  // lapel at each shoulder, the champagne plunge's strap wings, Dec 4.)
+  const plunge = tops.some((p) => p.pc.meta.plungeTape) && !knob('__plungeNeckOpen');
+  for (const side of plunge ? [] : [1, -1]) {
     const at = cornerOf(side);
     if (!at) continue;
     const [N, seamLen] = at;

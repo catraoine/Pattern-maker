@@ -1,0 +1,281 @@
+/* The tools walk (Dec 29): Style, Print and Sew walked as a round 2 tester at five sizes, against the design system.
+   Each rule here puts a control back into its one style, or a block back onto its one left edge. */
+
+/* Done is one thin outlined word in the top right, the same on every tool. Move points had taken the quiet house's
+   sentence case (Nov 29), while Draw your lines still wore spaced capitals in cream: two Dones. Both are now the
+   quiet house's: 15 px words in champagne, in a 1 px champagne outline. */
+main .form-draw button.primary.done,
+main .form-draw button.primary.done:hover,
+main .pattern-pane .preview-corner > .pe-open-tool.on,
+body main .style-layout .style-pin > section > .preview > .preview-corner > .pe-open-tool.on {
+  font-family: var(--sans) !important;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--gild);
+  border-color: var(--gild);
+}
+
+/* The Draw list's ways to draw were spaced capitals, which the quiet house keeps for headings and the main button
+   only: they read as choices now, in sentence case. */
+main .drawmenu-list button {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Print's "Drafted to an example body" strip (Cat's K1, its dashed edge kept) was 11 px spaced capitals, while Style
+   says the same thing in the quiet house's small label: one message, one type. 14 px words, Measure me a champagne
+   link at the end. */
+main .example-tag,
+main .example-tag * {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+main .example-tag .example-tag-go {
+  font-weight: 500;
+}
+
+/* Print's More files, folded inside the Dressmaker's pack: the pack's cards take a 280 px flex basis (made for cards
+   side by side), and in the pack's column that left the closed fold 280 px tall, a black gap before Size run on a
+   phone. Closed, it is as tall as its heading. */
+main details.card.more:not([open]) {
+  flex-basis: auto;
+}
+
+/* The technical flat's heading is the garment's description, which reads as a description everywhere else (17 px,
+   sentence case), not as four lines of 28 px capitals. */
+main #flattitle {
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Size run's Grade rules, per size opened on the browser's own triangle: a fold opens in place and ends in + / −, as
+   every other fold does. */
+main section:has(> #gradetitle) details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+main section:has(> #gradetitle) details > summary::-webkit-details-marker {
+  display: none;
+}
+main section:has(> #gradetitle) details > summary::after {
+  content: ' +';
+}
+main section:has(> #gradetitle) details[open] > summary::after {
+  content: ' \2212';
+}
+
+/* Cut it's cutting layout: the i (36 px since Cat's I1) had kept the old small Watch demo's spot under the drawing's
+   right corner, where Enlarge now stands, so the two ran over each other and the i stuck out past the phone margin.
+   The i takes the left end of that row and Enlarge the right, on one line. */
+main .lay-box {
+  padding-bottom: 0;
+}
+main .lay-box .lay-enlarge-word {
+  margin-top: 6px;
+  line-height: 36px;
+  /* An action link, as the design system draws one: 15 px champagne words, sentence case. */
+  font: 500 15px/36px var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+main .lay-box > .demo-play.info-i {
+  left: 0;
+  right: auto;
+  bottom: 0;
+  top: auto;
+}
+
+/* Cut it: Cut and mark (added Dec 23) and the fabric notes in What you'll need stepped their words in 12 to 14 px
+   from the page's edge with no box drawn round them; an invisible box gets no padding (design system, Alignment),
+   as the other Cut it sections already have it (Cat, Nov 30: "Inconsistent padding"). */
+main .card.cut-and-mark,
+main .need-card .notions {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* The cloth's name under its photo on Cut it was champagne spaced capitals: a small label, so the quiet house's
+   (14 px, sentence case), in ink as it names a thing rather than offers a tap. */
+main .fabstage .fabname {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+main .fabstage .fabname::first-letter {
+  text-transform: uppercase;
+}
+
+/* Sewing mode opens over the page, outside main, so the quiet house (Nov 29) never reached it: Back was a second
+   button in spaced capitals, Read this step an action link in capitals, and the drawing's key four lines of 11 px
+   capitals. Now as everywhere else: the second button 15 px sentence case in champagne, the link 15 px, the key the
+   12 px sentence case it already is on the written steps. */
+.sewmode-go button.ghost {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.read-aloud-go {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.sewmode-pic .dg-key,
+.sew-key .dg-key {
+  font-family: var(--sans);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Style's Fabric step: its question labels (Any colour, Embroidery band, Closest at the shops, Not close enough?),
+   the colour bars' names (Colour, Shade, Hex) and the shops' match words were 13.5 px spaced capitals, from before the
+   quiet house. They are small labels, so 14 px sentence case, muted; a match word keeps its colour (green near,
+   champagne close, amber a different shade) and stays quiet beside the fabric's name. The swatch and colour tiles keep
+   their printed labels: they are the cloth's own tags. */
+main :is(.colourbars-q, .photosize-q, .colourmatch-q),
+main :is(.colourbar, .hexbox) > span,
+main .colourmatch-tag {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* On a phone, All round's Drag to turn and Fit map sat 3 px from the window's edges, while every other view keeps its
+   corner words in line with the i and Enlarge squares (15 px in). Same inset here. */
+@media (max-width: 760px) {
+  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-tools {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}
+
+/* Print on a computer: the i under the paper pages took the paper's dark ink (the pages set --ink for their own
+   words), so it stood on the black page in near-black: there, but unseen. It reads in the ink cream of the black page,
+   its square in the same fine line as every other i. */
+main .print-sheet .preview.tiles > button.demo-play.info-i {
+  color: #efe4cc !important;
+  border-color: rgba(239, 228, 204, 0.45) !important;
+}
+
+/* Cut it and Sew it on a computer: their notes ran the page's whole width, up to 170 letters a line (the muslin note
+   at 1440), far past what an eye can follow back to the next line's start. Their words stop at about 80 letters, as
+   Print's column already does; the drawings and the cutting layout keep the full width. */
+@media (min-width: 761px) {
+  main .card:is(.yourfabric, .need-card, .cut-and-mark, .sew-card, .sew-index, .sew, [aria-labelledby='laytitle']) :is(p, label, li:not(:has(svg, img, canvas, .sewframes-row))) {
+    max-width: 40em;
+  }
+}
+
+/* Draw your lines: the how-to under the drawing was centred under a left-aligned heading and window; it starts on the
+   window's left edge now, as a column's words do (design system, Alignment). */
+main .form-draw .form-said {
+  text-align: left;
+}
+
+/* All round on a computer: its box was held to 420 px in the middle of the window, so Drag to turn and Fit map stood
+   near the middle of the foot instead of in its corners, where Front keeps its length words and Draw (design system:
+   Fit map bottom right). The box spans the window; the turning garment keeps its own size, centred. */
+@media (min-width: 761px) {
+  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round {
+    max-width: none;
+  }
+  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-canvas {
+    max-width: 420px;
+  }
+  .style-layout .style-pin > section:not(.live-big) > .preview > .all-round > .all-round-quiet > .all-round-tools {
+    padding-left: 17px;
+    padding-right: 17px;
+  }
+}
+
+/* Second pass, from three fresh-eyes reads of the same stills (Dec 29). */
+
+/* Undo and Redo are small controls, not headings: sentence case like every other word that isn't one of the five caps
+   roles. They were faint spaced capitals inside the enlarged window. */
+main .form-undo button {
+  font: 500 15px/1 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* "Every step as a list" is a fold, so it reads as one: 15 px champagne like the other folds, and a minus once open,
+   so it says it can close again. */
+main details.sew > .sew-summary > .sew-list-head {
+  font: 500 15px/1.3 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+main details.sew[open] > .sew-summary > .sew-list-head::after {
+  content: ' \2212';
+}
+main details.sew > .sew-booklet-line {
+  margin: 8px 0 16px;
+}
+
+/* Size run: a stepper and its words stay together when the row wraps. */
+main .sizerun-count {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+/* Cat's picks on the tools sheet (Dec 29: 1B 2B 3B). */
+
+/* 1B: a fold is a quiet line, not a heading. Extras for this pattern, More files and Shop wool read as the champagne
+   fold line that Print only some pieces already is. */
+main details.card:is(.extras, .more) > summary :is(.extras-title, h2),
+main button.shopwrap-q {
+  font: 500 15px/1.3 var(--sans) !important;
+  font-stretch: normal;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--gild);
+}
+
+/* 2B: small captions in sentence case like every other small label: Front and Back under a flat, the line under the
+   garment's description, and the names under the fabric and colour tiles (11 px there, so the longest still fit). */
+.techflat .flat-label {
+  font-family: var(--sans);
+  letter-spacing: 0;
+}
+main .env-foot {
+  font: 400 14px/1.3 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+main .style-panel :is(.swatch, .colourdot) > .card-name,
+main .style-panel .swatch-row :is(.swatch, .swatch.on) > .card-name {
+  font: 400 11px/1.25 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* 3B: on a laptop the cutting layout starts on the words' left edge, with Enlarge under its own corner. It was centred
+   in the page with its i far left and Enlarge far right. The phone is unchanged. */
+@media (min-width: 761px) {
+  /* As wide as the drawing is at its full 420 px height, whatever the lay's shape: a fixed 540 px left the wide lays
+     (skirt, trouser) about a quarter smaller (release HO). */
+  main .lay-box {
+    width: min(100%, calc(420px * var(--lay-aspect, 1.3)));
+  }
+}

@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HJ** (Dec 27, Cat's 5:09 pm "Ship"): Vault bar rule 13 in the four chapter rooms (every object drawn with its real parts) and the door pictures re-cut. On top of HI. Rollback = release HI. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HP** (Dec 29, Cat's 7:45 am "Ship"): the laptop cutting layout back at full size on the left edge (finding HO1), Blush Shifts saved before HN keep the look's name, resize again and take the lower neck (Cat's yes Dec 29), and the owner-only gift card says "on your form". On top of HO. Rollback = release HO. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
@@ -207,7 +207,7 @@ no Tests run on GitHub, so merge main in first.
 ## Dates
 
 - Feature freeze and fit gate: Mon Jan 25, 2027 (gate moved from Jan 18 by Cat on Dec 25, 2026; the freeze runs to the gate). Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
-- Sign-in switch-on: fix week, Dec 7 to 11, 2026.
+- Sign-in switch-on: done Dec 28, 2026 (release HK), before round 2.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.
 

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { ExampleBody } from '../ui/exampleBody';
 import { ARCHIVE, ARCHIVE_OPEN, ArchiveCut, accession, canMake } from '../archive';
 import { COLLECTION, HouseLook, SEASON, lookFlat, lookValues } from '../collection';
 import { NEXT_DROP, clock, dropLook, dropNo, dropState, editionLabel } from '../drops';
@@ -52,6 +53,7 @@ function Flat({ look, values }: { look: HouseLook; values: MeasurementValues }) 
  */
 function DropSlot({ values, onMake }: Pick<Props, 'values' | 'onMake'>) {
   const drop = NEXT_DROP;
+  const example = useContext(ExampleBody);
   const look = dropLook(drop);
   const announced = dropState(drop, new Date()).kind === 'announced';
   const state = dropState(drop, useNow(!announced));
@@ -103,7 +105,7 @@ function DropSlot({ values, onMake }: Pick<Props, 'values' | 'onMake'>) {
           </div>
           <div>
             <dt>Drafted for</dt>
-            <dd>You</dd>
+            <dd>{example ? 'The example body' : 'You'}</dd>
           </div>
           <div>
             <dt>Drop</dt>
