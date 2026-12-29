@@ -47,6 +47,7 @@ import { collarsOf } from './collarsOf';
 import { trouserPanels, bandGeom, laySleeveRuffle, layLegRuffle } from './extraPanels';
 import { pleatsOwnLength, levelWaistAndHem, dropYokeTier, flareHem, evenTwoPieceFlare, levelGathers, biasSlip, layFlounce, seatBands, smoothFold, balloonHem, evenGatheredTop, roundFoldCentre } from './skirtPasses';
 import { easeSleeveCap, standPuffCrown, gatherBishopHem, layCuffs, closeArmholes } from './sleevePasses';
+import { layFrontNeck } from './neckLay';
 import { easeCentreBack, openNeckCorners, hugDroppedWaist, hangFromStraps, fallAsCurtain, tapePlungeEdge, sewWholeBodiceWaist, closeBodiceSeams, relaxBodice, layBodiceWaist } from './topPasses';
 import { holdPoppedCollars, creaseRollLines, closeTailoredNeckline, drawJacketNeckIn, layJacketNeckline, smoothCanvassedFront, smoothPlacket, layExtension, pressLapels, followLapelCollarEnds, turnTailoredCollarFall, turnShirtCollarFalls, lieStandOnShirt, smoothOpenCollars, closePoloBack, layPoloEdge, layButtonStand } from './collarPasses';
 import { hangFromYoke, snapGatheredSideSeams, smoothGatheredCentres } from './gatherPasses';
@@ -1395,6 +1396,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   hangFromStraps({ B, extra, res, sp, thick });
   fallAsCurtain({ o, edges, seams, centre, sp, res, B });
   tapePlungeEdge({ B, sp, res });
+  layFrontNeck({ B, sp, res, thick });
   sewWholeBodiceWaist({ B, res });
   // (The centre line stays on the centre plane, whatever the passes above moved: a hair off it and the two halves part
   // in a slit down the front.)

@@ -8,7 +8,9 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { RoundGarment, RoundPt } from '../engine/allRound';
+import { RoundGarment, RoundPt, RoundZip } from '../engine/allRound';
+import { meshSpacing, refined } from './allRoundRefine';
+import { silkGrain } from './allRoundSilk';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
@@ -116,6 +118,13 @@ function clothFinish(mode: Mode, cloth: ClothTiles, map: THREE.Texture, scale: n
     pm.sheen = f.sheen;
     pm.sheenRoughness = f.sheenRough ?? 0.5;
     pm.sheenColor = new THREE.Color(up(r), up(g), up(b)).convertSRGBToLinear();
+  }
+  // A silk's grain, close up (allRoundSilk.ts): its relief, and its sheen a touch brighter along the slubs.
+  if (cloth.kind === 'silk' && !knobs().__noSilkGrain) {
+    const grain = silkGrain();
+    mat.bumpMap = grain;
+    mat.bumpScale = knobs().__silkBump ?? 1;
+    if (f.sheen) pm.sheenColorMap = grain;
   }
   if (f.coat) {
     pm.clearcoat = f.coat;
@@ -236,11 +245,13 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       // A surface turning edge on to the eye takes no shine and sinks toward its own colour in shadow, as cloth does where it
       // turns away: lit in full, the side of a sleeve, where it turns in toward the body, caught the lamps' light at a
       // slant and showed down the front armhole as a pale sliver with no print in it (the How it works film's silk
-      // dress, Nov 15). (From the smoothed normals: the faces' own showed the mesh's grain on a plain cloth.)
+      // dress, Nov 15). (From the smoothed normals: the faces' own showed the mesh's grain on a plain cloth.) (To a little over
+      // a third of its colour, not a fifth: that deep, a pale cloth turning away at its sides read as a grey haze down the
+      // outline of a full skirt, the How it works ending's ivory gown, Dec 29.)
       .replace(
         '#include <opaque_fragment>',
         `if (farSide) outgoingLight = min(outgoingLight, diffuseColor.rgb + totalEmissiveRadiance);
-else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, ${EYE}))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.22 + totalEmissiveRadiance), edgeOn); }
+else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, ${EYE}))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.38 + totalEmissiveRadiance), edgeOn); }
 #include <opaque_fragment>`,
       );
   };
@@ -720,6 +731,7 @@ function buildDraped(
   maxAniso: number,
   disposables: { dispose: () => void }[],
   fit = false,
+  zip?: RoundZip,
 ) {
   // The skirt hung in toward the body and its spare width in folds, as its cloth would hang (allRoundFolds.ts). (Not in
   // the fit map, which reads the room the cloth leaves as it settled.) The mirrored half takes the same number of folds,
@@ -1173,6 +1185,14 @@ function buildDraped(
           });
           nrm.set(nx);
         }
+      // A piece sewn on a coarse mesh (a full circle skirt) drawn on a finer one, so it turns smoothly close up (see
+      // allRoundRefine.ts). Not in the Fit map, whose colours are the sewn points' own, nor a sleeve, collar or turned
+      // piece, whose bands and folds are laid on their own points.
+      const fine = !fit && !knobs().__noRefine && p.role !== 'sleeve' && !p.collar && !p.turned?.some((v) => v) && meshSpacing(p.uv, p.tris) > (knobs().__refineCm ?? 2) ? refined(g, idx) : undefined;
+      const G = fine?.g ?? g;
+      const I = fine?.idx ?? idx;
+      // A new point is on a seam where both the points it lies between are.
+      const own = (i: number, test: (j: number) => boolean) => (i < n || !fine ? test(i) : test(fine.ends[(i - n) * 2]) && test(fine.ends[(i - n) * 2 + 1]));
       // A contrast upper collar shows at the front; round the back its outside is the garment's own cloth.
       const front = p.collar && contrast !== undefined;
       const mat = fit && d.fit ? material('matte') : !cloth || !tex ? material('black') : clothFinish(mode, cloth, tex, 1 / cloth.bodySize);
@@ -1192,7 +1212,7 @@ function buildDraped(
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         mat.vertexColors = true;
       }
-      add(g, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
+      add(G, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
       if (band && bandTex && !fit && p.role === 'sleeve' && !p.folded) {
         const bg = sleeveBandGeometry(g, p.uv, band, photo?.repeat);
         if (bg) {
@@ -1207,7 +1227,7 @@ function buildDraped(
           add(bg, bm, 2, 'sleeve', e);
         }
       }
-      if (!fit) built.push({ pos, shade: g.getAttribute('shade').array as Float32Array, sleeve: p.role === 'sleeve' });
+      if (!fit) built.push({ pos: G.getAttribute('position').array as Float32Array, shade: G.getAttribute('shade').array as Float32Array, sleeve: p.role === 'sleeve' });
       // (The cloth's thickness, in cm: two layers at a hem or facing; a tailored collar and lapel, two layers and their
       // interfacing, stand thicker.)
       const kn = (globalThis as unknown as { __drapeKnobs?: Record<string, number> }).__drapeKnobs ?? {};
@@ -1223,7 +1243,7 @@ function buildDraped(
         // lapel's thickness all down the front, its edge's rim read from the side as a ragged band standing off the jacket.)
         // (Nor beneath a cuff, banded or turned back: folded in half, both its layers are drawn already, and the face a
         // thickness in from each stood through the other, so on light cloth the cuff showed grey shards, the eye check, Nov 18.)
-        for (const tg of thickened(g, idx, cm * unit, (i) => onSeam.has(p.base + i) || !onEdge.has(p.base + i), !(p.collar && !kn.__collarBack) && !p.folded, p.collar || !p.turned ? undefined : (i) => (p.turned![i] ? 1 : 0.5))) add(tg, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
+        for (const tg of thickened(G, I, cm * unit, (i) => own(i, (j) => onSeam.has(p.base + j) || !onEdge.has(p.base + j)), !(p.collar && !kn.__collarBack) && !p.folded, p.collar || !p.turned ? undefined : (i) => (p.turned![i] ? 1 : 0.5))) add(tg, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
       }
     }
   }
@@ -1234,6 +1254,62 @@ function buildDraped(
   const grooves = cloth ? [lines({ colour: SHADOW, width: 1.8, alpha: 0.2, graze: 0.3 }), lines({ colour: GLOW, width: 0.5, alpha: 0.16, graze: 0.3 })] : undefined;
   const edgeLine = cloth ? lines({ colour: GLOW, width: 0.6, alpha: 0.3 }) : undefined;
   const EDGEK = new Set(['hem', 'opening', 'lapel', 'collar', 'opening-hem', 'neck', 'face', 'loop', 'pocket']);
+  // The stitching beside each seam: a fine broken line either side, as a seam pressed open shows its machine stitches
+  // close up (the How it works ending's gown, Cat Dec 28: "really seeing all the construction"). Faint, so at the
+  // whole-garment view it reads only as the seam's own edge.
+  const stitches = cloth && !knobs().__noStitch ? lines({ colour: SHADOW, width: 0.45, alpha: knobs().__stitchA ?? 0.34, graze: 0.3 }) : undefined;
+  const stitchBeside = (ids: number[], e: number, run: Run, OFF = knobs().__stitchOff ?? 0.35) => {
+    if (!stitches || run.length < 3) return;
+    // (The scene's units for a cm across the seam, from a step round the body: read by moving a point a cm further out
+    // instead, the back's lie onto the form (toFormBack) took most of it up, and over the shoulder blades the rows drew
+    // in to the seam.)
+    const unitAt = (k: number) => {
+      const g = ids[k];
+      const pos = e < 0 && d.posMirror ? d.posMirror : d.pos;
+      const x = pos[g * 3] * e, c = pos[g * 3 + 1], z = pos[g * 3 + 2];
+      const r = Math.hypot(x, z) || 1;
+      const h = d.hang?.[g] || undefined;
+      const a = toForm(x, c, z, h), b = toForm(x - z / r, c, z + x / r, h);
+      return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    };
+    // (And down the seam, for the dashes' length: the drawn step over the step as it settled.)
+    const downAt = (k: number) => {
+      const a = ids[k - 1], b = ids[k];
+      const cmLen = Math.hypot(d.pos[a * 3] - d.pos[b * 3], d.pos[a * 3 + 1] - d.pos[b * 3 + 1], d.pos[a * 3 + 2] - d.pos[b * 3 + 2]);
+      const drawn = Math.hypot(run[k].p[0] - run[k - 1].p[0], run[k].p[1] - run[k - 1].p[1], run[k].p[2] - run[k - 1].p[2]);
+      return cmLen > 1e-3 ? drawn / cmLen : unitAt(k);
+    };
+    const DASH = knobs().__stitchDash ?? 0.32;
+    const GAP = knobs().__stitchGap ?? 0.18;
+    for (const side of [1, -1]) {
+      let along = 0;
+      for (let k = 1; k < run.length; k++) {
+        const at = (j: number): { p: V3; n: V3 } => {
+          const a = run[Math.max(0, j - 1)].p, b = run[Math.min(run.length - 1, j + 1)].p, n = run[j].n;
+          const t: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          const c: V3 = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+          const cl = Math.hypot(...c) || 1;
+          const o = (side * OFF * unitAt(j)) / cl;
+          return { p: [run[j].p[0] + c[0] * o, run[j].p[1] + c[1] * o, run[j].p[2] + c[2] * o], n };
+        };
+        const A = at(k - 1), B = at(k);
+        const len = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]) / downAt(k);
+        // Dashes laid along the segment by the length walked so far, in cm.
+        for (let s0 = 0; s0 < len; ) {
+          const ph = (along + s0) % (DASH + GAP);
+          const on = ph < DASH;
+          const step = Math.min(len - s0, on ? DASH - ph : DASH + GAP - ph);
+          if (on && step > 0.02) {
+            const f0 = s0 / len, f1 = (s0 + step) / len;
+            const lerp = (f: number): V3 => [A.p[0] + (B.p[0] - A.p[0]) * f, A.p[1] + (B.p[1] - A.p[1]) * f, A.p[2] + (B.p[2] - A.p[2]) * f];
+            stitches.add([{ p: lerp(f0), n: A.n }, { p: lerp(f1), n: B.n }]);
+          }
+          s0 += Math.max(step, 1e-3);
+        }
+        along += len;
+      }
+    }
+  };
   for (const l of d.lines) {
     if (!SHOW.has(l.kind)) continue;
     // (A narrowed sleeve's own lines are left out: drawn where it settled, they stood off it as stray strokes. Only a
@@ -1248,10 +1324,54 @@ function buildDraped(
         return { p: [q[0] + nrm[0] * 0.004, q[1], q[2] + nrm[2] * 0.004] as V3, n: nrm };
       });
       if (run.length > 1) {
-        if (grooves && !EDGEK.has(l.kind)) for (const gl of grooves) gl.add(run);
+        if (grooves && !EDGEK.has(l.kind)) {
+          for (const gl of grooves) gl.add(run);
+          stitchBeside(l.ids, e, run);
+        }
         else if (edgeLine) edgeLine.add(run);
         else seam.add(run);
       }
+    }
+  }
+  // A centre back zip, sewn in as a couturier sets one: no teeth showing, just its two rows of stitching either side of
+  // the closed seam, a bar tack across its foot and the small pull at the top. (The canvas painter's ladder of ticks
+  // across it read as stripes down the back in a side view, P47, and as a black ladder on the How it works gown, Dec 28.)
+  if (zip && cloth && Math.abs(Math.abs(zip.phi) - Math.PI) < 0.1 && !knobs().__noZip3d) {
+    const pull = lines({ colour: SHADOW, width: 1.5, alpha: 0.6 });
+    let top: { i: number; y: number } | undefined;
+    for (const l of d.lines) {
+      if (l.kind !== 'centre') continue;
+      const panel = d.panels.find((q) => l.ids[0] >= q.base && l.ids[0] < q.base + q.uv.length / 2);
+      if (!panel || !/back/.test(panel.role)) continue;
+      const ids = l.ids.filter((i) => d.pos[i * 3 + 1] >= zip.fromCm - 0.5 && d.pos[i * 3 + 1] <= zip.toCm).sort((a, b) => d.pos[a * 3 + 1] - d.pos[b * 3 + 1]);
+      if (ids.length < 3) continue;
+      const run: Run = ids.map((i) => {
+        const q = P(i, 1);
+        const r = Math.hypot(q[0], q[2]) || 1;
+        const nrm: V3 = [q[0] / r, 0, q[2] / r];
+        return { p: [q[0] + nrm[0] * 0.004, q[1], q[2] + nrm[2] * 0.004] as V3, n: nrm };
+      });
+      stitchBeside(ids, 1, run, knobs().__zipOff ?? 0.6);
+      if (!top || d.pos[ids[0] * 3 + 1] < top.y) top = { i: ids[0], y: d.pos[ids[0] * 3 + 1] };
+      // The bar tack, where the zip ends in this piece's length.
+      const last = ids[ids.length - 1];
+      if (stitches && d.pos[last * 3 + 1] > zip.toCm - 2) {
+        const q0 = P(last, 1), q1 = P(last, 1, 1);
+        const u = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]);
+        const n = run[run.length - 1].n;
+        const w = 0.7 * u;
+        // Across the body at the seam: along the tangent round the body, at right angles to the normal and to up.
+        const t: V3 = [n[2], 0, -n[0]];
+        stitches.add([{ p: [run[run.length - 1].p[0] - t[0] * w, run[run.length - 1].p[1], run[run.length - 1].p[2] - t[2] * w], n }, { p: [run[run.length - 1].p[0] + t[0] * w, run[run.length - 1].p[1], run[run.length - 1].p[2] + t[2] * w], n }]);
+      }
+    }
+    if (top) {
+      // The pull: a little tab hanging a cm and a half from the top of the zip, a hair off the cloth.
+      const q0 = P(top.i, 1, 0.15), q1 = P(top.i, 1, 1.15);
+      const u = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]);
+      const r = Math.hypot(q0[0], q0[2]) || 1;
+      const n: V3 = [q0[0] / r, 0, q0[2] / r];
+      pull.add([{ p: [q0[0], q0[1] + 0.25 * u, q0[2]], n }, { p: [q0[0], q0[1] + 1.6 * u, q0[2]], n }]);
     }
   }
   for (const b of d.buttons) {
@@ -1537,7 +1657,7 @@ export function createRoundView(): RoundView | undefined {
           const l = new Lines(style, into);
           lineSets.push(l);
           return l;
-        }, maxAniso, disposables, fit);
+        }, maxAniso, disposables, fit, round.zip);
         return into;
       };
       canFit = !!sewn.d.fit;
