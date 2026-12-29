@@ -85,7 +85,8 @@ test('the owner walks to the other wings from the Maison', async ({ page }) => {
   // The house is the way to every collection (Cat's 5B 6B, Dec 10): Menswear is one row (its rooms are its chapters),
   // Womenswear opens on Swim and Lingerie.
   const rows = main.getByRole('navigation', { name: 'In the house' });
-  await expect(rows.locator('summary, > button')).toHaveText([/^Menswear/, /^Kids/, /^Home/, 'Womenswear', /^Your account/, /^Help and feedback/]);
+  // Your notebook is the owner's while Learning in the house waits for the fit gate (Cat's 5A, Dec 25).
+  await expect(rows.locator('summary, > button')).toHaveText([/^Menswear/, /^Kids/, /^Home/, 'Womenswear', /^Your account/, /^Help and feedback/, /^Your notebook/]);
   await rows.getByText('Womenswear', { exact: true }).click();
   for (const name of ['Swim', 'Lingerie']) await expect(rows.getByRole('button', { name, exact: true })).toBeVisible();
   await rows.getByRole('button', { name: /^Kids/ }).click();

@@ -7,6 +7,8 @@ import { lc } from './layerTags';
 import type { Account } from '../account';
 import { playSoundLoop } from './eyeKlock';
 import { NoteCard } from './RoomNote';
+import { Notebook } from './Notebook';
+import { lessonsOn } from '../houseLessons';
 import { doorFilmDue } from './ChapterFilm';
 import { WINGS, type Wing } from './WingFilm';
 
@@ -43,7 +45,7 @@ const fit = (wide: boolean, [x, y, w, h]: number[]) => (wide ? [x * WIDE.k + WID
 const WING_AT: Partial<Record<Wing, [number, number, number, number]>> = {
   home: [0.3793, 0.7596, 0.1156, 0.1216],
   lingerie: [0.6215, 0.5124, 0.0648, 0.0917],
-  swim: [0.5696, 0.7871, 0.0841, 0.1088],
+  swim: [0.5659, 0.7699, 0.0914, 0.1257],
   kids: [0.0226, 0.1687, 0.2063, 0.3521],
   menswear: [0.8657, 0.2, 0.0913, 0.0875],
 };
@@ -54,7 +56,7 @@ const WING_WORD: Partial<Record<Wing, [number, number]>> = {
   home: [0.439, 0.777],
   // Lingerie's arch sits tight between the Style door and the stair, so its name starts over the arch and reads on.
   lingerie: [0.607, 0.535],
-  swim: [0.611, 0.799],
+  swim: [0.611, 0.782],
   kids: [0.1, 0.177],
   menswear: [0.917, 0.208],
 };
@@ -85,6 +87,7 @@ interface Props {
 
 export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
+  const [book, setBook] = useState(false);
   // A wing tapped in the list (Cat, Dec 10: the house is the portal): its entrance lights up on the house, the house
   // leans in to it, then its film takes you in.
   const [lit, setLit] = useState<Wing>();
@@ -293,9 +296,15 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
           <button type="button" className="maison-row" onClick={onHelp}>
             Help and feedback <span aria-hidden="true">›</span>
           </button>
+          {lessonsOn && (
+            <button type="button" className="maison-row" onClick={() => setBook(true)}>
+              Your notebook <span aria-hidden="true">›</span>
+            </button>
+          )}
         </nav>
       </div>
       {note && <NoteCard id="maison" from={plaque.current} onClose={() => setNote(false)} />}
+      {book && <Notebook onClose={() => setBook(false)} />}
       {reel && house.current && projector.current && <AtticFilm house={house.current} projector={projector.current} onClose={stopReel} />}
     </section>
   );

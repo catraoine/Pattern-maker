@@ -158,9 +158,10 @@ export function readOuterSleeve(stroke: P[], arm: FormArm, neckPoint: P, c: Oute
 }
 
 /** Where the sleeve ends on the arm, as a line across it, both arms. */
-export function sleeveEndLines(arm: FormArm, sleeve?: Pick<SleeveDraft, 'lengthCm'>): Partial<Record<FormLine, P[][]>> {
+export function sleeveEndLines(arm: FormArm, sleeve?: Pick<SleeveDraft, 'lengthCm' | 'gatheredUp'>): Partial<Record<FormLine, P[][]>> {
   if (!sleeve) return {};
-  const y = Math.min(arm.wristY, arm.tip.y + sleeve.lengthCm);
+  // (A gigot's gathered-up head stands over the shoulder: it ends that much higher on the arm than its length as cut.)
+  const y = Math.min(arm.wristY, arm.tip.y + sleeve.lengthCm - (sleeve.gatheredUp ?? 0));
   const a = armAt(arm, y);
   const across = [{ x: a.inner, y }, { x: a.outer, y }];
   return { sleeve: [across, across.map((q) => ({ x: -q.x, y: q.y }))] };

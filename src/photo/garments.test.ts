@@ -5,7 +5,7 @@ import { EXAMPLE_VALUES } from '../measurements';
 import { styleOnly } from './feedbackStyle';
 import { skirtDetailOf } from '../engine/skirtVolume';
 import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
-import type { PhotoReading, TopReading } from './types';
+import type { PhotoMeasures, PhotoReading, TopReading } from './types';
 
 const top: TopReading = {
   fit: { value: 'regular', confidence: 'medium' },
@@ -204,7 +204,9 @@ describe("a photo's exact sizes", () => {
 
   it("leaves the wearer's measurements out of the style sent with a \"Did we read it right?\" answer", () => {
     // The policy says that answer carries no measurements; sizes set on her body would give them back.
-    const all = { ...read, measures: { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, breakCm: 20, buttons: 3, buttonGapCm: 10 } };
+    // Every size a photo can read, so a new one that is scaled to her body can't slip past (the type asks for all).
+    const every: Required<PhotoMeasures> = { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, outerHemFullness: 1.2, breakCm: 20, buttons: 3, buttonGapCm: 10, shoulderOutCm: 2, yokeAtCm: 12, buttonSizeCm: 2, collarPointCm: 7, lapelWidthCm: 8, notchCm: 3 };
+    const all = { ...read, measures: every };
     const her = { waist_to_floor: 104, arm_length: 60, full_bust: 92, full_hip: 100, waist_to_knee: 58, front_hps_to_waist: 44 };
     const other = { waist_to_floor: 106, arm_length: 63, full_bust: 95, full_hip: 103, waist_to_knee: 60, front_hps_to_waist: 46 };
     for (const g of ['top', 'dress', 'trousers', 'jacket', 'coat'] as const) {
@@ -278,5 +280,20 @@ describe('shapes the reader learnt from the retail photo set', () => {
     const c = choicesFor(barrel, 'trousers', { full_hip: 100, waist_to_floor: 104, waist_to_knee: 58 } as Parameters<typeof choicesFor>[2]);
     expect(isTrousers(c) && c.leg).toBe('barrel');
     expect(isTrousers(c) && c.legCm).toBeUndefined();
+  });
+});
+
+// The retail photo set (Dec 27): bell and trumpet sleeves the reader had no words for, though the app makes them.
+describe('sleeve shapes the reader learnt from the retail photo set', () => {
+  const blouse = (sleeve: TopReading['sleeve'], sleeveShape: TopReading['sleeveShape']): PhotoReading => ({ ...dress, garment: 'top', top: { ...top, sleeve, sleeveShape } });
+  it('carries bell and trumpet sleeves through to the top', () => {
+    for (const shape of ['bell', 'trumpet', 'lantern', 'gigot'] as const) {
+      const c = choicesFor(blouse('long', shape), 'top');
+      expect(isBodice(c) && c.sleeveShape).toBe(shape);
+    }
+  });
+  it('falls back to a shape the length allows', () => {
+    const c = choicesFor(blouse('elbow', 'trumpet'), 'top');
+    expect(isBodice(c) && c.sleeveShape).not.toBe('trumpet');
   });
 });

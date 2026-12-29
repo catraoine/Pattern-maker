@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HD** (Dec 25, Cat's 9:02 am "ship"): museum linen form everywhere (stand, All round, How it works films re-cut), calmer drawings, the less cartoonish and chicer touches picks, true shoulders and a flat back in All round, no slits in the pleated skirt, the From history era details (In testing), the Gold Python Bermuda straight leg, the tester code out of the web address with a home screen step, fit photo flags (internal) and the privacy policy paragraph, photo reader garment words and its own test code, "In the fit test" tags, era print labels, a pieces-against-steps test, and handbook lines. On top of HC. Rollback = release HC. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HM** (Dec 28, Cat's 11:03 pm "Ship"): the last owner wing films at the 2.2 m framing (Lingerie, men's green room, Swim), so all seven wings match, and the Maison house's Swim entrance as the 210 cm door. On top of HL. Rollback = release HL. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
@@ -207,7 +207,7 @@ no Tests run on GitHub, so merge main in first.
 ## Dates
 
 - Feature freeze and fit gate: Mon Jan 25, 2027 (gate moved from Jan 18 by Cat on Dec 25, 2026; the freeze runs to the gate). Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
-- Sign-in switch-on: fix week, Dec 7 to 11, 2026.
+- Sign-in switch-on: done Dec 28, 2026 (release HK), before round 2.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.
 

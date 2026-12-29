@@ -1332,7 +1332,10 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       // of the taps (the skirt All round test ran past its 90 s on GitHub, Dec 23). Once a second it draws anyway, as
       // off screen, so anything that arrives meanwhile still shows.
       // The glow after a change fades frame by frame, so while it shows every frame is drawn.
-      const pose = still && !drawing && now - pulse.current >= 1600 ? [st.phi, st.zoom, st.ax, st.ay, under.now, st.probe, st.stroke?.length, st.picks.length, fitRef.current, w, h].join() : '';
+      // (Drawing lines on it, the garment stands still too, turned only by two fingers or a pick, and every one of those
+      // is in the pose: it was drawn 60 times a second the same, and the hem test on GitHub ran past its 90 s with the
+      // page too busy to take a tap, Dec 25.)
+      const pose = (still || drawing) && now - pulse.current >= 1600 ? [st.phi, st.zoom, st.ax, st.ay, under.now, st.probe, st.stroke?.length, st.picks.length, fitRef.current, w, h].join() : '';
       if (pose && pose === drewPose && now - drewAt < 1000) {
         raf = requestAnimationFrame(loop);
         return;

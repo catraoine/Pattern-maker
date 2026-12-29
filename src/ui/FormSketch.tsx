@@ -341,6 +341,8 @@ export const BELOW_HEM = 16;
 export interface WornSleeve {
   /** Centre of the crown to the hem, in cm. */
   lengthCm: number;
+  /** A gigot: crown height gathered up into the head over the shoulder, not let down the arm (sleeve.ts). */
+  gatheredUp?: number;
   /** Round the bicep, finished. */
   bicep: number;
   /** Round the hem, finished: round the band, on a sleeve gathered into one. */
@@ -354,7 +356,9 @@ export interface WornSleeve {
 
 /** How the sleeve hangs, read from the draft: where its band starts, and how its width runs. */
 function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
-  const end = Math.min(Math.max(arm.tip.y + sleeve.lengthCm, arm.under.y + 2), arm.wristY + 2);
+  // (A gigot's lengths are from its tall crown: its gathered-up head stands over the shoulder, not down the arm.)
+  const up = sleeve.gatheredUp ?? 0;
+  const end = Math.min(Math.max(arm.tip.y + sleeve.lengthCm - up, arm.under.y + 2), arm.wristY + 2);
   const g = sleeve.gathers;
   const puff = (g?.crown ?? 0) > 0;
   const band = g?.hem ? (sleeve.cuff?.depth ?? BAND_ON_FORM) : 0;
@@ -371,7 +375,7 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
   const extra = (y: number) => {
     const t = Math.min(1, Math.max(0, (y - arm.under.y) / Math.max(1, bandTop - arm.under.y)));
     const pr = sleeve.profile;
-    const along = y - arm.tip.y;
+    const along = y - arm.tip.y + up;
     const k = pr ? pr.findIndex((q) => q.at >= along) : -1;
     const fromProfile = pr ? (k <= 0 ? pr[Math.max(0, k)].round : pr[k - 1].round + ((pr[k].round - pr[k - 1].round) * (along - pr[k - 1].at)) / Math.max(0.1, pr[k].at - pr[k - 1].at)) : 0;
     const sewn = (pr ? (k < 0 ? pr[pr.length - 1].round : fromProfile) : y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / (pr ? Math.PI + (PROFILE_SPAN - Math.PI) * Math.min(1, Math.max(0, (along - pr[0].at) / PROFILE_BLEND)) : Math.PI);
