@@ -657,15 +657,18 @@ async function draftWow(dur) {
     svg.appendChild(pen);
     window.__draft = { list, pen, size: svg.viewBox.baseVal.width * 0.07 };
   });
+  await page.evaluate((r) => { window.__rush = r; }, process.env.DRAFT_RUSH === '0' ? 1 : Number(process.env.DRAFT_RUSH ?? 0.82));
   for (let f = 0; f < frames; f++) {
     const t = f / FPS;
     await page.evaluate(([t, dur, DRAFT_FROM]) => {
       const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
       const { list, pen, size } = window.__draft, n = list.length;
-      const a = 0.4, step = (dur - a - 1.4) / n;
+      // The first steps keep their calm pace, then each comes a little quicker (Cat, Dec 28: "start at this pace then speed up"); DRAFT_RUSH=0 keeps every step the same length
+      const a = 0.4, step = (dur - a - 1.4) / n, R = Number(window.__rush ?? 0.82);
+      const D = list.map((_, i) => (R >= 1 || i < 3 ? step : step * Math.max(0.35, R ** (i - 2)))), S = D.map((_, i) => a + D.slice(0, i).reduce((x, y) => x + y, 0));
       let tip = null, words = '';
       list.forEach((st, i) => {
-        const p = ease((t - a - i * step) / (step * 0.85)), now = t >= a + i * step && t < a + (i + 1) * step;
+        const p = ease((t - S[i]) / (D[i] * 0.85)), now = t >= S[i] && t < S[i] + D[i];
         for (const el of st.els) {
           el.classList.toggle('now', now);
           if (el.tagName === 'text') el.style.opacity = String(p);
