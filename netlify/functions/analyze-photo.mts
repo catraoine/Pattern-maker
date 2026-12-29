@@ -25,7 +25,7 @@ async function fitFlags(req: Request, body: AnalyzeInput, key: string | undefine
   let allowance: Allowance = 'ok';
   try {
     // Its code checks are counted apart too, so a day of fit sets never runs into the other functions' 30 checks.
-    if (!(await testerCodeCounted(req.headers.get('x-tester-code'), Netlify.env.get('EVAL_CODES'), blobCounts('fit-code-checks'), visitor)))
+    if (!(await testerCodeCounted(req.headers.get('x-tester-code'), Netlify.env.get('EVAL_CODES'), blobCounts('fit-code-checks'), visitor, 'fit-photo')))
       return Response.json({ ok: false, error: 'limit_reached' }, { status: 403 });
     allowance = await takeAllowance(blobCounts('fit-flag-limits'), visitor, new Date(), FIT_FLAG_CAPS);
   } catch (e) {
@@ -70,7 +70,7 @@ export default async (req: Request, context: { ip?: string }) => {
       // kept for the photo reader's own test sets (EVAL_CODES, Cat Dec 24), which only reads photos: it opens nothing
       // else a tester code does, and is kept apart so it can be taken out without touching any tester's code.
       const codes = [Netlify.env.get('TESTER_CODES'), Netlify.env.get('EVAL_CODES')].filter(Boolean).join(',');
-      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), codes, blobCounts('wrong-code-limits'), visitorId(context.ip));
+      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), codes, blobCounts('wrong-code-limits'), visitorId(context.ip), body.view === 'check' ? 'check' : 'photo');
       allowance = tester
         ? await takeAllowance(blobCounts(store), visitorId(context.ip), new Date(), TESTER_CAPS, TESTER_POOL)
         : await takeAllowance(blobCounts(store), visitorId(context.ip));

@@ -21,6 +21,14 @@ export const gigotVolume = (fullness: SleeveFullness | undefined, volume?: numbe
  *  head, the more of its fullness goes up over the shoulder rather than out. */
 export const gigotRaise = (volume: number) => 4 + (volume - 1) * 7;
 
+/** A puff's own head, with no volume set: 1.3 times the arm, its crown 4 cm above a plain one's. */
+const PUFF = { volume: 1.3, raise: 4 };
+
+/** How much higher a puff's crown stands for a head `volume` times the arm. Below its own head (Subtle on the From
+ *  history dial) it comes down in step with the width: on the gigot's line a 1.2 head stood 5.4 cm up, taller than the
+ *  period puff it was meant to tone down. From its own head up it follows the gigot's line, as Runway does. */
+export const puffRaise = (volume: number) => (volume < PUFF.volume ? (PUFF.raise * (volume - 1)) / (PUFF.volume - 1) : gigotRaise(volume));
+
 /** A gigot's crown can stand this much taller than the armhole is deep (a plain crown stops at 0.95 of it): an 1890s gigot head stood well above the shoulder. */
 export const GIGOT_CROWN_MAX = 1.8;
 

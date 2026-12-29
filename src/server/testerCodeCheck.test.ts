@@ -19,22 +19,28 @@ describe('a tester code sent with a photo, an idea or fit words', () => {
   it('stops checking codes from an address after 30 a day, so a right one cannot be told apart', async () => {
     const store = memory();
     // A tester sending their code with each of their 20 requests is never cut off.
-    for (let i = 0; i < 20; i++) expect(await testerCodeCounted('example-code', 'example-code', store, 't')).toBe(true);
-    expect(await testerCodeCounted('example-code', 'example-code', store, 'a')).toBe(true);
+    for (let i = 0; i < 20; i++) expect(await testerCodeCounted('example-code', 'example-code', store, 't', 'photo')).toBe(true);
+    expect(await testerCodeCounted('example-code', 'example-code', store, 'a', 'photo')).toBe(true);
     // Guesses sent all at once are each counted before they are checked.
-    await Promise.all(Array.from({ length: CODE_CHECKS - 1 }, (_, i) => testerCodeCounted(`guess-${i}`, 'example-code', store, 'a')));
-    expect(await testerCodeCounted('example-code', 'example-code', store, 'a')).toBe(false);
+    await Promise.all(Array.from({ length: CODE_CHECKS - 1 }, (_, i) => testerCodeCounted(`guess-${i}`, 'example-code', store, 'a', 'photo')));
+    expect(await testerCodeCounted('example-code', 'example-code', store, 'a', 'photo')).toBe(false);
     // Another address, and the next day, are checked as before.
-    expect(await testerCodeCounted('example-code', 'example-code', store, 'b')).toBe(true);
-    expect(await testerCodeCounted('example-code', 'example-code', store, 'a', new Date(Date.now() + 86_400_000))).toBe(true);
+    expect(await testerCodeCounted('example-code', 'example-code', store, 'b', 'photo')).toBe(true);
+    expect(await testerCodeCounted('example-code', 'example-code', store, 'a', 'photo', new Date(Date.now() + 86_400_000))).toBe(true);
+  });
+
+  it('counts each place apart, so a tester reading photos with their checks keeps her whole allowance', async () => {
+    const store = memory();
+    // A tester's 20 readings, each with its self-check, and her fit words and ideas, all with her code.
+    for (let i = 0; i < 20; i++) for (const place of ['photo', 'check', 'fit-words', 'idea'] as const) expect(await testerCodeCounted('example-code', 'example-code', store, 't', place), `${place} ${i}`).toBe(true);
   });
 
   it('counts nothing when no code is sent, and never lets a code through when the counter is down', async () => {
     const store = memory();
-    for (let i = 0; i < 20; i++) expect(await testerCodeCounted(null, 'example-code', store, 'c')).toBe(false);
-    expect(await testerCodeCounted('example-code', 'example-code', store, 'c')).toBe(true);
+    for (let i = 0; i < 20; i++) expect(await testerCodeCounted(null, 'example-code', store, 'c', 'photo')).toBe(false);
+    expect(await testerCodeCounted('example-code', 'example-code', store, 'c', 'photo')).toBe(true);
     const down: CountStore = { get: async () => Promise.reject(new Error('down')), take: async () => Promise.reject(new Error('down')) };
-    expect(await testerCodeCounted('example-code', 'example-code', down, 'c')).toBe(false);
+    expect(await testerCodeCounted('example-code', 'example-code', down, 'c', 'photo')).toBe(false);
   });
 
   it('is used by the photo, idea and fit words functions', async () => {
