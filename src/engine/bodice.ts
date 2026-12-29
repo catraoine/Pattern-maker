@@ -165,6 +165,9 @@ export interface BodiceStyle {
    *  side (the Ivory Bias Slip, Cat 2026-11-11). Set on a look only, not on the style page; a toile's own armhole
    *  correction adds to it. */
   armholeLower?: number;
+  /** A look's neckline cut this many cm lower at the centre front than the neckline's own depth: three round 1
+   *  sewers found the Blush Shift's crew neck too close at the throat (Dec 2026). */
+  neckLower?: number;
   /** Side seams that fall straight from the bust to the waist, with no waist shaping, on a soft body that is
    * tucked or left to hang (the Lilac Lace Blouse; Cat, 2026-11-11: "Could we do all?"). Set by a look. */
   sides?: 'straight';
@@ -894,6 +897,11 @@ const hipCurveLength = (from: P, to: P, leaving?: P, straight = 0) => hipCurve(n
 /** A waist dart carried on below the waist (a fish-eye dart), for tops longer than the waist. */
 const fishEye = (top: P, left: P, right: P, bottom: P) => new Path(top).line(left).line(bottom).line(right).line(top);
 
+/** The neckline's depths and width as drafted: the house ones, a look's crew cut a little lower at the front where it
+ *  asks (neckLower). Only a crew takes it, so picking another neckline on the look gives that neckline's own depth. */
+export const loweredNeck = (s: Pick<BodiceStyle, 'neckline' | 'neckLower'>) =>
+  s.neckLower && s.neckline === 'crew' ? { ...NECKLINES.crew, frontDepth: NECKLINES.crew.frontDepth + s.neckLower } : NECKLINES[s.neckline];
+
 /** The front neckline from centre front up to the high point of the shoulder. */
 function frontNeck(path: Path, hps: P, uShoulder: P, shape: Neckline | 'drawn', fullness = 0.5, cover?: P): Path {
   const cf = path.start;
@@ -980,7 +988,7 @@ function draft(m: BodiceMeasurements, s: BodiceStyle, scye: number, side: SideLi
     const by = dropShoulder - (s.shoulderPad ?? 0);
     return by ? Math.asin(Math.max(0.03, Math.min(0.95, Math.sin(a) + by / length))) : a;
   };
-  const nl = s.neck ?? NECKLINES[s.neckline];
+  const nl = s.neck ?? loweredNeck(s);
   const neckShape = s.neck ? 'drawn' : s.neckline;
   const pointed = s.neck ? s.neck.fullness < POINTED_NECK : s.neckline === 'v' || s.neckline === 'plunge';
   const shiftDress = s.dressHem?.shape === 'shift';

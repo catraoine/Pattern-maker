@@ -47,7 +47,7 @@
 
 /* The long wall pages (What to make, Your account, Help) end with room under their last line, so scrolled to the
    bottom nothing sits behind the eye. */
-html:is([data-ground='wall'], [data-dim='on']) .main:has(.make-grid, .account, .help)::after {
+html:is([data-ground='wall'], [data-dim='on']) .main:has(.make-grid, .account, .help, .maison)::after {
   content: '';
   display: block;
   height: 64px;

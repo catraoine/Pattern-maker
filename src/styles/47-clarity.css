@@ -539,6 +539,27 @@ section[aria-label='Preview']:has(.techflat) > .big-undo {
 .chapter .style-tabs button.pro.pro.on {
   background-image: linear-gradient(var(--gild), var(--gild));
 }
+/* In the phone's opened list of steps the dash had no place: it drew an empty row with a second rule through it
+   (tools walk, Dec 29). There Pro is a row like the others, its name lined up under theirs where a number would be. */
+@media (max-width: 1099px) {
+  .chapter .style-tabs.open button.pro.pro {
+    font-size: 15px;
+    background: none;
+  }
+  .chapter .style-tabs.open button.pro.pro::before {
+    /* An unseen number in the numbers' own type, so the name starts exactly where theirs do. */
+    content: '0';
+    visibility: hidden;
+    min-width: 1.2em;
+    font: 500 var(--caps-size)/1 var(--mono);
+  }
+  .chapter .style-tabs.open button.pro.pro .tab-full {
+    display: inline;
+  }
+  .chapter .style-tabs.open button.pro.pro .tab-short {
+    display: none;
+  }
+}
 
 /* Cold read EF, Nov 24: on a phone the underline a tap leaves behind (hover sticks after a touch) marked a different
    row in each still, and read as a warning. Only a pointer that really hovers underlines now. */

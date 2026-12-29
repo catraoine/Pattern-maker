@@ -186,7 +186,7 @@ describe('the picture for each sewing step', () => {
       expect(pic('Set in the sleeves')).toMatchObject({ pieces: [4] });
     });
     it('cuts a sheer single layer', () => {
-      expect(pic('Cut the sheer', 'Lay the sheer single layer between tissue paper.')).toMatchObject({ kind: 'cut', single: true });
+      expect(pic('How to cut the sheer', 'Lay the sheer single layer between tissue paper.')).toMatchObject({ kind: 'cut', single: true });
       expect(pic('Cut out', 'Fold the fabric in half.')).not.toHaveProperty('single');
     });
   });

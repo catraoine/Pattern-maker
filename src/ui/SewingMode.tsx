@@ -157,7 +157,7 @@ export function SewingMode({ steps, pieces, lays, flat, front, fabric, title, na
     pic.current?.scrollIntoView({ block: 'nearest' });
   };
   // A tester's line for this step, where sewing it in muslin changes it.
-  const testNote = muslin ? testerStepNote(step) : undefined;
+  const testNote = muslin ? testerStepNote(step, steps) : undefined;
   // Words running on under Back and Next (cold tester walks, Dec 23: on 15 of 24 walks the last lines of a long step sat
   // behind the buttons, and the fade above them alone didn't read as more): a line says so, and scrolls to them. The
   // words scroll in their own column on a computer, the whole step on a phone.

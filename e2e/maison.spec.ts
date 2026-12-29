@@ -13,7 +13,8 @@ test('the house in the corner opens the Maison, with your door lit and the way b
   const style = main.getByRole('button', { name: 'Style, you are here' });
   await expect(style).toHaveAttribute('aria-current', 'step');
   await expect(style.locator('.maison-open')).toHaveCount(1);
-  await expect(main.getByRole('button', { name: 'Measure, been through' })).toHaveClass(/been/);
+  // Only the example body's numbers are in, so Measure was never been through: it stays dark (Cat's pick, Dec 28).
+  await expect(main.getByRole('button', { name: 'Measure', exact: true })).toHaveClass(/ahead/);
   await expect(main.getByRole('button', { name: 'Print', exact: true })).toHaveClass(/ahead/);
   // The other wings are the owner's only.
   await expect(main.getByRole('navigation', { name: 'The other wings' })).toHaveCount(0);

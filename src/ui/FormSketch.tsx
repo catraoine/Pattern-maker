@@ -86,7 +86,11 @@ export function neckLift(body: FormBody): NeckLift | undefined {
 // get back to true depth.
 const NECK_LIFT = 0.6;
 const NECK_LIFT_FULL = 9;
-const NECK_LIFT_CAP = NECK_LIFT * NECK_LIFT_FULL;
+/** Past NECK_LIFT_FULL the raise keeps growing for this many cm more of drop, easing to its most over twice that: where
+ *  it stopped dead at 9 cm, a crew cut 1 cm lower for a look crossed the stop and drew with a small step at its centre
+ *  (the Blush Shift's lower neck, Dec 28). Necklines 9 cm down or less are drawn where they were. */
+const NECK_LIFT_SOFT = 1.5;
+const NECK_LIFT_CAP = NECK_LIFT * (NECK_LIFT_FULL + NECK_LIFT_SOFT);
 const NECK_LIFT_END = 17;
 /** How far beyond the neck's sides the raise fades out, in cm: wide enough that a boat neck, wider than the neck and
  *  shallow, rises smoothly toward its middle rather than in a step. */
@@ -100,7 +104,9 @@ function raiseAt(lift: NeckLift | undefined, x: number, y: number): number {
   const ease = (t: number) => t * t * (3 - 2 * t);
   const w = a <= lift.x ? 1 : ease(1 - (a - lift.x) / NECK_LIFT_SIDE);
   const s = d <= NECK_LIFT_FULL ? 1 : ease(1 - (d - NECK_LIFT_FULL) / (NECK_LIFT_END - NECK_LIFT_FULL));
-  return Math.min(NECK_LIFT_CAP, NECK_LIFT * d) * w * s;
+  const past = Math.min(1, Math.max(0, d - NECK_LIFT_FULL) / (2 * NECK_LIFT_SOFT));
+  const drop = d <= NECK_LIFT_FULL ? d : NECK_LIFT_FULL + NECK_LIFT_SOFT * (1 - (1 - past) * (1 - past));
+  return NECK_LIFT * drop * w * s;
 }
 /** A point of the form or the garment as drawn, centre line at x = 0. */
 export function drawnPoint(body: FormBody, lift: NeckLift | undefined, q: P): P {

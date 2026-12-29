@@ -1370,7 +1370,7 @@ export function volumeSteps(steps: SewStep[], draft: SkirtDraft, sw: VolumeSewin
       },
       {
         title: 'Stitch the pleats down',
-        text: `From the right side, edge-stitch each fold along its marked stitching line, from the waist down to the hip line. The line runs 2 mm from the fold and angles in a little at the top: it takes in the waist shaping that darts would. Pull the threads through to the inside at the hip and knot them. Baste across the waist ${sw.waist} from the edge to hold every pleat. For pleats that stay sharp through wear and cleaning, edge-stitch the inside fold of each pleat from the hem up to the hip too.`,
+        text: `From the right side, edge-stitch each fold along its marked stitching line, from the waist down to the hip line. The marked line angles in a little at the top: it takes in the waist shaping that darts would. Pull the threads through to the inside at the hip and knot them. Baste across the waist ${sw.waist} from the edge to hold every pleat. For pleats that stay sharp through wear and cleaning, edge-stitch the inside fold of each pleat from the hem up to the hip too.`,
       },
     ];
     const i = remove('Hem');

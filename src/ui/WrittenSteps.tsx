@@ -61,6 +61,9 @@ export function WrittenSteps({ guide, sew }: { guide: SewingGuide; sew?: { made:
           <DiagramKey dgs={key} />
         </div>
       )}
+      {/* On the list's own left edge, before the steps: in the grid it sat far right on a laptop, level with step 1 and
+          tied to nothing (tools walk, Dec 29). */}
+      <p className="muted small sew-booklet-line">These steps are also in the instructions booklet.</p>
       <div className="sewgrid">
       <ol className="sewsteps">
         {guide.steps.map((st) => {
@@ -88,7 +91,6 @@ export function WrittenSteps({ guide, sew }: { guide: SewingGuide; sew?: { made:
           );
         })}
       </ol>
-        <p className="muted small">These steps are also in the instructions booklet.</p>
       </div>
     </details>
     </>

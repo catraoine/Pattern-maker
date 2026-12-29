@@ -120,7 +120,7 @@ export const COLLECTION: HouseLook[] = [
     line: 'A sleeveless mini shift, with a little room at the bust and a hem that flares just enough.',
     fabric: 'Blush wool crepe',
     garment: 'dress',
-    choices: dress('regular', { neckline: 'crew', sleeve: 'none', darts: 'bust', bustDart: 'french', bustEase: 5, shiftBack: 'shaped' }, { silhouette: 'straight', length: 'mini', noSeam: 'shift', flareCm: 4 }),
+    choices: dress('regular', { neckline: 'crew', sleeve: 'none', darts: 'bust', bustDart: 'french', bustEase: 5, shiftBack: 'shaped', neckLower: 1 }, { silhouette: 'straight', length: 'mini', noSeam: 'shift', flareCm: 4 }),
     // Lined to the hem, the neck and armholes finished with the lining and a deep hand-stitched hem (linedShift.ts).
     finish: { bodiceEdges: 'lined' },
   },

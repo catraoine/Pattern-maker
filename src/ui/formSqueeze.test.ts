@@ -57,6 +57,15 @@ describe('the cloth under the neck drawn a touch foreshortened', () => {
       was = at;
     }
   });
+  // The Blush Shift's crew, cut 1 cm lower for round 2 (Dec 28): it crossed the 9 cm mark, where the raise stopped dead,
+  // and its centre drew as a small step below a round neck.
+  it('keeps its slope through the 9 cm mark, so a crew cut a little lower still draws round', () => {
+    const at = (d: number) => drawnPoint(body, lift, { x: 0, y: -2 + d }).y;
+    const above = (at(9) - at(8.8)) / 0.2;
+    const below = (at(9.2) - at(9)) / 0.2;
+    expect(below / above).toBeLessThan(1.25);
+    expect(at(9)).toBeCloseTo(-2 + 9 * 0.4);
+  });
   it('rises smoothly across a wide, shallow neckline such as a boat neck, with no step at the sides of the neck', () => {
     let was = drawnPoint(body, lift, { x: 0, y: -2 + 10 }).y;
     for (let x = 0.1; x < 20; x += 0.1) {
