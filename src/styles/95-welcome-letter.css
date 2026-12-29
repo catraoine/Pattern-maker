@@ -1,0 +1,287 @@
+/* The welcome back letter for round 2 testers (Cat, Dec 29; src/ui/WelcomeLetter.tsx). A cream envelope on black: the
+   flap lifts, the folded letter rises out, the envelope drops away and the letter opens, in about 2.7 seconds. The
+   letter is cream paper with square corners and the faint creases of a letter that was folded, written in Reenie Beanie,
+   the hand of the film's notes and the scribbled boxes. Hairline ink only, no seal, glow or shadow (not cartoonish,
+   Dec 24). Every part runs on one 2.7s clock, so the steps stay in time on a slow phone. */
+
+.welcome-letter {
+  --wl-time: 2.7s;
+  /* Where the envelope sits below the top of the letter, and how much of the folded letter shows as it rises. */
+  --wl-env-top: 150px;
+  --wl-fold: 150px;
+  --wl-paper: #f3ead8;
+  --wl-ink: #1d1912;
+  --wl-edge: #c9bc9f;
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  overflow: hidden;
+  /* True black, the app's own ground, so nothing behind shows through the paper while the envelope fades. */
+  background: #000;
+  animation: wl-backdrop 0.35s ease-out both;
+}
+@keyframes wl-backdrop {
+  from {
+    background: rgba(0, 0, 0, 0);
+  }
+}
+
+.welcome-letter-stage {
+  position: relative;
+  width: min(460px, 100%);
+}
+
+/* The letter. Its top third is the folded packet that rises out of the envelope; the clip opens it down to full. */
+.welcome-letter-paper {
+  position: relative;
+  z-index: 2;
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  padding: 26px 26px 22px;
+  background:
+    linear-gradient(transparent calc(33.3% - 0.5px), rgba(60, 48, 30, 0.1) calc(33.3% - 0.5px), rgba(60, 48, 30, 0.1) calc(33.3% + 0.5px), transparent calc(33.3% + 0.5px)),
+    linear-gradient(transparent calc(66.6% - 0.5px), rgba(60, 48, 30, 0.1) calc(66.6% - 0.5px), rgba(60, 48, 30, 0.1) calc(66.6% + 0.5px), transparent calc(66.6% + 0.5px)),
+    var(--wl-paper);
+  border: 1px solid var(--wl-edge);
+  color: var(--wl-ink);
+  text-align: left;
+  transform-origin: 50% 0;
+  animation: wl-paper var(--wl-time) both;
+}
+@keyframes wl-paper {
+  0%,
+  35% {
+    transform: translateY(calc(var(--wl-env-top) + 30px)) scale(0.86);
+    clip-path: inset(0 0 calc(100% - var(--wl-fold)) 0);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  62% {
+    transform: translateY(calc(var(--wl-env-top) - 90px)) scale(0.86);
+    clip-path: inset(0 0 calc(100% - var(--wl-fold)) 0);
+    animation-timing-function: ease-in-out;
+  }
+  74% {
+    transform: translateY(0) scale(1);
+    clip-path: inset(0 0 calc(100% - var(--wl-fold)) 0);
+    animation-timing-function: cubic-bezier(0.25, 0.1, 0.2, 1);
+  }
+  100% {
+    transform: none;
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.welcome-letter-mark {
+  margin: 0 0 14px;
+  font: 400 11px/1 var(--mono);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #6c6250;
+}
+.welcome-letter-paper h2 {
+  margin: 0 0 8px;
+  font: 400 38px/1.05 'Reenie Beanie', cursive;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--wl-ink);
+}
+.welcome-letter-paper p:not(.welcome-letter-mark) {
+  margin: 0 0 10px;
+  font: 400 27px/1.12 'Reenie Beanie', cursive;
+  text-wrap: pretty;
+}
+.welcome-letter-paper .welcome-letter-signoff {
+  margin: 14px 0 0;
+  white-space: pre-line;
+}
+/* The one way on, drawn as the gift card's button: dark ink on the cream, spaced capitals. */
+.welcome-letter-go {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 18px;
+  border: 0;
+  background: var(--wl-ink);
+  color: var(--wl-paper);
+  font: 500 14px/1 var(--mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.welcome-letter-go:focus-visible {
+  outline: 1px solid var(--wl-ink);
+  outline-offset: 3px;
+}
+
+/* The envelope: three layers round the letter (back behind it, the pocket and the flap in front), so the letter is
+   inside it. The box holding them makes no layer of its own, so each part has its own move. */
+.welcome-letter-envelope {
+  position: absolute;
+  top: var(--wl-env-top);
+  left: 0;
+  width: 100%;
+  aspect-ratio: 320 / 200;
+}
+.welcome-letter-envelope svg {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  overflow: visible;
+}
+.welcome-letter-back,
+.welcome-letter-pocket {
+  top: 0;
+  height: 100%;
+  animation: wl-envelope var(--wl-time) both;
+}
+.welcome-letter-back {
+  z-index: 1;
+  fill: #e6dcc6;
+  stroke: var(--wl-edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.welcome-letter-back rect {
+  vector-effect: non-scaling-stroke;
+}
+.welcome-letter-pocket {
+  z-index: 3;
+}
+.welcome-letter-pocket-face {
+  fill: var(--wl-paper);
+  stroke: var(--wl-edge);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.welcome-letter-crease {
+  fill: none;
+  stroke: rgba(60, 48, 30, 0.18);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+.welcome-letter-flap {
+  top: 0;
+  height: 60%;
+  z-index: 4;
+  fill: #ece3cf;
+  stroke: var(--wl-edge);
+  stroke-width: 1;
+  transform-origin: 50% 0;
+  animation: wl-flap var(--wl-time) both;
+}
+.welcome-letter-flap path {
+  vector-effect: non-scaling-stroke;
+}
+@keyframes wl-envelope {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+    animation-timing-function: ease-out;
+  }
+  12%,
+  60% {
+    opacity: 1;
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+/* The flap lifts open, and halfway (standing straight up) passes behind the letter. */
+@keyframes wl-flap {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translateY(18px);
+    z-index: 4;
+    animation-timing-function: ease-out;
+  }
+  12%,
+  15% {
+    opacity: 1;
+    transform: perspective(700px);
+    z-index: 4;
+    animation-timing-function: ease-in;
+  }
+  25% {
+    transform: perspective(700px) rotateX(90deg);
+    z-index: 4;
+    animation-timing-function: ease-out;
+  }
+  25.01% {
+    z-index: 0;
+  }
+  35%,
+  60% {
+    opacity: 1;
+    transform: perspective(700px) rotateX(180deg);
+    z-index: 0;
+    animation-timing-function: ease-in;
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: perspective(700px) translateY(60px) rotateX(180deg);
+    z-index: 0;
+  }
+}
+
+/* Open (the clock ran out, a tap skipped it, or motion is turned down): the letter as it ends, the envelope gone. */
+.welcome-letter.open .welcome-letter-paper {
+  animation: none;
+}
+.welcome-letter.open .welcome-letter-envelope {
+  display: none;
+}
+
+.welcome-letter-close {
+  position: absolute;
+  top: max(8px, env(safe-area-inset-top));
+  right: 8px;
+  z-index: 3;
+  width: 44px;
+  height: 44px;
+  padding: 13px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.welcome-letter-close svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--gild);
+  stroke-width: 1.2;
+}
+
+@media (min-width: 761px) {
+  .welcome-letter {
+    --wl-env-top: 170px;
+    --wl-fold: 170px;
+  }
+  .welcome-letter-paper {
+    padding: 34px 38px 28px;
+  }
+  .welcome-letter-paper h2 {
+    font-size: 42px;
+  }
+  .welcome-letter-paper p:not(.welcome-letter-mark) {
+    font-size: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-letter,
+  .welcome-letter-paper {
+    animation: none;
+  }
+  .welcome-letter-envelope {
+    display: none;
+  }
+}
