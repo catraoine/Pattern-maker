@@ -755,7 +755,9 @@ function cutStep(f: MyFabric | undefined): { title: string; text: string }[] {
   if (!f?.special && !print) return [];
   const s = f?.special && SPECIALS[f.special];
   const text = [s?.cut, print, s?.sew].filter(Boolean).join(' ');
-  const title = s ? `Cut the ${s.label.toLowerCase()}` : CUT_TITLES[kind!] ?? 'Lay the print';
+  // "How to cut", not "Cut": the step says how the cloth is cut and the next, "Cut out", cuts it. "Cut the sheer" then
+  // "Cut out" read as two cloths to cut (tools walk, Dec 29).
+  const title = s ? `How to cut the ${s.label.toLowerCase()}` : CUT_TITLES[kind!] ?? 'Lay the print';
   return [{ title, text }];
 }
 
