@@ -2,7 +2,7 @@ import { ReactNode, useId } from 'react';
 import type { P } from '../engine/geometry';
 import type { Piece } from '../engine/piece';
 import type { Lay } from '../engine/layplan';
-import { type StepPicture, isDart } from '../engine/stepPictures';
+import { type StepPicture, isDart, zipEndOf } from '../engine/stepPictures';
 import { DIAGRAMS } from '../engine/diagrams';
 import { DiagramKey, StepDiagram } from './StepDiagram';
 
@@ -39,15 +39,15 @@ function arrange(shown: Piece[]): Placed[] {
 
 /** A line of machine stitches along `d`, sewn in from its start as you watch: the stitches show through a line that
  *  draws itself, so they read as stitching, not as the piece's own edge. */
-function Stitch({ d, delay }: { d: string; delay: number }) {
+function Stitch({ d, delay, fine }: { d: string; delay: number; fine?: boolean }) {
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
   return (
     <g>
       <mask id={`sew${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
         <path d={d} className="sp-sew sp-reveal" pathLength={1} style={{ animationDelay: `${delay}s` }} />
       </mask>
-      <path d={d} className="sp-seam" />
-      <path d={d} className="sp-stitch" mask={`url(#sew${id})`} />
+      <path d={d} className={fine ? 'sp-seam fine' : 'sp-seam'} />
+      <path d={d} className={fine ? 'sp-stitch fine' : 'sp-stitch'} mask={`url(#sew${id})`} />
     </g>
   );
 }
@@ -69,6 +69,27 @@ function runs(pc: Piece, tags: string[]): P[][] {
     } else cur = undefined;
   });
   return out;
+}
+
+/** The runs to stitch on a piece. With `part`, its centre back runs are cut at the zip's end: their top part for the
+ *  zip, the rest for the seam below it. The top is the outline's highest point, however a piece's edges are tagged. */
+function sewnRuns(pc: Piece, tags: string[], part: 'zip' | 'below' | undefined): P[][] {
+  const end = zipEndOf(pc);
+  if (!part || end === undefined || !tags.includes('centre')) return runs(pc, tags);
+  const top = Math.min(...pc.outline.points().map((q) => q.y));
+  const above = (q: P) => Math.abs(q.y - top) <= Math.abs(end - top);
+  const keep = (q: P) => (part === 'zip' ? above(q) : !above(q));
+  // A straight centre back is one segment from hem to neck, so the cut falls between its points: split it there.
+  const clip = (r: P[]) =>
+    r.flatMap((q, i) => {
+      const prev = r[i - 1];
+      if (!prev || keep(prev) === keep(q) || prev.y === q.y) return keep(q) ? [q] : [];
+      const t = (end - prev.y) / (q.y - prev.y);
+      const at = { x: prev.x + (q.x - prev.x) * t, y: end };
+      return keep(q) ? [at, q] : [at];
+    });
+  const cut = runs(pc, ['centre']).map(clip);
+  return [...runs(pc, tags.filter((t) => t !== 'centre')), ...cut].filter((r) => r.length > 1);
 }
 
 /** FOLD written along a cut-on-the-fold edge, just inside the piece and turned to read along it. The key said
@@ -207,9 +228,9 @@ export function SewPicture({ picture, pieces, lays, flat, label, still }: { pict
             {fold && <path d={fold} className="sp-ghost" />}
             {a.pc.fold && <FoldWord ends={f(a.pc.fold)} centre={{ x: ox + (a.x + a.w / 2) * s, y: oy + (a.h / 2) * s }} />}
             {!picture.darts && !picture.lines && a.pc.lines.map((ln, j) => <path key={j} d={line(f(ln.points(8)))} className="sp-mark" />)}
-            {picture.darts && a.pc.lines.map((ln, j) => (isDart(ln) ? <Stitch key={j} d={line(f(ln.points(8)))} delay={j * 0.2} /> : <path key={j} d={line(f(ln.points(8)))} className="sp-mark" />))}
+            {picture.darts && a.pc.lines.map((ln, j) => (isDart(ln) ? <Stitch key={j} d={line(f(ln.points(8)))} delay={j * 0.2} fine /> : <path key={j} d={line(f(ln.points(8)))} className="sp-mark" />))}
             {picture.around?.includes(picture.pieces[k]) && <Stitch d={outline} delay={k * 0.3} />}
-            {runs(a.pc, picture.edgesOn?.[picture.pieces[k]] ?? picture.edges).map((r, j) => (
+            {sewnRuns(a.pc, picture.edgesOn?.[picture.pieces[k]] ?? picture.edges, picture.part).map((r, j) => (
               <Stitch key={j} d={line(f(r))} delay={k * 0.3} />
             ))}
             {drawn

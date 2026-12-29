@@ -213,7 +213,7 @@ export function SewingMode({ steps, pieces, lays, flat, front, fabric, title, na
         <div className={frames ? 'sewmode-pic framed' : 'sewmode-pic'} key={frames ? `${at}-${drawn}` : at} ref={pic}>
           {frames ? (
             <div className="sewpic sewpic-diagram sewframe">
-              <StepDiagram dg={frames[pick]} />
+              <StepDiagram dg={frames[pick]} set={frames} />
               <DiagramKey dgs={frames} now={frames[pick]} />
             </div>
           ) : (

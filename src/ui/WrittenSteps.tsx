@@ -77,7 +77,7 @@ export function WrittenSteps({ guide, sew }: { guide: SewingGuide; sew?: { made:
                 <ol className="sewframes-row" aria-label={`Drawings for ${st.title}`}>
                   {frames.map((d, k) => (
                     <li key={k}>
-                      <StepDiagram dg={d} />
+                      <StepDiagram dg={d} set={frames} />
                     </li>
                   ))}
                 </ol>

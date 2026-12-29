@@ -1,6 +1,7 @@
 /* The sewing drawings in colour by side (Cat picked B, Dec 5): the right side of the fabric in a tint of the garment's
    colour, the wrong side pale, the lining sage (the fills are worked out in src/engine/diagramColour.ts, which the PDF
-   shares), and machine stitching and basting in thread red (hand strokes stay ink: a zip's teeth are drawn with them), so "sew here" stands apart from the black outlines. */
+   shares), and machine stitching in thread red (hand strokes stay ink: a zip's teeth are drawn with them), so "sew here" stands apart from the black outlines.
+   Basting stays ink, in long dashes: in red it read as machine stitching, which the key says red means (tools walk, Dec 29). */
 svg.stepdg .dg-side-right {
   fill: var(--dg-right);
 }
@@ -20,7 +21,6 @@ svg.stepdg .dg-fold.dg-side-wrong {
 svg.stepdg .dg-fold.dg-side-lining {
   fill: var(--dg-lining-fold);
 }
-svg.stepdg .dg-machine,
-svg.stepdg .dg-thread {
+svg.stepdg .dg-machine {
   stroke: var(--dg-stitch);
 }

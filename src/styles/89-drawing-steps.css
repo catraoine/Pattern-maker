@@ -77,3 +77,43 @@
     display: none;
   }
 }
+
+/* On a phone a close-up takes the window's full width at its own shape, with the key under it: held to the 16 by 10
+   window with its key inside, the drawing filled a third of it and its labels were 6 to 8 px high (tools walk, Dec 29). */
+@media (max-width: 899px) {
+  .sewmode-pic.framed .sewframe {
+    aspect-ratio: auto;
+  }
+  .sewmode-pic.framed .sewframe svg.stepdg {
+    flex: none;
+    width: 100%;
+    height: auto;
+    max-height: 36vh;
+  }
+}
+
+/* The written steps: a step's one drawing (the zigzag for neatening) the same width and edge as the close-ups, which
+   are set at up to 420 px; at 220 px it was the odd one out (tools walk, Dec 29). */
+.sewsteps > li > svg.stepdg {
+  width: 100%;
+  max-width: 420px;
+}
+/* On a computer a step's close-ups sit in a row under its words, as many across as fit, where a column of them beside
+   the words left 500 to 1,100 px of black beside a tall column of pictures (tools walk, Dec 29). Their labels stay over
+   11 px at 260 px across. */
+@media (min-width: 1100px) {
+  .card.sew .sewsteps > li > .sewframes-row {
+    grid-column: 2 / span 2;
+    grid-row: 3;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    max-width: 1100px;
+    margin-top: 12px;
+  }
+  /* A step's one drawing in the same place, at one close-up's size. */
+  .card.sew .sewsteps > li > svg.stepdg {
+    grid-column: 2;
+    grid-row: 3;
+    max-width: 340px;
+    margin-top: 12px;
+  }
+}

@@ -402,6 +402,17 @@ details.sew:not([open]) > .sew-summary > .sew-list-head::after {
   stroke-linecap: butt;
 }
 
+/* A dart's legs are short and close together: at the seam's weight their stitches ran into one black block (tools
+   walk, Dec 29), so a dart is sewn in a finer line. */
+.sewpic .sp-seam.fine {
+  stroke-width: 0.6;
+}
+.sewpic .sp-stitch.fine,
+.sewpic.still .sp-stitch.fine {
+  stroke-width: 1;
+  stroke-dasharray: 0.8 0.9;
+}
+
 .sewpic .sp-reveal {
   stroke: #fff;
   stroke-width: 4;
