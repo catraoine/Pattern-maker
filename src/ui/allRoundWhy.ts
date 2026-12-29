@@ -21,6 +21,7 @@ const WHAT: Record<QualityProblem['check'], (piece: string) => string> = {
   fin: (p) => `the ${p} creases where it should lie smooth`,
   inside: (p) => `the ${p} sinks into the form`,
   collar: () => "the collar stands away from the neck instead of lying flat",
+  strap: () => "the halter's strap stands away from the neck instead of lying round it",
   hem: () => "the hem doesn't hang level yet",
   missing: (p) => `the ${p} goes missing from the all round view`,
   crossed: (p) => `the ${p}'s folds pass through each other as it turns`,

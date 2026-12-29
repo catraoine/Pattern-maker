@@ -33,6 +33,8 @@ import { fitWaist } from './waistFit';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeRadius, seatCapeNeck } from './cape';
 import { seatSleeves } from './sleeveSeat';
+import { gatherHeadOnly, gigotHeadStiff } from './gigotHead';
+import { layHalterStrap } from './halterNeck';
 import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
 import { fullHemLevel } from './hemWidth';
@@ -383,8 +385,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
         capB.s.unshift(total - capS[i]);
       }
     });
-    sew(seams, capF, fArm);
-    sew(seams, capB, bArm);
+    const gigot = !!top.meta.gigot && !knob('__gigotEven');
+    sew(seams, gigot ? gatherHeadOnly(capF, Lf) : capF, fArm);
+    sew(seams, gigot ? gatherHeadOnly(capB, Lb) : capB, bArm);
     capRatio = Math.min(1, (Lf + Lb) / total);
     }
     // A shirt cuff: its band, folded in half along its length, round the wrist below the sleeve's hem, the hem
@@ -598,7 +601,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
         // take in one pass, or a bend pulled past its rest more than its own length over overshoots and the cloth flies
         // apart, 2026-11-07; and its body to its own stiffness, whatever its cloth's fall, or a double-breasted front's
         // wide overlap stretched.)
-        bendW.push(o.stiff ? Math.min(w, (w === pours ? o.stiffMax ?? stiffBendNow() : STIFF_BEND_MAX) / (o.bendK ?? 0.05)) : w);
+        // (A gigot's head is interlined, so stiffer, down to its elbow: gigotHead.ts.)
+        const head = p.role === 'sleeve' ? gigotHeadStiff(p.pc.meta, Math.max(pts[opp[0]].y, pts[opp[1]].y)) : 1;
+        bendW.push(o.stiff ? Math.min(w * head, (w === pours ? o.stiffMax ?? stiffBendNow() : STIFF_BEND_MAX) / (o.bendK ?? 0.05)) : w * head);
       }
     }
   }
@@ -1395,6 +1400,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   hangFromStraps({ B, extra, res, sp, thick });
   fallAsCurtain({ o, edges, seams, centre, sp, res, B });
   tapePlungeEdge({ B, sp, res });
+  layHalterStrap({ B, sp, res, thick });
   sewWholeBodiceWaist({ B, res });
   // (The centre line stays on the centre plane, whatever the passes above moved: a hair off it and the two halves part
   // in a slit down the front.)
