@@ -32,6 +32,15 @@ describe('the picture for each sewing step', () => {
     expect(step('Put in the zip')).toMatchObject({ pieces: [1], edges: ['centre'] });
     expect(step('Attach the waistband')).toMatchObject({ pieces: [2, 0, 1], edges: ['waist'] });
   });
+  it('neatens every edge a list names, and splits a centre back at the zip (tools walk, Dec 29)', () => {
+    expect(step('Neaten the edges', 'Zigzag or overlock the shoulder, side and centre back edges.')).toMatchObject({ edges: expect.arrayContaining(['side', 'centre']) });
+    expect(step('Press the seam', 'Press it from the right side and wrong side.').kind).not.toBe('sew');
+    const zipped = { ...back, labels: [{ at: p(3.2, 40.3), text: 'ZIP ENDS', size: 0.7 }] };
+    const cb = (title: string, text: string) => stepPicture({ title, text }, [front, zipped]);
+    expect(cb('Put in the zip', 'The zip goes into the centre back edges, down to the ZIP ENDS notch.')).toMatchObject({ edges: ['centre'], part: 'zip' });
+    expect(cb('Close the centre back', 'Sew the rest of the centre back seam, from the bottom of the zip to the hem.')).toMatchObject({ edges: ['centre'], part: 'below' });
+    expect(step('Put in the zip')).not.toHaveProperty('part');
+  });
   it('reads a plain "sew" step\'s words for its seam, but not a pressing step', () => {
     expect(step('Neaten the edges', 'Zigzag the side and centre back edges.')).toMatchObject({ edges: ['side', 'centre'] });
     expect(step('Press the creases', 'Fold along the crease, then press the side.').kind).toBe('flat');

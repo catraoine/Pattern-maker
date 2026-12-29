@@ -27,8 +27,10 @@ export type StepPicture =
   /** These pieces (by index), with these edges stitched as you watch, and their darts when `darts`. `around`: small
    *  pieces (a pocket, a loop) stitched all the way round. `edgesOn`: a piece's own edges in place of `edges`, where
    *  the two sides of a seam carry different tags (a bodice's lower edge, sewn to a peplum's waist). `lines`: lines the
-   *  step draws, in place of the pieces' own inner lines. `neaten`: the edges are zigzagged, not sewn to anything. */
-  | { kind: 'sew'; pieces: number[]; edges: string[]; darts: boolean; around?: number[]; edgesOn?: Record<number, string[]>; lines?: StepLine[]; neaten?: boolean }
+   *  step draws, in place of the pieces' own inner lines. `neaten`: the edges are zigzagged, not sewn to anything.
+   *  `part`: only the zip's length of a centre back seam (down to the ZIP ENDS mark), or only the seam below it.
+   */
+  | { kind: 'sew'; pieces: number[]; edges: string[]; darts: boolean; around?: number[]; edgesOn?: Record<number, string[]>; lines?: StepLine[]; neaten?: boolean; part?: 'zip' | 'below' }
   /** A close-up of the technique, from the step's own small drawing. */
   | { kind: 'diagram'; id: DiagramId }
   /** The finished garment, front and back. */
@@ -45,7 +47,9 @@ const EDGES: [RegExp, string[]][] = [
   [/\bchest seams?\b|\byoke seams?\b/, ['yoke']],
   // Before the side seams: "Sew the princess seams" showed the centre back, from its words' "centre back" (EJ walk, Nov 27).
   [/\bprincess seams?\b/, ['princess']],
-  [/\bside seams?\b|\bthe sides\b|\bthe side (and|edges)\b/, ['side']],
+  // "the shoulder, side and centre back edges" names the sides too: the Blush Shift's neatening drew shoulders and centre
+  // back only (tools walk, Dec 29). Not "right side and wrong side", which are the cloth's faces.
+  [/\bside seams?\b|\bthe sides\b|(?<!right |wrong )\bside (and|edges)\b/, ['side']],
   [/\bshoulders?\b/, ['shoulder']],
   [/\bhem\b|\bhems\b/, ['hem']],
   [/\bcentre back\b|\bcentre front\b|\bzip\b|\bvent\b/, ['centre']],
@@ -96,6 +100,12 @@ const downAt = (pc: Piece, x: number) => crossings(pc.outline.points().map((q) =
 /** A trouser front's pleats, as cut (a skirt keeps its own pleats differently, in its inner lines). */
 const pleatLines = (pc: Piece): PleatLine[] => (Array.isArray(pc.meta.pleats) ? (pc.meta.pleats as PleatLine[]).filter((l) => typeof l?.fold === 'number' && typeof l?.place === 'number') : []);
 const balanceAt = (pc: Piece, label: string) => pc.balance?.find((b) => b.label === label)?.pts[0].y;
+
+/** How far down a piece the zip runs: the ZIP ENDS mark is written just beside the notch (bodice.ts, corset.ts). */
+export const zipEndOf = (pc: Piece): number | undefined => {
+  const l = pc.labels.find((lb) => lb.text === 'ZIP ENDS');
+  return l && l.at.y - 0.3;
+};
 
 /** The picture for one step, from its title first, then its words. */
 export function stepPicture(step: SewStep, pieces: Piece[]): StepPicture {
@@ -233,7 +243,11 @@ export function stepPicture(step: SewStep, pieces: Piece[]): StepPicture {
   const around = edges.length ? [] : these.filter((i) => /pocket|welt|loop|tie|sash|strap|flap|cuff|tab/i.test(pieces[i].name));
   // Zigzagged edges are neatened, not sewn to anything: the key said "sew this edge" (EL walk, Nov 27).
   const neaten = /^(neaten|zigzag|overlock)\b/.test(title) && edges.length > 0;
-  if (shown.length) return { kind: 'sew', pieces: shown, edges, darts: false, ...(around.length ? { around } : {}), ...(neaten ? { neaten } : {}) };
+  // Putting in the zip and closing the seam below it are two steps on one centre back edge: both drew the whole edge
+  // (tools walk, Dec 29). Each now draws its own part, split at the ZIP ENDS mark.
+  const words = step.text.toLowerCase();
+  const part = !edges.includes('centre') || !shown.some((i) => zipEndOf(pieces[i]) !== undefined) ? undefined : /\bzip\b/.test(title) && /\bzip ends\b/.test(words) ? 'zip' : /^close the centre back\b/.test(title) || /\bfrom the bottom of the zip\b/.test(words) ? 'below' : undefined;
+  if (shown.length) return { kind: 'sew', pieces: shown, edges, darts: false, ...(around.length ? { around } : {}), ...(neaten ? { neaten } : {}), ...(part ? { part } : {}) };
   if (step.diagram) return { kind: 'diagram', id: step.diagram };
   return { kind: 'flat' };
 }
