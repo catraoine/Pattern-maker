@@ -3,12 +3,15 @@
 // split (Dec 2026).
 import { knob } from './knob';
 import type { DrapeState } from './drapeState';
+import type { Panel } from './drapeTypes';
+import type { P } from '../geometry';
 
-export function shrinkCapEase({ capRatio, capEase, o, B, rest, edges }: Pick<DrapeState, 'capRatio' | 'capEase' | 'o' | 'B' | 'rest' | 'edges'>) {
+// (`only` keeps the cap points whose ease is shrunk: a gigot's head, see gigotHead.ts.)
+export function shrinkCapEase({ capRatio, capEase, o, B, rest, edges, only }: Pick<DrapeState, 'capRatio' | 'capEase' | 'o' | 'B' | 'rest' | 'edges'> & { only?: (p: Panel, q: P) => boolean }) {
   if (capRatio < 1 && capEase !== 0 && !o.flatCrown) {
     for (const p of B.panels) {
       if (p.role !== 'sleeve') continue;
-      const cap = (p.mesh.runs.armhole ?? []).flat().map((i) => p.mesh.pts[i]);
+      const cap = (p.mesh.runs.armhole ?? []).flat().map((i) => p.mesh.pts[i]).filter((q) => !only || only(p, q));
       if (!cap.length) continue;
       const lo = p.base;
       const hi = p.base + p.mesh.pts.length;

@@ -33,7 +33,7 @@ import { fitWaist } from './waistFit';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeRadius, seatCapeNeck } from './cape';
 import { seatSleeves } from './sleeveSeat';
-import { gatherHeadOnly, gigotHeadStiff } from './gigotHead';
+import { gatherHeadOnly, gigotHeadCap, gigotHeadStiff } from './gigotHead';
 import { layHalterStrap } from './halterNeck';
 import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
@@ -611,8 +611,10 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   // the cloth along the cap is drawn in by that much, fading out a few cm into the sleeve, so it sets smooth.
   // (Half of it: shrunk away entirely, the cap's edge draws in tighter than the armhole it is sewn to and a slit of the
   // seam opens; a little left, the head still rounds over the shoulder rather than standing up in a peak.)
+  // (A gigot's not under the arm: gathered over the top only (gigotHead.ts), its plain cap there is sewn to the armhole
+  // one to one, and shrunk by the head's whole fullness it was held a third shorter than it is cut. See gigotHeadCap.)
   const capEase = knob('__capEase') ?? 0.5;
-  shrinkCapEase({ capRatio, capEase, o, B, rest, edges });
+  shrinkCapEase({ capRatio, capEase, o, B, rest, edges, only: knob('__gigotEven') ? undefined : gigotHeadCap });
   // A fitted sleeve's cap, cut for an arm lifted a little, gives on the bias over the top of the arm as it hangs at
   // the side: the cloth down the cap lengthens by that give, so the sleeve's underarm reaches the armhole and the
   // bodice under it isn't drawn up to meet it.

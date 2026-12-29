@@ -4,7 +4,8 @@
 // had nothing to stand on and fell into fins at Bold and Runway; gathered between the notches only, CLO stood the same
 // pattern up over the shoulder at every amount (Product Dev: CLO overnight tests 7, Dec 28). Open findings ED1.
 import { knob } from './knob';
-import type { Chain } from './drapeTypes';
+import type { Chain, Panel } from './drapeTypes';
+import type { P } from '../geometry';
 
 // (How much of each half of the armhole, from the underarm up, is sewn plain: about the lower half, below the notches.)
 const PLAIN = 0.45;
@@ -36,3 +37,9 @@ export function gigotHeadStiff(meta: Record<string, unknown>, y: number): number
 // (The netted head against the cloth alone. At 10 the top's Bold head passes with its gathers over the top only, and
 // no gigot that passed before fails; at 3 to 8 the Bold top folded into fins, and at 14 the dress's True to era stretched.)
 const HEAD_STIFF = 10;
+
+/** Which of a sleeve's cap points have their ease shrunk before the sim (shrinkCapEase in sleeveEase.ts): all of a plain
+ *  sleeve's; of a gigot's, all but those low under the arm, in the last 0.15 of the cap's height, which are sewn plain.
+ *  (Kept clear down to the notches, about half way down, the Bold top's head lost its hold and folded into fins: the
+ *  shrink there stands in for the gathers drawn up tight at the notches.) */
+export const gigotHeadCap = (p: Panel, q: P) => !p.pc.meta.gigot || q.y < ((p.pc.meta.capHeight as number) ?? 15) * (knob('__gigotHeadY') ?? 0.85);
