@@ -3,9 +3,9 @@
 import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { blobCounts } from '../../src/server/blobCounts';
-import { analyzeBack, analyzePhoto, checkDrawing, checkPhoto, missingKeys, type AnalyzeInput, type CheckInput } from '../../src/photo/analyze';
+import { analyzeBack, analyzePhoto, checkDrawing, checkPhoto, missingKeys, type AnalyzeInput, type CheckInput, type Tokens } from '../../src/photo/analyze';
 import { FIT_FLAG_CAPS, readFitPhotos } from '../../src/photo/fitFlags';
-import { TESTER_CAPS, TESTER_POOL, takeAllowance, type Allowance } from '../../src/photo/limit';
+import { TESTER_CAPS, TESTER_POOL, isTesterCode, takeAllowance, type Allowance } from '../../src/photo/limit';
 import { testerCodeCounted } from '../../src/server/testerCodeCheck';
 
 // Provided by the Netlify runtime.
@@ -63,6 +63,8 @@ export default async (req: Request, context: { ip?: string }) => {
 
   // The self-check that follows each reading has caps of its own, the same size, so it never uses up a reading.
   const store = body.view === 'check' ? 'check-limits' : 'photo-limits';
+  // The photo reader's own test runs are told what each reading cost, so their scores carry the real price.
+  let evalRun = false;
   if (key) {
     let allowance: Allowance = 'ok';
     try {
@@ -71,6 +73,7 @@ export default async (req: Request, context: { ip?: string }) => {
       // else a tester code does, and is kept apart so it can be taken out without touching any tester's code.
       const codes = [Netlify.env.get('TESTER_CODES'), Netlify.env.get('EVAL_CODES')].filter(Boolean).join(',');
       const tester = await testerCodeCounted(req.headers.get('x-tester-code'), codes, blobCounts('wrong-code-limits'), visitorId(context.ip), body.view === 'check' ? 'check' : 'photo');
+      evalRun = tester && isTesterCode(req.headers.get('x-tester-code'), Netlify.env.get('EVAL_CODES'));
       allowance = tester
         ? await takeAllowance(blobCounts(store), visitorId(context.ip), new Date(), TESTER_CAPS, TESTER_POOL)
         : await takeAllowance(blobCounts(store), visitorId(context.ip));
@@ -95,11 +98,12 @@ export default async (req: Request, context: { ip?: string }) => {
     const status = back.ok ? 200 : back.error === 'not_configured' ? 503 : back.error === 'failed' ? 502 : 400;
     return Response.json(back, { status });
   }
-  const result = await analyzePhoto(body, client);
+  const tokens: Tokens = { in: 0, out: 0 };
+  const result = await analyzePhoto(body, client, tokens);
   // What the app couldn't match is counted by name and garment (never with who sent it), so the most wanted details show up.
   if (result.ok) await countMissing(missingKeys(result.reading));
   const status = result.ok ? 200 : result.error === 'not_configured' ? 503 : result.error === 'failed' ? 502 : 400;
-  return Response.json(result, { status });
+  return Response.json(evalRun ? { ...result, tokens } : result, { status });
 };
 
 // Netlify turns away more than 10 requests a minute from one address before the function even starts, so a script
