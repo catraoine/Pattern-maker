@@ -273,8 +273,9 @@ main .style-panel .swatch-row :is(.swatch, .swatch.on) > .card-name {
 /* 3B: on a laptop the cutting layout starts on the words' left edge, with Enlarge under its own corner. It was centred
    in the page with its i far left and Enlarge far right. The phone is unchanged. */
 @media (min-width: 761px) {
+  /* As wide as the drawing is at its full 420 px height, whatever the lay's shape: a fixed 540 px left the wide lays
+     (skirt, trouser) about a quarter smaller (release HO). */
   main .lay-box {
-    width: 540px;
-    max-width: 100%;
+    width: min(100%, calc(420px * var(--lay-aspect, 1.3)));
   }
 }

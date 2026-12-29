@@ -545,3 +545,15 @@ export function nestOutlines(
     height: Math.max(reserved?.h ?? 0, ...placed.map((q) => q.y)),
   };
 }
+
+/** The height of the small words on a drawn layout, in the drawing's own cm: bigger on a long lay, within limits. */
+export function layLabelSize(lay: Lay): number {
+  return Math.max(1.6, Math.min(2.4, (lay.length + 4) / 60));
+}
+
+/** How wide the drawn layout is for its height (the drawing's box, with its words above and below). A page uses it to
+ *  give the drawing a box of its own shape, so the box ends where the cloth does (release HO: a fixed 540 px box left a
+ *  wide lay a quarter smaller on a laptop). */
+export function layDrawnAspect(lay: Lay): number {
+  return (lay.length + 4) / (lay.across + layLabelSize(lay) * 4.4);
+}

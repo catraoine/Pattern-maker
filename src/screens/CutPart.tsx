@@ -1,6 +1,6 @@
-import { type ReactNode, useId } from 'react';
+import { type CSSProperties, type ReactNode, useId } from 'react';
 import { DropMenu } from '../ui/DropMenu';
-import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
+import { type FabricWidth, Lay, layAmount, layDrawnAspect, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
 import { LayEnlarge } from '../ui/LayEnlarge';
 import { CLOTHS, seamFinish } from '../engine/couture';
@@ -127,7 +127,9 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
           lays.map((lay) => (
             <div key={lay.fabric} className="lay">
               {lays.length > 1 && <p className="eyebrow">{lay.fabric === 'lining' ? 'Lining' : lay.fabric === 'interlining' ? 'Coutil' : 'Fabric'}</p>}
-              <div className="lay-box">
+              {/* The box takes the drawing's own shape (--lay-aspect), so on a laptop it ends where the cloth does and Enlarge
+                  sits under the drawing's corner, at the drawing's full height (release HO). */}
+              <div className="lay-box" style={{ '--lay-aspect': layDrawnAspect(lay).toFixed(3) } as CSSProperties}>
                 <LayEnlarge length={lay.length} label={`cutting layout${lays.length > 1 ? ` for the ${lay.fabric === 'lining' ? 'lining' : lay.fabric === 'interlining' ? 'coutil' : 'fabric'}` : ''}`}>
                   <LayPlanView
                     lay={lay}

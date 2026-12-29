@@ -120,7 +120,7 @@ step pictures and every step as a list. The phone's back steps from Sew it to Cu
 - **Cat's picks on the tools sheet (Dec 29: 1B 2B 3B).** A fold is a quiet champagne line in sentence case, never a
   heading: Extras for this pattern, More files and Shop wool read like Print only some pieces. Small captions are
   sentence case: Front and Back under a flat, "Drafted to an example body", and fabric and colour names under their
-  tiles (11 px there). On a laptop the cutting layout sits on the words' left edge, 540 px wide, with its i and Enlarge
+  tiles (11 px there). On a laptop the cutting layout sits on the words' left edge at its full height, in a box of its own shape, with its i and Enlarge
   on its own corners; the phone is unchanged.
 
 ## Chapter pages and the one back arrow
