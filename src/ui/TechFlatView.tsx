@@ -123,7 +123,8 @@ export function TechFlatView({ flat, title, labelCm, style, part, tuck }: { flat
               <path key={i} d={d(l.pts)} className={`flat-${l.kind}`} />
             ))}
             <text x={(left + right) / 2} y={v.at.y + size * 0.9 + label} fontSize={label} textAnchor="middle" className="flat-label">
-              {v.label}
+              {/* Sentence case like every small label (Cat's 2B, Dec 29): "Front", not spaced capitals. */}
+              {v.label[0] + v.label.slice(1).toLowerCase()}
             </text>
           </g>
         );

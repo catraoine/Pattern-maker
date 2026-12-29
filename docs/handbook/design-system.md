@@ -117,6 +117,12 @@ step pictures and every step as a list. The phone's back steps from Sew it to Cu
   round corner tools sit on the window's own corners. Sewing mode is drawn outside the page's main area, so a rule
   written for the page does not reach it: write its rules without that prefix.
 
+- **Cat's picks on the tools sheet (Dec 29: 1B 2B 3B).** A fold is a quiet champagne line in sentence case, never a
+  heading: Extras for this pattern, More files and Shop wool read like Print only some pieces. Small captions are
+  sentence case: Front and Back under a flat, "Drafted to an example body", and fabric and colour names under their
+  tiles (11 px there). On a laptop the cutting layout sits on the words' left edge, 540 px wide, with its i and Enlarge
+  on its own corners; the phone is unchanged.
+
 ## Chapter pages and the one back arrow
 
 Cat set this on Dec 10 (navigation map, 1A 2A 3A 4A). The app has three levels: the Maison, then the four chapter pages,
