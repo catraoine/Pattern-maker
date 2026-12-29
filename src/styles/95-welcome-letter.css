@@ -12,6 +12,8 @@
   --wl-paper: #f3ead8;
   --wl-ink: #1d1912;
   --wl-edge: #c9bc9f;
+  /* The hand has no heart or other emoji: those come from the device's own emoji type, never a box. */
+  --wl-emoji: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
   position: fixed;
   inset: 0;
   z-index: 80;
@@ -83,19 +85,22 @@
 }
 .welcome-letter-paper h2 {
   margin: 0 0 8px;
-  font: 400 38px/1.05 'Reenie Beanie', cursive;
+  font: 400 38px/1.05 'Reenie Beanie', var(--wl-emoji), cursive;
   letter-spacing: 0;
   text-transform: none;
   color: var(--wl-ink);
 }
 .welcome-letter-paper p:not(.welcome-letter-mark) {
   margin: 0 0 10px;
-  font: 400 27px/1.12 'Reenie Beanie', cursive;
+  font: 400 27px/1.12 'Reenie Beanie', var(--wl-emoji), cursive;
   text-wrap: pretty;
 }
 .welcome-letter-paper .welcome-letter-signoff {
   margin: 14px 0 0;
-  white-space: pre-line;
+}
+.welcome-letter-signoff span {
+  display: block;
+  white-space: nowrap;
 }
 /* The one way on, drawn as the gift card's button: dark ink on the cream, spaced capitals. */
 .welcome-letter-go {

@@ -1,7 +1,8 @@
 // The welcome back letter for round 2 fit testers (Cat, Dec 29): a returning tester's own link carries a letter id
-// (maisontrace.co/?tester=CODE&letter=ID), and the first time it opens, a short handwritten letter comes out of an
+// after a # (maisontrace.co/?tester=CODE#letter=ID), and the first time it opens, a short handwritten letter comes out of an
 // envelope, thanking them and saying what was fixed from their round 1 notes. Every tester shares one code, so the code
 // can't say who is who; the id does. It is long and random, so one letter can't be found by trying ids.
+// The id sits after the #, which a browser never sends to the server, so it stays out of the site's page logs.
 // The letters themselves are private: they live in Netlify Blobs (netlify/functions/welcome-letter.mts serves them,
 // scripts/write-welcome-letters.ts writes them), never in this repo.
 
@@ -34,18 +35,18 @@ export function cleanLetter(value: unknown): Letter | null {
   return { first: name, paragraphs: paras, signoff: end };
 }
 
-/** The letter id on a link (?letter=...), if it is one. */
-export function letterFromLink(search: string): string | undefined {
-  const id = new URLSearchParams(search).get('letter')?.trim();
+/** The letter id on a link (#letter=...), if it is one. */
+export function letterFromLink(hash: string): string | undefined {
+  const id = new URLSearchParams(hash.replace(/^#/, '')).get('letter')?.trim();
   return isLetterId(id) ? id : undefined;
 }
 
 /** The address without its letter id, so the id doesn't sit in the address bar or go out in a shared link. */
 export function withoutLetter(path: string, search: string, hash: string): string {
-  const params = new URLSearchParams(search);
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
   params.delete('letter');
   const rest = params.toString();
-  return `${path}${rest ? `?${rest}` : ''}${hash}`;
+  return `${path}${search}${rest ? `#${rest}` : ''}`;
 }
 
 // What this device knows about letters: the ones waiting to be shown (kept, so a letter whose fetch failed offline, or
@@ -91,9 +92,9 @@ function write(storage: Store, kept: Kept) {
 
 /** Keeps a link's letter id to show, unless it has been shown here before; gives the letter to show now, if any (the
  *  link's own first, then any still waiting from before). */
-export function letterToShow(search: string, storage: Store = local()): string | undefined {
+export function letterToShow(hash: string, storage: Store = local()): string | undefined {
   const kept = read(storage);
-  const id = letterFromLink(search);
+  const id = letterFromLink(hash);
   if (id && !kept.shown.includes(id) && !kept.pending.includes(id)) write(storage, { ...kept, pending: [...kept.pending, id].slice(-KEEP_SHOWN) });
   return id && !kept.shown.includes(id) ? id : kept.pending[0];
 }

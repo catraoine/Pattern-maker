@@ -89,4 +89,4 @@ for (const { id, letter } of ready) await store.setJSON(id, letter);
 
 const site = process.env.SITE_URL ?? 'https://maisontrace.co';
 console.log(`Wrote ${ready.length} letters. Each tester's link (put the tester code in place of CODE):`);
-for (const { id, letter } of ready) console.log(`${letter.first}: ${site}/?tester=CODE&letter=${id}`);
+for (const { id, letter } of ready) console.log(`${letter.first}: ${site}/?tester=CODE#letter=${id}`);

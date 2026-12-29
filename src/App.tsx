@@ -435,11 +435,11 @@ export default function App() {
     if (!access || holdingCode() || !testerFromLink(window.location.search)) return;
     window.history.replaceState(window.history.state, '', withoutTester(window.location.pathname, window.location.search, window.location.hash));
   }, [access, step]);
-  // A returning round 2 tester's own link carries a letter id (src/welcomeLetter.ts): kept on this device until the letter
+  // A returning round 2 tester's own link carries a letter id after the # (src/welcomeLetter.ts): kept on this device until the letter
   // has opened, and taken out of the address bar at once, so a link copied or shared from here doesn't carry it.
-  const [letterId] = useState(() => letterToShow(window.location.search));
+  const [letterId] = useState(() => letterToShow(window.location.hash));
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).has('letter')) window.history.replaceState(window.history.state, '', withoutLetter(window.location.pathname, window.location.search, window.location.hash));
+    if (new URLSearchParams(window.location.hash.replace(/^#/, '')).has('letter')) window.history.replaceState(window.history.state, '', withoutLetter(window.location.pathname, window.location.search, window.location.hash));
   }, []);
   // Where Plans goes back to: the screen it was opened from.
   const [beforePlans, setBeforePlans] = useState<View>('account');

@@ -92,7 +92,12 @@ function LetterView({ letter, onOpen, onClose }: { letter: Letter; onOpen: () =>
           {letter.paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
-          <p className="welcome-letter-signoff">{letter.signoff}</p>
+          {/* Each line of the sign-off kept whole, so a name and its heart never part on a narrow phone. */}
+          <p className="welcome-letter-signoff">
+            {letter.signoff.split('\n').map((line, i) => (
+              <span key={i}>{line}</span>
+            ))}
+          </p>
           <button ref={go} type="button" className="welcome-letter-go" tabIndex={open ? 0 : -1} onClick={onClose}>
             Go to my pattern
           </button>
