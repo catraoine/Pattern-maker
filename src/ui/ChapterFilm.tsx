@@ -60,10 +60,12 @@ export function ChapterFilm({ chapter, onHow, onDone }: { chapter: Step; onHow: 
   // cutting to it (colour thread, Dec 9). A second tap while it fades does nothing more.
   const [leaving, setLeaving] = useState(false);
   // The room with its How label holds a few seconds, then the chapter opens by itself (FR walk: the card stayed up
-  // ~14 s, holding back the page under it). Tapping the label plays How it works instead.
+  // ~14 s, holding back the page under it). Tapping the label plays How it works instead. 3.5 s, not 6 (house cold read,
+  // Dec 28: the films now end by pulling back to the whole room, so the 6 s hold on top read as the film stuck for ~8 s);
+  // long enough to read the two short lines.
   useEffect(() => {
     if (!ended) return;
-    const t = setTimeout(close, 6000);
+    const t = setTimeout(close, 3500);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- starts once, when the film ends
   }, [ended]);

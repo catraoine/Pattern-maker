@@ -396,14 +396,15 @@
   position: absolute;
   left: 50%;
   top: 50%;
-  /* The screen's height, so a phone loses a little of the film's sides rather than showing bands; but never more
-     than a quarter wider than the screen, so a squarer screen shows the whole film on the wall instead. */
-  height: min(100dvh, 125vw * 1920 / 1080);
+  /* The whole film always shows, never its sides cut off (NO CROP: the rooms now reach the frame's edges, the Style
+     rail and the Measure mirror among them; house cold read, Dec 28, found ~42 px a side lost on a phone). Where the
+     screen is a different shape, the film sits on the same cement and its edges fade into it. */
+  height: min(100dvh, 100vw * 1920 / 1080);
   aspect-ratio: 1080 / 1920;
   translate: -50% -50%;
 }
 .chapter-film-frame.wide {
-  height: min(100dvh, 125vw * 1080 / 1920);
+  height: min(100dvh, 100vw * 1080 / 1920);
   aspect-ratio: 1920 / 1080;
 }
 .chapter-film-frame video {
@@ -418,10 +419,15 @@
     mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
   }
 }
-@media (max-aspect-ratio: 9/20) {
+/* Narrower than the film (most phones), it fills the width and stands on the screen's foot, so its floor meets the
+   screen's edge and the wall simply runs on above it, with a short fade where the two walls meet. */
+@media (max-aspect-ratio: 9/16) {
   .chapter-film-frame:not(.wide) {
-    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
-    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    top: auto;
+    bottom: 0;
+    translate: -50% 0;
+    -webkit-mask-image: linear-gradient(transparent, #000 4%);
+    mask-image: linear-gradient(transparent, #000 4%);
   }
 }
 @media (min-aspect-ratio: 16/9) {
@@ -430,10 +436,13 @@
     mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   }
 }
-@media (max-aspect-ratio: 32/23) {
+@media (max-aspect-ratio: 16/9) {
   .chapter-film-frame.wide {
-    -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
-    mask-image: linear-gradient(transparent, #000 8%, #000 92%, transparent);
+    top: auto;
+    bottom: 0;
+    translate: -50% 0;
+    -webkit-mask-image: linear-gradient(transparent, #000 4%);
+    mask-image: linear-gradient(transparent, #000 4%);
   }
 }
 .chapter-film-sound {
