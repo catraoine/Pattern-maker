@@ -176,7 +176,7 @@ export function LingerieStyleScreen({ onPhoto, photo, choices, onChoices: setCho
           {draft && sheet && <PatternPane><PatternPreview paper sheet={sheet} label={`Pattern pieces for ${title.toLowerCase()}`} /></PatternPane>}
           <UndoToast undo={undo} />
         </div>
-        <p className="muted small">Drafted to your measurements as you choose.</p>
+        <p className="muted small">The pattern is drafted again each time you choose.</p>
         {/* On the first step only, with the way to fix it (as on the top's Style, EH walk). */}
         <OnFirstStep>
           {draft?.warnings.map((w) => (

@@ -335,7 +335,7 @@ export function OuterStyleScreen({ onPhoto, photo, choices, onChoices: setChoice
           <UndoToast undo={undo} />
         </div>
         <p className="muted small">
-          Drafted to your measurements as you choose.
+          The pattern is drafted again each time you choose.
         </p>
       </section>
 
