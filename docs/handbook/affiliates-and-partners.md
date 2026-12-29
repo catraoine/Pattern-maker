@@ -41,11 +41,11 @@ Cat said yes to a curated shop inside the house (Dec 29). Plan: the Claude Doc "
 store plan"; open picks on the shop plan option sheet. Owner: the Affiliates thread, with drawings from the Vault and
 Studio drawings thread.
 
-- **Studio tool table:** about 12 tools on the Studio work table, each with a card: what it is, the one thing you'd
+- **Studio tool table and cabinet wall (Cat's picks Dec 29, 1A 2A 3A 4A 5B 6A 7A):** 25 tools to start on the Studio work table, a lacquer cabinet wall of drawers for buttons, threads and notions, sewing machines and pattern projectors featured, and a tap that opens the whole shop as a plain list. The tools sit, each with a card: what it is, the one thing you'd
   miss without it (with its source), how to use it, the exact product and price at the shop on the date read, and the
   commission line above Buy. Only tools Cat ticks as ones she'd stand behind; a card never says she uses a tool unless
   she does. Tool links go to listings sold by Amazon or the maker's own store (fake shears are common).
-- **Fabric Hall:** a Vault room of bolts built over the same catalogue files as the Style fabric lists (nothing in
+- **Fabric Hall:** a Vault room off the water court, its light finer than the court's today, of bolts built over the same catalogue files as the Style fabric lists (nothing in
   those lists changes). Tap a bolt to see the cloth fall, read what it suits, then "Style with this" opens Style on
   the current pattern in that fabric.
 - **Recipe first:** only Fashion Fabrics Club states weight and drape; the script guesses both for Mood and NY
@@ -53,7 +53,7 @@ Studio drawings thread.
   doesn't say), drape and stretch values, corrected true colour and a texture tile, checked in CLO for the first 20.
 - **Stock check:** a nightly check of every bolt shown in the Hall removes sold-out or removed fabric and turns off its
   Buy link; a shop that can't be reached shows "check stock at the shop".
-- **Disclosure:** one line right above every Buy plus, if Cat picks it, a plaque at each room's door (Competition Act
+- **Disclosure:** one line right above every Buy plus a plaque at each room's door (Competition Act
   and Ad Standards influencer disclosure guidelines in Canada, the FTC Endorsement Guides in the US).
 - **Timing:** planning and concept drawings now on spare capacity; building after the Jan 25 fit gate, aiming for the
   tool table and the first wall at launch on Mar 18. Amazon Associates needs 3 sales by Apr 27 or the account closes.
