@@ -1178,7 +1178,8 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
       }
       }
       // The zip, buttons and where things meet.
-      if (round.zip) {
+      // (Drawn by the graphics chip in real cloth, a centre back zip as it is sewn: allRoundMesh.ts.)
+      if (round.zip && !(v3 && sewnIn && cloth && Math.abs(Math.abs(round.zip.phi) - Math.PI) < 0.1)) {
         const z = round.zip;
         g.strokeStyle = GILD;
         g.lineWidth = 0.8;

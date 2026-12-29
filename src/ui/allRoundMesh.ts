@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
-import { RoundGarment, RoundPt } from '../engine/allRound';
+import { RoundGarment, RoundPt, RoundZip } from '../engine/allRound';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
@@ -720,6 +720,7 @@ function buildDraped(
   maxAniso: number,
   disposables: { dispose: () => void }[],
   fit = false,
+  zip?: RoundZip,
 ) {
   // The skirt hung in toward the body and its spare width in folds, as its cloth would hang (allRoundFolds.ts). (Not in
   // the fit map, which reads the room the cloth leaves as it settled.) The mirrored half takes the same number of folds,
@@ -1238,9 +1239,27 @@ function buildDraped(
   // close up (the How it works ending's gown, Cat Dec 28: "really seeing all the construction"). Faint, so at the
   // whole-garment view it reads only as the seam's own edge.
   const stitches = cloth && !knobs().__noStitch ? lines({ colour: SHADOW, width: 0.45, alpha: knobs().__stitchA ?? 0.34, graze: 0.3 }) : undefined;
-  const stitchBeside = (ids: number[], e: number, run: Run) => {
+  const stitchBeside = (ids: number[], e: number, run: Run, OFF = knobs().__stitchOff ?? 0.35) => {
     if (!stitches || run.length < 3) return;
-    const OFF = knobs().__stitchOff ?? 0.35;
+    // (The scene's units for a cm across the seam, from a step round the body: read by moving a point a cm further out
+    // instead, the back's lie onto the form (toFormBack) took most of it up, and over the shoulder blades the rows drew
+    // in to the seam.)
+    const unitAt = (k: number) => {
+      const g = ids[k];
+      const pos = e < 0 && d.posMirror ? d.posMirror : d.pos;
+      const x = pos[g * 3] * e, c = pos[g * 3 + 1], z = pos[g * 3 + 2];
+      const r = Math.hypot(x, z) || 1;
+      const h = d.hang?.[g] || undefined;
+      const a = toForm(x, c, z, h), b = toForm(x - z / r, c, z + x / r, h);
+      return Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    };
+    // (And down the seam, for the dashes' length: the drawn step over the step as it settled.)
+    const downAt = (k: number) => {
+      const a = ids[k - 1], b = ids[k];
+      const cmLen = Math.hypot(d.pos[a * 3] - d.pos[b * 3], d.pos[a * 3 + 1] - d.pos[b * 3 + 1], d.pos[a * 3 + 2] - d.pos[b * 3 + 2]);
+      const drawn = Math.hypot(run[k].p[0] - run[k - 1].p[0], run[k].p[1] - run[k - 1].p[1], run[k].p[2] - run[k - 1].p[2]);
+      return cmLen > 1e-3 ? drawn / cmLen : unitAt(k);
+    };
     const DASH = knobs().__stitchDash ?? 0.32;
     const GAP = knobs().__stitchGap ?? 0.18;
     for (const side of [1, -1]) {
@@ -1251,15 +1270,11 @@ function buildDraped(
           const t: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
           const c: V3 = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
           const cl = Math.hypot(...c) || 1;
-          const q0 = P(ids[j], e), q1 = P(ids[j], e, 1);
-          const unit = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]);
-          const o = (side * OFF * unit) / cl;
+          const o = (side * OFF * unitAt(j)) / cl;
           return { p: [run[j].p[0] + c[0] * o, run[j].p[1] + c[1] * o, run[j].p[2] + c[2] * o], n };
         };
         const A = at(k - 1), B = at(k);
-        const q0 = P(ids[k], e), q1 = P(ids[k], e, 1);
-        const unit = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]) || 1;
-        const len = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]) / unit;
+        const len = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]) / downAt(k);
         // Dashes laid along the segment by the length walked so far, in cm.
         for (let s0 = 0; s0 < len; ) {
           const ph = (along + s0) % (DASH + GAP);
@@ -1297,6 +1312,47 @@ function buildDraped(
         else if (edgeLine) edgeLine.add(run);
         else seam.add(run);
       }
+    }
+  }
+  // A centre back zip, sewn in as a couturier sets one: no teeth showing, just its two rows of stitching either side of
+  // the closed seam, a bar tack across its foot and the small pull at the top. (The canvas painter's ladder of ticks
+  // across it read as stripes down the back in a side view, P47, and as a black ladder on the How it works gown, Dec 28.)
+  if (zip && cloth && Math.abs(Math.abs(zip.phi) - Math.PI) < 0.1 && !knobs().__noZip3d) {
+    const pull = lines({ colour: SHADOW, width: 1.5, alpha: 0.6 });
+    let top: { i: number; y: number } | undefined;
+    for (const l of d.lines) {
+      if (l.kind !== 'centre') continue;
+      const panel = d.panels.find((q) => l.ids[0] >= q.base && l.ids[0] < q.base + q.uv.length / 2);
+      if (!panel || !/back/.test(panel.role)) continue;
+      const ids = l.ids.filter((i) => d.pos[i * 3 + 1] >= zip.fromCm - 0.5 && d.pos[i * 3 + 1] <= zip.toCm).sort((a, b) => d.pos[a * 3 + 1] - d.pos[b * 3 + 1]);
+      if (ids.length < 3) continue;
+      const run: Run = ids.map((i) => {
+        const q = P(i, 1);
+        const r = Math.hypot(q[0], q[2]) || 1;
+        const nrm: V3 = [q[0] / r, 0, q[2] / r];
+        return { p: [q[0] + nrm[0] * 0.004, q[1], q[2] + nrm[2] * 0.004] as V3, n: nrm };
+      });
+      stitchBeside(ids, 1, run, knobs().__zipOff ?? 0.6);
+      if (!top || d.pos[ids[0] * 3 + 1] < top.y) top = { i: ids[0], y: d.pos[ids[0] * 3 + 1] };
+      // The bar tack, where the zip ends in this piece's length.
+      const last = ids[ids.length - 1];
+      if (stitches && d.pos[last * 3 + 1] > zip.toCm - 2) {
+        const q0 = P(last, 1), q1 = P(last, 1, 1);
+        const u = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]);
+        const n = run[run.length - 1].n;
+        const w = 0.7 * u;
+        // Across the body at the seam: along the tangent round the body, at right angles to the normal and to up.
+        const t: V3 = [n[2], 0, -n[0]];
+        stitches.add([{ p: [run[run.length - 1].p[0] - t[0] * w, run[run.length - 1].p[1], run[run.length - 1].p[2] - t[2] * w], n }, { p: [run[run.length - 1].p[0] + t[0] * w, run[run.length - 1].p[1], run[run.length - 1].p[2] + t[2] * w], n }]);
+      }
+    }
+    if (top) {
+      // The pull: a little tab hanging a cm and a half from the top of the zip, a hair off the cloth.
+      const q0 = P(top.i, 1, 0.15), q1 = P(top.i, 1, 1.15);
+      const u = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]);
+      const r = Math.hypot(q0[0], q0[2]) || 1;
+      const n: V3 = [q0[0] / r, 0, q0[2] / r];
+      pull.add([{ p: [q0[0], q0[1] + 0.25 * u, q0[2]], n }, { p: [q0[0], q0[1] + 1.6 * u, q0[2]], n }]);
     }
   }
   for (const b of d.buttons) {
@@ -1582,7 +1638,7 @@ export function createRoundView(): RoundView | undefined {
           const l = new Lines(style, into);
           lineSets.push(l);
           return l;
-        }, maxAniso, disposables, fit);
+        }, maxAniso, disposables, fit, round.zip);
         return into;
       };
       canFit = !!sewn.d.fit;
