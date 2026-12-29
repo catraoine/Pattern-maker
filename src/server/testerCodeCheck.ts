@@ -28,3 +28,12 @@ export async function testerCodeCounted(code: string | null, codes: string | und
   }
   return isTesterCode(code, codes);
 }
+
+/**
+ * The same counted check for a function that takes both tester codes and the photo reader's own test code (EVAL_CODES),
+ * saying which one it was, so the test runs can be told what a reading cost without a second, uncounted code check.
+ */
+export async function codeKindCounted(code: string | null, testerCodes: string | undefined, evalCodes: string | undefined, store: CountStore, visitor: string, place: CodePlace, now = new Date()): Promise<'tester' | 'eval' | null> {
+  if (!(await testerCodeCounted(code, [testerCodes, evalCodes].filter(Boolean).join(','), store, visitor, place, now))) return null;
+  return isTesterCode(code, evalCodes) ? 'eval' : 'tester';
+}

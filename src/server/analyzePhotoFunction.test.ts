@@ -15,17 +15,24 @@ vi.mock('./blobCounts', () => ({
   }),
 }));
 // Never reaches the API in a test: the reader is checked on its own in analyze.test.ts.
-vi.mock('../photo/analyze', async (real) => ({ ...(await real<typeof import('../photo/analyze')>()), analyzePhoto: async () => ({ ok: true, reading: { garment: 'dress', missing: [] } }) }));
+vi.mock('../photo/analyze', async (real) => ({
+  ...(await real<typeof import('../photo/analyze')>()),
+  analyzePhoto: async (_input: unknown, _client: unknown, tally?: { in: number; out: number }) => {
+    if (tally) Object.assign(tally, { in: 1200, out: 300 });
+    return { ok: true, reading: { garment: 'dress', missing: [] } };
+  },
+}));
 
 // Made-up codes, never live ones.
 const env: Record<string, string | undefined> = { ANTHROPIC_API_KEY: 'test-key', TESTER_CODES: 'EXAMPLE-TESTER-1', EVAL_CODES: 'EXAMPLE-EVAL-1' };
 (globalThis as unknown as { Netlify: unknown }).Netlify = { env: { get: (n: string) => env[n] } };
 
-const read = async (code?: string) => {
+const send = async (code?: string) => {
   const { default: handler } = await import('../../netlify/functions/analyze-photo.mjs');
   const req = new Request('https://example.test/.netlify/functions/analyze-photo', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(code ? { 'x-tester-code': code } : {}) }, body: JSON.stringify({ image: 'aGVsbG8=', mediaType: 'image/jpeg' }) });
-  return (await handler(req, { ip: '203.0.113.7' })).status;
+  return handler(req, { ip: '203.0.113.7' });
 };
+const read = async (code?: string) => (await send(code)).status;
 const testerReads = () => [...counts.entries()].filter(([k]) => k.startsWith('photo-limits:') && k.includes('/testers/all')).reduce((t, [, n]) => t + n, 0);
 
 describe('analyze-photo function, the test-set code', () => {
@@ -47,5 +54,11 @@ describe('analyze-photo function, the test-set code', () => {
     expect(await read('EXAMPLE-EVAL-1')).toBe(200);
     expect(testerReads()).toBe(1);
     env.EVAL_CODES = 'EXAMPLE-EVAL-1';
+  });
+
+  it('tells only the test-set code what a reading cost', async () => {
+    expect((await (await send('EXAMPLE-EVAL-1')).json()).tokens).toEqual({ in: 1200, out: 300 });
+    expect((await (await send('EXAMPLE-TESTER-1')).json()).tokens).toBeUndefined();
+    expect((await (await send()).json()).tokens).toBeUndefined();
   });
 });

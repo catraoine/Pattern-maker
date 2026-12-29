@@ -343,6 +343,10 @@ export function unstring(v: unknown): unknown {
   return v;
 }
 
+/** Tokens a reading used, both tries together. Only the photo reader's own test runs are sent them (finding S3, Dec 29),
+ *  because Netlify's function logs, where they were only kept, can't be read from a script. */
+export type Tokens = { in: number; out: number };
+
 /** The answer tool Claude fills in; its name is in the instruction that asks for it. */
 const ANSWER = 'record_answer';
 
@@ -358,6 +362,7 @@ export async function askFor<T extends z.ZodType>(
   client: Anthropic,
   schema: T,
   ask: { label: string; max_tokens: number; system: string; content: UserContent; effort?: 'low' | 'medium' },
+  tally?: Tokens,
 ): Promise<z.infer<T> | null | 'refused'> {
   const { $schema: _, ...input_schema } = z.toJSONSchema(schema, { io: 'input' }) as Record<string, unknown>;
   const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: ask.content }];
@@ -376,6 +381,10 @@ export async function askFor<T extends z.ZodType>(
     });
     // Logged so the real cost per reading shows in Netlify's function logs.
     console.log(`${ask.label} tokens`, { in: response.usage?.input_tokens, out: response.usage?.output_tokens });
+    if (tally) {
+      tally.in += response.usage?.input_tokens ?? 0;
+      tally.out += response.usage?.output_tokens ?? 0;
+    }
     if (response.stop_reason === 'refusal') return 'refused';
     const call = response.content.find((b) => b.type === 'tool_use' && b.name === ANSWER);
     const ok = call && call.type === 'tool_use' ? schema.safeParse(unstring(call.input)) : null;
@@ -498,7 +507,7 @@ export async function analyzeBack(input: AnalyzeInput, client: Anthropic | null)
 }
 
 /** Validate the upload, ask Claude, and turn every outcome into a PhotoResponse the app can show. */
-export async function analyzePhoto(input: AnalyzeInput, client: Anthropic | null): Promise<PhotoResponse> {
+export async function analyzePhoto(input: AnalyzeInput, client: Anthropic | null, tally?: Tokens): Promise<PhotoResponse> {
   if (!client) return { ok: false, error: 'not_configured' };
   const bad = checkPhoto(input);
   if (bad) return { ok: false, error: bad };
@@ -524,7 +533,7 @@ export async function analyzePhoto(input: AnalyzeInput, client: Anthropic | null
             : 'Read the garment style in this photo.',
         },
       ],
-    });
+    }, tally);
     if (reading === 'refused') return { ok: false, error: 'declined' };
     return reading ? { ok: true, reading: toReading(reading) } : { ok: false, error: 'failed' };
   } catch (e) {

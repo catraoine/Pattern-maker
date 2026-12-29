@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CountStore } from '../photo/limit';
-import { CODE_CHECKS, testerCodeCounted } from './testerCodeCheck';
+import { CODE_CHECKS, codeKindCounted, testerCodeCounted } from './testerCodeCheck';
 
 const memory = (): CountStore => {
   const data = new Map<string, number>();
@@ -41,6 +41,16 @@ describe('a tester code sent with a photo, an idea or fit words', () => {
     expect(await testerCodeCounted('example-code', 'example-code', store, 'c', 'photo')).toBe(true);
     const down: CountStore = { get: async () => Promise.reject(new Error('down')), take: async () => Promise.reject(new Error('down')) };
     expect(await testerCodeCounted('example-code', 'example-code', down, 'c', 'photo')).toBe(false);
+  });
+
+  it('says whether a code is a tester code or the test-set code, counting it once', async () => {
+    const seen: string[] = [];
+    const store = { get: async () => 0, take: async (k: string) => (seen.push(k), true) };
+    expect(await codeKindCounted('example-tester', 'example-tester', 'example-eval', store, 'v', 'photo')).toBe('tester');
+    expect(await codeKindCounted('example-eval', 'example-tester', 'example-eval', store, 'v', 'photo')).toBe('eval');
+    expect(await codeKindCounted('example-wrong', 'example-tester', 'example-eval', store, 'v', 'photo')).toBe(null);
+    expect(await codeKindCounted('example-eval', 'example-tester', undefined, store, 'v', 'photo')).toBe(null);
+    expect(seen).toHaveLength(4);
   });
 
   it('is used by the photo, idea and fit words functions', async () => {
