@@ -35,20 +35,20 @@ const SECRETS: Record<SecretRoom, Secret[]> = {
   'style-cover': [
     // The chair stands whole on the floor under the art, at its true size beside the rail (Dec 25, finer rooms: it used
     // to run off the foot of the square, which hid its new swivel base).
-    { kind: 'chair', label: 'The chair', box: [0.06, 0.64, 0.281, 0.33], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] }, stands: [150, 'floor'] },
+    { kind: 'chair', label: 'The chair', box: [0.0541, 0.6358, 0.2847, 0.3344], prop: { src: '/rooms/style-chair.webp', origin: [194 / 402, 462 / 472] }, stands: [150, 'floor'] },
     // The shift on the rail swings, then the closet opens into the collection (Cat, Dec 25: a tap on a collection piece
     // opens the closet view and the collection).
-    { kind: 'dress', label: 'The pink dress', box: [517 / 1080, 288 / 1080, 246 / 1080, 576 / 1080], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
+    { kind: 'dress', label: 'The pink dress', box: [0.4784, 0.2575, 0.2308, 0.5404], prop: { src: '/rooms/style-dress.webp', origin: [141 / 246, 3 / 576] }, stands: [50, 'the rail'] },
     // The other pieces on the rail, drawn in the room itself: the blouse, the vest and the slip.
-    { kind: 'rail', label: 'The collection on the rail', box: [0.61, 0.29, 0.365, 0.39], stands: [50, 'the rail'] },
-    { kind: 'petal', label: 'The orchid', box: [0.58, 0.84, 0.2, 0.16], stands: [120, 'floor'] },
+    { kind: 'rail', label: 'The collection on the rail', box: [0.6115, 0.2811, 0.3699, 0.3952], stands: [50, 'the rail'] },
+    { kind: 'petal', label: 'The orchid', box: [0.5811, 0.8385, 0.2027, 0.1621], stands: [120, 'floor'] },
   ],
   // public/rooms/sew.webp (square crop of the Sew room hold), drawn finer Dec 25: the window runs down the left, the
   // machine sits mid-table and the pincushion at the table's right end, past the thread.
   'sew-cover': [
-    { kind: 'window', label: 'The window', box: [0, 0, 0.317, 0.828], stands: [0, 'wall'] },
-    { kind: 'pin', label: 'The pincushion', box: [0.935, 0.48, 0.045, 0.045], stands: [100, 'the sewing table'] },
-    { kind: 'machine', label: 'The sewing machine', box: [0.52, 0.29, 0.38, 0.235], stands: [100, 'the sewing table'] },
+    { kind: 'window', label: 'The window', box: [-0.0667, -0.1104, 0.2355, 0.977], stands: [0, 'wall'] },
+    { kind: 'pin', label: 'The pincushion', box: [0.8504, 0.608, 0.0329, 0.0329], stands: [100, 'the sewing table'] },
+    { kind: 'machine', label: 'The sewing machine', box: [0.5804, 0.5116, 0.2083, 0.1288], stands: [100, 'the sewing table'] },
   ],
 };
 
