@@ -1,5 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import { DropMenu } from '../ui/DropMenu';
+import { needs, saidInSteps } from '../engine/needList';
 import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
 import { LayEnlarge } from '../ui/LayEnlarge';
@@ -61,7 +62,9 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
   const nap = finish.nap || napFixed;
   // A tester reads the muslin note once, under Your fabric, not again under What you'll need (EM walk, Nov 28: it came
   // three times between Cut it and Sew it).
-  const fabricLines = (guide?.fabric ?? []).filter((l) => !(tester && !imported && l.startsWith('Sewing in muslin')));
+  // Nor the cutting words a step under Cut and mark says again (tools walk, Dec 29).
+  const need = needs(guide?.notions ?? []);
+  const fabricLines = [...need.cloth, ...(guide?.fabric ?? []).filter((l) => !(tester && !imported && l.startsWith('Sewing in muslin')) && !saidInSteps(l, guide?.steps ?? []))];
   // The fabric's width and whether it has a pile: what the fabric is, so they sit in Your fabric with its name, one
   // fabric section; under Cutting layout they read as a second fabric choice beside "Not chosen yet" (Cat, Dec 11:
   // "one fabric section, not two contradicting controls"). A pattern read from a file has no Your fabric: there they stay
@@ -124,7 +127,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
           {imported && fabricControls}
         </div>
         {lays.length ? (
-          lays.map((lay) => (
+          lays.map((lay, i) => (
             <div key={lay.fabric} className="lay">
               {lays.length > 1 && <p className="eyebrow">{lay.fabric === 'lining' ? 'Lining' : lay.fabric === 'interlining' ? 'Coutil' : 'Fabric'}</p>}
               <div className="lay-box">
@@ -141,7 +144,8 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
               </div>
               {lay.fabric === 'self' && print === 'motif' && <p className="muted small">The front is centred on a motif. Move the pattern so no motif sits on the bust points or the seat.</p>}
               <p className="muted small">
-                <Glossed text={layWords(lay)} />
+                {/* Said once: the lining's layout repeated the fabric's four lines word for word (tools walk, Dec 29). */}
+                <Glossed text={i > 0 && layWords(lay) === layWords(lays[0]) ? 'Lay it out the same way as the fabric above.' : layWords(lay)} />
               </p>
             </div>
           ))
@@ -201,10 +205,21 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
             {/* Under the fabric lines, a label of their own, so the zip and thread don't read as more fabric. */}
             {fabricLines.length ? <p className="eyebrow">Notions</p> : null}
             <ul>
-              {guide.notions.map((n) => (
+              {(fabricLines.length ? need.notions : guide.notions).map((n) => (
                 <li key={n}>{inCm(n)}</li>
               ))}
             </ul>
+            {/* What you use, not what is sewn in: the zip foot read as one more notion to buy for the garment. */}
+            {fabricLines.length && need.tools.length ? (
+              <>
+                <p className="eyebrow">Tools</p>
+                <ul>
+                  {need.tools.map((n) => (
+                    <li key={n}>{inCm(n)}</li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
           </div>
         </section>
       )}
