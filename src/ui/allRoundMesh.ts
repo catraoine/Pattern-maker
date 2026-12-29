@@ -10,6 +10,7 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { RoundGarment, RoundPt, RoundZip } from '../engine/allRound';
 import { meshSpacing, refined } from './allRoundRefine';
+import { silkGrain } from './allRoundSilk';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
@@ -117,6 +118,13 @@ function clothFinish(mode: Mode, cloth: ClothTiles, map: THREE.Texture, scale: n
     pm.sheen = f.sheen;
     pm.sheenRoughness = f.sheenRough ?? 0.5;
     pm.sheenColor = new THREE.Color(up(r), up(g), up(b)).convertSRGBToLinear();
+  }
+  // A silk's grain, close up (allRoundSilk.ts): its relief, and its sheen a touch brighter along the slubs.
+  if (cloth.kind === 'silk' && !knobs().__noSilkGrain) {
+    const grain = silkGrain();
+    mat.bumpMap = grain;
+    mat.bumpScale = knobs().__silkBump ?? 1;
+    if (f.sheen) pm.sheenColorMap = grain;
   }
   if (f.coat) {
     pm.clearcoat = f.coat;
