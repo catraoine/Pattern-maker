@@ -109,6 +109,14 @@ Cat set this on Nov 28: Print, then Cut it and Sew it as the two pages of the Se
 step pictures and every step as a list. The phone's back steps from Sew it to Cut it to Print; the boxed ‹ Cut it and
 ‹ Print went on Dec 10, for the one back arrow below.
 
+- **The tools follow the same roles (tools walk, Dec 29).** Style, Print, Cut it, Sew it and Sewing mode were walked as a
+  round 2 tester at all five sizes and their strays brought back to the roles above (`src/styles/95-tools-walk.css`):
+  every Done is the one outlined sentence-case word; fabric and colour step labels, the draw menu, the example line and
+  Sewing mode's Start, Read aloud and drawing key are sentence-case sans; a closed fold takes no room; the Cut it layout's
+  i sits bottom left and Enlarge is its own row; reading text on Cut it and Sew it stops at 40em on a laptop; the All
+  round corner tools sit on the window's own corners. Sewing mode is drawn outside the page's main area, so a rule
+  written for the page does not reach it: write its rules without that prefix.
+
 ## Chapter pages and the one back arrow
 
 Cat set this on Dec 10 (navigation map, 1A 2A 3A 4A). The app has three levels: the Maison, then the four chapter pages,
