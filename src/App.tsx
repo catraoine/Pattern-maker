@@ -72,7 +72,7 @@ import { type FitFeedback, fitReport, fitSummary, sendFitReport } from './fit';
 import { toileMatches } from './fitToToile';
 import type { FitMatch } from './fitWords';
 import { ImportedPattern, importedGuide } from './engine/importDxf';
-import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
+import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookRenewed, lookResized, lookValues } from './collection';
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, LookSet, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
@@ -671,7 +671,8 @@ export default function App() {
   // to the maker's own (see lookResized).
   useEffect(() => {
     if (step !== 'style' && step !== 'export' && step !== 'sew') return;
-    const resized = lookResized(garment, current, values);
+    // Or it was saved before the house changed the look's own cut: it takes the look as it is cut now (see lookRenewed).
+    const resized = lookResized(garment, current, values) ?? lookRenewed(garment, current, values);
     if (!resized) return;
     const { garment: _g, ...next } = resized;
     setSaved({ ...saved, ...next });

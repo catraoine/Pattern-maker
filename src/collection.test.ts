@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLECTION, TESTER_LOOK, lookChoices, lookDropsLength, lookPatchKeeping, lookFabric, lookFlat, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
+import { COLLECTION, TESTER_LOOK, lookChoices, lookDropsLength, lookPatchKeeping, lookFabric, lookFlat, lookNameOf, lookPatch, lookRenewed, lookResized, lookValues } from './collection';
 import { randomBody, rng } from './engine/randomBodies';
 import { EXAMPLE_BODY, EXAMPLE_VALUES, isComplete } from './measurements';
 import { DEFAULT_BODICE, DEFAULT_JACKET_CHOICES, DEFAULT_TROUSERS_CHOICES, type PatternChoices } from './garments';
@@ -99,6 +99,38 @@ describe('the Maison collection', () => {
     // Sized once, or changed by the maker, it is left alone.
     expect(lookResized('dress', again.dress, all)).toBeUndefined();
     expect(lookResized('dress', { ...made.dress, fit: 'relaxed' } as PatternChoices, all)).toBeUndefined();
+  });
+
+  // Code review, Dec 29: the Blush Shift's neck was lowered by a setting on the look, so a shift saved before that no
+  // longer matched it. It read "Your dress", was not sized again, and kept the old neck.
+  it('a look saved before the house changed its cut is still the look, and takes the cut as it is now', () => {
+    const shift = COLLECTION.find((l) => l.name === 'Blush Shift')!;
+    const all = { waist: 64, full_bust: 82, full_hip: 88, waist_to_floor: 94, height: 152, high_bust: 78, shoulder_width: 35, nape_to_waist: 37, front_hps_to_waist: 40, bust_depth: 23, waist_to_hip: 20.5, waist_to_knee: 52 };
+    type Shift = { bodice: Record<string, unknown>; skirt: Record<string, unknown> };
+    const before = (c: Shift): Shift => {
+      const { neckLower: _n, ...bodice } = c.bodice;
+      return { ...c, bodice };
+    };
+    const as = (c: Shift) => c as unknown as PatternChoices;
+    const now = (lookPatch(shift, all) as unknown as { dress: Shift }).dress;
+    expect(now.bodice.neckLower).toBe(1);
+    // Saved on her own measurements, with her own length set on the hem handle.
+    const saved = before(now);
+    const hers: Shift = { ...saved, skirt: { ...saved.skirt, lengthCm: 80 } };
+    expect(lookNameOf('dress', as(hers), all)).toBe('Blush Shift');
+    const renewed = (lookRenewed('dress', as(hers), all) as unknown as { dress: Shift }).dress;
+    expect(renewed.bodice.neckLower).toBe(1);
+    expect(renewed.skirt.lengthCm).toBe(80);
+    expect({ ...renewed, bodice: { ...renewed.bodice, neckLower: undefined } }).toEqual({ ...hers, bodice: { ...hers.bodice, neckLower: undefined } });
+    // Up to date, or changed by the maker, it is left alone.
+    expect(lookRenewed('dress', as(renewed), all)).toBeUndefined();
+    expect(lookRenewed('dress', as({ ...hers, bodice: { ...hers.bodice, neckline: 'scoop' } }), all)).toBeUndefined();
+    // Saved on the sample body before her measurements were all in, it is still sized to her, with the cut as it is now.
+    const sample = before((lookPatch(shift, lookValues(shift, { waist: 64 }).values) as unknown as { dress: Shift }).dress);
+    const sized = (lookResized('dress', as(sample), all) as unknown as { dress: Shift }).dress;
+    expect(sized).toEqual(now);
+    // Every look as it is now needs nothing.
+    for (const look of COLLECTION) expect(lookRenewed(look.garment, lookChoices(look, lookValues(look, all).values), all), look.name).toBeUndefined();
   });
 
   // Testers, Nov 17: dragging the Blush Shift's hem on the drawing lost its name (and, on a named length, its cut).
