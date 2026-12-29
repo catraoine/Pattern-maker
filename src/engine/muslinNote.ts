@@ -94,8 +94,7 @@ export function muslinLine(guide: SewingGuide, fabricLines: string[], isMuslin: 
 export function testerStepNote(step: { title: string; text: string }, steps: { title: string; text: string }[] = [step]): string | undefined {
   const says: string[] = [];
   // A step that tells you to alter the fit, or to set the hem by eye, is tried on and left as drafted.
-  const alter = step.text.match(/[^.]*(take (it |them )?in or let (it |them )?out|unpick)[^.]*/i)?.[0];
-  if (alter) says.push(`For your fit test, try it on but leave the ${/pleat/i.test(alter) ? 'pleats as they are marked' : 'seams as they are'}, and note what you would change in your fit form.`);
+  if (/take (it |them )?in or let (it |them )?out|unpick/i.test(step.text)) says.push('For your fit test, try it on but leave the seams as they are, and note what you would change in your fit form.');
   else if (/to your shoes|check the length/i.test(step.text)) says.push("For your fit test, turn the hem up on the pattern's hem line, so your photos show the length as drafted.");
   // A lining step that is also a zip step ("Finish the lining at the zip") is the lining's: it was told to leave out
   // the zip, on a step with no zip to put in (tools walk, Dec 29).
