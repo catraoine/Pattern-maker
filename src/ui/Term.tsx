@@ -35,7 +35,7 @@ const MEANING = {
   tuck: 'a narrow fold stitched along its length, for shape or as a detail',
   'hem allowance': 'the extra cloth below the hemline that turns up to make the hem',
   'sleeve head': 'the rounded top of a sleeve that is eased into the armhole',
-  armhole: 'the opening of the bodice that the sleeve is sewn into',
+  armhole: 'the opening in the top that the sleeve is sewn into',
   lining: 'a second, inner version of the garment that hides the seams and helps it slide on',
   vent: 'an overlapped opening at a hem, like at the back of a skirt or jacket, to give room to walk or sit',
   godet: 'a triangle of cloth set into a seam or slash so the hem flares out',
