@@ -9,6 +9,7 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { RoundGarment, RoundPt, RoundZip } from '../engine/allRound';
+import { meshSpacing, refined } from './allRoundRefine';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
@@ -236,11 +237,13 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       // A surface turning edge on to the eye takes no shine and sinks toward its own colour in shadow, as cloth does where it
       // turns away: lit in full, the side of a sleeve, where it turns in toward the body, caught the lamps' light at a
       // slant and showed down the front armhole as a pale sliver with no print in it (the How it works film's silk
-      // dress, Nov 15). (From the smoothed normals: the faces' own showed the mesh's grain on a plain cloth.)
+      // dress, Nov 15). (From the smoothed normals: the faces' own showed the mesh's grain on a plain cloth.) (To a little over
+      // a third of its colour, not a fifth: that deep, a pale cloth turning away at its sides read as a grey haze down the
+      // outline of a full skirt, the How it works ending's ivory gown, Dec 29.)
       .replace(
         '#include <opaque_fragment>',
         `if (farSide) outgoingLight = min(outgoingLight, diffuseColor.rgb + totalEmissiveRadiance);
-else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, ${EYE}))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.22 + totalEmissiveRadiance), edgeOn); }
+else { float edgeOn = 1.0 - smoothstep(0.0, ${graze.toFixed(2)}, abs(dot(normal, ${EYE}))); outgoingLight = mix(outgoingLight, min(outgoingLight, diffuseColor.rgb * 0.38 + totalEmissiveRadiance), edgeOn); }
 #include <opaque_fragment>`,
       );
   };
@@ -1174,6 +1177,14 @@ function buildDraped(
           });
           nrm.set(nx);
         }
+      // A piece sewn on a coarse mesh (a full circle skirt) drawn on a finer one, so it turns smoothly close up (see
+      // allRoundRefine.ts). Not in the Fit map, whose colours are the sewn points' own, nor a sleeve, collar or turned
+      // piece, whose bands and folds are laid on their own points.
+      const fine = !fit && !knobs().__noRefine && p.role !== 'sleeve' && !p.collar && !p.turned?.some((v) => v) && meshSpacing(p.uv, p.tris) > (knobs().__refineCm ?? 2) ? refined(g, idx) : undefined;
+      const G = fine?.g ?? g;
+      const I = fine?.idx ?? idx;
+      // A new point is on a seam where both the points it lies between are.
+      const own = (i: number, test: (j: number) => boolean) => (i < n || !fine ? test(i) : test(fine.ends[(i - n) * 2]) && test(fine.ends[(i - n) * 2 + 1]));
       // A contrast upper collar shows at the front; round the back its outside is the garment's own cloth.
       const front = p.collar && contrast !== undefined;
       const mat = fit && d.fit ? material('matte') : !cloth || !tex ? material('black') : clothFinish(mode, cloth, tex, 1 / cloth.bodySize);
@@ -1193,7 +1204,7 @@ function buildDraped(
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
         mat.vertexColors = true;
       }
-      add(g, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
+      add(G, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
       if (band && bandTex && !fit && p.role === 'sleeve' && !p.folded) {
         const bg = sleeveBandGeometry(g, p.uv, band, photo?.repeat);
         if (bg) {
@@ -1208,7 +1219,7 @@ function buildDraped(
           add(bg, bm, 2, 'sleeve', e);
         }
       }
-      if (!fit) built.push({ pos, shade: g.getAttribute('shade').array as Float32Array, sleeve: p.role === 'sleeve' });
+      if (!fit) built.push({ pos: G.getAttribute('position').array as Float32Array, shade: G.getAttribute('shade').array as Float32Array, sleeve: p.role === 'sleeve' });
       // (The cloth's thickness, in cm: two layers at a hem or facing; a tailored collar and lapel, two layers and their
       // interfacing, stand thicker.)
       const kn = (globalThis as unknown as { __drapeKnobs?: Record<string, number> }).__drapeKnobs ?? {};
@@ -1224,7 +1235,7 @@ function buildDraped(
         // lapel's thickness all down the front, its edge's rim read from the side as a ragged band standing off the jacket.)
         // (Nor beneath a cuff, banded or turned back: folded in half, both its layers are drawn already, and the face a
         // thickness in from each stood through the other, so on light cloth the cuff showed grey shards, the eye check, Nov 18.)
-        for (const tg of thickened(g, idx, cm * unit, (i) => onSeam.has(p.base + i) || !onEdge.has(p.base + i), !(p.collar && !kn.__collarBack) && !p.folded, p.collar || !p.turned ? undefined : (i) => (p.turned![i] ? 1 : 0.5))) add(tg, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
+        for (const tg of thickened(G, I, cm * unit, (i) => own(i, (j) => onSeam.has(p.base + j) || !onEdge.has(p.base + j)), !(p.collar && !kn.__collarBack) && !p.folded, p.collar || !p.turned ? undefined : (i) => (p.turned![i] ? 1 : 0.5))) add(tg, mat, 1, p.role === 'sleeve' ? 'sleeve' : 'cloth', p.role === 'sleeve' ? e : 0);
       }
     }
   }
