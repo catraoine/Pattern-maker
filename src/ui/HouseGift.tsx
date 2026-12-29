@@ -15,7 +15,7 @@ const at = ([l, t, w, h]: Box): CSSProperties => ({ left: `${l * 100}%`, top: `$
 const WORDS: Record<GiftTaste, { lead: string; more: string; go: string }> = {
   premium: {
     lead: `Every garment is yours to try for ${GIFT_DAYS} days.`,
-    more: 'Style any of them and see it all round on your body. Print one to keep; the rest stay with Premium.',
+    more: 'Style any of them and see it all round on your form. Print one to keep, and the rest stay with Premium.',
     go: 'Open my gift',
   },
   maker: {
