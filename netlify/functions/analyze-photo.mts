@@ -5,8 +5,8 @@ import Anthropic from '@anthropic-ai/sdk';
 import { blobCounts } from '../../src/server/blobCounts';
 import { analyzeBack, analyzePhoto, checkDrawing, checkPhoto, missingKeys, type AnalyzeInput, type CheckInput, type Tokens } from '../../src/photo/analyze';
 import { FIT_FLAG_CAPS, readFitPhotos } from '../../src/photo/fitFlags';
-import { TESTER_CAPS, TESTER_POOL, isTesterCode, takeAllowance, type Allowance } from '../../src/photo/limit';
-import { testerCodeCounted } from '../../src/server/testerCodeCheck';
+import { TESTER_CAPS, TESTER_POOL, takeAllowance, type Allowance } from '../../src/photo/limit';
+import { codeKindCounted, testerCodeCounted } from '../../src/server/testerCodeCheck';
 
 // Provided by the Netlify runtime.
 declare const Netlify: { env: { get(name: string): string | undefined } };
@@ -71,10 +71,9 @@ export default async (req: Request, context: { ip?: string }) => {
       // A fit tester's code (sent from Your account) counts them in the testers' own, larger allowance. So does a code
       // kept for the photo reader's own test sets (EVAL_CODES, Cat Dec 24), which only reads photos: it opens nothing
       // else a tester code does, and is kept apart so it can be taken out without touching any tester's code.
-      const codes = [Netlify.env.get('TESTER_CODES'), Netlify.env.get('EVAL_CODES')].filter(Boolean).join(',');
-      const tester = await testerCodeCounted(req.headers.get('x-tester-code'), codes, blobCounts('wrong-code-limits'), visitorId(context.ip), body.view === 'check' ? 'check' : 'photo');
-      evalRun = tester && isTesterCode(req.headers.get('x-tester-code'), Netlify.env.get('EVAL_CODES'));
-      allowance = tester
+      const kind = await codeKindCounted(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES'), Netlify.env.get('EVAL_CODES'), blobCounts('wrong-code-limits'), visitorId(context.ip), body.view === 'check' ? 'check' : 'photo');
+      evalRun = kind === 'eval';
+      allowance = kind
         ? await takeAllowance(blobCounts(store), visitorId(context.ip), new Date(), TESTER_CAPS, TESTER_POOL)
         : await takeAllowance(blobCounts(store), visitorId(context.ip));
     } catch (e) {
