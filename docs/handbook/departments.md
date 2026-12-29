@@ -17,6 +17,8 @@ older one-off threads it used to list are closed and their work sits with the de
 | Fit (Head Pattern Cutter) | Product Dev: CLO overnight tests 3 (to be "Fit: CLO tests") | CLO checks of every pattern; owns the open findings list |
 | Fit (Head Pattern Cutter) | Fit: Tester pattern review | Independent review of tester and era pieces, and the fixes it finds |
 | Design (Creative Director) | Design: Build full era garment lines | The era pieces and their fit-week fixes |
+| Product Dev (Creative Director) | Product Dev: Deepen era pieces and mixable details | Era stories, the From history details mixed into modern tops and dresses with their Amount dial, new period details (gigot first), older eras and the great cutters shelf (spare capacity, behind the fit gate) |
+| Product Dev (Creative Director) | Product Dev: Learning in the house | The house as a design school: room notes, hidden thing lines, explained words and the notebook, the Vault library and its galleries, the Studio (spare capacity, owner view until after the fit gate) |
 | Creative (Creative Director) | Creative: Shoot The Fitting film | Shoots and films |
 | Marketing (Head of Marketing & Growth) | Marketing: Grow the waitlist to 1,000 | The waitlist and thank-you emails |
 | Marketing (Head of Marketing & Growth) | Marketing: Plan social to launch | Social on every channel, launch week posts, the giveaway |
@@ -54,7 +56,7 @@ report reader, nightly bug hunt (3:30 am), CLO nights only when a real check is 
 round eye check (Wed 11:13am), Monday code review of the week's merges, Monday social + community actions (one message,
 carrying the social scroll sweep's gaps), weekly SR&ED log, weekly Drive backup and storage archive, Sunday department
 connect rounds and Monday settle, fabric catalogue and tech stack map monthly until early March then weekly, Jan 1 + Aug 1
-trend check for the next collection, Jan 18 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
+trend check for the next collection, Jan 25 In testing review, tax reminders. Retired: the weekly Fable pick (Dec 18), the
 Sunday "waiting on Cat" digest and the nightly All round sweep read (both replaced in November).
 
 ## Build in feedback loops (Cat, Dec 18)
@@ -64,9 +66,15 @@ from its own results, instead of relying on Cat to spot the same miss twice:
 
 - **A test set per department.** A small fixed set of real cases with the right answer written down first,
   run before a change is called done and after any change to the playbook, prompt or tool. The score is
-  logged, and wrong ones are listed first. Sets so far (Dec 18): Fit (known-good pattern measurements),
-  Community Lead (past tester questions), How it works film (must-keep list as a frame check), Photo
-  reading (waist seams). Shared format: project file `chief-of-staff/test-sets/README.md`.
+  logged, and wrong ones are listed first. A set is scored when the work it covers changes, not on a timer.
+  Every department has one (Dec 23), each in its project files folder `<department>/test-set/`:
+  Fit (known-good pattern measurements), Community Lead (past tester questions), How it works film
+  (must-keep list as a frame check), Photo reading (waist seams, round 2 in progress), Engineering
+  (regressions from real live bugs, run in CI on every pull request), UX/UI (real confusion points, phone
+  and desktop), Design (stills Cat turned back), Marketing (outward facts and wording), Social (past hooks,
+  captions and covers with Cat's verdicts; taste stays Cat's), Finance & Legal (numbers and dates), and
+  Chief of Staff (slips in messages to Cat). The table of sets is the project file
+  `chief-of-staff/test-sets/README.md`.
 - **Every miss becomes a check.** When Cat, a tester or a check catches something, the department adds a
   line to its pre-check or a case to its test set, so the same miss is caught next time without her.
 - **Close the loop on results.** Look back at what happened after the work went out (sign-ups by source,

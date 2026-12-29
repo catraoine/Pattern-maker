@@ -6,6 +6,7 @@ import { randomArms, randomBody, rng, sweep } from './randomBodies';
 import { DraftError } from './skirt';
 import { flareHem } from './sleeveFlare';
 import { lanternRound } from './sleeveLantern';
+import { MAX_VOLUME } from './sleeveGigot';
 
 const body = { full_bust: 92, high_bust: 86, waist: 76, neck: 35, shoulder_width: 38, shoulder_length: 12, across_back: 35, across_front: 32, nape_to_waist: 41, front_hps_to_waist: 44, bust_depth: 26, apex_separation: 18, armscye: 40 };
 const arms = { arm_length: 59, upper_arm: 29, wrist: 16 };
@@ -234,5 +235,76 @@ describe('sleeve length anywhere, cap and flutter sleeves', () => {
         expect(Math.abs(crown(d) - crown(straight)), label).toBeLessThan(0.6);
         expect(checkPattern([...b.pieces, ...d.pieces]).filter((c) => /Sleeve/.test(c.label) && !c.ok), label).toEqual([]);
       }
+  });
+});
+
+// Dec 25 (Cat's era picks, sleeves first): the gigot, wide and gathered at the head, close from the elbow to the wrist.
+describe('gigot sleeves', () => {
+  const b = draftBodice(body);
+  const run = (pc: ReturnType<typeof draftSleeve>['pieces'][number], tag: string) => {
+    const { pts, tags } = pc.outline.taggedPoints(24);
+    const on = pts.filter((_, i) => tags[i] === tag || tags[(i + pts.length - 1) % pts.length] === tag);
+    return on.slice(1).reduce((t, q, i) => t + Math.hypot(q.x - on[i].x, q.y - on[i].y), 0);
+  };
+  it('gathers a wide head into the armhole and narrows to a fitted elbow and wrist, its seams sewing together', () => {
+    const fitted = draftSleeve(b, arms, { ...style, length: 'long', shape: 'fitted', fit: 'regular' });
+    for (const length of ['three_quarter', 'long'] as const)
+      for (const fullness of ['soft', 'full'] as const) {
+        const d = draftSleeve(b, arms, { ...style, length, shape: 'gigot', fit: 'regular', fullness });
+        const label = `${length} ${fullness}`;
+        expect(d.pieces.map((pc) => pc.name), label).toEqual(['Sleeve']);
+        expect(d.bicep, label).toBeGreaterThan(arms.upper_arm * 1.6);
+        expect(d.capHeight, label).toBeGreaterThan(fitted.capHeight + 4);
+        // The crown is gathered in: longer than the armhole by its fullness.
+        expect(d.gathers!.crown!, label).toBeGreaterThan(10);
+        const [under, elbow, hem] = d.profile!;
+        expect(under.round, label).toBe(d.bicep);
+        expect(elbow.round, label).toBeLessThan(d.bicep * 0.6);
+        expect(hem.round, label).toBeLessThanOrEqual(elbow.round);
+        expect(run(d.pieces[0], 'sleeve-front'), label).toBeCloseTo(run(d.pieces[0], 'sleeve-back'), 0);
+        // A long one closes at the wrist with a vent, as a fitted sleeve does.
+        if (length === 'long') expect(d.vent?.lengthCm, label).toBe(VENT_CM);
+        expect(checkPattern([...b.pieces, ...d.pieces]).filter((c) => /Sleeve/.test(c.label) && !c.ok), label).toEqual([]);
+      }
+  });
+  // A gigot's taller crown is gathered up into its head, not let down the arm (open findings ED1, Dec 25): measured from
+  // its tall crown's top, its elbow narrowing sat on the upper arm and it ended short of the wrist.
+  it('keeps the arm under its head: the underseam, the elbow and the slider lengths as a plain sleeve has them', () => {
+    const plain = draftSleeve(b, arms, { ...style, length: 'long', shape: 'straight', fit: 'regular' });
+    for (const volume of [1.5, 1.9, 2.3, 2.8]) {
+      const d = draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume });
+      const up = d.gatheredUp!;
+      expect(up, `${volume}`).toBeGreaterThan(3);
+      expect(d.lengthCm - d.capHeight, `${volume} underseam`).toBeGreaterThan(plain.lengthCm - plain.capHeight - 2.5);
+      expect(d.lengthCm - d.capHeight, `${volume} underseam`).toBeLessThan(plain.lengthCm - plain.capHeight + 2.5);
+      // The slider reads down the arm: its long length is a plain sleeve's, and set there it drafts the named long.
+      expect(d.length.named.long, `${volume} slider`).toBeCloseTo(plain.length.named.long, 0);
+      const set = draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume, lengthCm: d.length.named.long });
+      expect(set.lengthCm, `${volume} set on the slider`).toBeCloseTo(d.lengthCm, 0);
+      // The elbow narrowing falls at the arm's elbow, below the plain crown, not up on the upper arm.
+      expect(d.profile![1].at - up, `${volume} elbow`).toBeGreaterThan(plain.capHeight + 10);
+    }
+  });
+  it('grows with the volume set on the From history dial, to no more than its limit', () => {
+    const at = (volume: number) => draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume });
+    const [subtle, era, bold, runway, past] = [1.5, 1.9, 2.3, 2.8, 9].map(at);
+    expect(subtle.bicep).toBeLessThan(era.bicep);
+    expect(era.bicep).toBeLessThan(bold.bicep);
+    expect(bold.bicep).toBeLessThan(runway.bicep);
+    expect(runway.gathers!.crown!).toBeGreaterThan(subtle.gathers!.crown!);
+    expect(past.bicep).toBeCloseTo(at(MAX_VOLUME).bicep, 5);
+    // The forearm stays the same however big the head.
+    expect(runway.hemCm).toBeCloseTo(subtle.hemCm, 1);
+  });
+  it('widens a puff on the dial too', () => {
+    const puff = (volume?: number) => draftSleeve(b, arms, { ...style, length: 'short', shape: 'puff', fit: 'regular', ...(volume ? { volume } : {}) });
+    expect(puff(2.4).bicep).toBeGreaterThan(puff().bicep * 1.5);
+  });
+  it("keeps a Subtle puff lower and narrower than the period one", () => {
+    const puff = (volume?: number) => draftSleeve(b, arms, { ...style, length: 'short', shape: 'puff', fit: 'regular', ...(volume ? { volume } : {}) });
+    expect(puff(1.2).bicep).toBeLessThan(puff().bicep);
+    expect(puff(1.2).capHeight).toBeLessThan(puff().capHeight);
+    // Runway still stands well above the period puff.
+    expect(puff(2.6).capHeight).toBeGreaterThan(puff().capHeight + 3);
   });
 });

@@ -441,6 +441,16 @@ export function FabricSwatches({ finish, onFinish, garment, details, sleeved, cu
   // A whole shop catalogue runs to thousands, so the list is searchable and shows a page at a time.
   const [search, setSearch] = useState('');
   const [shown, setShown] = useState(SHOP_PAGE);
+  // The shop listings fold under one line, so the step reads as choosing a cloth, not a shop (Cat's 3B, Dec 23: the
+  // prices made it feel like a checkout). Open already when a shop cloth is the pick, so it stays in sight.
+  const [shopOpen, setShopOpen] = useState(!!finish.fabric?.shop);
+  // A shop cloth picked from elsewhere (a colour match) opens it too, so the pick is shown where it sits.
+  const shopId = finish.fabric?.shop;
+  const [seenShop, setSeenShop] = useState(shopId);
+  if (shopId !== seenShop) {
+    setSeenShop(shopId);
+    if (shopId) setShopOpen(true);
+  }
   useEffect(() => setShown(SHOP_PAGE), [type, search]);
   const found = search.trim() ? allToBuy.filter((f) => matchesSearch(f, search)) : allToBuy;
   const toBuy = found.slice(0, shown);
@@ -523,11 +533,11 @@ export function FabricSwatches({ finish, onFinish, garment, details, sleeved, cu
       <FabricHeadsUp fabric={fabric} />
       {allToBuy.length > 0 && typeLabel && (
         <div className="shopwrap">
-          <p className="shopwrap-q">
-            {/* Just "Shop lace": the count beside it was noise (Cat, Nov 28). */}
-            Shop {typeLabel.toLowerCase()}
-          </p>
-          {allToBuy.length > SHOP_PAGE && (
+          {/* Just "Shop lace": the count beside it was noise (Cat, Nov 28). */}
+          <button type="button" className="shopwrap-q" aria-expanded={shopOpen} onClick={() => setShopOpen(!shopOpen)}>
+            Shop {typeLabel.toLowerCase()} <span aria-hidden="true">{shopOpen ? '−' : '+'}</span>
+          </button>
+          {shopOpen && allToBuy.length > SHOP_PAGE && (
             <input
               type="search"
               className="shopsearch"
@@ -537,7 +547,8 @@ export function FabricSwatches({ finish, onFinish, garment, details, sleeved, cu
               onChange={(e) => setSearch(e.target.value)}
             />
           )}
-          {found.length === 0 && <p className="muted small">Nothing matches. Try one word, like a colour.</p>}
+          {shopOpen && found.length === 0 && <p className="muted small">Nothing matches. Try one word, like a colour.</p>}
+          {shopOpen && (
           <div className="shopfabs" role="radiogroup" aria-label={`${typeLabel} you can buy`}>
             {toBuy.map((f) => (
               <button
@@ -566,6 +577,7 @@ export function FabricSwatches({ finish, onFinish, garment, details, sleeved, cu
               </button>
             )}
           </div>
+          )}
           {shop && type && (
             <button type="button" className="later plaintype" onClick={() => onFinish(pickFabric(finish, type))}>
               Or just see it in plain {typeLabel.toLowerCase()}, any colour <span aria-hidden="true">›</span>

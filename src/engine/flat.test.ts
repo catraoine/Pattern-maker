@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { P } from './geometry';
 import { DraftError, draftSkirt, draftedMeasures, lowRiseCm } from './skirt';
+import { LOW_RISE_BALANCE } from './hemLift';
 import { draftBodice } from './bodice';
 import { randomArms, randomBody, rng } from './randomBodies';
-import { SHAPES_FOR_LENGTH, draftSleeve } from './sleeve';
+import { SHAPES_FOR_LENGTH, draftSleeve, intoBand } from './sleeve';
 import { Flat, FlatView, bodiceFlat, skirtFlat, wornLines, wornShapes } from './flat';
 
 const xs = (pts: P[]) => pts.map((q) => q.x);
@@ -133,8 +134,9 @@ describe('technical flats', () => {
           const f = bodiceFlat(d, 'binding', sl);
           expect(problems(f), `${length} ${shape}`).toEqual([]);
           for (const v of f.views) {
-            // Body, then a sleeve each side (and a band each side when gathered), mirrored.
-            expect(v.shapes.length).toBe(sl.gathers ? 5 : 3);
+            // Body, then a sleeve each side (and a band each side when gathered into one), mirrored. A gigot is gathered
+            // only at its crown: it has no band.
+            expect(v.shapes.length).toBe(intoBand(sl) ? 5 : 3);
             const body = width(v.shapes[0]);
             const all = width(v.shapes.flat());
             expect(all).toBeGreaterThan(body + 2);
@@ -158,7 +160,8 @@ describe('a low-rise skirt on the form', () => {
     const low = skirtFlat(draftSkirt(lowM, { rise: 'low', lengthCm: 50 - r }));
     expect(low.wornDrop).toBeCloseTo(r);
     expect(top(wornShapes(low)) - top(wornShapes(atWaist))).toBeCloseTo(r, 1);
-    expect(hem(wornShapes(low))).toBeCloseTo(hem(wornShapes(atWaist)), 0);
+    // (Its centre front hem is cut the low-rise balance higher, to hang level under a band that sits lower in front.)
+    expect(hem(wornShapes(low))).toBeCloseTo(hem(wornShapes(atWaist)) - LOW_RISE_BALANCE, 0);
     expect(top(wornLines(low))).toBeGreaterThanOrEqual(top(wornShapes(low)) - 0.01);
     expect(atWaist.wornDrop).toBeUndefined();
   });

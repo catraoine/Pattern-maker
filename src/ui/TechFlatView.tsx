@@ -89,7 +89,7 @@ export function TechFlatView({ flat, title, labelCm, style, part, tuck }: { flat
       // (One view of several, drawn apart: the group they are in carries the name.)
       aria-hidden={part || undefined}
       role={part ? undefined : 'img'}
-      aria-label={part ? undefined : `Technical flat of the ${title}, front and back`}
+      aria-label={part ? undefined : `Technical flat of the ${title}, ${flat.views.length > 1 ? 'front and back' : 'front'}`}
     >
       {(tucked ? [...order].reverse() : order).map(([v, k]) => {
         const xs = v.shapes.flat().map((q) => q.x);

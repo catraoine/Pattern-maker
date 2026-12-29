@@ -137,16 +137,18 @@
     0 1px 2px rgba(0, 0, 0, 0.75),
     0 0 1px #000;
 }
+/* Where you are in the welcome, as short champagne lines like measuring's progress line and the tabs' underline: round
+   dots were a third way of saying the same thing (Cat, Dec 24). */
 .wj-dots {
   display: flex;
-  gap: 7px;
+  gap: 4px;
   margin-bottom: 16px;
 }
 .wj-dots i {
-  width: 7px;
-  height: 7px;
-  border: 1px solid #cfb98e;
-  border-radius: 50%;
+  width: 28px;
+  height: 2px;
+  background: rgba(207, 185, 142, 0.32);
+  transition: background-color 0.4s ease;
 }
 .wj-dots i.on {
   background: #cfb98e;
@@ -224,5 +226,32 @@
   }
   .wj-house-icon.lit {
     animation: none;
+  }
+}
+
+/* The hall lamps (WelcomeJourney LAMP): a warm bulb in the drawn ring with a soft pool of light round it. Each fades on as
+   the camera reaches its floor and off as it leaves, so the light climbs the house with you. */
+.wj-lamp {
+  position: absolute;
+  width: 1.7%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: #f3e6c8;
+  box-shadow:
+    0 0 6px 2px rgba(243, 230, 200, 0.75),
+    0 0 40px 18px rgba(207, 185, 142, 0.28);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+  pointer-events: none;
+}
+.wj-lamp.on {
+  opacity: 1;
+  transition-delay: 0.35s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wj-lamp,
+  .wj-lamp.on {
+    transition: none;
   }
 }

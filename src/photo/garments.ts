@@ -28,12 +28,14 @@ import {
 } from '../garments';
 import type { BodiceLength } from '../engine/bodice';
 import { noSeamAllowed } from '../engine/dress';
+import { cutInOneCloses } from '../engine/buttonShift';
 import type { MyFabric } from '../engine/fabrics';
 import { OUTER_EASE, OUTER_EASE_MAX, OUTER_LENGTHS, OUTER_SHOULDER, lapelled, measuredOuterDrop, outerDrop, type OuterLength, type OuterMeasurements } from '../engine/outerwear';
 import type { TeeLength, TeeNeck, TeeSleeve } from '../engine/tee';
 import { setSkirtDetail, skirtDetailOf, volumeOf } from '../engine/skirtVolume';
 import { validCut } from '../engine/slip';
 import { slitAllowed } from '../engine/slit';
+import { wrapSkirtAllowed } from '../engine/wrapSkirt';
 import { backBlocked } from '../engine/backNeck';
 import { elasticAllowed, pocketsAllowed } from '../skirtChoices';
 import { BODICE_FIT_EASE, BUST_EASE_RANGE, NECKLINES } from '../engine/bodice';
@@ -153,6 +155,15 @@ export function skirtChoices(r: PhotoReading, garment: 'skirt' | 'dress' = 'skir
   if (x.pockets && pocketsAllowed(c) && !c.ruched) c = { ...c, pockets: 'inseam' };
   if (x.slit && x.slit !== 'none' && slitAllowed(c) && !(c.ruched && x.slit === 'side')) c = { ...c, slit: x.slit };
   if (c.asymHem || volumeOf(c) !== 'none') delete c.shape;
+  // A wrap skirt (retail photo set, Dec 24: the reader had no word for one). It is drafted from the plain block, so
+  // the photo's exact proportions give way to it, as tapping Wrap does; a pleat or flounce read with it keeps the skirt
+  // as it was. (Pockets go: one side seam is the wrap's free edge. So does an uneven hem: the crossing edge can look
+  // like a diagonal one.)
+  if (garment === 'skirt' && x.wrap) {
+    const { shape: _s, pockets: _p, asymHem: _h, ...plain } = c;
+    const wrapped = { ...plain, wrap: true, ...(plain.waist === 'elastic' ? { waist: undefined } : {}) };
+    if (wrapSkirtAllowed(wrapped)) c = wrapped;
+  }
   return c;
 }
 
@@ -167,7 +178,9 @@ function bodiceChoices(t: TopReading | null | undefined, garment: 'bodice' | 'dr
   const raw: BodiceChoices = {
     garment: 'bodice',
     fit,
-    neckline: t.neckline,
+    // A shirt collar worn open reads as a V, but the app sets a shirt collar on a crew neck only, so the V would drop the
+    // collar the photo shows (the denim shirt dress in the seam test set, Dec 23).
+    neckline: t.collar === 'shirt' && t.opening === 'front_buttons' && t.neckline === 'v' ? 'crew' : t.neckline,
     length: garment === 'dress' ? 'waist' : BODICE_LENGTH[t.length],
     darts,
     sleeve: t.sleeve,
@@ -204,7 +217,8 @@ function dressChoices(r: PhotoReading, body?: PhotoBody): DressChoices {
   // Cut in one with no shape in at the waist hangs as a shift; shaped close, a sheath.
   const loose = bodice.fit === 'relaxed' || bodice.fit === 'boxy';
   const cut = t?.dressCut && t.dressCut !== 'seam' ? t.dressCut : at === 'none' ? 'sheath' : noWaistSeam(t) ? (loose ? 'shift' : 'sheath') : undefined;
-  if (cut && noSeamAllowed(bodice) && bodice.closure === 'back_zip') return { garment: 'dress', fit: bodice.fit, bodice, skirt: { ...skirt, noSeam: cut } };
+  // A button front stays only on a shift (buttonShift.ts); anything else that buttons keeps its seam.
+  if (cut && noSeamAllowed(bodice) && cutInOneCloses(bodice, cut)) return { garment: 'dress', fit: bodice.fit, bodice, skirt: { ...skirt, noSeam: cut, ...(bodice.closure === 'front_buttons' ? { shiftButtons: true } : {}) } };
   const waistSeam = at && at !== 'none' && at !== 'natural' ? { waistSeam: at } : {};
   return { garment: 'dress', fit: bodice.fit, bodice, skirt, ...waistSeam };
 }
@@ -228,18 +242,22 @@ export function seamUnsure(r: PhotoReading): boolean {
 }
 
 /** Whether this dress can be drafted without a waist seam, so the photo screen offers the choice. */
-export const canCutInOne = (c: DressChoices) => noSeamAllowed(c.bodice) && c.bodice.closure === 'back_zip';
+export const canCutInOne = (c: DressChoices) => noSeamAllowed(c.bodice) && cutInOneCloses(c.bodice, c.skirt.noSeam ?? looseCut(c));
+
+/** How a dress with this bodice is cut in one: a shift when it hangs loose, a sheath when it is shaped close. */
+const looseCut = (c: DressChoices) => (c.bodice.fit === 'relaxed' || c.bodice.fit === 'boxy' ? 'shift' : 'sheath');
 
 /** The dress with its waist seam, or cut in one: a shift when it hangs loose, a sheath when it is shaped close. */
 export function withWaistSeam(c: DressChoices, seam: boolean): DressChoices {
   if (seam) {
     if (!c.skirt.noSeam) return c;
-    const { noSeam: _cut, ...skirt } = c.skirt; // the cut comes off, the rest of the skirt stays
+    const { noSeam: _cut, shiftButtons: _b, ...skirt } = c.skirt; // the cut comes off, the rest of the skirt stays
     return { ...c, skirt };
   }
   if (c.skirt.noSeam || !canCutInOne(c)) return c;
   const { waistSeam: _at, ...rest } = c; // no seam, so no seam height either
-  return { ...rest, skirt: { ...c.skirt, noSeam: c.bodice.fit === 'relaxed' || c.bodice.fit === 'boxy' ? 'shift' : 'sheath' } };
+  const cut = looseCut(c);
+  return { ...rest, skirt: { ...c.skirt, noSeam: cut, ...(cut === 'shift' && c.bodice.closure === 'front_buttons' ? { shiftButtons: true } : {}) } };
 }
 
 /** The maker's fabric as a photo read it: the app's own cloths by name, the rest by their nearest fibre, with the colour and print. */
@@ -285,7 +303,8 @@ function teeChoices(t: TopReading | null | undefined): TeeChoices {
  */
 function measuredLeg(r: PhotoReading, leg: TrousersChoices['leg'], body: PhotoBody | undefined): { legCm: { knee: number; hem: number } } | Record<string, never> {
   const m = r.measures;
-  if (!m || !body?.full_hip || leg === 'culotte' || !num(m.kneeRoom) || !num(m.legHemRoom)) return {};
+  // (Nor a barrel leg: measured widths would draft a straight seam through the knee, losing the curve that makes it one.)
+  if (!m || !body?.full_hip || leg === 'culotte' || leg === 'barrel' || !num(m.kneeRoom) || !num(m.legHemRoom)) return {};
   const H = body.full_hip;
   const knee = clamp(m.kneeRoom, 0.36, 0.72) * H;
   let hem = clamp(m.legHemRoom, 0.28, 0.8) * H;

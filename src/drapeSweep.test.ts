@@ -37,7 +37,12 @@ const LOCKED: [string, SweepDesign][] = [
   // the round and the seams between them held, Nov 13.)
   ['three gathered tiers, midi', { garment: 'skirt', saved: { choices: { fit: 'regular', silhouette: 'straight', length: 'midi', asymHem: 'none', flounce: 'tiers' } as unknown as Saved['choices'] }, fibre: 'cotton' }],
   ['three gathered tiers, maxi', { garment: 'skirt', saved: { choices: { fit: 'relaxed', silhouette: 'a_line', length: 'maxi', asymHem: 'none', flounce: 'tiers' } as unknown as Saved['choices'] }, fibre: 'viscose' }],
-  ['double-breasted coat, knee length', { garment: 'coat', saved: { coat: { ...DEFAULT_COAT_CHOICES, front: 'double' } }, fibre: 'wool' }],
+  // (Every full circle dress in silk fell back to its drawing until its hem was evened along its own runs, the side
+  // seam's corner held, and a heavy skirt's pull on the waist was carried up into the bodice, Dec 25: the How it works
+  // film's ball gown.)
+  ['full circle maxi dress, silk', { garment: 'dress', saved: { dress: { garment: 'dress', fit: 'fitted', bodice: { garment: 'bodice', fit: 'regular', neckline: 'crew', length: 'waist', darts: 'bust_waist', sleeve: 'none', sleeveShape: 'straight', closure: 'back_zip', collar: 'none' }, skirt: { fit: 'regular', silhouette: 'circle', length: 'maxi', asymHem: 'none' }, waistSeam: 'natural' } as Saved['dress'] }, fibre: 'silk' }],
+  ['boned sweetheart ball gown, full circle maxi, silk', { garment: 'dress', saved: { dress: { garment: 'dress', fit: 'fitted', bodice: { garment: 'bodice', fit: 'regular', neckline: 'sweetheart', length: 'waist', darts: 'bust_waist', sleeve: 'none', sleeveShape: 'straight', closure: 'back_zip', collar: 'none', structure: 'boned' }, skirt: { fit: 'regular', silhouette: 'circle', length: 'maxi', asymHem: 'none' }, waistSeam: 'natural' } as Saved['dress'] }, fibre: 'silk' }],
+  ['double-breasted coat, knee length',{ garment: 'coat', saved: { coat: { ...DEFAULT_COAT_CHOICES, front: 'double' } }, fibre: 'wool' }],
 ];
 
 describe('All round drawings that passed stay passing', () => {

@@ -8,7 +8,9 @@ import type { Garment } from './measurements';
 export type MakeStart = 'shorts' | 'shirt';
 
 export const MAKE_STARTS: Record<MakeStart, { garment: Garment; name: string; after: Garment; choices: PatternChoices }> = {
-  shorts: { garment: 'trousers', name: 'shorts', after: 'trousers', choices: { ...DEFAULT_TROUSERS_CHOICES, length: 'shorts' } },
+  // Tailored: fitted with a tapered leg, not the straight trousers cut short, which drew wide and boxy (Cat's 2B on the
+  // choose page sheet, round 2, Dec 25: "why do shorts look undesirable"). Fit and leg still change on Style.
+  shorts: { garment: 'trousers', name: 'shorts', after: 'trousers', choices: { ...DEFAULT_TROUSERS_CHOICES, fit: 'fitted', leg: 'tapered', length: 'shorts' } },
   // A plain shirt: the house collar on a button front, long sleeves, to the high hip.
   shirt: { garment: 'bodice', name: 'shirt', after: 'bodice', choices: { ...DEFAULT_BODICE, collar: 'shirt', closure: 'front_buttons', sleeve: 'long', sleeveShape: 'straight', length: 'high_hip' } },
 };

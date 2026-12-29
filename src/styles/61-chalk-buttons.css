@@ -71,8 +71,8 @@
 }
 
 /* The four doors (Cat's picks, Dec 5): each picture sits on chalk filling the button's left end, top to bottom, like
-   the collection's drawings. Ink and calico as on the grid; the warm brown is the one colour on the camera and the
-   bubble, the vest is charcoal with calico lines so its seams show, and the era blouse is blush. */
+   the collection's drawings. Since her 2B (Less cartoonish sheet, Dec 24) in hairline ink and muted colour: a calico
+   camera and a written sheet, the vest charcoal with calico lines so its seams show, the era blouse dusty rose. */
 main button.make-start {
   grid-template-columns: 64px auto minmax(0, 1fr) auto;
   align-items: center;
@@ -86,7 +86,7 @@ main button.make-start {
   align-self: stretch;
   width: 64px;
   min-height: 64px;
-  background: #dcd5c7;
+  background: #e3ddd1;
 }
 .door-ink,
 .door-art {
@@ -102,31 +102,15 @@ main button.make-start {
 .door-ink .ink {
   fill: #1d1a17;
 }
-.door-ink .warm {
-  fill: #b5683f;
-}
-.door-ink .glint {
-  fill: #efe6d2;
-  opacity: 0.8;
-}
-.door-ink :is(.fine, .bold, .hair) {
-  stroke: #1d1a17;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.door-ink .fine {
-  stroke-width: 1.1;
-}
-.door-ink .bold {
-  stroke-width: 1.6;
-}
 .door-ink .hair {
-  stroke-width: 0.5;
+  stroke: #1d1a17;
+  stroke-width: 0.55;
+  stroke-linejoin: round;
 }
 .door-ink .words {
-  stroke: #efe6d2;
-  stroke-width: 2;
-  stroke-linecap: round;
+  stroke: #5e5547;
+  stroke-width: 0.7;
+  stroke-linecap: square;
 }
 .door-house .door-art {
   inset: 4% 14%;
@@ -145,17 +129,18 @@ main button.make-start {
 }
 .make-start-pic .make-pic .pic-edge {
   stroke: #1d1a17;
-  stroke-width: 1.5;
+  stroke-width: 0.7;
 }
 .door-house .make-pic .pic-edge {
-  fill: #2f2b28;
+  fill: #2b2826;
 }
+/* Dusty rose, not the bright pink of Dec 5 (Cat's 2B, Dec 24). */
 .door-eras .make-pic .pic-edge {
-  fill: #d8a7a0;
+  fill: #c9a8a0;
 }
 .make-start-pic .make-pic :is(.pic-seam, .pic-dart) {
   stroke: #2a2622;
-  stroke-width: 0.6;
+  stroke-width: 0.4;
   opacity: 1;
 }
 .make-start-pic .make-pic :is(.pic-stitch, .pic-zip) {

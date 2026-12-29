@@ -81,9 +81,10 @@ export interface Buttons {
 
 /** Where the buttons go: the first just below the neck (or below the collar band), one level with the
  * bust point, the last a little above the waist or hem, about 8 cm apart. */
-export function buttonPlaces(top: number, bottom: number, banded: boolean, waistLength: boolean, bust?: number, houseShirt = false): Buttons {
+export function buttonPlaces(top: number, bottom: number, banded: boolean, waistLength: boolean, bust?: number, houseShirt = false, lowest = Infinity): Buttons {
   const first = top + (banded ? 6 : 1.6);
-  const last = bottom - (waistLength ? 2 : 8);
+  // (A dress cut in one stops its buttons higher than a shirt does: see shiftLastButton.)
+  const last = Math.min(bottom - (waistLength ? 2 : 8), lowest);
   const even = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
   let at: number[];
   if (houseShirt && banded && bust !== undefined && bust > top + 10 && bust < last - 4) {

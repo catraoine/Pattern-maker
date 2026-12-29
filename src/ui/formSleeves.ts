@@ -40,7 +40,7 @@ export function sleeveRange(draft: BodiceDraft, m: BodiceMeasurements & SleeveMe
 }
 
 const LENGTH_WORDS: Record<Exclude<SleeveLength, 'none'>, string> = { short: 'short', elbow: 'elbow-length', three_quarter: 'three-quarter', long: 'long' };
-const SHAPE_WORDS: Record<SleeveShape, string> = { fitted: 'Fitted', straight: 'Straight', puff: 'Puff', bishop: 'Bishop', cap: 'Cap', flutter: 'Flutter', tailored: 'Tailored', bell: 'Bell', trumpet: 'Trumpet', lantern: 'Lantern' };
+const SHAPE_WORDS: Record<SleeveShape, string> = { fitted: 'Fitted', straight: 'Straight', puff: 'Puff', bishop: 'Bishop', cap: 'Cap', flutter: 'Flutter', tailored: 'Tailored', bell: 'Bell', trumpet: 'Trumpet', lantern: 'Lantern', gigot: 'Gigot' };
 
 /** The points of a line that lie on or beside the arm, below the shoulder. */
 const onArm = (stroke: P[], arm: FormArm, reach = 3) =>
@@ -158,9 +158,10 @@ export function readOuterSleeve(stroke: P[], arm: FormArm, neckPoint: P, c: Oute
 }
 
 /** Where the sleeve ends on the arm, as a line across it, both arms. */
-export function sleeveEndLines(arm: FormArm, sleeve?: Pick<SleeveDraft, 'lengthCm'>): Partial<Record<FormLine, P[][]>> {
+export function sleeveEndLines(arm: FormArm, sleeve?: Pick<SleeveDraft, 'lengthCm' | 'gatheredUp'>): Partial<Record<FormLine, P[][]>> {
   if (!sleeve) return {};
-  const y = Math.min(arm.wristY, arm.tip.y + sleeve.lengthCm);
+  // (A gigot's gathered-up head stands over the shoulder: it ends that much higher on the arm than its length as cut.)
+  const y = Math.min(arm.wristY, arm.tip.y + sleeve.lengthCm - (sleeve.gatheredUp ?? 0));
   const a = armAt(arm, y);
   const across = [{ x: a.inner, y }, { x: a.outer, y }];
   return { sleeve: [across, across.map((q) => ({ x: -q.x, y: q.y }))] };

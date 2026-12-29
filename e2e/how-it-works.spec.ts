@@ -1,4 +1,4 @@
-import { expect, goPrint, startWithExample, stepButton, test } from './fixtures';
+import { expect, goPrint, pastChapterPage, startWithExample, stepButton, test } from './fixtures';
 
 // How it works for each chapter (Cat's 1C 2A 3D, Dec 9): the handwritten label on Style's cover plays the walkthrough
 // in a phone on the wall, with the words beside it; Skip and the phone's back close it onto the cover. Every chapter's
@@ -64,13 +64,16 @@ test('tapping the art sticks the E + C note on its glass', async ({ page }, info
   await expect(page.locator('.art-note')).toHaveCount(0);
 });
 
-// The room's light on each chapter's first spot (Cat's 9B, Dec 9): Style's first choices, then Download pattern.
-test('the room light sits on the first thing to tap', async ({ page }) => {
+// The room's light (Cat's 9B, Dec 9) came off with her 6B on the Less cartoonish sheet (Dec 24): no glow behind
+// Style's first choices or Download pattern, and the page still no wider than the screen.
+test('no lamp glow on the first thing to tap', async ({ page }) => {
   await startWithExample(page);
-  await expect(page.locator('.style-panel > .room-light')).toHaveCount(1);
+  await expect(page.locator('.style-panel')).toBeVisible();
+  await expect(page.locator('.room-light')).toHaveCount(0);
   await goPrint(page);
-  await expect(page.locator('.print-go > .room-light')).toHaveCount(1);
-  // The light never makes the page wider than the screen.
+  await pastChapterPage(page, /^Print at home/);
+  await expect(page.getByRole('main').getByRole('button', { name: /^Download/ }).first()).toBeVisible();
+  await expect(page.locator('.room-light')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 

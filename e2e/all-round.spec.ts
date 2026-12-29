@@ -4,6 +4,10 @@ import { GarmentName, chooseChip, expect, goTab, startWithExample, switchGarment
 // just assume that these things are checked because it's a quality app?"); only "Drag to turn" sits under it, until the
 // garment is first turned.
 test('all round shows the skirt on the form, quietly checked, with only Drag to turn under it', async ({ page }) => {
+  // Held still, as for someone who asks for less motion: in the test browser, with no graphics chip, each turning frame
+  // took the page's time from the taps, and with two sewings and seven taps this ran past its 90 s on GitHub (Dec 23).
+  // Everything it checks is the same turning or still.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await startWithExample(page);
   const main = page.getByRole('main');
   await main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: 'All round', exact: true }).click();
@@ -38,6 +42,8 @@ for (const g of READS)
 // In the maker's fabric (Cat, 2026-10-26): with a print picked, the garment turns in it, the jade python of the
 // one-way swatch wrapped round it; with none, it turns in plain calico (Cat's Q2, 2026-10-31).
 test('all round shows the garment in the fabric picked', async ({ page }) => {
+  // Held still, as the skirt test above: it reached 84 s of its 90 on GitHub for the same reason (Dec 23).
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await startWithExample(page);
   const main = page.getByRole('main');
   const tealAt = async () =>

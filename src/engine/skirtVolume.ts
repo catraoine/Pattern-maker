@@ -1349,7 +1349,10 @@ export function volumeSteps(steps: SewStep[], draft: SkirtDraft, sw: VolumeSewin
         },
       ]);
     const knife = v.kind === 'knife';
-    const hemText = `Hem before you pleat: the hem has to turn up flat across every fold. At each seam that falls inside a pleat, clip into the seam allowance ${Math.round((hemDepth + 0.5) * 10) / 10} cm up from the bottom edge, just above the hem's depth, and press the seam open below the clip only, so the hem is not bulky there. Press up 1 cm, then ${hemDepth - 1} cm more, and stitch by hand or machine.`;
+    // The side seams are pressed open a step before anything says a pleat covers them, and the hem step's "each seam that
+    // falls inside a pleat" left a tester guessing which (cold tester walks, Dec 23).
+    if (garment !== 'dress' && !knife) append('Sew the side seams', 'Each side seam will be hidden later, where the two folds of the side pleat meet over it.');
+    const hemText = `Hem before you pleat: the hem has to turn up flat across every fold. ${pl.split ? 'At each panel seam, which lies pressed flat inside a pleat' : 'At each seam that falls inside a pleat'}, clip into the seam allowance ${Math.round((hemDepth + 0.5) * 10) / 10} cm up from the bottom edge, just above the hem's depth, and press the seam open below the clip only, so the hem is not bulky there. Press up 1 cm, then ${hemDepth - 1} cm more, and stitch by hand or machine.`;
     // A skirt's side seams are sewn before its pleats are folded, so the pleat at each side is folded with the rest. It
     // has no dashed line (the seam is where the folds meet) and its fold lines follow the hip curve, and nothing said
     // so: both skirt testers found the side pleats the hardest part to get to lie evenly (fit forms, Dec 1).

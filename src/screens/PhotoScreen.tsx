@@ -89,7 +89,7 @@ const NECK_NAME: Record<TopReading['neckline'], string> = {
   halter: 'Halter',
 };
 const SLEEVE_NAME: Record<TopReading['sleeve'], string> = { none: 'Sleeveless', short: 'Short sleeves', elbow: 'Elbow sleeves', three_quarter: 'Three-quarter sleeves', long: 'Long sleeves' };
-const LEG_NAME: Record<TrousersReading['leg'], string> = { straight: 'Straight leg', wide: 'Wide leg', tapered: 'Tapered leg', culotte: 'Culottes' };
+const LEG_NAME: Record<TrousersReading['leg'], string> = { straight: 'Straight leg', wide: 'Wide leg', tapered: 'Tapered leg', culotte: 'Culottes', flare: 'Flared leg', bootcut: 'Bootcut leg', barrel: 'Barrel leg' };
 const LENGTH_NAME: Record<Length, string> = { mini: 'Mini', above_knee: 'Above the knee', knee: 'Knee', midi: 'Midi', maxi: 'Maxi' };
 
 /**
@@ -480,9 +480,9 @@ export function PhotoScreen({ testerCode, measured, body, unit, onByHand, onAppl
     const c = choicesFor(reading, piece, body);
     // The skirt's shape, length and fit come from here, where they can change; how the dress is cut (in one, with no
     // waist seam) and its belt come from the photo. The cut was dropped here, so a shift drew with a seam (Dec 18).
-    const { noSeam, belt } = isDress(c) ? c.skirt : {};
+    const { noSeam, shiftButtons, belt } = isDress(c) ? c.skirt : {};
     if (!isDress(c)) return c;
-    const dress = { ...c, skirt: { ...skirt, fit: skirtFitOf(c.fit), ...(noSeam ? { noSeam } : {}), ...(belt ? { belt } : {}) } };
+    const dress = { ...c, skirt: { ...skirt, fit: skirtFitOf(c.fit), ...(noSeam ? { noSeam } : {}), ...(shiftButtons ? { shiftButtons } : {}), ...(belt ? { belt } : {}) } };
     return seamPick === undefined ? dress : withWaistSeam(dress, seamPick);
   };
   /**

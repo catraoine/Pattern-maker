@@ -26,6 +26,8 @@ export interface SkirtExtras {
   elasticWaist: boolean;
   /** An open slit up from the hem. Older readings leave it out. */
   slit?: 'none' | 'front' | 'side' | 'back';
+  /** A skirt that wraps and ties at the waist. Older readings leave it out. */
+  wrap?: boolean;
 }
 
 /** A top, a T-shirt, or a dress's bodice. */
@@ -33,7 +35,7 @@ export interface TopReading {
   fit: Pick<'fitted' | 'regular' | 'relaxed'>;
   neckline: 'crew' | 'scoop' | 'v' | 'square' | 'boat' | 'one_shoulder' | 'cowl' | 'strapless' | 'sweetheart' | 'cami' | 'halter';
   sleeve: 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
-  sleeveShape: 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter';
+  sleeveShape: 'fitted' | 'straight' | 'puff' | 'bishop' | 'cap' | 'flutter' | 'bell' | 'trumpet' | 'lantern' | 'gigot';
   length: 'cropped' | 'waist' | 'high_hip' | 'hip' | 'tunic';
   seams: 'darts' | 'princess' | 'none';
   opening: 'back' | 'front_buttons' | 'wrap';
@@ -71,7 +73,7 @@ export interface FabricReading {
 
 export interface TrousersReading {
   fit: Pick<'fitted' | 'regular' | 'relaxed'>;
-  leg: 'straight' | 'wide' | 'tapered' | 'culotte';
+  leg: 'straight' | 'wide' | 'tapered' | 'culotte' | 'flare' | 'bootcut' | 'barrel';
   length: 'shorts' | 'knee' | 'capri' | 'cropped' | 'ankle' | 'full';
   elasticWaist: boolean;
   opening: 'fly' | 'side_zip';

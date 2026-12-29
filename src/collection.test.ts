@@ -66,7 +66,20 @@ describe('the Maison collection', () => {
     const tall = lookChoices(bermuda, { ...EXAMPLE_BODY, waist_to_knee: EXAMPLE_BODY.waist_to_knee! * 1.1, full_hip: EXAMPLE_BODY.full_hip! * 1.2 }) as { lengthCm: number; legCm: { knee: number; hem: number } };
     const drawn = bermuda.choices as { lengthCm: number; legCm: { knee: number; hem: number } };
     expect(tall.lengthCm).toBeCloseTo(drawn.lengthCm * 1.1, 0);
-    expect(tall.legCm.hem).toBeCloseTo(drawn.legCm.hem * 1.2, 0);
+    // By the hip, plus the little more a hip past 105 cm takes (here 108: 0.6 cm).
+    expect(tall.legCm.hem).toBeCloseTo(drawn.legCm.hem * 1.2 + 0.6, 0);
+  });
+  // Scaled by the hip alone the straight leg read pegged from the back on a 124 cm hip in 3D; about 4 cm more hung straight.
+  it("gives a trouser look's leg a little more on a fuller hip, and none up to a 105 cm hip", () => {
+    const bermuda = COLLECTION.find((l) => l.id === 'gold-shorts')!;
+    const drawn = (bermuda.choices as { legCm: { knee: number; hem: number } }).legCm;
+    const hemAt = (hip: number) => (lookChoices(bermuda, { ...EXAMPLE_BODY, full_hip: hip }) as { legCm: { knee: number; hem: number } }).legCm;
+    const by = (hip: number) => (drawn.hem * hip) / EXAMPLE_BODY.full_hip!;
+    expect(hemAt(105).hem).toBeCloseTo(by(105), 0);
+    expect(hemAt(86).hem).toBeCloseTo(by(86), 0);
+    expect(hemAt(124).hem - by(124)).toBeGreaterThan(3);
+    expect(hemAt(124).hem - by(124)).toBeLessThan(4.6);
+    expect(hemAt(124).knee).toBe(hemAt(124).hem);
   });
 
   // Fit tester walk, Nov 14: a petite tester measured the basics, picked the Blush Shift, then took the rest. The look

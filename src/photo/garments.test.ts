@@ -3,8 +3,9 @@ import { HouseLook, lookFlat } from '../collection';
 import { isBodice, isDress, isOuter, isTee, isTrousers } from '../garments';
 import { EXAMPLE_VALUES } from '../measurements';
 import { styleOnly } from './feedbackStyle';
+import { skirtDetailOf } from '../engine/skirtVolume';
 import { PIECE_KINDS, seamUnsure, withWaistSeam, backMissing, backWords, choicesFor, mainPiece, pieceNote, piecesToPick, skirtChoices, withBack } from './garments';
-import type { PhotoReading, TopReading } from './types';
+import type { PhotoMeasures, PhotoReading, TopReading } from './types';
 
 const top: TopReading = {
   fit: { value: 'regular', confidence: 'medium' },
@@ -125,6 +126,27 @@ describe('a photo read as any garment', () => {
   });
 });
 
+describe('a button-front dress cut in one (Dec 23)', () => {
+  it('is drafted as a shift that buttons down the front, not with a waist seam', () => {
+    const r: PhotoReading = { ...dress, fit: { value: 'relaxed', confidence: 'high' }, top: { ...top, fit: { value: 'relaxed', confidence: 'high' }, opening: 'front_buttons', collar: 'shirt', waistSeam: false, waistSeamAt: 'none', dressCut: 'shift' } };
+    const c = choicesFor(r, 'dress');
+    expect(isDress(c) && c.skirt.noSeam).toBe('shift');
+    expect(isDress(c) && c.bodice.closure).toBe('front_buttons');
+    expect(isDress(c) && c.skirt.shiftButtons).toBe(true);
+  });
+  it('keeps the shirt collar of a shirt dress worn open at the neck', () => {
+    const r: PhotoReading = { ...dress, fit: { value: 'relaxed', confidence: 'high' }, top: { ...top, fit: { value: 'relaxed', confidence: 'high' }, neckline: 'v', opening: 'front_buttons', collar: 'shirt', waistSeam: false, waistSeamAt: 'none', dressCut: 'shift' } };
+    const c = choicesFor(r, 'dress');
+    expect(isDress(c) && c.bodice.collar).toBe('shirt');
+    expect(isDress(c) && c.bodice.neckline).toBe('crew');
+  });
+  it('keeps its seam when it is shaped close, a sheath', () => {
+    const r: PhotoReading = { ...dress, top: { ...top, opening: 'front_buttons', waistSeam: false, waistSeamAt: 'none', dressCut: 'sheath' } };
+    const c = choicesFor(r, 'dress');
+    expect(isDress(c) && c.skirt.noSeam).toBeFalsy();
+  });
+});
+
 describe('an unsure waist seam (Dec 18)', () => {
   it('is unsure only when the three seam answers disagree', () => {
     expect(seamUnsure({ ...dress, top: { ...top, waistSeam: true, waistSeamAt: 'natural', dressCut: 'seam' } })).toBe(false);
@@ -182,7 +204,9 @@ describe("a photo's exact sizes", () => {
 
   it("leaves the wearer's measurements out of the style sent with a \"Did we read it right?\" answer", () => {
     // The policy says that answer carries no measurements; sizes set on her body would give them back.
-    const all = { ...read, measures: { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, breakCm: 20, buttons: 3, buttonGapCm: 10 } };
+    // Every size a photo can read, so a new one that is scaled to her body can't slip past (the type asks for all).
+    const every: Required<PhotoMeasures> = { ...measures, bustRoom: 1.2, kneeRoom: 0.5, legHemRoom: 0.45, outerHemAt: 0.5, outerHemFullness: 1.2, breakCm: 20, buttons: 3, buttonGapCm: 10, shoulderOutCm: 2, yokeAtCm: 12, buttonSizeCm: 2, collarPointCm: 7, lapelWidthCm: 8, notchCm: 3 };
+    const all = { ...read, measures: every };
     const her = { waist_to_floor: 104, arm_length: 60, full_bust: 92, full_hip: 100, waist_to_knee: 58, front_hps_to_waist: 44 };
     const other = { waist_to_floor: 106, arm_length: 63, full_bust: 95, full_hip: 103, waist_to_knee: 60, front_hps_to_waist: 46 };
     for (const g of ['top', 'dress', 'trousers', 'jacket', 'coat'] as const) {
@@ -226,5 +250,50 @@ describe('a back photo', () => {
   it('lists a back the app has no option for', () => {
     expect(backMissing({ ...back, opening: 'lace_up', missing: ['back bow'] })).toEqual(['lace-up back', 'back bow']);
     expect(backMissing({ ...back, shown: false, opening: 'lace_up' })).toEqual([]);
+  });
+});
+
+// The retail photo set (Dec 24): a wrap skirt and barrel-leg trousers the reader had no words for.
+describe('shapes the reader learnt from the retail photo set', () => {
+  const skirt: PhotoReading = { ...dress, garment: 'skirt', silhouette: { value: 'straight', confidence: 'medium' }, top: null, extras: { volume: 'none', asymHem: 'diagonal', pockets: true, elasticWaist: false, wrap: true } };
+  it('drafts a skirt read as a wrap as a wrap skirt, its crossing edge not taken for a diagonal hem', () => {
+    const c = skirtChoices(skirt, 'skirt');
+    expect(c.wrap).toBe(true);
+    expect(c.asymHem).toBeUndefined();
+    expect(c.pockets).toBeUndefined();
+  });
+  it('keeps a pleated skirt read as a wrap pleated, as the style screen would', () => {
+    const c = skirtChoices({ ...skirt, extras: { ...skirt.extras!, asymHem: 'none', volume: 'knife' } }, 'skirt');
+    expect(c.wrap).toBeUndefined();
+    expect(skirtDetailOf(c)).toBe('knife');
+  });
+  it('keeps the uneven hem of a skirt read as a wrap that can\'t be drafted as one', () => {
+    const c = skirtChoices({ ...skirt, silhouette: { value: 'trumpet', confidence: 'medium' } }, 'skirt');
+    expect(c.wrap).toBeUndefined();
+    expect(c.asymHem).toBe('diagonal');
+  });
+  it('never wraps a dress skirt from this field', () => {
+    expect(skirtChoices(skirt, 'dress').wrap).toBeUndefined();
+  });
+  it('keeps the barrel curve of barrel-leg trousers instead of measured straight widths', () => {
+    const barrel: PhotoReading = { ...dress, garment: 'trousers', top: null, trousers: { fit: { value: 'regular', confidence: 'medium' }, leg: 'barrel', length: 'full', elasticWaist: false, opening: 'fly', pockets: 'slant' }, measures: { kneeRoom: 0.6, legHemRoom: 0.35 } as PhotoReading['measures'] };
+    const c = choicesFor(barrel, 'trousers', { full_hip: 100, waist_to_floor: 104, waist_to_knee: 58 } as Parameters<typeof choicesFor>[2]);
+    expect(isTrousers(c) && c.leg).toBe('barrel');
+    expect(isTrousers(c) && c.legCm).toBeUndefined();
+  });
+});
+
+// The retail photo set (Dec 27): bell and trumpet sleeves the reader had no words for, though the app makes them.
+describe('sleeve shapes the reader learnt from the retail photo set', () => {
+  const blouse = (sleeve: TopReading['sleeve'], sleeveShape: TopReading['sleeveShape']): PhotoReading => ({ ...dress, garment: 'top', top: { ...top, sleeve, sleeveShape } });
+  it('carries bell and trumpet sleeves through to the top', () => {
+    for (const shape of ['bell', 'trumpet', 'lantern', 'gigot'] as const) {
+      const c = choicesFor(blouse('long', shape), 'top');
+      expect(isBodice(c) && c.sleeveShape).toBe(shape);
+    }
+  });
+  it('falls back to a shape the length allows', () => {
+    const c = choicesFor(blouse('elbow', 'trumpet'), 'top');
+    expect(isBodice(c) && c.sleeveShape).not.toBe('trumpet');
   });
 });

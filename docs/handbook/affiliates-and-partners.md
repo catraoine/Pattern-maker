@@ -10,10 +10,10 @@ payment account without Cat's say. IDs and tags below are already public in the 
 | NY Designer Fabrics | Awin (programme 89379), about 10% | Whole catalogue in the app (Nov 7), plain links until approved; Cat applies in Awin |
 | Fashion Fabrics Club | CJ, about 10 to 12%, US | Whole catalogue in the app (Nov 7), plain links until approved; Cat applies in CJ. Its site lists quarter-yard prices, so the app says "price at the shop" |
 | Amazon.ca / Amazon.com | Associates, tags `maisontrace-20` / `maisontrace0c-20` | Live in the projector kit list ("What you'll need"). 180-day / 3-sale clock from Oct 29 |
-| Spoonflower | CJ, 1% | CJ account active, application pending. Swap the plain link in `src/engine/exactColour.ts` for the CJ link once approved; adding more waits for Jan 18 |
+| Spoonflower | CJ, 1% | CJ account active, application pending. Swap the plain link in `src/engine/exactColour.ts` for the CJ link once approved; adding more waits for the fit gate, Jan 25 |
 | Etsy | Awin | Dropped: Etsy closed its Awin programme (Nov 4); the Awin support case closed Nov 5 |
 | Minerva | Awin (programme 5270), UK | On hold until we sell to the UK (Cat, Nov 7) |
-| Pattern printers | Direct referral/discount code ask | Emails sent Oct 30 to PDF Plotting (US) and The Workroom (Toronto). "Get it printed" link after Jan 18 |
+| Pattern printers | Direct referral/discount code ask | Emails sent Oct 30 to PDF Plotting (US) and The Workroom (Toronto). "Get it printed" link after the fit gate, Jan 25 |
 | Hand-dye studios | Dyed to order (In testing) | A Vancouver studio is keen; meeting proposed for December. Sewists supply natural fabric |
 | Pattern cutter | Paid drafting review | Booked; review due first week of November |
 | Dressmakers | Vancouver pilot | Planned from Apr 2027, not started |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { saidPlainly, wordsExplained } from './plainSteps';
+import { saidPlainly, toolsListed, wordsExplained } from './plainSteps';
 import { isNote, stepLines } from './stepLines';
 
 const step = (title: string, text: string) => ({ title, text });
@@ -61,6 +61,13 @@ describe('steps for a beginner reading them cold', () => {
     const neaten = step('Neaten the edges', 'Zigzag or overlock the shoulder, side and centre back edges, so they will not fray inside.');
     expect(saidPlainly([neaten, step('Make the lining', 'x')])[0].text).toMatch(/The lining will cover these seams, so on a cloth that does not fray you can leave them as cut\.$/);
     expect(saidPlainly([neaten])[0]).toBe(neaten);
+  });
+
+  it('lists the invisible zip foot where a step asks for one, once', () => {
+    const zip = [step('Put in the zip', 'Sew close beside the coils with an invisible zip foot.')];
+    expect(toolsListed(['Thread'], zip)).toEqual(['Thread', 'An invisible zip foot for your sewing machine']);
+    expect(toolsListed(toolsListed(['Thread'], zip), zip)).toHaveLength(2);
+    expect(toolsListed(['Thread'], [step('Hem', 'Hem it.')])).toEqual(['Thread']);
   });
 
   // Words the FQ walk's cold read met with no explanation (Dec 9).

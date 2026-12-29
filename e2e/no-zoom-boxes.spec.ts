@@ -26,6 +26,8 @@ test('no box you type in is small enough to zoom a phone', async ({ page }) => {
   const main = page.getByRole('main');
   await goTab(page, 'Fabric');
   await main.getByRole('radiogroup', { name: 'Fabric for the sketch' }).getByRole('radio', { name: 'Cotton' }).click();
+  // The shop listings fold under "Shop cotton +" (Cat's 3B, Dec 23).
+  await main.getByRole('button', { name: /^Shop cotton/ }).click();
   await expect(main.getByRole('searchbox', { name: 'Search cotton you can buy' })).toBeVisible();
   seen.push(...(await boxes(page)));
   await goPrint(page);

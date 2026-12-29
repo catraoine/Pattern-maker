@@ -43,7 +43,7 @@ import { MENSWEAR_JACKET_CHOICES, MENSWEAR_TROUSERS_CHOICES, validDetails, Patte
 import type { PrintAt, Printable } from './screens/ExportScreen';
 import { describePattern } from './screens/describe';
 import { WelcomeScreen } from './screens/WelcomeScreen';
-import { CODE_MESSAGE, checkCode, hasAccess, rememberAccess, testerFromLink, withoutTester } from './access';
+import { CODE_MESSAGE, checkCode, hasAccess, holdingCode, rememberAccess, testerFromLink, withoutTester } from './access';
 import { cleanCode } from './photo/limit';
 import { atNewScreen, keepOffline } from './swUpdate';
 import { extra, preloadScreens, screen } from './screens/load';
@@ -72,18 +72,21 @@ import { type FitFeedback, fitReport, fitSummary, sendFitReport } from './fit';
 import { toileMatches } from './fitToToile';
 import type { FitMatch } from './fitWords';
 import { ImportedPattern, importedGuide } from './engine/importDxf';
-import { COLLECTION, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
+import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookResized, lookValues } from './collection';
 import { archiveCut } from './archive';
-import { CollectionLink, ExampleTag, GarmentPick, LookName, TesterLook } from './ui/GarmentSwitch';
+import { CollectionLink, ExampleTag, GarmentPick, LookName, LookSet, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
+import { openClosetAgain } from './ui/ClosetOpening';
+import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
+import { RoomGallery } from './ui/RoomGallery';
 import { ChapterFilm, doorFilmDue, markDoorFilmSeen } from './ui/ChapterFilm';
 import { WelcomeJourney, welcomeJourneyPlays } from './ui/WelcomeJourney';
 import { WingFilm, type Wing } from './ui/WingFilm';
@@ -243,6 +246,8 @@ export default function App() {
   // The last photo matched to a skirt, shown beside "Matched to your photo" while the app is open. Never saved.
   const [photoPreview, setPhotoPreview] = useState<string>();
   // The garment the photo was drafted as, so only that garment's style screen shows it.
+  // Measure's list with a box for every number (Type all at once, or the link under the list), until it is left.
+  const [typeAll, setTypeAll] = useState(false);
   const [photoFor, setPhotoFor] = useState<Garment>();
   // The photo and its reading, for the self-check on the style screen just after drafting. Never saved.
   const [photoSource, setPhotoSource] = useState<PhotoSource>();
@@ -333,6 +338,9 @@ export default function App() {
   // The categories this device can sew for, picked before the first measurement (src/categories.ts).
   const categories = categoryRows({ menswear: menswearOpen() || form === 'menswear', owner: ownerViewOn, lingerie: lingerieShown });
   const [step, setStep] = useViewHistory<View>(startView, (to) => (NEEDS_MEASUREMENTS.includes(to) && !canLeaveMeasure ? 'measure' : to), ladder, (to) => to === 'account' || to === 'maison');
+  useEffect(() => {
+    if (step !== 'measure') setTypeAll(false);
+  }, [step]);
   // A look just made opens on itself on Style, after any measurements it asks for first; gone anywhere else, it doesn't
   // carry over to the next garment's Style.
   useEffect(() => {
@@ -418,14 +426,13 @@ export default function App() {
     void checkLink(code);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once on opening: the tester link is read and then taken out of the address
   }, []);
-  // The tester code stays in the address once this device is in (journey review, Nov 10): an iPhone's home-screen
-  // icon opens the address it was added from, in storage of its own, so without the code it opened the waitlist.
+  // Once this device is in, a tester link's code comes out of the address, so a link copied or shared from here doesn't
+  // carry it (Cat, Dec 24). An icon already on a home screen keeps its own saved address with the code, so it still
+  // opens straight in; a new icon is added from the Tester fold's home-screen step, which puts the code back for that.
   useEffect(() => {
-    if (!access || !account.testerCode || testerFromLink(window.location.search) || window.location.hash) return;
-    const params = new URLSearchParams(window.location.search);
-    params.set('tester', account.testerCode);
-    window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}`);
-  }, [access, account.testerCode, step]);
+    if (!access || holdingCode() || !testerFromLink(window.location.search)) return;
+    window.history.replaceState(window.history.state, '', withoutTester(window.location.pathname, window.location.search, window.location.hash));
+  }, [access, step]);
   // Where Plans goes back to: the screen it was opened from.
   const [beforePlans, setBeforePlans] = useState<View>('account');
   const openPlans = () => {
@@ -939,6 +946,11 @@ export default function App() {
     setStep('collection');
     window.scrollTo(0, 0);
   };
+  /** A piece on the Style room's rail: the closet opens, then the collection (Cat, Dec 25). */
+  const openClosetFromRail = () => {
+    openClosetAgain();
+    openCollectionFromTitle();
+  };
   /** Style's way on: to Print, or back to Sew's Cut it when Style was opened there to choose the fabric (Cat, Nov 28). */
   // Style's Next on to Print lands on Print's page; back from choosing the fabric goes straight back to Cut it.
   const toPrintOrSew = () => (fabricReturning() ? setStep('sew') : nextChapter('export'));
@@ -1397,23 +1409,33 @@ export default function App() {
             <ChapterCover
               key={cover}
               name={CHAPTER_PAGE[cover].name}
-              room={CHAPTER_PAGE[cover].room}
+              room={atHour(CHAPTER_PAGE[cover].room)}
               inRoom={
-                cover === 'style' ? (
+                <>
+                  {cover === 'style' ? (
                   <>
                     <ArtNote />
-                    <RoomSecrets room="style-cover" />
+                    <RoomSecrets room="style-cover" onRail={openClosetFromRail} />
                     {/* The hidden gift's key, high on the wall by the lamp, in a season it hangs in this room. */}
                     <HouseGift spot="style" account={account} keyAt={[0.58, 0.012, 0.066, 0.165]} boxAt={[0.445, 0.9, 0.09, 0.1]} />
-                    <NoteTag id="style" at={[0.465, 0.285]} label="The tag on the rail" stands={[60, 'the rail']} />
+                    <NoteTag id="style" at={[0.568, 0.288]} label="The tag on the rail" stands={[60, 'the rail']} />
                   </>
                 ) : cover === 'measure' ? (
-                  <NoteTag id="measure" at={[0.635, 0.27]} label="The tag on the form" stands={[100, 'the form']} />
+                  <NoteTag id="measure" at={[0.648, 0.29]} label="The tag on the form" stands={[100, 'the form']} pinned />
                 ) : cover === 'export' ? (
-                  <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                  <>
+                    <RoomGallery wall="print" />
+                    <NoteTag id="print" at={[0.655, 0.375]} label="The tag on the print table" stands={[100, 'the print table']} />
+                  </>
                 ) : (
-                  <NoteTag id="sew" at={[0.905, 0.49]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
-                )
+                  <>
+                    {/* The Sew room's hidden things moved here from Finished, which is the bare wall now (Cat's 1B, Dec 24). */}
+                    <RoomGallery wall="sew" />
+                    <RoomSecrets room="sew-cover" />
+                    <NoteTag id="sew" at={[0.43, 0.54]} label="The tag on the sewing table" stands={[120, 'the sewing table']} />
+                  </>
+                )}
+                </>
               }
               onClose={() => setCover(undefined)}
               places={(cover === 'measure'
@@ -1800,6 +1822,14 @@ export default function App() {
               onMeasureMe={measureMe}
               onExample={() => tryWithExample()}
               onMeasure={(ids) => openSteps({ kind: 'redo', garment, ids })}
+              onType={(id, cm) => {
+                const next = { ...measured };
+                if (cm === undefined) delete next[id];
+                else next[id] = cm;
+                setValues(next);
+              }}
+              typing={typeAll}
+              onTyping={setTypeAll}
               onChangeForm={() => openSteps({ kind: 'form' })}
               onNext={() => {
                 countStep('measured', garment);
@@ -1819,6 +1849,7 @@ export default function App() {
               start={lookShelf}
               values={values}
               onMake={(look) => makeLook(look)}
+              fitTest={account.testerCode ? FIT_TEST_LOOKS : undefined}
             />
           )}
           {/* On Style it sits under the garment's name (Cat's K3, 2026-10-28), so StyleLayout draws it. */}
@@ -1848,6 +1879,7 @@ export default function App() {
           <ExampleTag.Provider value={step === 'style' ? exampleTag : undefined}>
           <LookName.Provider value={step === 'style' ? lookName : undefined}>
           <LaidFabric.Provider value={laidFabric}>
+          <LookSet.Provider value={onOwnLook && step === 'style'}>
           <TesterLook.Provider value={testerLook && { name: testerLook.name, open: () => makeLook(testerLook, true, true), lengthStays: lookDropsLength(testerLook, current, GARMENT_DRAFTING[garment].choices({ ...saved, ...firstVisit(garment) })) }}>
           <CollectionLink.Provider value={step === 'style' ? openCollectionFromTitle : undefined}>
           {/* Switched in place from the title's drop-down: no new step in history, so ← still leaves the style screen. */}
@@ -2051,6 +2083,7 @@ export default function App() {
           </GarmentPick.Provider>
           </CollectionLink.Provider>
           </TesterLook.Provider>
+          </LookSet.Provider>
           </LaidFabric.Provider>
           </LookName.Provider>
           </ExampleTag.Provider>

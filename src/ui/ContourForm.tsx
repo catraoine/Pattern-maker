@@ -1102,7 +1102,7 @@ type Tape =
   | { kind: 'front'; from: number; to: number; ends?: Ends }
   | { kind: 'path'; pts: [number, number][]; back?: boolean; ends?: Ends }
   | { kind: 'arm'; at: number | 'length'; ends?: Ends }
-  | { kind: 'crotch' };
+  | { kind: 'crotch'; ends?: Ends };
 
 /** What each end of a length is called, start first, marked on the form with a dot and a short name beside it: a
  *  tester's helper couldn't find the shoulder point, and the tape ran on past the body so its ends didn't show (Clarity
@@ -1144,7 +1144,7 @@ const TAPES: Partial<Record<MeasurementId, Tape>> = {
   waist_to_floor: { kind: 'side', from: 0.1, to: FLOOR, ends: ['Waist', 'Floor'] },
   // Seated, down the side to the chair: the seat is level with the crotch.
   crotch_depth: { kind: 'side', from: 0.1, to: CROTCH, ends: ['Waist', 'Seat'] },
-  crotch_length: { kind: 'crotch' },
+  crotch_length: { kind: 'crotch', ends: ['Front waist', 'Back waist'] },
   back_waist_to_hip: { kind: 'back', from: 0.1, to: 0.82, ends: ['Waist', 'Hip'] },
   // From the bone where the neck meets the shoulders.
   nape_to_waist: { kind: 'back', from: -1.47, to: 0.1, ends: ['Neck bone', 'Waist'] },
@@ -1235,7 +1235,7 @@ export const hasDemo = (id: MeasurementId) => !!tapeFor(id);
 /** The view each tape frames and whether it is taken at the back, for the tests. */
 export const tapeView = (id: MeasurementId) => {
   const t = tapeFor(id);
-  return t && { view: viewFor(t), back: isBack(t), kind: t.kind };
+  return t && { view: viewFor(t), back: isBack(t), kind: t.kind, ends: 'ends' in t ? t.ends : undefined };
 };
 
 // The camera and the figure's turn carry on from page to page: each page starts where the last one left off.
@@ -1372,6 +1372,39 @@ function calicoSide(y: number) {
   return hipX - (hipX - kneeX) * Math.pow(clamp((y - 0.82) / (KNEE - 0.82), 0, 1), 1.55);
 }
 
+let weave: CanvasPattern | null | undefined;
+/** A tile of fine linen: warp and weft a thread apart in device pixels, each thread a little uneven, as real linen is. */
+function linenWeave(g: CanvasRenderingContext2D): CanvasPattern | null {
+  if (weave === undefined) weave = makeWeave(g);
+  const pat = weave;
+  // one thread per device pixel, however this canvas is scaled
+  pat?.setTransform(new DOMMatrix().scale(1 / g.getTransform().a));
+  return pat;
+}
+function makeWeave(g: CanvasRenderingContext2D): CanvasPattern | null {
+  // big enough that its repeat is never seen on the form
+  const n = 256, t = document.createElement('canvas');
+  t.width = t.height = n;
+  const c = t.getContext('2d');
+  if (!c) return null;
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Each warp and each weft thread its own weight, and a little grain in every crossing: an even crosshatch, not lines.
+  const row = Array.from({ length: n }, () => rnd() - 0.5), col = Array.from({ length: n }, () => rnd() - 0.5);
+  const im = c.createImageData(n, n);
+  const [dr, dg, db] = [70, 64, 54];
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      // over-under: at each crossing either the warp or the weft is on top
+      const v = ((x + y) % 2 ? row[y] : col[x]) * 0.8 + (rnd() - 0.5) * 0.4;
+      const i = (y * n + x) * 4;
+      if (v < 0) [im.data[i], im.data[i + 1], im.data[i + 2], im.data[i + 3]] = [dr, dg, db, Math.round(-v * 44)];
+      else [im.data[i], im.data[i + 1], im.data[i + 2], im.data[i + 3]] = [255, 253, 248, Math.round(v * 44)];
+    }
+  c.putImageData(im, 0, 0);
+  return g.createPattern(t, 'repeat');
+}
+
 function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y: (y: number) => number, lw: number, spin: number) {
   const smooth = (u: number) => inOut(clamp(u, 0, 1));
   const outer = calicoSide;
@@ -1392,13 +1425,14 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     ...[...ys, ...down].reverse().map((y): Pt => [sideX(1, y), Y(y)]),
   ];
   g.globalAlpha = 1;
+  const stood = onStand || filmStand();
   g.fillStyle = ink.ground;
   g.beginPath();
   outline.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
   g.closePath();
   g.fill();
   // Standing as a dress form (Cat's 1I, Dec 17): a soft light, a smooth neck with its cap, the legs giving way to a stand.
-  const stand = onStand || filmStand();
+  const stand = stood;
   if (stand) {
     // A soft light from the upper left: each row shaded across its own width, so the cloth reads round.
     g.save();
@@ -1430,11 +1464,20 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
     sh.addColorStop(1, 'rgba(60,48,32,0)');
     g.fillStyle = sh;
     g.fillRect(cx - S, Y(-0.7), 2 * S, Y(0.5) - Y(-0.7));
+    // The cover a fine woven linen, its threads just seen, like the Grès and Charles James forms (Cat's 1C, Dec 25).
+    {
+      const weave = linenWeave(g);
+      if (weave) {
+        g.fillStyle = weave;
+        g.fillRect(cx - S, Y(ys[0]) - 2, 2 * S, Y(STAND_CUT) - Y(ys[0]) + 4);
+      }
+    }
     g.restore();
     paintNeckCap(g, cx, Y(ys[0]), R(ys[0]) * S, lw);
   }
-  g.strokeStyle = ink.gild;
-  g.lineWidth = Math.max(1.1, lw * 0.95);
+  // On its stand the edge is finer and softer, as a photographed linen form has no hard line round it (Cat's 1C, Dec 25).
+  g.strokeStyle = stood ? '#4a4237' : ink.gild;
+  g.lineWidth = stood ? Math.max(0.8, lw * 0.6) : Math.max(1.1, lw * 0.95);
   for (const sx of [-1, 1]) {
     path(g, [...ys, ...down].map((y): Pt => [sideX(sx, y), Y(y)]));
     // The inner leg, from the round of the crotch down to the floor.
@@ -1518,7 +1561,7 @@ function paintCalicoFigure(g: CanvasRenderingContext2D, S: number, cx: number, Y
  *  and a pen stroke of shine. `nr` is the neck's half width at its top, `y0` where the top sits. */
 function paintNeckCap(g: CanvasRenderingContext2D, cx: number, y0: number, nr: number, lw: number) {
   const ry = nr * DEPTH * 2.2;
-  g.fillStyle = '#ddd2ba';
+  g.fillStyle = '#d6d0c3';
   g.strokeStyle = ink.gild;
   g.lineWidth = Math.max(1, lw * 0.8);
   g.beginPath();
@@ -1820,12 +1863,15 @@ function paintTapeOn(g: CanvasRenderingContext2D, w: number, h: number, from: Ca
         const u = i / 12;
         return [cx + off * u, front(bottom) + (dip - front(bottom)) * Math.sin(Math.PI * u) - (front(bottom) - back(bottom)) * u];
       });
-      const down: Pt[] = [[edge, front(0.1)], ...ys.map((y): Pt => [cx, front(y)]), ...under.slice(0, 7)];
+      // Only between the measure's two ends, as on the other lengths: its tail in level from the picture's edge read as
+      // a second tape shooting off the body at the waist (cold tester walks, Dec 23).
+      const down: Pt[] = [...ys.map((y): Pt => [cx, front(y)]), ...under.slice(0, 7)];
       const up: Pt[] = [...under.slice(6), ...[...ys].reverse().map((y): Pt => [cx + off, back(y)])];
       const lenOf = (pts: Pt[]) => pts.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]), 0);
       const share = lenOf(down) / (lenOf(down) + lenOf(up));
       tape(g, partial(down, run / share), tw);
       if (run > share) tape(g, partial(up, (run - share) / (1 - share)), tw * 0.8, 0.55);
+      if (t.ends) markEnds(g, w, down[0], up[up.length - 1], t.ends, run, cx, (y) => R(y) * S, tw, Y);
       return;
     }
   }

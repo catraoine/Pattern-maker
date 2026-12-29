@@ -8,6 +8,7 @@
 // on the welcome screen, while measuring and while styling.
 import { useId, useMemo, useRef } from 'react';
 import type { P } from '../engine/geometry';
+import { WORN_PART } from '../engine/flat';
 import { isBishop } from '../engine/sleeve';
 import type { SkirtMeasurements } from '../engine/skirt';
 import { bodyOutline } from './bodyOutline';
@@ -340,6 +341,8 @@ export const BELOW_HEM = 16;
 export interface WornSleeve {
   /** Centre of the crown to the hem, in cm. */
   lengthCm: number;
+  /** A gigot: crown height gathered up into the head over the shoulder, not let down the arm (sleeve.ts). */
+  gatheredUp?: number;
   /** Round the bicep, finished. */
   bicep: number;
   /** Round the hem, finished: round the band, on a sleeve gathered into one. */
@@ -353,7 +356,9 @@ export interface WornSleeve {
 
 /** How the sleeve hangs, read from the draft: where its band starts, and how its width runs. */
 function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
-  const end = Math.min(Math.max(arm.tip.y + sleeve.lengthCm, arm.under.y + 2), arm.wristY + 2);
+  // (A gigot's lengths are from its tall crown: its gathered-up head stands over the shoulder, not down the arm.)
+  const up = sleeve.gatheredUp ?? 0;
+  const end = Math.min(Math.max(arm.tip.y + sleeve.lengthCm - up, arm.under.y + 2), arm.wristY + 2);
   const g = sleeve.gathers;
   const puff = (g?.crown ?? 0) > 0;
   const band = g?.hem ? (sleeve.cuff?.depth ?? BAND_ON_FORM) : 0;
@@ -370,7 +375,7 @@ function sleeveRun(arm: FormArm, sleeve: WornSleeve) {
   const extra = (y: number) => {
     const t = Math.min(1, Math.max(0, (y - arm.under.y) / Math.max(1, bandTop - arm.under.y)));
     const pr = sleeve.profile;
-    const along = y - arm.tip.y;
+    const along = y - arm.tip.y + up;
     const k = pr ? pr.findIndex((q) => q.at >= along) : -1;
     const fromProfile = pr ? (k <= 0 ? pr[Math.max(0, k)].round : pr[k - 1].round + ((pr[k].round - pr[k - 1].round) * (along - pr[k - 1].at)) / Math.max(0.1, pr[k].at - pr[k - 1].at)) : 0;
     const sewn = (pr ? (k < 0 ? pr[pr.length - 1].round : fromProfile) : y >= bandTop && band ? sleeve.hemCm : sleeve.bicep + (fullHem - sleeve.bicep) * t) / (pr ? Math.PI + (PROFILE_SPAN - Math.PI) * Math.min(1, Math.max(0, (along - pr[0].at) / PROFILE_BLEND)) : Math.PI);
@@ -845,17 +850,22 @@ export function wornFolds(cloth: P[][], worn: P[][], at?: { waist: number; hip: 
     // or a slit on the Blush Shift (EN walk, Nov 28): such a piece only shows folds once it is truly full.
     const hung = !!at && topY < at.waist - 7;
     if (extra < (hung ? 2 * FOLDS_FROM : FOLDS_FROM)) return;
-    const n = Math.max(1, Math.min(4, Math.round(extra / 6)));
+    // Hung from the shoulders and long past the hip, the folds are fewer, start lower and fall nearly straight: from the
+    // hip, several bowed lines a side gathered at the hem like a smock's (look review, Dec 23; Cat's quieter drawings, 3B Dec 24).
+    // Two a side, never one: a single straight line a side read as a seam or a slit (EN walk, Nov 28).
+    const low = hung && at.hip < hemY - 10;
+    const n = low ? 2 : Math.max(1, Math.min(4, Math.round(extra / 6)));
     const wornHemY = Math.max(...w.map((q) => q.y));
     const wornHem = half(w, wornHemY);
-    const fromY = hung && at.hip < hemY - 10 ? at.hip : topY + 2.5;
+    const fromY = low ? at.hip + (hemY - at.hip) * 0.4 : topY + 2.5;
+    const bow = low ? 0.4 : 1.2;
     const held = Math.max(0.5, half(w, fromY));
     for (const s of [1, -1]) {
       for (let k = 1; k <= n; k++) {
         const u = k / (n + 1);
         const a = { x: s * held * (0.15 + 0.75 * u), y: fromY };
         const b = { x: s * wornHem * (0.12 + 0.8 * u), y: wornHemY - 0.6 };
-        const c = { x: (a.x + b.x) / 2 + s * 1.2, y: (a.y + b.y) / 2 };
+        const c = { x: (a.x + b.x) / 2 + s * bow, y: (a.y + b.y) / 2 };
         out.push(Array.from({ length: 11 }, (_, j) => {
           const t = j / 10;
           return { x: (1 - t) * (1 - t) * a.x + 2 * t * (1 - t) * c.x + t * t * b.x, y: (1 - t) * (1 - t) * a.y + 2 * t * (1 - t) * c.y + t * t * b.y };
@@ -964,6 +974,10 @@ const ROUND_STOPS: [number, string, number][] = [
  *  deep, so a light cotton like calico reads crisp and bright instead of greyed. A special cloth (satin, velvet...)
  *  keeps the deeper light its sheen or pile is drawn against. */
 const CRISP_STOPS: [number, string, number][] = ROUND_STOPS.map(([at, color, opacity]) => [at, color, color === SHADOW ? opacity * 0.45 : opacity * 0.8]);
+/** The light on the form, quieter since the look review (Dec 23, Cat: "too cartoonish"): the sides a third as dark and
+ *  the light band down the front nearly gone, so the cloth reads flat and drawn, not airbrushed (the shift read as a
+ *  smock with a lit stomach, the barrel as balloons). */
+const quiet = (stops: [number, string, number][]): [number, string, number][] => stops.map(([at, color, opacity]) => [at, color, color === SHADOW ? opacity * 0.35 : opacity * 0.3]);
 /** The light down the body (Cat's D3), by height in the form's cm: a lift over the bust, shade under it that draws
  *  the waist in, a shadow under the waist seam, and the skirt coming back into the light. The bust is taken as
  *  15 cm above the waist. */
@@ -1010,11 +1024,13 @@ const FOLD_BANDS: [string, string, number][] = [
 
 /** The light on the flat drawing: lit from the left, falling into shade on the right. Each stop is where along
  *  the piece it sits, its colour and how strong. */
+// Quieter since the look review (Dec 23, Cat: "too cartoonish"): a faint side shade, not an airbrushed one. At half
+// strength the far side went muddy and a sleeve on that side read as a smudge; the ink lines carry the shape.
 export const SHADE_STOPS: [number, string, number][] = [
-  [0, '#fff8e6', 0.16],
-  [0.3, '#fff8e6', 0.04],
-  [0.55, SHADOW, 0.08],
-  [1, SHADOW, 0.5],
+  [0, '#fff8e6', 0.06],
+  [0.3, '#fff8e6', 0.02],
+  [0.55, SHADOW, 0.03],
+  [1, SHADOW, 0.16],
 ];
 
 /** Which of the garment's lines the cloth's own edges already show. */
@@ -1042,7 +1058,9 @@ export function FormSketch({ body, m, legs, bottom, arms, lines, outline = [], c
   const cx = frame.half;
   // The dot sits on the hem as drawn at the centre, where the cloth has one there near the length picked.
   const picked = hem?.free?.cm !== undefined ? hem.free.zero + hem.free.cm : hem?.marks.find((k) => k.id === hem.value)?.y;
-  const centre = (worn ?? []).flat().filter((q) => Math.abs(q.x) < 2);
+  // "At the centre" reaches as far out as two worn legs part at the hem: looked for closer in, the dot found the inside
+  // leg seam partway up instead of the hem (Dec 24).
+  const centre = (worn ?? []).flat().filter((q) => Math.abs(q.x) < WORN_PART + 1);
   const low = centre.length ? Math.max(...centre.map((q) => q.y)) : undefined;
   const hemAt = picked !== undefined && low !== undefined && Math.abs(low - picked) < 6 ? low : undefined;
   // Enlarged, the garment fills the screen (Cat's E2, 2026-10-25): from a little above it (the neck at most) to a
@@ -1153,8 +1171,6 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
   /** How far below that the form's lines take to come in fully. */
   const FADE_CM = 5;
   const drawn = cloth ? Object.fromEntries(Object.entries(lines).filter(([id]) => !CLOTH_EDGES.includes(id as FormLine))) : lines;
-  // A sheer's seams show through it as narrow double bands (SheerEdges).
-  const seamPaths = look?.special === 'sheer' ? Object.values(drawn).flatMap((runs) => (runs ?? []).map(at)) : [];
   /** One piece of cloth: the fabric, its light and shade, the edge turning away and its fine edge line. A lace's cloth is
    *  drawn through its net and motifs (laceMask), so the form shows between them. */
   const piece = (d: string, i: number, key: string, sl = sleeveAt(i)) => (
@@ -1167,13 +1183,16 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
         <path d={d} fill={`url(#${through[i] ? 'downon' : 'down'}${uid})`} stroke="none" />
         {body.head && (
           <>
-            <path d={d} fill={`url(#bust${uid})`} stroke="none" />
-            <path d={d} fill={`url(#underbust${uid})`} stroke="none" />
+            {/* Faint since the look review (Dec 23): stronger, the lift and the shade under it read as a lit stomach. */}
+            <path d={d} fill={`url(#bust${uid})`} stroke="none" opacity={0.35} />
+            <path d={d} fill={`url(#underbust${uid})`} stroke="none" opacity={0.35} />
           </>
         )}
         {!crisp && <path d={d} fill={`url(#bands${uid})`} stroke="none" mask={`url(#bandmask${uid})`} />}
       </g>
-      <SheerEdges d={d} uid={uid} k={key} look={look} seams={seamPaths} band={0.8} />
+      {/* Its edges only: the seams seen through it, layered under the sleeves, made a murky stack where body, sleeves
+          and seams could not be told apart (look review, Dec 23). The form shows one layer of cloth. */}
+      <SheerEdges d={d} uid={uid} k={key} look={look} band={0.8} />
       <g clipPath={`url(#${clip})`}>
         {crisp ? (
           <path d={d} className="cloth-turn" fill="none" strokeWidth={0.45} opacity={0.5} />
@@ -1220,7 +1239,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
       {cloth && (
         <defs>
           <linearGradient id={shade} gradientUnits="userSpaceOnUse" x1={f(cx * 0.15)} x2={f(cx * 1.85)} y1="0" y2="0">
-            {(crisp ? CRISP_STOPS : ROUND_STOPS).map(([offset, color, opacity]) => (
+            {quiet(crisp ? CRISP_STOPS : ROUND_STOPS).map(([offset, color, opacity]) => (
               <stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />
             ))}
           </linearGradient>
@@ -1236,7 +1255,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
               {[true, false].map((seam) => (
                 <linearGradient key={`${seam}`} id={`${seam ? 'down' : 'downon'}${uid}`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={f(body.top)} y2={f(bottom)}>
                   {downLight(body, bottom, seam).map(([at, color, opacity], i) => (
-                    <stop key={i} offset={f((at - body.top) / (bottom - body.top))} stopColor={color} stopOpacity={crisp ? opacity / 2 : opacity} />
+                    <stop key={i} offset={f((at - body.top) / (bottom - body.top))} stopColor={color} stopOpacity={(crisp ? opacity / 2 : opacity) * 0.4} />
                   ))}
                 </linearGradient>
               ))}

@@ -63,7 +63,7 @@ const menswearSleeveEase = (fit: BodiceChoices['fit']) => ({ bicep: SLEEVE_EASE[
 
 /** The sleeve for a bodice, drafted to its armhole with its allowances, when one is chosen and the arms are measured. */
 function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: MeasurementValues, form?: FormKind, band?: TrimBand): SleeveDraft | undefined {
-  const { length, shape, cm, cuff: styled, fullness, headGather } = sleeveOf(choices);
+  const { length, shape, cm, cuff: styled, fullness, headGather, volume } = sleeveOf(choices);
   if (length === 'none' || needsArms(values as SleeveMeasurements)) return undefined;
   // A band on the sleeves (trimBands.ts) is marked on the sleeve piece, where it lines up when cut; on a finished edge
   // of the fabric (a sheet's hem) the sleeve's hem is that edge, so it takes no hem allowance and no cuff: a cuff would
@@ -78,6 +78,7 @@ function sleeveFor(bodice: BodiceDraft, choices: BodiceChoices, values: Measurem
     ...(cuff ? { cuff } : {}),
     ...(fullness ? { fullness } : {}),
     ...(headGather ? { headGather } : {}),
+    ...(volume ? { volume } : {}),
     fit: choices.fit,
     seamAllowance: bodice.pieces[0].seamAllowance,
     armholeAllowance: bodice.pieces[0].allowances.armhole ?? 1,

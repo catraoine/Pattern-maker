@@ -91,6 +91,26 @@ describe('the Ice Peplum booklet agrees with its pattern', () => {
 
 // The same walk typed a 48 in waist into the cm form: it passed the waist's own range (from 45 cm), and the check that
 // caught it against the bust said to breathe out and keep the tape snug.
+// The cutting layout showed bias strips with no sizes, and four steps each said "cut 2.5 cm bias strips" with no length:
+// testers could not tell how many to cut, or whether they already had (cold tester walks, Dec 23).
+describe('the Ice Peplum bias strips', () => {
+  for (const [name, body] of Object.entries(BODIES)) {
+    it(`${name}: the cutting step lists every strip the layout lays, and the later steps take them up by name`, () => {
+      const print = made('ice-peplum', body);
+      const laid = print.lays!.find((l) => l.fabric === 'self')!.placements.filter((pl) => pl.name === 'Bias strip').length;
+      const cut = print.guide.steps.find((st) => /^Cut (out|the small pieces)$/.test(st.title) && st.text.includes('Cut the bias strips as well'))!.text;
+      const listed = [...cut.slice(cut.indexOf('You need')).matchAll(/(\d+) strips? [\d.]+ cm long/g)].reduce((t, m) => t + Number(m[1]), 0);
+      expect(listed).toBe(laid);
+      const all = print.guide.steps.map((st) => st.text).join(' ');
+      expect(all).not.toMatch(/Cut (a )?2\.5 cm bias strips? (from|of) the same/i);
+      for (const words of ['bias strip you cut at the start', "Take the neck's bias strip", "Take the armholes' bias strips", "Take the peplum seam's bias strip"]) expect(all).toContain(words);
+      // Two lengths become one strip somewhere, and the first such step says how.
+      if (/joined/.test(cut)) expect(all).toMatch(/lay two ends right sides together at a right angle/);
+      expect(print.guide.fabric!.join(' ')).not.toContain('fold the muslin and cut pairs');
+    });
+  }
+});
+
 describe('a number typed in inches in the cm form', () => {
   const v = withEstimates({ ...BODIES.large, waist: 48 });
   it('is asked about as inches, with the number in cm', () => {

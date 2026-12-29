@@ -50,6 +50,29 @@ export function withoutTester(path: string, search: string, hash: string): strin
   return `${path}${rest ? `?${rest}` : ''}${hash}`;
 }
 
+/** The address with the tester code in it, for an icon added to the home screen from it. */
+export function withTester(path: string, search: string, hash: string, code: string): string {
+  const params = new URLSearchParams(search);
+  params.set('tester', code);
+  return `${path}?${params.toString()}${hash}`;
+}
+
+// While a tester is adding the app to their home screen, the code is put back in the address: an iPhone's home-screen
+// icon opens the address it was added from, in storage of its own, so without the code the icon opened the waitlist
+// (journey review, Nov 10). The rest of the time the address stays clean, so a link a tester copies or shares doesn't
+// carry their code (Cat picked this Dec 24, over keeping the code in every address).
+let holding = false;
+
+/** Whether the code is being kept in the address for Add to Home Screen just now. */
+export const holdingCode = () => holding;
+
+/** Puts the code in the address for Add to Home Screen, or takes it out again with no code. */
+export function holdCodeInAddress(code: string | undefined) {
+  holding = !!code;
+  const { pathname, search, hash } = window.location;
+  window.history.replaceState(window.history.state, '', code ? withTester(pathname, search, hash, code) : withoutTester(pathname, search, hash));
+}
+
 type CodeCheck = 'tester' | 'wrong' | 'limit' | 'failed';
 
 /** Asks the tester function whether a code is one of the tester codes. */

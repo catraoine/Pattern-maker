@@ -127,6 +127,8 @@ const DETAILS: Record<ExplainSet, Record<string, Record<string, ReactNode>>> = {
       lantern: on('M14 8Q20 2 26 8Q36 25 26 42Q20 44 14 42Q4 25 14 8z', 'M14 8Q20 2 26 8M9.5 25Q20 28 30.5 25M14 42Q20 44 26 42'),
       // Close to the elbow, then flaring.
       trumpet: on('M14 8Q20 2 26 8L25 28L34 43Q20 47 6 43L15 28z', 'M14 8Q20 2 26 8M6 43Q20 47 34 43'),
+      // Standing up wide and gathered at the head, then close from the elbow to the wrist: a leg of mutton.
+      gigot: on('M11 12Q20 -4 29 12Q33 20 24 27L23.5 44H16.5L16 27Q7 20 11 12z', 'M14 7v2M18 4.5v2M22 4.5v2M26 7v2M16.5 44h7'),
     },
     plungeDepth: {
       standard: on(TOP, 'M15 8L20 30L25 8'),

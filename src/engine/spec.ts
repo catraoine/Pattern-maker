@@ -6,7 +6,7 @@ import { curvedBandOf } from './finishing';
 import type { OuterDraft, OuterMeasurements } from './outerwear';
 import { girthBelowWaist, type BodiceDraft, type BodiceLength, type BodiceMeasurements } from './bodice';
 import type { SpecRow } from './techpack';
-import type { SleeveDraft, SleeveMeasurements } from './sleeve';
+import { type SleeveDraft, type SleeveMeasurements, intoBand } from './sleeve';
 import { fromSeam, type DressDraft, type DressMeasurements } from './dress';
 import { TROUSER_EASE, risen, type TrousersDraft, type TrousersMeasurements } from './trousers';
 import { volumeSpec } from './skirtVolume';
@@ -155,7 +155,7 @@ export function sleeveSpec(m: SleeveMeasurements, s: SleeveDraft): SpecRow[] {
   return [
     row('Upper arm (bicep)', m.upper_arm, s.bicep),
     row(s.cut === 'kimono' ? 'Sleeve length, shoulder point to hem' : 'Sleeve length, crown to hem', undefined, s.lengthCm),
-    row(s.cuff ? `${s.cuff.kind === 'shirt' ? 'Shirt cuff' : s.cuff.kind === 'tie' ? 'Tie cuff' : s.cuff.kind === 'ruffle' ? 'Sleeve hem, under the ruffle' : s.cuff.kind === 'turnback' ? 'Sleeve hem, under the cuff' : 'Elastic cuff'}, round` : s.gathers ? 'Sleeve band, round' : 'Sleeve hem, round', undefined, s.hemCm),
+    row(s.cuff ? `${s.cuff.kind === 'shirt' ? 'Shirt cuff' : s.cuff.kind === 'tie' ? 'Tie cuff' : s.cuff.kind === 'ruffle' ? 'Sleeve hem, under the ruffle' : s.cuff.kind === 'turnback' ? 'Sleeve hem, under the cuff' : 'Elastic cuff'}, round` : intoBand(s) ? 'Sleeve band, round' : 'Sleeve hem, round', undefined, s.hemCm),
     ...(s.cuff ? [row(s.cuff.kind === 'elastic' ? 'Cuff casing depth' : s.cuff.kind === 'ruffle' ? 'Sleeve ruffle depth' : 'Cuff depth', undefined, s.cuff.depth)] : []),
     ...(s.cuff?.kind === 'elastic' ? [row('Cuff elastic, cut', undefined, s.cuff.elasticCm!)] : []),
     ...(s.cuff?.kind === 'tie' ? [row('Cuff ties, each', undefined, s.cuff.tieCm!)] : []),
@@ -191,7 +191,8 @@ export function dressSpec(m: DressMeasurements, d: DressDraft, sleeve?: SleeveDr
     ...(d.seamCm ? [row(d.seamDrop > 0 ? `Waist seam, ${d.seamDrop} cm below the waist` : `Waist seam, ${-d.seamDrop} cm above the waist`, fromSeam(m, d.seamDrop).waist, d.seamCm)] : []),
     row('Length, nape to hem', undefined, d.lengthCm),
     ...(sleeve ? sleeveSpec(m, sleeve) : []),
-    ...(d.bodice.wrap || d.skirtButtons ? [] : d.zipCm === 0 ? [{ label: 'Opening', finished: 'none: it pulls on' }] : [{ label: d.zipSide ? `Invisible zip, ${zipSide(d.bodice)} side` : 'Invisible zip, centre back', finished: `${d.zipCm}` }]),
+    // Buttons or a wrap are the opening, said on the pattern; no zip row for them.
+    ...(d.bodice.wrap || d.skirtButtons || d.bodice.closure === 'front_buttons' ? [] : d.zipCm === 0 ? [{ label: 'Opening', finished: 'none: it pulls on' }] : [{ label: d.zipSide ? `Invisible zip, ${zipSide(d.bodice)} side` : 'Invisible zip, centre back', finished: `${d.zipCm}` }]),
   ];
 }
 

@@ -39,6 +39,17 @@ const paired = (along: number[]) => along.filter((v, i) => along.some((w, j) => 
 const named = (pieces: Piece[], name: string) => pieces.find((pc) => pc.name === name)!;
 
 describe('the printed notches match across the seams sewn front to back', () => {
+  it('Chocolate Barrel Trouser: a hip notch level with the foot of the pocket mouth is not called unmatched', () => {
+    // On this body the back's hip notch falls 1 mm above the top of the front's side seam, where the pocket facing
+    // ends: the facing carries its partner, and the check used to look for it on the front (cold tester walks, Dec 23).
+    const body = { height: 168, waist: 114, full_bust: 128, high_bust: 117, underbust: 111, full_hip: 136, waist_to_hip: 22.5, waist_to_knee: 60, waist_to_floor: 104, nape_to_waist: 42, shoulder_width: 42, crotch_depth: 31.5, crotch_length: 88, arm_length: 60, upper_arm: 41, wrist: 18.5 };
+    const pieces = printed('chocolate-barrel', body);
+    const back = notchesAlong(named(pieces, 'Trousers back'), 'side');
+    const facing = notchesAlong(named(pieces, 'Pocket facing'), 'side');
+    expect(back.length).toBeGreaterThan(0);
+    expect(facing.some((v) => Math.abs(v - Math.min(...back)) < 0.3)).toBe(true);
+    expect(notchProblems(pieces)).toEqual([]);
+  });
   for (const [bodyName, body] of Object.entries(BODIES)) {
     it(`Ice Peplum Top, ${bodyName}: one notch each side of the peplum's side seam, at the same place`, () => {
       const pieces = printed('ice-peplum', body);

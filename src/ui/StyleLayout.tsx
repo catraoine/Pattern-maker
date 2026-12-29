@@ -11,7 +11,7 @@ import { EnlargeSketch, useEnlarged } from './EnlargeSketch';
 import { placeHandedBack, placeTaken } from './stylePlace';
 import { Envelope } from './Envelope';
 import { GarmentFabric } from './FabricFill';
-import { ExampleTag, GarmentDrop, LookName, TesterLook } from './GarmentSwitch';
+import { ExampleTag, GarmentDrop, LookName, LookSet, TesterLook } from './GarmentSwitch';
 import { LengthAsk, LengthBox, TypeLength, UnitNow } from './LengthEntry';
 import { ModeLink } from './ModeLink';
 import { PhotoEntry } from './PhotoEntry';
@@ -21,7 +21,6 @@ import { OpenDetail } from './FabricHeadsUp';
 import { SaveSlot } from './StyleSummary';
 import type { MyFabric } from '../engine/fabrics';
 import { cameFromPrint, forgetPrint, returnToFabric } from './printReturn';
-import { RoomLight } from './RoomLight';
 
 /** Whether the style window has lit up yet in this visit. */
 let litOnce = false;
@@ -216,6 +215,8 @@ const SECTIONS: Record<string, string> = {
   'Peplum size': LENGTH,
   'Front pleats': DETAILS,
   'Belt loops': DETAILS,
+  // Details from past eras sit with the other details, not on a step of their own (Cat's era picks, Dec 25).
+  'From history': DETAILS,
 };
 /** A garment's own grouping on top of the usual one, such as the dress's skirt choices on one Skirt tab. */
 const Sections = createContext<Record<string, string>>({});
@@ -643,6 +644,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
   const wide = useWide();
   const exampleTag = useContext(ExampleTag);
   const testerLook = useContext(TesterLook);
+  const lookSet = useContext(LookSet);
   const unit = useContext(UnitNow);
   // A length typed instead of dragged: the drawing's length label opens the box under it (testers, Nov 17).
   const [asking, setAsking] = useState<LengthAsk>();
@@ -1144,7 +1146,9 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
             opens the step under the drawing (on the drawing, it ran over the trousers: screen check, Nov 17). */}
         {asking && createPortal(<LengthBox key={asking.name} ask={asking} unit={unit} onClose={() => setAsking(undefined)} />, document.body)}
         <div
-          className="style-panel lit-host"
+          // A fit tester's own look: its choices are faded, as they are set (Cat's 1B, Dec 23). Not the Fabric step,
+          // where the cloth is theirs to choose, nor the pro tools.
+          className={['style-panel', lookSet && active !== FABRIC && active !== PRO && 'look-set'].filter(Boolean).join(' ')}
           ref={panel}
           role="tabpanel"
           aria-label={active}
@@ -1166,10 +1170,7 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
           {/* A garment matched to a photo says so above its first question, with a way to try another; the way in
               is "Start from a photo" in the name's drop-down (Cat, Nov 12). */}
           {active === steps[0] && (matched ?? (photo && <PhotoEntry onPhoto={onPhoto} photo={photo} />))}
-          {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
           {jump && !wide && <button type="button" className="style-steps-veil" aria-label="Close the list of steps" onClick={() => setJump(false)} />}
-          {/* The Style room's light on the first choice, on the first step only (Cat's 9B). */}
-          {active === steps[0] && <RoomLight />}
           <div className="chapter" ref={chapter}>
             {/* No "Step 1 of 5" on a computer: the bars under the step's name say the same and are tapped to jump (Cat's E,
                 declutter, Nov 21). Demo is in the drawing's corner on every screen, as on a phone. */}
@@ -1242,6 +1243,17 @@ export function StyleLayout({ children, label, name, ready, onChooseGarment, onP
               ])}
             </div>
           </div>
+          {/* Under the step's name, not over it: a help line read before its heading put the page out of order
+              (composition audit, Dec 25). */}
+          {!asking && lengthOn && hintHere && <p className="length-hint">Drag the dot, or tap the length to type it.</p>}
+          {/* Said before a choice is tapped: the steps had looked open, and only a tap said the style was set (cold read,
+              Dec 22; Cat's 1B, Dec 23). The tap still asks first, as before. */}
+          {lookSet && active !== FABRIC && active !== PRO && (
+            <p className="look-set-note">
+              Your fit test look. Its style is set, so only the length is yours.
+              {lengthOn && !hintHere && ' Drag the dot on the drawing, or tap the length to type it.'}
+            </p>
+          )}
           <Fold.Provider value={fold}>
           <OpenDetail.Provider value={openDetail}>
           <ActiveTab.Provider value={active}>

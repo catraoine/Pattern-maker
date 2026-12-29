@@ -75,3 +75,16 @@ describe('measuring flow', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+// The crotch depth's steps said "Hold a ruler upright" then "Keep the tape straight", and testers asked which to use
+// (cold tester walks, Dec 23). The ruler only marks the seat; the tape is what is read.
+describe('the crotch depth steps', () => {
+  for (const helper of [false, true])
+    it(`give the ruler and the tape one job each${helper ? ', for a helper' : ''}`, () => {
+      const steps = stepsOf('crotch_depth', helper);
+      expect(steps.find((l) => /ruler/i.test(l))).toMatch(/mark where the seat is/);
+      expect(steps.filter((l) => /(read|measure)[^.]*ruler|ruler[^.]*(read|number)/i.test(l))).toEqual([]);
+      expect(steps[steps.length - 1]).toMatch(/number on the tape/);
+      expect(steps.join(' ')).not.toMatch(/keep the tape straight/i);
+    });
+});

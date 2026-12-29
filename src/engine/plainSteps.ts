@@ -80,3 +80,11 @@ export function saidPlainly(steps: SewStep[]): SewStep[] {
     return text === st.text ? st : { ...st, text };
   });
 }
+
+const ZIP_FOOT = 'An invisible zip foot for your sewing machine';
+
+/** The shopping list with the invisible zip foot the zip step asks for: the step named it and the list did not, so a
+ *  tester met it for the first time at the machine (cold tester walks, Dec 23). */
+export function toolsListed(notions: string[], steps: SewStep[]): string[] {
+  return steps.some((st) => /\binvisible zip foot\b/.test(st.text)) && !notions.some((n) => /zip foot/i.test(n)) ? [...notions, ZIP_FOOT] : notions;
+}

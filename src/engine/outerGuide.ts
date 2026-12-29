@@ -38,6 +38,9 @@ export function outerGuide(
   const panelFacing = princess && !names.some((n) => /^front lining$/i.test(n));
   const collar = names.includes('Collar') ? (d.lapel ? 'notched' : 'stand') : d.hood ? 'hood' : 'none';
   const raglan = names.some((n) => /^Raglan sleeve front$/.test(n));
+  // The front lining stops at the facing, so the top of the facing is part of the lining's shoulder seam. With no
+  // sentence for it that short edge was sewn nowhere (steps against pieces check, Dec 23).
+  const facingToShoulder = !panelFacing && d.pieces.some((pc) => pc.name === 'Front facing' && pc.outline.tags.includes('shoulder'));
   const zip = d.buttons.at.length === 0;
   const rib = d.rib;
   const sleevesWord = raglan ? 'raglan sleeve fronts and backs' : tailoredWord(names);
@@ -199,7 +202,7 @@ export function outerGuide(
       ? [
           {
             title: `Sew the collar to the ${word}`,
-            text: `Use one collar as the under collar. Sew it to the neck of the ${word} from one gorge mark to the other, matching the centre back notch, and stop exactly at the end of each gorge line. The gorge is the short seam where the collar joins the lapel. Clip the neck seam allowance at the shoulder seams and press the seam open.`,
+            text: `Use one collar as the under collar. Sew it to the neck of the ${word} from one gorge mark to the other, with the collar's centre back fold on the centre back of the neck and its notches on the shoulder seams, and stop exactly at the end of each gorge line. The gorge is the short seam where the collar joins the lapel. Clip the neck seam allowance at the shoulder seams and press the seam open.`,
           },
           {
             title: 'Sew the upper collar to the facings',
@@ -255,7 +258,7 @@ export function outerGuide(
             : collar === 'hood'
               ? ", and its back neck to the hood's neck seam allowance, right sides together, so the lining covers the seam"
               : `, and its back neck to the ${word}'s back neck between the ${raglan ? 'raglan seams' : 'shoulder seams'}, right sides together`
-      }${bare ? '' : ', matching the notches'}.`,
+      }${bare ? '' : ', matching the notches'}.${facingToShoulder ? ' Where each lining shoulder seam meets its facing, carry the seam on across the top of the facing to the neck, so the facing is sewn to the back lining too.' : ''}`,
     },
     {
       title: 'Bag the lining',

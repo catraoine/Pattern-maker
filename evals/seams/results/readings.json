@@ -2,17 +2,17 @@
   "python-shift": {
     "ok": true,
     "reading": {
-      "garment": "top",
+      "garment": "dress",
       "pieces": [
         {
-          "garment": "top",
+          "garment": "dress",
           "x": 0.5,
-          "y": 0.5
+          "y": 0.55
         }
       ],
       "silhouette": {
         "value": "straight",
-        "confidence": "low"
+        "confidence": "medium"
       },
       "length": {
         "value": "mini",
@@ -20,11 +20,11 @@
       },
       "fit": {
         "value": "relaxed",
-        "confidence": "low"
+        "confidence": "medium"
       },
       "shape": {
-        "hemAt": 0.2,
-        "hemFullness": 1,
+        "hemAt": 0.36,
+        "hemFullness": 1.05,
         "flareAt": null,
         "confidence": "low"
       },
@@ -43,18 +43,18 @@
         "neckline": "crew",
         "sleeve": "long",
         "sleeveShape": "straight",
-        "length": "hip",
+        "length": "waist",
         "seams": "none",
         "opening": "back",
         "collar": "none",
         "sleeveCut": "set_in",
         "cuff": "none",
-        "dressCut": "seam",
+        "dressCut": "shift",
         "peplum": "none",
         "boned": false,
         "knit": false,
         "waistSeam": false,
-        "waistSeamAt": "natural",
+        "waistSeamAt": "none",
         "belt": "none"
       },
       "trousers": null,
@@ -67,9 +67,9 @@
       },
       "worn": false,
       "measures": {
-        "neckDepthCm": 3,
+        "neckDepthCm": 2,
         "sleeveEndsAt": 1,
-        "topHemAt": 0.2,
+        "topHemAt": null,
         "trouserHemAt": null,
         "outerHemAt": null,
         "breakCm": null,
@@ -86,12 +86,1727 @@
         "lapelWidthCm": null,
         "notchCm": null
       },
+      "unsure": null,
+      "missing": [],
+      "details": ""
+    }
+  },
+  "smocked-handkerchief-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.43,
+          "y": 0.72
+        }
+      ],
+      "silhouette": {
+        "value": "gathered",
+        "confidence": "high"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "high"
+      },
+      "shape": {
+        "hemAt": 0.48,
+        "hemFullness": 2.6,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "cami",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "darts",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "gauze",
+        "colour": "other",
+        "print": "abstract",
+        "sheer": true
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": null,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "shirred elastic bodice",
+        "handkerchief point hem"
+      ],
+      "details": "You may want to add the shirred elastic bodice and the pointed handkerchief hem yourself."
+    }
+  },
+  "floral-wrap-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.53,
+          "y": 0.3
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.49,
+        "hemFullness": 1.4,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "hem_flounce",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "medium"
+        },
+        "neckline": "v",
+        "sleeve": "short",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "wrap",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "sash"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "navy",
+        "print": "floral",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 18,
+        "sleeveEndsAt": 0.35,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [],
+      "details": ""
+    }
+  },
+  "black-turtleneck-shift": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.53,
+          "y": 0.48
+        }
+      ],
+      "silhouette": {
+        "value": "straight",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "fitted",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.57,
+        "hemFullness": 0.97,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "medium"
+        },
+        "neckline": "crew",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "darts",
+        "opening": "back",
+        "collar": "mock",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "sheath",
+        "peplum": "none",
+        "boned": false,
+        "knit": true,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "knit",
+        "colour": "black",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 0,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": -3,
+        "bustRoom": 1.04,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
       "unsure": {
-        "group": "neckline",
-        "other": "scoop"
+        "group": "silhouette",
+        "other": "pencil"
       },
       "missing": [],
       "details": ""
+    }
+  },
+  "striped-shift": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.46,
+          "y": 0.44
+        }
+      ],
+      "silhouette": {
+        "value": "straight",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.45,
+        "hemFullness": 1.1,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "medium"
+        },
+        "neckline": "crew",
+        "sleeve": "short",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": true,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "knit",
+        "colour": "navy",
+        "print": "stripes",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 4,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "sleeve",
+        "other": "none"
+      },
+      "missing": [],
+      "details": ""
+    }
+  },
+  "striped-belted-shirt-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.5,
+          "y": 0.42
+        }
+      ],
+      "silhouette": {
+        "value": "half_circle",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "mini",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.4,
+        "hemFullness": 3,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "regular",
+          "confidence": "medium"
+        },
+        "neckline": "v",
+        "sleeve": "short",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "darts",
+        "opening": "front_buttons",
+        "collar": "shirt",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "loops"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "navy",
+        "print": "stripes",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 10,
+        "sleeveEndsAt": 0.22,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": 5,
+        "buttonGapCm": 7,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": 1.1,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "silhouette",
+        "other": "gathered"
+      },
+      "missing": [],
+      "details": ""
+    }
+  },
+  "green-wrap-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.45,
+          "y": 0.55
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "mini",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "high"
+      },
+      "shape": {
+        "hemAt": 0.38,
+        "hemFullness": 1.6,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "hem_flounce",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "high"
+        },
+        "neckline": "v",
+        "sleeve": "short",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "wrap",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "olive",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 17,
+        "sleeveEndsAt": 0.35,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "piped flounce seam",
+        "curved wrap front edge"
+      ],
+      "details": "You might like to add the piping along the flounce seam and the curved edge of the wrap front yourself."
+    }
+  },
+  "pink-check-shirtwaist-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.57,
+          "y": 0.42
+        }
+      ],
+      "silhouette": {
+        "value": "gathered",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.48,
+        "hemFullness": 2,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "v",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "darts",
+        "opening": "front_buttons",
+        "collar": "shirt",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "red",
+        "print": "checks",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 6,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": 5,
+        "buttonGapCm": 7,
+        "shoulderOutCm": -2,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": 1.2,
+        "collarPointCm": 9,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "silhouette",
+        "other": "a_line"
+      },
+      "missing": [
+        "large pointed collar"
+      ],
+      "details": "This is a sleeveless check shirt dress with a natural waist seam and a skirt softly pleated or gathered into the waist. The app's shirt collar is standard size, so you may want to make the points longer to match this dress's large pointed collar."
+    }
+  },
+  "pale-floral-a-line-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.5,
+          "y": 0.45
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "high"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.5,
+        "hemFullness": 1.5,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "medium"
+        },
+        "neckline": "scoop",
+        "sleeve": "short",
+        "sleeveShape": "puff",
+        "length": "waist",
+        "seams": "none",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "raglan",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "white",
+        "print": "floral",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": null,
+        "sleeveEndsAt": 0.2,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": 1.2,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "gathered neckline"
+      ],
+      "details": "This peasant-style shift has a gathered neckline, which you may want to add yourself with a drawstring or elastic casing."
+    }
+  },
+  "aqua-halter-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.45,
+          "y": 0.55
+        }
+      ],
+      "silhouette": {
+        "value": "half_circle",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "high"
+      },
+      "shape": {
+        "hemAt": 0.48,
+        "hemFullness": 3.3,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "halter",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "princess",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "other",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": null,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "silhouette",
+        "other": "circle"
+      },
+      "missing": [
+        "contrast hem band",
+        "contrast waistband",
+        "ruched centre front",
+        "sweetheart halter bodice"
+      ],
+      "details": "You may want to add the white contrast band at the hem, the black waistband, the gathered centre front and the sweetheart shape of the halter bodice yourself."
+    }
+  },
+  "red-ruffle-neck-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.5,
+          "y": 0.48
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "high"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.46,
+        "hemFullness": 1.5,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": true,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "regular",
+          "confidence": "medium"
+        },
+        "neckline": "scoop",
+        "sleeve": "short",
+        "sleeveShape": "fitted",
+        "length": "waist",
+        "seams": "none",
+        "opening": "back",
+        "collar": "ruffle",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": true,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "knit",
+        "colour": "red",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 11,
+        "sleeveEndsAt": 0.25,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "lettuce-edge neckline flounce"
+      ],
+      "details": "You might want to add the flat, lettuce-edged flounce around the scoop neckline yourself."
+    }
+  },
+  "rainbow-stripe-sundress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.44,
+          "y": 0.3
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.47,
+        "hemFullness": 1.4,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "medium"
+        },
+        "neckline": "cami",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "loops"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "navy",
+        "print": "stripes",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 14,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "neckline",
+        "other": "v"
+      },
+      "missing": [],
+      "details": ""
+    }
+  },
+  "orange-print-wrap-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.47,
+          "y": 0.55
+        }
+      ],
+      "silhouette": {
+        "value": "a_line",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.55,
+        "hemFullness": 1.3,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "diagonal",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "regular",
+          "confidence": "medium"
+        },
+        "neckline": "v",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "wrap",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": true,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "knit",
+        "colour": "other",
+        "print": "abstract",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 18,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": 1,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "silhouette",
+        "other": "straight"
+      },
+      "missing": [
+        "contrast waistband",
+        "wrap skirt overlap",
+        "layered tulip hem"
+      ],
+      "details": "You may want to add the contrast orange waistband and the overlapping wrap skirt with its layered tulip-style hem yourself."
+    }
+  },
+  "pale-blue-shirt-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.5,
+          "y": 0.56
+        }
+      ],
+      "silhouette": {
+        "value": "gathered",
+        "confidence": "high"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.45,
+        "hemFullness": 1.8,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "regular",
+          "confidence": "medium"
+        },
+        "neckline": "crew",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "darts",
+        "opening": "front_buttons",
+        "collar": "shirt",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "denim",
+        "colour": "other",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 1.5,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": 5,
+        "buttonGapCm": 6,
+        "shoulderOutCm": -1,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": 1,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "half button placket"
+      ],
+      "details": "The buttons stop at the waist on this dress, so you may want to shorten the front placket to end at the waist seam."
+    }
+  },
+  "denim-shirt-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.47,
+          "y": 0.46
+        }
+      ],
+      "silhouette": {
+        "value": "straight",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "high"
+      },
+      "shape": {
+        "hemAt": 0.42,
+        "hemFullness": 1.1,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "high"
+        },
+        "neckline": "v",
+        "sleeve": "elbow",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "front_buttons",
+        "collar": "shirt",
+        "sleeveCut": "drop",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "denim",
+        "colour": "other",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 12,
+        "sleeveEndsAt": 0.45,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": 8,
+        "buttonGapCm": 9,
+        "shoulderOutCm": 3,
+        "bustRoom": 1.2,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": 1.1,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "chest flap pockets",
+        "curved shirttail hem",
+        "rolled sleeve cuffs"
+      ],
+      "details": "You might want to add the flap pockets on the chest, the curved shirttail hem and the rolled-up sleeve cuffs yourself."
+    }
+  },
+  "white-t-shirt-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.52,
+          "y": 0.6
+        }
+      ],
+      "silhouette": {
+        "value": "straight",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "relaxed",
+        "confidence": "high"
+      },
+      "shape": {
+        "hemAt": 0.5,
+        "hemFullness": 1.1,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "side"
+      },
+      "top": {
+        "fit": {
+          "value": "relaxed",
+          "confidence": "high"
+        },
+        "neckline": "v",
+        "sleeve": "short",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "none",
+        "opening": "front_buttons",
+        "collar": "shirt",
+        "sleeveCut": "drop",
+        "cuff": "none",
+        "dressCut": "shift",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": false,
+        "waistSeamAt": "none",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "grey",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 5,
+        "sleeveEndsAt": 0.4,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": 4,
+        "buttonGapCm": null,
+        "shoulderOutCm": 6,
+        "bustRoom": 1.3,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": 1.1,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": null,
+      "missing": [
+        "half button placket",
+        "rolled sleeve cuffs"
+      ],
+      "details": "You may want to add the half-length button placket and the turned-up sleeve cuffs yourself."
+    }
+  },
+  "red-knit-skater-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.42,
+          "y": 0.55
+        }
+      ],
+      "silhouette": {
+        "value": "half_circle",
+        "confidence": "high"
+      },
+      "length": {
+        "value": "mini",
+        "confidence": "medium"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.4,
+        "hemFullness": 2.8,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "scoop",
+        "sleeve": "three_quarter",
+        "sleeveShape": "fitted",
+        "length": "waist",
+        "seams": "princess",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": true,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "knit",
+        "colour": "red",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 10,
+        "sleeveEndsAt": 0.75,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "length",
+        "other": "above_knee"
+      },
+      "missing": [],
+      "details": ""
+    }
+  },
+  "black-fit-and-flare-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.53,
+          "y": 0.5
+        }
+      ],
+      "silhouette": {
+        "value": "gathered",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "above_knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "medium"
+      },
+      "shape": {
+        "hemAt": 0.5,
+        "hemFullness": 2,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "none",
+        "asymHem": "none",
+        "pockets": true,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "scoop",
+        "sleeve": "short",
+        "sleeveShape": "cap",
+        "length": "waist",
+        "seams": "princess",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "black",
+        "print": "none",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 10,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "neckline",
+        "other": "boat"
+      },
+      "missing": [],
+      "details": ""
+    }
+  },
+  "blue-print-tulip-dress": {
+    "ok": true,
+    "reading": {
+      "garment": "dress",
+      "pieces": [
+        {
+          "garment": "dress",
+          "x": 0.5,
+          "y": 0.5
+        }
+      ],
+      "silhouette": {
+        "value": "pencil",
+        "confidence": "medium"
+      },
+      "length": {
+        "value": "knee",
+        "confidence": "high"
+      },
+      "fit": {
+        "value": "regular",
+        "confidence": "high"
+      },
+      "shape": {
+        "hemAt": 0.56,
+        "hemFullness": 0.95,
+        "flareAt": null,
+        "confidence": "medium"
+      },
+      "extras": {
+        "volume": "knife",
+        "asymHem": "none",
+        "pockets": false,
+        "elasticWaist": false,
+        "slit": "none"
+      },
+      "top": {
+        "fit": {
+          "value": "fitted",
+          "confidence": "high"
+        },
+        "neckline": "crew",
+        "sleeve": "none",
+        "sleeveShape": "straight",
+        "length": "waist",
+        "seams": "darts",
+        "opening": "back",
+        "collar": "none",
+        "sleeveCut": "set_in",
+        "cuff": "none",
+        "dressCut": "seam",
+        "peplum": "none",
+        "boned": false,
+        "knit": false,
+        "waistSeam": true,
+        "waistSeamAt": "natural",
+        "belt": "none"
+      },
+      "trousers": null,
+      "outer": null,
+      "fabric": {
+        "type": "plain",
+        "colour": "cobalt",
+        "print": "floral",
+        "sheer": false
+      },
+      "worn": true,
+      "measures": {
+        "neckDepthCm": 4,
+        "sleeveEndsAt": null,
+        "topHemAt": null,
+        "trouserHemAt": null,
+        "outerHemAt": null,
+        "breakCm": null,
+        "buttons": null,
+        "buttonGapCm": null,
+        "shoulderOutCm": null,
+        "bustRoom": null,
+        "outerHemFullness": null,
+        "kneeRoom": null,
+        "legHemRoom": null,
+        "yokeAtCm": null,
+        "buttonSizeCm": null,
+        "collarPointCm": null,
+        "lapelWidthCm": null,
+        "notchCm": null
+      },
+      "unsure": {
+        "group": "silhouette",
+        "other": "straight"
+      },
+      "missing": [
+        "tulip cocoon skirt shape"
+      ],
+      "details": "The skirt has a tulip or cocoon shape: it puffs out over the hips from the waist pleats and then narrows to the hem, so you may want to shape that curve yourself."
     }
   }
 }

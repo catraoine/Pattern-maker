@@ -3,7 +3,7 @@
 // configuration > Environment variables); without it nothing is sent. Nothing about the request is stored.
 import { createHash } from 'node:crypto';
 import { blobCounts } from '../../src/server/blobCounts';
-import { EMAIL_CAPS, MAX_EMAIL_REQUEST, checkEmailRequest, emailFor } from '../../src/server/emailPdf';
+import { CODE_CHECK_CAPS, EMAIL_CAPS, MAX_EMAIL_REQUEST, checkEmailRequest, emailFor } from '../../src/server/emailPdf';
 import { isTesterCode, takeAllowance } from '../../src/photo/limit';
 
 // Provided by the Netlify runtime.
@@ -12,8 +12,9 @@ declare const Netlify: { env: { get(name: string): string | undefined } };
 // Senders are counted by a hash of their IP address, so no address is stored.
 const visitorId = (ip: string | undefined) => createHash('sha256').update(ip ?? 'unknown').digest('hex').slice(0, 24);
 
-/** The address this request may send to, or undefined. */
-async function allowedTo(req: Request, typed: string): Promise<string | undefined> {
+/** The address this request may send to, undefined if it may not send, 'limit_reached' when this address has used
+ *  up its tester code checks for the day, or 'busy' when the whole site has. */
+async function allowedTo(req: Request, typed: string, ip: string | undefined): Promise<string | undefined | 'limit_reached' | 'busy'> {
   const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
   if (token) {
     const url = Netlify.env.get('SUPABASE_URL') ?? Netlify.env.get('VITE_SUPABASE_URL');
@@ -28,7 +29,14 @@ async function allowedTo(req: Request, typed: string): Promise<string | undefine
       return undefined;
     }
   }
-  return isTesterCode(req.headers.get('x-tester-code'), Netlify.env.get('TESTER_CODES')) ? typed : undefined;
+  // Each tester code check is counted, as the tester check and body scan count theirs, so codes can't be guessed here
+  // either (security pass, Dec 23). Fails closed: if the counter can't be reached, the throw stops the send.
+  const code = req.headers.get('x-tester-code');
+  if (!code) return undefined;
+  const checks = await takeAllowance(blobCounts('email-code-limits'), visitorId(ip), new Date(), CODE_CHECK_CAPS);
+  if (checks === 'busy') return 'busy';
+  if (checks !== 'ok') return 'limit_reached';
+  return isTesterCode(code, Netlify.env.get('TESTER_CODES')) ? typed : undefined;
 }
 
 export default async (req: Request, context: { ip?: string }) => {
@@ -45,7 +53,15 @@ export default async (req: Request, context: { ip?: string }) => {
   // Who it may go to (weekly review, Nov 16; Cat's "apply" pending): a signed-in person's own confirmed email, taken from
   // the account service and never from the request, or, for a fit tester (their code in x-tester-code), the address
   // they typed. Anyone else can't use our address to send a file to a stranger.
-  const to = await allowedTo(req, request.to);
+  let to: string | undefined | 'limit_reached' | 'busy';
+  try {
+    to = await allowedTo(req, request.to, context.ip);
+  } catch (e) {
+    console.error('tester code check limit failed', e);
+    return Response.json({ ok: false, error: 'busy' }, { status: 503 });
+  }
+  if (to === 'busy') return Response.json({ ok: false, error: 'busy' }, { status: 503 });
+  if (to === 'limit_reached') return Response.json({ ok: false, error: 'limit_reached' }, { status: 429 });
   if (!to) return Response.json({ ok: false, error: 'sign_in' }, { status: 403 });
 
   try {

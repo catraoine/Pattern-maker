@@ -448,8 +448,31 @@ function build(m: TeeMeasurements, s: TeeStyle, scye: number, warnings: string[]
     sideSeam(path, side, rise);
     return taggedLength(path, 'side');
   };
-  const backSide = sideOf(backBustQ);
-  const frontSide = sideOf(frontBustQ);
+  let backSide = sideOf(backBustQ);
+  let frontSide = sideOf(frontBustQ);
+  // Cut at the waist for a skirt, front and back come in to the same waist from very different bust widths on a big
+  // cup, so the front's side seam slants further and comes out longer. Raising the front's hem corner to match tips its
+  // waist edge, which is the skirt's seam, and lengthens it past the finished waist (3.6 cm round a 14 cm cup, the wide
+  // sweep, Dec 23). Instead the side seam moves back at the waist as it does at the bust: the front takes a little more
+  // of the same waist and the back a little less, until the two sides are the same length with the corner level.
+  if (carry?.belowWaist === 0 && frontBustQ - backBustQ > 0.05) {
+    const at = (k: number) => {
+      const f = sideOf(frontBustQ);
+      const b = sideOf(backBustQ);
+      const fq = f.waistQ + k;
+      const bq = b.waistQ - k;
+      return { f: { ...f, waistQ: fq, hemQ: fq, Wt: p(fq, NW) }, b: { ...b, waistQ: bq, hemQ: bq, Wt: p(bq, NW) } };
+    };
+    let lo = 0;
+    let hi = (frontBustQ - backBustQ) / 2;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      const { f, b } = at(mid);
+      if (sideLength(f, 0) > sideLength(b, 0)) lo = mid;
+      else hi = mid;
+    }
+    ({ f: frontSide, b: backSide } = at((lo + hi) / 2));
+  }
   // A wider front slants its side seam differently from the back's, so the two would come out a little
   // different in length. The front's hem corner moves up or down (under a cm) until its side seam
   // is exactly the back's, so the sides sew edge to edge from underarm to hem with nothing eased.

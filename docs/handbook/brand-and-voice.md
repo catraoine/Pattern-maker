@@ -33,6 +33,7 @@
 - **The Maison looks cool, not cute** (Dec 15, Cat: "more cool, less cute"): rooms, furniture and props in the drawn house
   (and the surprises hidden in them) are drawn like a design-led loft or fashion house: real design pieces, clean ink lines, restrained colour. Nothing
   sweet, toy-like or fussy. Check each new room against this before it is shown.
+- **Not cartoonish** (Dec 24, Cat: "It is too cartoonish"): edge comes from less decoration, bigger type and more black, never from cute props, thick outlines, glows or toy colours. The pattern, measuring and sewing steps stay calm and exact. Picks in the decisions log (Dec 24).
 - **Collection** = the seasonal house looks (SS27 Collection, AW27...). Never call them drops or releases.
 - **Drop** = only the numbered, sewist-designed limited piece (Drop 01, Jun 24, 2027).
 - **The collection preview** (Oct 30, replaces "the wardrobe story") = Cat sews and wears pieces
@@ -57,7 +58,7 @@
 - Gold, kept rare (Dec 5, Cat's S1): the stacked MAISON / TRACÉ wordmark on the welcome is filled with very fine gold snakeskin from her own snake print. The same snakeskin fills the initial on the account label (Cat's M, Dec 5: a small black woven label with a champagne line round it). The How it works label on the welcome is the third (Cat, Dec 6: the same thin gold lettering as the wordmark, small and discreet). Those three are the only gold in the app; champagne (#CFB98E) stays the colour everywhere else.
 - What you type (Dec 6, Cat's A): words and numbers typed into a box are written in her scribble hand (Reenie Beanie); the full stop and the 5 stay plain so no measurement is misread; saved numbers show in plain type everywhere else.
 - App icon (Dec 5, Cat's D1): the home-screen, install and store icon is the stacked name in cream on her cement wall, a little darker so the name reads; the browser tab keeps the black MT. The trademark is the words, so the icon can change without touching it.
-- Reading on the wall (Dec 6): the wall is never darkened by default; an eye button in the corner (chalk square, green eye; Cat's G2) darkens it for anyone who wants easier reading. Pages of small words (Help, Your account) sit on a dark card on the wall. How to do it is a matte silver chalk button (S2). Begin on the welcome is a length of the champagne tape with its silver end (Cat's B3, Dec 6), the word in bold.
+- Reading on the wall (Dec 6): the wall is never darkened by default; an eye button in the corner (a thin champagne line eye on black since Cat's 4B, Dec 24; it was a chalk square with a green eye, G2) darkens it for anyone who wants easier reading. Pages of small words (Help, Your account) sit on a dark card on the wall. How to do it is a matte silver chalk button (S2). Begin on the welcome is a length of the champagne tape with its silver end (Cat's B3, Dec 6), the word in bold.
 - Wall pictures and end cards, the House poster (Dec 6, Cat's A, after she found the first press kit "not nice enough"): the default layout for covers, promos, press and partner pictures and end cards made on her cement wall. It is a default, not a law (Cat, Dec 6: "we can still deviate from the design rules"): organic social posts keep her handwriting where it suits them, such as "pick a door" on How to start and the blush "Patterns drafted to you" ending on the tool clips, and a piece may break from the layout when it works better another way. The wall untouched; no white or chalk frame line round anything ("it's the white line I'm not loving"); no handwriting. The stacked wordmark top left in its gold snakeskin, who it is for in small spaced capitals top right. One real thing from the app as the hero (a screen, the Print card, printed pages) with square corners and a soft shadow, centred in its space. An Archivo capitals headline, left, two lines at most, one spaced lowercase line under it. One champagne bar with black words for the offer or closing line, one quiet line under that. For people who have never heard of Maison Tracé the headline says what it is and the hero shows the idea, measurements going in and a pattern coming out, never one garment on its own (Cat: "what is this about some skirt?"). Words on the wall keep the hairline shadow. Stories and clips keep everything clear of the top and bottom where the apps put their own buttons. The template, its script and assets are in the project files under `wall-format/template/`.
 - Wall invitations, two looks (Dec 6, Cat: "too much small print", "add a strong black and colour element", then "good to have both"): an invitation or offer picture on the wall uses one of two looks, and no sub-line, picture labels or small footer. Colour drawings: a true black panel with four of the app's own colour drawings, an arrow and the pattern sheet, the headline, then a blush block (the Blush Shift colour) with black words. Waist: the app's waist page with a number typed in, an arrow and the pattern sheet, the headline, then a true black block with the price in blush. The four drawings are launch pieces only, and the pattern sheet is the pattern of one of the pieces shown. Leave clear wall between the headline and the block. The block holds at most a label, the price line, one plain line and the link. Public posts before launch week say "Waitlist open" and the link, with no price and never a count of places left.
 - A house version of everything made for someone else (Cat, Dec 6: "every asset we make for someone else we make a house version too"): whenever a picture or clip is made for a creator, partner or press, the same piece is made for our own channels at the same time, with their name and their link taken out and maisontrace.co in its place, and it goes on the social calendar for her OK.
@@ -86,6 +87,54 @@
 - Editorial imagery is real photography. No line-drawn people on editorial pages, and **no AI
   people** (the AI-model promo film is parked; Cat is the face).
 - The dress form is the same shape everywhere in the app; menswear keeps its own form.
+- One 3D Maison, mixed method (Dec 26, Cat's 1A 2A 3A on the One 3D Maison sheet): the house is planned as one shared 3D model (rooms at their real places, one library of real pieces), but every still keeps the Vault drawing method (photo surfaces, fine SVG ink lines, painted light: Cat's 4A, "this light looks better" than real light from the model); the 3D model only supplies smooth camera walks between rooms and keeps the rooms in one layout. A Blender-only tunnel was tested beside the locked Vault tunnel and was softer, so it lost. The locked tunnel stays as drawn. Renders stay on the free cloud machine; nothing is rented without Cat's OK. Test files: project files `creative/one-3d-maison/`.
+
+## The Vault bar: drawn rooms, art and films (Dec 26)
+
+Cat, Dec 25 to 26: every drawn room and asset in the house comes up to the level of the Vault drawings (the tunnel she
+loves, `app-beauty/vault/drawings/` in project files), and nothing below that bar reaches her. It covers the chapter
+rooms, the wing rooms (men's, Lingerie, Swim, Home, Kids), the Vault, the house films, the compact film and any new
+room. Each line comes from one of her notes. A drawing passes only when every line holds, on phone and laptop.
+
+1. **Fine ink, never cartoon.** Lines are hairlines in a deeper shade of the material they edge, varied in weight
+   where the form turns. No even dark outline round an object (Cat, Dec 24 "too cartoonish", Dec 25 Kids "less cartoon").
+2. **No shine stripes.** No painted white streaks on glass, lacquer, leather or metal. Only water, mirror and glass
+   reflect, and they reflect the room, softly.
+3. **Real material at true scale.** Every surface carries its real texture (cement, terrazzo, oak grain, boucle,
+   linen, stone), sized to the room. The front-view rooms (chapter rooms and wings) keep today's cement scale (Cat's 1A, Dec 26).
+4. **Light that makes sense.** In the Vault and other rooms drawn in depth, light comes from one place (a window or
+   light from above), falls off across walls and floor and lands in pools. The front-view rooms (chapter rooms and
+   wings) stay evenly lit: Cat saw them lit that way on Dec 26 and kept them as they are (1A). In every room, nothing
+   floats. The app's own cement wall behind the screens stays flat and even, as Cat set on Dec 5.
+5. **Every element earns its place.** Each object says what the room is for or carries its story; filler and
+   afterthoughts come out (Cat, Dec 25: "every line should earn its place as art", "details that look like
+   afterthoughts").
+6. **Art first.** The fine drawn look beats glossy realism or 3D render gloss, every time (Cat, Dec 25: "the realism
+   can't overtake art").
+7. **Real shapes from real parts.** Furniture, chairs, garments and hangers are drawn from their real parts and sit
+   properly (hook round the bar, shoulders on the hanger arms, chair base, column and glides).
+8. **One calm composition.** One focal point, the whole frame composed, nothing cropped that isn't meant to run off,
+   and no window shows mountains.
+9. **Muted, chosen colour.** British meets French meets Japanese: no harsh greens, no colour without a reason.
+10. **No blur.** Crisp at full size: no blur filter over a drawn object, no upscaled still.
+11. **No flicker in films.** The film shimmer check passes (playbook `vault-bar-check.md`), the camera moves
+    cinematically, and words stay on screen long enough to read.
+12. **No stamped foliage (Cat, Dec 26: "green plant not refined enough, can we set a pixel min").** Plants, flowers and
+    any mass of small things (moss, ivy, blossom, reeds) are drawn leaf by leaf, across the whole app and every film:
+    each leaf or petal is a real outline (pointed, lobed or strap-shaped, edged in a deeper shade of its own colour),
+    at least 6 px long at phone size (the picture as it shows on a 390 px wide screen), in at least three sizes and
+    turned at different angles. No circles, dots or one repeated stamp (disc, star). Where leaves would fall under
+    6 px, the mass is drawn as one shaped clump with a leafy edge and light and shade inside, never as dots.
+13. **No stone left unturned (Cat, Dec 26: "every detail must be considered if including").** Every object in a
+    room or film is fully considered: drawn from a real reference with all its parts, at the level of the silver
+    shears in Cat's own making film (both blades, the pivot screw, the finger and thumb bows, the steel's shine in
+    drawn hairlines), or left out. A flat shape, a scribble or a token stand-in for an object fails, however small.
+    Scale is part of it (Cat, Dec 27: "we must perfect scale"): every object sits at true size against the room, a
+    person and the other objects, and each room is framed wide enough that floor, walls and ceiling read as a room,
+    not a close-up of one object. A change to how a room is framed in the app is shown to Cat before and after.
+
+How it's checked: `playbooks/vault-bar-check.md` in project files, run by the owning thread before any still, sheet
+or film reaches Cat. Owner of the bar and the house-wide audit: Creative: Raise every room to Vault standard.
 
 ## Expert standard: Creative Director
 
@@ -112,6 +161,26 @@ The bar: a fashion house's creative director signing off a lookbook, a campaign 
 Reference works: Robert Bringhurst, *The Elements of Typographic Style* (measure, scale, rhythm); Josef Albers,
 *Interaction of Color* (why a colour looks different on black and on chalk); Walter Murch, *In the Blink of an Eye*
 (cutting on emotion and eye trace); W3C WCAG 2.2 (contrast); each platform's own help pages for safe areas and sizes.
+
+### Learning in the house (Cat, Dec 25: "Yes")
+
+The house is a design school (Cat, Dec 25: "This app is a design school"; "The house should honour and cherish fine
+design"). Every learning piece (room notes, hidden thing lines, explained words, Vault case cards, Studio lessons) meets
+five points before it goes live:
+
+- **Real sources only.** Every fact is checked against a museum record, a cutting book or a curator's text, and the
+  piece cites it. Nothing is written from memory.
+- **Expert review.** A paid costume historian or pattern-cutting tutor reads each batch before it goes live. Any cost
+  needs Cat's OK first, priced before anyone is booked.
+- **Teach one thing you'd miss.** No piece restates what the eye already sees. Each shows a detail, says why it
+  matters, and says how you could use it in your own garment.
+- **Hands-on.** Every lesson links to something to try in the app, such as a sleeve, a dial or a draping move.
+- **A test set.** Twenty real questions from students and sewists, scored against the content each round; every miss
+  becomes a fix.
+- **Stories people want to hear** (Cat, Dec 25: "The cool stories people want to hear"). Vault and Archive stories
+  lead with the surprising, human part, such as Warhol starting out drawing shoes or one gingham dress drawing over
+  17,000 orders. Dates and names support the story; they are never the whole of it. Each story also carries its city's
+  culture (Cat: "The culture the cities"): what London, Paris, Tokyo or New York was like when it happened.
 
 Human review: not worth paying for before launch. Cat's eye is the brand's taste; a paid brand consultant would argue
 with it rather than raise it. Revisit for the first paid campaign.

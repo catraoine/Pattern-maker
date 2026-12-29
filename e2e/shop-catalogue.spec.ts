@@ -35,6 +35,10 @@ test('a shop catalogue lists its fabrics, searchable, and a pick goes to the sho
   const main = page.getByRole('main');
   await goTab(page, 'Fabric');
   await main.getByRole('radiogroup', { name: 'Fabric for the sketch' }).getByRole('radio', { name: 'Cotton' }).click();
+  // The shop listings fold under "Shop cotton +" (Cat's 3B, Dec 23): shut at first, open on a tap.
+  await expect(main.getByRole('radiogroup', { name: 'Cotton you can buy' })).toHaveCount(0);
+  await expect(main.getByRole('button', { name: /^Shop cotton/ })).toHaveAttribute('aria-expanded', 'false');
+  await main.getByRole('button', { name: /^Shop cotton/ }).click();
   const toBuy = main.getByRole('radiogroup', { name: 'Cotton you can buy' });
   // The hand-picked cottons first, then the catalogue, a page at a time with a More card.
   await expect(main.locator('.shopwrap-q')).toContainText('Shop cotton');

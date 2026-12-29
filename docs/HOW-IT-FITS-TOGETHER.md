@@ -45,7 +45,7 @@ projector); `dxf.ts` and `importDxf.ts` exchange with CLO, Seamly2D and factorie
 | File | Does |
 | --- | --- |
 | `analyze-photo.mts`, `describe-idea.mts` | Call the Claude API (key in Netlify env `ANTHROPIC_API_KEY`); daily caps in `src/photo/limit.ts` |
-| `report.mts` | Anonymous daily counts and crash reports; GET with `?key=STATS_KEY` returns the read-out, including the four weekly numbers under `funnel` |
+| `report.mts` | Anonymous daily counts and crash reports; GET with STATS_KEY in the `x-stats-key` header (never in the address) returns the read-out, including the four weekly numbers under `funnel` |
 | `signup.mts` | Waitlist, tester and interest sign-ups |
 | `fit-feedback.mts` | Fit notes a sewist chose to send (no names) |
 | `tester.mts` | Checks a tester code (`TESTER_CODES` env) |

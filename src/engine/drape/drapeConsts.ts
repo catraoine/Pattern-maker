@@ -42,6 +42,8 @@ export const SIM_GATHER = 1.8;
  *  iteration a gathered midi dress took 26 s to sew, and the How it works film's dress fell back to the drawing; at
  *  1.1 cm and every third it sews in about 7 s, its folds still several points across (Nov 15). */
 export const GATHER_MESH = 1.1;
+/** A full circle skirt's mesh spacing, cm (see layPieces.ts). */
+export const CIRCLE_MESH = 2.3;
 
 export const GATHER_SELF_EVERY = 3;
 

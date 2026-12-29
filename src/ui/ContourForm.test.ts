@@ -56,3 +56,15 @@ describe('a camera view and a tape for every measuring page', () => {
     expect(tapeView('height')!.view[0]).toBeLessThan(HEAD_TOP);
   });
 });
+
+// The crotch length's tape had no names at its ends and a tail in from the picture's edge, so it read as a second tape
+// shooting off the body (cold tester walks, Dec 23). Every length up or down the body shows where it starts and stops.
+describe('the ends of every length', () => {
+  const lengths = [...new Set(Object.values(FIELDS).flatMap((fields) => fields.map((f) => f.id)))].filter((id) => {
+    const v = tapeView(id);
+    return v && ['height', 'side', 'front', 'back', 'crotch'].includes(v.kind);
+  });
+  it('covers the crotch length', () => expect(lengths).toContain('crotch_length'));
+  for (const id of lengths) it(`names where ${id} starts and stops`, () => expect(tapeView(id)!.ends).toHaveLength(2));
+});
+

@@ -7,7 +7,8 @@ import { SleeveDraft } from './engine/sleeve';
 import { TrousersDraft } from './engine/trousers';
 import { layPlan } from './engine/layplan';
 import type { Piece } from './engine/piece';
-import { selfBiasStrips } from './engine/sheerTop';
+import { selfBiasStrips, withStripList } from './engine/sheerTop';
+import type { SewingGuide } from './engine/instructions';
 import { edgesFor } from './engine/corsetGuide';
 import { finishesNeck } from './engine/collar';
 import type { Finish } from './savedWork';
@@ -23,10 +24,19 @@ export const isSheerTop = (draft: BodiceDraft, fabric: MyFabric | undefined, fin
 
 /** The bias strips a top cuts from its own cloth (sheer bindings, rouleau loops), for its cutting layout and amount. */
 export function topStrips(draft: BodiceDraft, sleeve: SleeveDraft | undefined, fabric: MyFabric | undefined, finish: Pick<Finish, 'route' | 'bodiceEdges'>): Piece[] {
+  return selfBiasStrips(draft, stripBinds(draft, sleeve, fabric, finish));
+}
+
+/** Which of a top's edges are bound in strips of its own cloth. */
+function stripBinds(draft: BodiceDraft, sleeve: SleeveDraft | undefined, fabric: MyFabric | undefined, finish: Pick<Finish, 'route' | 'bodiceEdges'>) {
   const sheer = isSheerTop(draft, fabric, finish);
   const neckDone = draft.closure === 'front_buttons' || finishesNeck(draft.collar);
-  return selfBiasStrips(draft, { neck: sheer && !neckDone, armholes: sheer && !!sleeve, peplum: sheer && !!draft.peplum });
+  return { neck: sheer && !neckDone, armholes: sheer && !!sleeve, peplum: sheer && !!draft.peplum };
 }
+
+/** The top's steps with those strips listed where everything is cut, and taken up by name where they are used. */
+export const withTopStrips = (g: SewingGuide, draft: BodiceDraft, sleeve: SleeveDraft | undefined, fabric: MyFabric | undefined, finish: Pick<Finish, 'route' | 'bodiceEdges'>): SewingGuide =>
+  withStripList(g, draft, stripBinds(draft, sleeve, fabric, finish));
 
 /** Fabric needed on 140 cm wide fabric, from the cutting layout, with the top's own bias strips (`strips`). */
 export const bodiceFabricMetres = (draft: BodiceDraft, sleeve?: SleeveDraft, single = false, strips: Piece[] = []) => {

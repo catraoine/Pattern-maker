@@ -1,4 +1,5 @@
 import { CloseX } from './CloseX';
+import { HouseGlossed } from './Term';
 import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Piece } from '../engine/piece';
@@ -24,6 +25,8 @@ interface Props {
   lays: Lay[];
   /** The finished garment, front and back, for the steps that finish it. */
   flat: ReactNode;
+  /** The front alone, for Finished; the flat stands in where there is none. */
+  front?: ReactNode;
   title: string;
   /** What to call it when it is finished: the look's name or the garment's (the title is the whole description). */
   name?: string;
@@ -45,7 +48,7 @@ interface Props {
 /** What scrolls a step's words: their own column on a computer (it scrolls there), else the whole step. */
 const scrollerOf = (words: HTMLElement | null, box: HTMLElement | null) => (words && /auto|scroll/.test(getComputedStyle(words).overflowY) ? words : box);
 
-export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = title, keep, inCm, from, muslin, tester, onClose }: Props) {
+export function SewingMode({ steps, pieces, lays, flat, front, fabric, title, name = title, keep, inCm, from, muslin, tester, onClose }: Props) {
   const [at, setAt] = useState(() => {
     if (from === undefined) return readAt(keep, steps.length);
     saveAt(keep, from);
@@ -245,16 +248,17 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
             {lines.map((line, i) => {
               const on = (ticks[at] ?? []).includes(i);
               const lit = reading === i ? ' reading-now' : frames && shown === i ? ' drawn-now' : '';
-              if (isNote(line)) return <li key={`${at}-${i}`} className={`note${lit}`}>{line}</li>;
+              if (isNote(line)) return <li key={`${at}-${i}`} className={`note${lit}`}><HouseGlossed text={line} /></li>;
               // On a step with drawings, the box ticks and the words show that line's drawing.
               if (frames)
                 return (
                   <li key={`${at}-${i}`} className={[on && 'done', lit.trim()].filter(Boolean).join(' ') || undefined}>
                     <div className="sew-line-shows">
                       <input type="checkbox" checked={on} onChange={() => tick(i)} aria-label={line} />
-                      <button type="button" className="sew-line-words" onClick={() => showLine(i)}>
-                        {line}
-                      </button>
+                      {/* Not a <button>: in owner view the words hold their own meaning buttons, and a button can't sit in a button. */}
+                      <span className="sew-line-words" role="button" tabIndex={0} onClick={() => showLine(i)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showLine(i); } }}>
+                        <HouseGlossed text={line} />
+                      </span>
                     </div>
                   </li>
                 );
@@ -262,7 +266,9 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
                 <li key={`${at}-${i}`} className={[on && 'done', lit.trim()].filter(Boolean).join(' ') || undefined}>
                   <label>
                     <input type="checkbox" checked={on} onChange={() => tick(i)} />
-                    <span>{line}</span>
+                    <span>
+                      <HouseGlossed text={line} />
+                    </span>
                   </label>
                 </li>
               );
@@ -306,7 +312,7 @@ export function SewingMode({ steps, pieces, lays, flat, fabric, title, name = ti
           </li>
         ))}
       </ol>
-      {done && <SewFinished flat={flat} fabric={fabric} name={name} tester={tester} onClose={onClose} />}
+      {done && <SewFinished flat={front ?? flat} fabric={fabric} name={name} tester={tester} onClose={onClose} />}
     </div>,
     document.body,
   );

@@ -64,6 +64,9 @@ function clip(edges: Edge[], a: P, b: P, keepLeft: boolean, tag: string): Edge[]
   };
   const out: Edge[] = [];
   let pending: P | undefined;
+  // Where the outline first comes back in across the line with no way out before it: it began outside, and the cut
+  // closes from its last way out back to here.
+  let entry: P | undefined;
   for (const e of edges) {
     const ia = inside(e.a);
     const ib = inside(e.b);
@@ -75,14 +78,19 @@ function clip(edges: Edge[], a: P, b: P, keepLeft: boolean, tag: string): Edge[]
     } else if (!ia && ib) {
       const h = hit(e.a, e.b);
       if (pending) out.push({ a: pending, b: h, tag });
+      else entry ??= h;
       pending = undefined;
       out.push({ a: h, b: e.b, tag: e.tag });
     }
   }
-  // The cut may wrap round the start of the outline.
+  // The cut may wrap round the start of the outline. (Closed to that first way in: every fold and crease is cut with
+  // the same tag, so the first edge not tagged as a cut could be past an earlier cut's edge. A box pleat's V, its two
+  // edges cut from the one point at the top of the pleat, was then closed along its hem instead of up its far edge,
+  // which held no points to join the cloth beside it, and the All round view showed a slit there from the waist to the
+  // hem: the Black Pleated Skirt on 4 of the bug hunt's 6 bodies, Dec 25.)
   if (pending) {
-    const firstIn = out.find((e) => e.tag !== tag);
-    if (firstIn) out.push({ a: pending, b: firstIn.a, tag });
+    const to = entry ?? out.find((e) => e.tag !== tag)?.a;
+    if (to) out.push({ a: pending, b: to, tag });
   }
   // Put the edges back in a ring, starting anywhere.
   const ring: Edge[] = [];

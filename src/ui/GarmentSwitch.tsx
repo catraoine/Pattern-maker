@@ -17,6 +17,10 @@ export const ExampleTag = createContext<ReactNode>(undefined);
  *  know their piece by the look's name, so the title says it rather than "your bodice" or "your jacket" (Cat, Nov 13). */
 export const LookName = createContext<string | undefined>(undefined);
 
+/** A fit tester on their own look (the Blush Shift they sew for the fit test): its style is set and only the length is
+ *  theirs, so Style says so before a choice is tapped (Cat's 1B, Dec 23). */
+export const LookSet = createContext(false);
+
 /** A fit tester's own look, offered on Style while they are on the plain garment it is made from ("Sewing the
  *  Ice Peplum Top for us?"), with the tap that makes it: true when the look opened on Style there and then, false when it went
  *  to take measurements first. Given by the app to testers only. */

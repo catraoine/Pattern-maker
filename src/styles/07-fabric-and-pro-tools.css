@@ -746,3 +746,14 @@ textarea:focus,
   margin: 4px 0;
   line-height: 1.45;
 }
+/* A fit tester's pieces in the collection (Cat's 2B, Dec 23): a small champagne tag under the name. */
+.house-look .fit-test-tag {
+  width: fit-content;
+  margin: 6px 0 2px;
+  padding: 3px 8px;
+  background: var(--gild);
+  color: #000;
+  font: 500 11px/1.2 var(--sans);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

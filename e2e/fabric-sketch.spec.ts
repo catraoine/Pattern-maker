@@ -69,6 +69,8 @@ test('None, a colour and a shop fabric on the skirt sketch', async ({ page }) =>
   await expect(main.locator('.garment-fabric')).toHaveCount(0);
   // One list (Cat's D + C, 2026-11-02): pick Cotton and the cottons you can buy are right under it.
   await swatches.getByRole('radio', { name: 'Cotton' }).click();
+  // The shop listings fold under "Shop cotton +" (Cat's 3B, Dec 23).
+  await main.getByRole('button', { name: /^Shop cotton/ }).click();
   const toBuy = main.getByRole('radiogroup', { name: 'Cotton you can buy' });
   await expect(toBuy.getByRole('radio', { name: /Silk/ })).toHaveCount(0);
   await toBuy.getByRole('radio', { name: /Cotton denim/ }).click();

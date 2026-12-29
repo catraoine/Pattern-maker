@@ -934,7 +934,7 @@ export function drapeSpec(d: BodiceDraft): { label: string; finished: number | s
   return [
     ...(d.drape?.kind === 'cowl' ? [{ label: 'Cowl drape, below the neck', finished: d.drape.depthCm ?? '' }] : []),
     ...(d.drape?.kind === 'one_shoulder' ? [{ label: 'Top edge, front and back', finished: d.drape.edgeCm ?? '' }] : []),
-    ...(d.peplum ? [{ label: `Peplum (${d.peplum.kind}), depth`, finished: d.peplum.depthCm }, { label: 'Peplum hem, round', finished: d.peplum.hemCm }] : []),
+    ...(d.peplum ? [{ label: `Peplum (${d.peplum.kind}), length`, finished: d.peplum.depthCm }, { label: 'Peplum hem, round', finished: d.peplum.hemCm }] : []),
   ];
 }
 

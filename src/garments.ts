@@ -58,6 +58,9 @@ export interface BodiceChoices {
   sleeveShape?: SleeveShape;
   /** How full a puff or bishop sleeve is cut: soft (the shape's own) or full, about twice the arm (In testing). Older saves are soft. */
   sleeveFullness?: SleeveFullness;
+  /** A puff's or gigot's head as a multiple of the arm, set by the From history dial (eraDetails.ts: Subtle to Runway),
+   *  in place of its fullness's own. Older saves have none. */
+  sleeveVolume?: number;
   /** Set on the sleeve slider: crown point to hem in cm, in place of the named length's. `sleeve` is
    * kept as the named length nearest it, which says which shapes it can have. */
   sleeveCm?: number;
@@ -540,7 +543,7 @@ export const BODICE_GROUPS: [Group<'fit'>, Group<'neckline'>, Group<'plungeDepth
     label: 'Sleeves',
     options: [['none', 'Sleeveless'], ['short', 'Short'], ['elbow', 'Elbow'], ['three_quarter', 'Three-quarter'], ['long', 'Long']],
   },
-  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet'], ['lantern', 'Lantern']] },
+  { id: 'sleeveShape', label: 'Sleeve shape', options: [['fitted', 'Fitted'], ['straight', 'Straight'], ['cap', 'Cap'], ['flutter', 'Flutter'], ['puff', 'Puff'], ['bishop', 'Bishop'], ['bell', 'Bell'], ['trumpet', 'Trumpet'], ['lantern', 'Lantern'], ['gigot', 'Gigot']] },
   { id: 'sleeveFullness', label: 'Sleeve fullness', options: [['soft', 'Soft'], ['full', 'Full']] },
   { id: 'sleeveCut', label: 'Sleeve cut', options: SLEEVE_CUTS },
   { id: 'sleeveCuff', label: 'Cuffs', options: CUFFS },
@@ -712,14 +715,15 @@ export function validDetails(c: BodiceChoices, garment: 'bodice' | 'dress' = 'bo
   return out;
 }
 
-/** The sleeve shapes with a fullness to pick: the gathered puff and bishop, the flared bell and trumpet, and the lantern. */
-export const hasFullness = (shape: SleeveShape) => ['puff', 'bishop', 'bell', 'trumpet', 'lantern'].includes(shape);
+/** The sleeve shapes with a fullness to pick: the gathered puff and bishop, the flared bell and trumpet, the lantern and
+ *  the gigot. */
+export const hasFullness = (shape: SleeveShape) => ['puff', 'bishop', 'bell', 'trumpet', 'lantern', 'gigot'].includes(shape);
 
 /** How much longer than the armhole a softly gathered sleeve head is cut, in cm. */
 const HEAD_GATHER = 5;
 
 /** The sleeve as chosen, made valid: a shape the length allows. */
-export function sleeveOf(c: BodiceChoices): { length: SleeveLength; shape: SleeveShape; cm?: number; cuff?: Exclude<Cuff, 'none'>; cut?: Exclude<SleeveCut, 'set_in'>; fullness?: 'full'; headGather?: number } {
+export function sleeveOf(c: BodiceChoices): { length: SleeveLength; shape: SleeveShape; cm?: number; cuff?: Exclude<Cuff, 'none'>; cut?: Exclude<SleeveCut, 'set_in'>; fullness?: 'full'; headGather?: number; volume?: number } {
   const length = c.sleeve ?? 'none';
   // A kimono sleeve is cut on at its named length, with no shape, slider or cuff of its own.
   const cut = sleeveCutOf(c);
@@ -732,7 +736,9 @@ export function sleeveOf(c: BodiceChoices): { length: SleeveLength; shape: Sleev
   const cuff = c.sleeveCuff && c.sleeveCuff !== 'none' && cuffAllowed(c.sleeveCuff, length, shape) ? c.sleeveCuff : undefined;
   // Only a gathered or flared sleeve has a fullness to choose; the others are cut as their shape says.
   const fullness = c.sleeveFullness === 'full' && hasFullness(shape) ? 'full' : undefined;
-  return { length, shape, ...(cm === undefined ? {} : { cm }), ...(cuff ? { cuff } : {}), ...(cut === 'set_in' ? {} : { cut }), ...(fullness ? { fullness } : {}), ...(c.sleeveHead === 'gathered' && shape === 'bishop' && cut === 'set_in' ? { headGather: HEAD_GATHER } : {}) };
+  // A head widened on the From history dial (eraDetails.ts) is kept only on the shapes that have a standing head.
+  const volume = c.sleeveVolume && (shape === 'puff' || shape === 'gigot') ? c.sleeveVolume : undefined;
+  return { length, shape, ...(cm === undefined ? {} : { cm }), ...(cuff ? { cuff } : {}), ...(cut === 'set_in' ? {} : { cut }), ...(fullness ? { fullness } : {}), ...(c.sleeveHead === 'gathered' && shape === 'bishop' && cut === 'set_in' ? { headGather: HEAD_GATHER } : {}), ...(volume ? { volume } : {}) };
 }
 
 /**

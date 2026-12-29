@@ -38,6 +38,11 @@ export function pleatsOwnLength({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
 
 // A skirt's waist and hem are pressed edges: each runs level round the body, not up and down with the mesh.
 export function levelWaistAndHem({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
+  // Pressed pleated panels sewn into one skirt share one hem level. Each panel taken to its own level left the front and
+  // back hems apart where they meet at the side seam once a low-rise skirt's front was cut shorter at the centre than its
+  // back (hemLift.ts): the back hung below the front there as a dark tab (Dec 23).
+  const pressed = B.panels.filter((p) => /peplum/.test(p.role) && !p.hidden && p.pc.meta.pleatFolds).flatMap((p) => (p.mesh.runs.hem ?? []).flat().map((i) => res[(p.base + i) * 3 + 1]));
+  const sharedHem = pressed.length ? pressed.reduce((t, y) => t + y, 0) / pressed.length : undefined;
   for (const p of B.panels) {
     if (!/peplum/.test(p.role)) continue;
     // (The top edge is waist and pleat intake by turns: it is evened as one edge, in order across the piece.)
@@ -63,13 +68,21 @@ export function levelWaistAndHem({ B, res }: Pick<DrapeState, 'B' | 'res'>) {
       // end, a sawtooth as wide as the pleat, which a few passes don't even out. The cloth above follows its hem.)
       const pressedHem = tags[0] === 'hem' && !!p.pc.meta.pleatFolds;
       const before = pressedHem ? ids.map((I) => res[I]) : [];
-      for (let pass = 0; pass < (pressedHem ? 80 : 8); pass++) {
-        const was = ids.map((I) => res[I]);
-        for (let j = 1; j < ids.length - 1; j++) res[ids[j]] = (was[j - 1] + 2 * was[j] + was[j + 1]) / 4;
-      }
+      // (A plain hem is evened along each of its runs in their own order, their ends held where the side seams sew them.
+      // Taken across the piece instead, a full circle's back hem, which curls round past its side seam's foot, put the
+      // seam's corner mid-row, and evening it drew that corner 2 cm off the front's: a slit of light at the hem of
+      // every silk circle dress, so All round showed the drawing (bug hunt, Dec 25).)
+      const rows = tags[0] === 'hem' && !pressedHem ? (p.mesh.runs.hem ?? []).map((r) => r.map((i) => (p.base + i) * 3 + 1)) : [ids];
+      for (let pass = 0; pass < (pressedHem ? 80 : 8); pass++)
+        for (const row of rows) {
+          const was = row.map((I) => res[I]);
+          for (let j = 1; j < row.length - 1; j++) res[row[j]] = (was[j - 1] + 2 * was[j] + was[j + 1]) / 4;
+        }
       if (pressedHem && at.length) {
         // (Its ends too, at the side seams, which the evening above leaves where the sim put them: all at one level.)
-        const lv = ids.reduce((t, I) => t + res[I], 0) / ids.length;
+        // (Only a panel that already hangs within 3 cm of the shared level: one cut to end higher or lower keeps its own.)
+        const own = ids.reduce((t, I) => t + res[I], 0) / ids.length;
+        const lv = !p.hidden && sharedHem !== undefined && Math.abs(own - sharedHem) < 3 ? sharedHem : own;
         for (const I of ids) res[I] = lv;
         const hemY = Math.max(...at.map((i) => p.mesh.pts[i].y));
         const reach = 10;
@@ -486,6 +499,10 @@ export function smoothFold({ centre, seams, B, res }: Pick<DrapeState, 'centre' 
       const held = new Set<number>();
       if (p.pc.meta.tier && !knob('__tierHemFree')) for (const i of (p.mesh.runs.hem ?? []).flat()) if (sewnAll.has(p.base + i)) held.add(i);
       if (topCentre && !knob('__topWaistFree')) for (const g of toPeplum) if (g >= p.base && g < p.base + pts.length) held.add(g - p.base);
+      // (Nor a top's neck edge where it runs down beside the centre, a plunge's V: smoothed with the cloth beside it, its
+      // last 8 cm were drawn out to the middle of the band, 1.7 to 2.4 cm off the centre where it is cut 0.5 to 2.3, so
+      // the V read as a slot with a blunt tip, Cat Dec 5.)
+      if (topCentre && !knob('__vNeckFree')) for (const i of (p.mesh.runs.neck ?? []).flat()) held.add(i);
       const band = (i: number) => Math.abs(pts[i].x) < (knob('__foldBand') ?? 2.5) && !onC.has(p.base + i) && pts[i].y > yTop && pts[i].y < ventTop && !held.has(i);
       for (let it = 0; it < (knob('__foldIt') ?? 6); it++)
         pts.forEach((_, i) => {

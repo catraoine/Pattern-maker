@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACCESS_KEY, hasAccess, rememberAccess, testerFromLink, withoutTester } from './access';
+import { ACCESS_KEY, hasAccess, rememberAccess, testerFromLink, withTester, withoutTester } from './access';
 
 const memory = () => {
   const m = new Map<string, string>();
@@ -26,5 +26,14 @@ describe('waitlist access', () => {
   it('drops the code from the address but keeps where the visitor came from', () => {
     expect(withoutTester('/', '?tester=TOILE-ONE', '')).toBe('/');
     expect(withoutTester('/', '?src=ig&tester=TOILE-ONE', '#x')).toBe('/?src=ig#x');
+  });
+});
+
+describe('the tester code in the address for the home-screen icon', () => {
+  it('goes in beside the rest of the address and comes out leaving it', () => {
+    const at = withTester('/', '?src=ig', '#x', 'ATELIER26');
+    expect(at).toBe('/?src=ig&tester=ATELIER26#x');
+    const url = new URL(at, 'https://example.test');
+    expect(withoutTester(url.pathname, url.search, url.hash)).toBe('/?src=ig#x');
   });
 });

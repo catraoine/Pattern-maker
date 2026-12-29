@@ -4,12 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release GZ** (Dec 22, Cat's 9:31 pm "Ship"): Cat's cold-walk picks (phone Style in five pages like the computer,
-door film on first visit then a door swing, "Five to start", Choose what to make above Does this look like you, In testing
-note once a page, sewing words explained on tap) and the round 2 walk fixes (tester form on Finished, no Fit your toile for
-testers, legible code page, Saved under Download, the wall fades up). On top of GY. Rollback = release GY. Releases CW to
-GZ went out Nov 17 to Dec 22;
-every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HM** (Dec 28, Cat's 11:03 pm "Ship"): the last owner wing films at the 2.2 m framing (Lingerie, men's green room, Swim), so all seven wings match, and the Maison house's Swim entrance as the 210 cm door. On top of HL. Rollback = release HL. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
@@ -211,8 +206,8 @@ no Tests run on GitHub, so merge main in first.
 
 ## Dates
 
-- Feature freeze and fit gate: Mon Jan 18, 2027. Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
-- Sign-in switch-on: fix week, Dec 7 to 11, 2026.
+- Feature freeze and fit gate: Mon Jan 25, 2027 (gate moved from Jan 18 by Cat on Dec 25, 2026; the freeze runs to the gate). Launch: Thu Mar 18, 2027 (moved from Feb 11 by Cat on Nov 25, 2026).
+- Sign-in switch-on: done Dec 28, 2026 (release HK), before round 2.
 - Paid developer code review: post the job ~Nov 23, report by Dec 11.
 - Re-record the How it works film and tool demos once more when the app is declared final.
 

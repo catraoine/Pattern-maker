@@ -588,6 +588,16 @@
   letter-spacing: var(--caps-track);
   text-transform: uppercase;
 }
+/* A fold line now (Cat's 3B, Dec 23): plain words with the + after, nothing that reads as a box. */
+button.shopwrap-q {
+  justify-self: start;
+  padding: 8px 0;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
 .shopwrap .plaintype {
   justify-self: start;
 }

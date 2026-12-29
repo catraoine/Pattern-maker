@@ -7,12 +7,12 @@ measure, pick or photograph a style, and print a pattern drafted to their measur
 on the device; real sign-in (Supabase, email code or Continue with Google) is built and hidden behind `?signin=preview`, to be
 switched on in the fix week (Dec 7 to 11). Code map: [HOW-IT-FITS-TOGETHER.md](../HOW-IT-FITS-TOGETHER.md).
 
-## The feature freeze (new features, to Jan 18, 2027)
+## The feature freeze (new features, to the fit gate, Jan 25, 2027)
 
 Source of truth: [SHIP-LIST.md](../SHIP-LIST.md).
 
 Two freezes, not one (labelled Nov 22, rules review):
-- **Feature freeze, to Jan 18, 2027** (this section): no new garment types, features or revenue streams.
+- **Feature freeze, to the fit gate, Jan 25, 2027** (this section; the gate moved from Jan 18 on Dec 25 and the freeze runs to it): no new garment types, features or revenue streams.
 - **Tester pattern freeze, Nov 16 to Dec 6, 2026**: no change to a launch piece's pattern (Blush Shift, Ice Peplum
   Top, Black Pleated Skirt, Chocolate Barrel Trouser, Black Vest, Ivory Slip) except a fit fix testers asked for.
   Fit fix week is Dec 7 to 11.
@@ -25,12 +25,12 @@ Two freezes, not one (labelled Nov 22, rules review):
   necklines, flared hems, yokes, fullness, peplums and the like) go ahead. Each is In testing until a
   sewist fit-tests it, and must pass its sweep tests before it ships.
 - **Still breaks the freeze:** a whole new garment type with its own block (wired bras, say), a new
-  feature or revenue stream, or anything that would push the Jan 18 fit gate or the Mar 18 launch.
+  feature or revenue stream, or anything that would push the Jan 25 fit gate or the Mar 18 launch.
   Say so in one line with the cost before starting, then do what Cat decides.
 - **Launch garment types** (no In testing tag): skirt, Top (`bodice` in the code) and dress. These are garment
-  types, not the six launch pieces above; trousers and vests stay tagged until the Jan 18 fit gate. Everything else usable carries an **In testing** tag,
+  types, not the six launch pieces above; trousers and vests stay tagged until the Jan 25 fit gate. Everything else usable carries an **In testing** tag,
   listed in the registry in `src/launch.ts` (a test fails if a tag is unregistered). Tags come off only
-  with their proof; the fit gate release on Jan 18 does the batch. List tagged items in ship replies.
+  with their proof; the fit gate release on Jan 25 does the batch. List tagged items in ship replies.
 - **Oversized and Long tops** (Oct 31, freeze broken for the big Parma Shirt, In testing): Oversized is a top's own fit, 26 cm
   of ease, no darts, straight from the bust, worn with dropped shoulders; Long runs 14 cm past the hip. Not offered on dresses.
 - **Boxy** (Oct 30) is the dress's fourth fit, a full launch fit (Cat took off In testing, Oct 30): straight from the bust (waist no narrower than the
