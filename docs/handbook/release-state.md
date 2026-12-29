@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HO** (Dec 29, Cat's 5:58 am "Ship"): the tools sheet picks (quiet fold lines, sentence case captions, laptop cutting layout on the left edge), new sewing close-ups for the Black Vest welt pockets and the Ivory Bias Slip, the welcome letters script fix, and two handbook pages (curated shop and Fabric Hall plan, house voice). On top of HN. Rollback = release HN. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HP** (Dec 29, Cat's 7:45 am "Ship"): the laptop cutting layout back at full size on the left edge (finding HO1), Blush Shifts saved before HN keep the look's name, resize again and take the lower neck (Cat's yes Dec 29), and the owner-only gift card says "on your form". On top of HO. Rollback = release HO. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
