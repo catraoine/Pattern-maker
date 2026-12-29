@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HN** (Dec 29, Cat's 3:37 am "Ship"): the Blush Shift crew neck 1 cm lower at the front for round 2 (Cat's pick Dec 28; the pattern freeze baseline moves with it), the welcome-back letter for returning round 2 testers (new welcome-letter function), the tools back to the design system after the round 2 tester walk, sewing step fixes from the same walk, and the Maison cold read fixes with the example body named as such. On top of HM. Rollback = release HM. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HO** (Dec 29, Cat's 5:58 am "Ship"): the tools sheet picks (quiet fold lines, sentence case captions, laptop cutting layout on the left edge), new sewing close-ups for the Black Vest welt pockets and the Ivory Bias Slip, the welcome letters script fix, and two handbook pages (curated shop and Fabric Hall plan, house voice). On top of HN. Rollback = release HN. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
