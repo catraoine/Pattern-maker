@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HL** (Dec 28, Cat's 6:15 pm "Ship"): the weekly code review fixes (photo allowance kept all day, "Did we read it right?" answers without scaled jacket sizes, From history's Subtle puff lower than True to era). On top of HK. Rollback = release HK. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HM** (Dec 28, Cat's 11:03 pm "Ship"): the last owner wing films at the 2.2 m framing (Lingerie, men's green room, Swim), so all seven wings match, and the Maison house's Swim entrance as the 210 cm door. On top of HL. Rollback = release HL. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
