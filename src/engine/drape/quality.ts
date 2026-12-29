@@ -8,6 +8,7 @@
 // - fin: the cloth folded back sharply on itself where nothing is pressed (a keel down a seam, a crumple);
 // - inside: cloth drawn inside the form;
 // - collar: a collar standing off what it should lie on;
+// - strap: a halter's strap standing off the neck;
 // - hem: a level hem drawn far from level;
 // - crossed: a skirt's cloth drawn passing through itself (crossed.ts).
 // A drawing that fails any check is not shown turning: the page keeps the flat drawing and says the turning view for
@@ -17,7 +18,7 @@ import type { Space } from './space';
 import { crossings } from './crossed';
 
 // - missing: a piece the pattern has that the drawing left out (set in run.ts, where the draft is to hand).
-type QualityCheck = 'broken' | 'stretched' | 'seam' | 'jagged' | 'fin' | 'inside' | 'collar' | 'hem' | 'missing' | 'crossed' | 'diagonal';
+type QualityCheck = 'broken' | 'stretched' | 'seam' | 'jagged' | 'fin' | 'inside' | 'collar' | 'strap' | 'hem' | 'missing' | 'crossed' | 'diagonal';
 
 export interface QualityProblem {
   check: QualityCheck;
@@ -61,6 +62,10 @@ const LIMITS = {
   insideShare: 0.02,
   /** A collar's turned cloth this far off whatever it lies on, in cm (by its middle point). */
   collarCm: 2,
+  /** A halter's strap this far off the neck, in cm, by the middle of its points within `strapBand` cm of its top: tied
+   *  behind the neck it lies on it. Standing up behind the neck as a flap (open findings ED5) it measured 8 to 10. */
+  strapCm: 3,
+  strapBand: 2,
   /** A level hem's rise and fall all round, in cm. */
   hemCm: 5,
   /** A skirt's triangles passing through each other: more than this many pairs on one piece (its circle skirt showed
@@ -192,6 +197,19 @@ export function drapeQuality(d: Draped, sp: Pick<Space, 'bodyR' | 'tip'>, o: Qua
         for (let k = 0; k < lean.length; k++) if (lean[k] && (against(lean[k], lean[k - 1]) || against(lean[k], lean[k + 1]))) jag++;
         if (jag >= L.jagCount) add('jagged', `${name} ${tag}`, jag);
       }
+    }
+    // A halter's strap standing off the neck: its top, where the ties are sewn, by its middle point.
+    if (p.role === 'front' && p.pc.meta.halter) {
+      const y0 = Math.min(...pts.map((q) => q.y));
+      const offs: number[] = [];
+      for (let i = 0; i < pts.length; i++) {
+        if (pts[i].y > y0 + L.strapBand) continue;
+        const [x, c, z] = P(p.base + i);
+        offs.push(Math.hypot(x, z) - sp.bodyR(Math.atan2(x, z), c));
+      }
+      offs.sort((a, b) => a - b);
+      const mid = offs[offs.length >> 1] ?? 0;
+      if (mid > L.strapCm) add('strap', name, mid);
     }
     // Inside the form (trousers' legs hang below it, past the body the table knows; a sleeve hangs on the arm, beside it).
     if (!o.legs && p.role !== 'sleeve') {

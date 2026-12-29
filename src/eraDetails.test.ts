@@ -48,6 +48,21 @@ describe('details from history', () => {
         const off = valid(withoutDetail(valid(withDetail(plain, d, startAmount(d)), garment), d), garment);
         expect(d.on(off)).toBe(false);
       });
+  // A gigot's head is held up from inside by a strip of stiff net, as in the 1890s (open findings ED1, Dec 29): CLO stood
+  // the head up over the shoulder only with its head stiffened.
+  it('holds up a gigot head with stiff net, on the shopping list and in the steps, top and dress', () => {
+    const gigot = ERA_DETAILS.find((d) => d.id === 'gigot')!;
+    for (const garment of ['bodice', 'dress'] as const) {
+      const plain = garment === 'dress' ? dressOf(INITIAL as Saved).bodice : DEFAULT_BODICE;
+      const g = print(garment, valid(withDetail(plain, gigot, 'era'), garment), BODIES.middle)!.guide!;
+      expect(g.notions.some((n) => /stiff dress net/.test(n)), garment).toBe(true);
+      const titles = g.steps.map((s) => s.title);
+      expect(titles.indexOf('Support the sleeve heads'), garment).toBe(titles.indexOf('Gather the sleeve heads') + 1);
+      // (A plain puff has none.)
+      const puff = print(garment, valid({ ...plain, sleeve: 'short', sleeveShape: 'puff' }, garment), BODIES.middle)!.guide!;
+      expect(puff.steps.map((s) => s.title), garment).not.toContain('Support the sleeve heads');
+    }
+  });
   it('keeps the rest of a design as it was', () => {
     const modern: BodiceChoices = { ...DEFAULT_BODICE, fit: 'relaxed', neckline: 'v', length: 'hip', sleeve: 'long', sleeveShape: 'straight' };
     const gigot = ERA_DETAILS.find((d) => d.id === 'gigot')!;

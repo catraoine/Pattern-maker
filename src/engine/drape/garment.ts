@@ -33,6 +33,8 @@ import { fitWaist } from './waistFit';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeRadius, seatCapeNeck } from './cape';
 import { seatSleeves } from './sleeveSeat';
+import { gatherHeadOnly, gigotHeadCap, gigotHeadStiff } from './gigotHead';
+import { layHalterStrap } from './halterNeck';
 import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
 import { fullHemLevel } from './hemWidth';
@@ -384,8 +386,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
         capB.s.unshift(total - capS[i]);
       }
     });
-    sew(seams, capF, fArm);
-    sew(seams, capB, bArm);
+    const gigot = !!top.meta.gigot && !knob('__gigotEven');
+    sew(seams, gigot ? gatherHeadOnly(capF, Lf) : capF, fArm);
+    sew(seams, gigot ? gatherHeadOnly(capB, Lb) : capB, bArm);
     capRatio = Math.min(1, (Lf + Lb) / total);
     }
     // A shirt cuff: its band, folded in half along its length, round the wrist below the sleeve's hem, the hem
@@ -599,7 +602,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
         // take in one pass, or a bend pulled past its rest more than its own length over overshoots and the cloth flies
         // apart, 2026-11-07; and its body to its own stiffness, whatever its cloth's fall, or a double-breasted front's
         // wide overlap stretched.)
-        bendW.push(o.stiff ? Math.min(w, (w === pours ? o.stiffMax ?? stiffBendNow() : STIFF_BEND_MAX) / (o.bendK ?? 0.05)) : w);
+        // (A gigot's head is interlined, so stiffer, down to its elbow: gigotHead.ts.)
+        const head = p.role === 'sleeve' ? gigotHeadStiff(p.pc.meta, Math.max(pts[opp[0]].y, pts[opp[1]].y)) : 1;
+        bendW.push(o.stiff ? Math.min(w * head, (w === pours ? o.stiffMax ?? stiffBendNow() : STIFF_BEND_MAX) / (o.bendK ?? 0.05)) : w * head);
       }
     }
   }
@@ -607,8 +612,10 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   // the cloth along the cap is drawn in by that much, fading out a few cm into the sleeve, so it sets smooth.
   // (Half of it: shrunk away entirely, the cap's edge draws in tighter than the armhole it is sewn to and a slit of the
   // seam opens; a little left, the head still rounds over the shoulder rather than standing up in a peak.)
+  // (A gigot's not under the arm: gathered over the top only (gigotHead.ts), its plain cap there is sewn to the armhole
+  // one to one, and shrunk by the head's whole fullness it was held a third shorter than it is cut. See gigotHeadCap.)
   const capEase = knob('__capEase') ?? 0.5;
-  shrinkCapEase({ capRatio, capEase, o, B, rest, edges });
+  shrinkCapEase({ capRatio, capEase, o, B, rest, edges, only: knob('__gigotEven') ? undefined : gigotHeadCap });
   // A fitted sleeve's cap, cut for an arm lifted a little, gives on the bias over the top of the arm as it hangs at
   // the side: the cloth down the cap lengthens by that give, so the sleeve's underarm reaches the armhole and the
   // bodice under it isn't drawn up to meet it.
@@ -1397,6 +1404,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
   fallAsCurtain({ o, edges, seams, centre, sp, res, B });
   tapePlungeEdge({ B, sp, res });
   layFrontNeck({ B, sp, res, thick });
+  layHalterStrap({ B, sp, res, thick });
   sewWholeBodiceWaist({ B, res });
   // (The centre line stays on the centre plane, whatever the passes above moved: a hair off it and the two halves part
   // in a slit down the front.)

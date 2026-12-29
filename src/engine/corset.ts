@@ -505,7 +505,7 @@ export function cutTop(d: BodiceDraft, s: BodiceStyle & { neckline: TopNeckline 
     labels: label(p(fx, (Math.max(C.y, fTopAt(fx)) + fBottom) / 2), 'BODICE FRONT', front.cut),
     notches: [...fc.piece.notches, ...(straps ? [strapNotch(strapF)] : [])],
     draft: fc.piece.draft && { ...fc.piece.draft, points: [...fc.piece.draft.points, ...pointsF] },
-    meta: { ...front.meta, ...(kind === 'strapless' || kind === 'halter' ? {} : { pointedAtCentre: ['neck'] }) },
+    meta: { ...front.meta, ...(kind === 'strapless' || kind === 'halter' ? {} : { pointedAtCentre: ['neck'] }), ...(kind === 'halter' ? { halter: true } : {}) },
   };
   const backPc: Piece = {
     ...backPiece,

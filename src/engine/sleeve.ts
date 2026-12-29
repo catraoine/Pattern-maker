@@ -16,7 +16,7 @@ import { DraftError } from './skirt';
 import { DROP, RaglanYoke, SHAPES_FOR_LENGTH, SleeveCut } from './sleeveCut';
 import { TRUMPET_ELBOW, TRUMPET_FLARE_MIN, flareHem, isFlared, trumpetSpread } from './sleeveFlare';
 import { LANTERN_AT, lanternBottom, lanternHem, lanternRound } from './sleeveLantern';
-import { GIGOT_CROWN_MAX, GIGOT_ELBOW, gigotHem, gigotRaise, gigotVolume, puffRaise } from './sleeveGigot';
+import { GIGOT_CROWN_MAX, GIGOT_ELBOW, gigotBend, gigotHem, gigotRaise, gigotVolume, puffRaise } from './sleeveGigot';
 
 export type SleeveLength = 'none' | 'short' | 'elbow' | 'three_quarter' | 'long';
 /** 'tailored' is the two-piece sleeve of a jacket or coat: long only, and not offered on a bodice. */
@@ -620,11 +620,17 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     place = fan.place;
   } else {
     outline = new Path(c.crown).curve(c.front.c1, c.front.c2, Uf, 'armhole');
-    if (Ef) outline.line(Ef, 'sleeve-front');
+    // (A gigot's underseams round the elbow, where its head meets the fitted forearm: run in to it as two straight lines,
+    // the seam turned there in a hard corner, which drew to a point on the sleeve and in All round. Open findings ED4.)
+    const bend = gigot && Ef && Eb ? gigotBend(Uf, Ef, Wf) : undefined;
+    const bendB = gigot && Ef && Eb ? gigotBend(Ub, Eb, Wb) : undefined;
+    if (bend) outline.line(bend.a, 'sleeve-front').curve(bend.c1, bend.c2, bend.b, 'sleeve-front');
+    else if (Ef) outline.line(Ef, 'sleeve-front');
     outline.line(Wf, 'sleeve-front');
     if (trumpetHem) trumpetHem.slice(1).forEach((q) => outline.line(q, 'hem'));
     else outline.curve(hemC1, hemC2, Wb, 'hem');
     if (Eb && Eb2) outline.line(Eb2, 'sleeve-back').line(Eb, 'dart');
+    else if (bendB) outline.line(bendB.b, 'sleeve-back').curve(bendB.c2, bendB.c1, bendB.a, 'sleeve-back');
     else if (Eb) outline.line(Eb, 'sleeve-back');
     outline.line(Ub, 'sleeve-back').curve(c.back.c1, c.back.c2, c.crown, 'armhole');
     hemRun = trumpetHem ?? cubicPts(Wf, hemC1, hemC2, Wb);
