@@ -278,7 +278,7 @@ export function TeeStyleScreen({ onPhoto, photo, choices, onChoices: setChoices,
           <UndoToast undo={undo} />
         </div>
         <p className="muted small">
-          Drafted to your measurements as you choose.
+          The pattern is drafted again each time you choose.
         </p>
         {/* On the first step only, with the way to fix it (as on the top's Style, EH walk). */}
         <OnFirstStep>

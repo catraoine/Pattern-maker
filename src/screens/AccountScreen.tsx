@@ -115,7 +115,8 @@ export function AccountScreen({ account, unit, onName, onUnit, onEditMeasurement
   const display = account.name.trim() || 'Me';
   const person = activePerson(account);
   const { values } = person;
-  const measured = ALL_FIELDS.filter((f) => values[f.id] !== undefined);
+  // The example body's numbers aren't yours, so they don't count as measured (Cat's pick, Dec 28).
+  const measured = ALL_FIELDS.filter((f) => values[f.id] !== undefined && !person.example?.includes(f.id));
   const key = measured.filter((f) => KEY_FIELDS.includes(f.id));
   const shown = allMeasured ? measured : key.length ? key : measured.slice(0, KEY_FIELDS.length);
   const saved = account.patterns.length;

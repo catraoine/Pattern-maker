@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HM** (Dec 28, Cat's 11:03 pm "Ship"): the last owner wing films at the 2.2 m framing (Lingerie, men's green room, Swim), so all seven wings match, and the Maison house's Swim entrance as the 210 cm door. On top of HL. Rollback = release HL. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HN** (Dec 29, Cat's 3:37 am "Ship"): the Blush Shift crew neck 1 cm lower at the front for round 2 (Cat's pick Dec 28; the pattern freeze baseline moves with it), the welcome-back letter for returning round 2 testers (new welcome-letter function), the tools back to the design system after the round 2 tester walk, sewing step fixes from the same walk, and the Maison cold read fixes with the example body named as such. On top of HM. Rollback = release HM. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):

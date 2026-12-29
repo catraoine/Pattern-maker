@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
+import { ExampleBody, whoseNumbers } from '../ui/exampleBody';
 import { CHECK_TOLERANCE, coverMissing, formCheck, padMap, type PadId } from '../engine/formCover';
 import type { MeasurementValues, Unit } from '../measurements';
 import { TestingTag } from '../ui/TestingTag';
@@ -35,6 +36,7 @@ const fromUnit = (v: number, unit: Unit) => (unit === 'cm' ? v : v * 2.54);
  * much to pad it, the cover pattern to put over it, and a check once it's padded.
  */
 export function FormScreen({ values, measured: taken, unit, profile, onPrint, onMeasure }: Props) {
+  const example = useContext(ExampleBody);
   const missing = coverMissing(taken);
   const map = useMemo(() => padMap(values), [values]);
   const [measured, setMeasured] = useState<Partial<Record<PadId, string>>>({});
@@ -76,7 +78,7 @@ export function FormScreen({ values, measured: taken, unit, profile, onPrint, on
         <h2>{map.size ? `Buy a size ${map.size} form` : 'Buy the smallest form you can find'}</h2>
         <div className="padtable" role="table" aria-label="Padding to add">
           <span className="head" role="columnheader">Where</span>
-          <span className="head num" role="columnheader">You</span>
+          <span className="head num" role="columnheader">{whoseNumbers(example)}</span>
           <span className="head num" role="columnheader">Pad</span>
           {map.pads.map((p) => (
             <div key={p.id} role="row" style={{ display: 'contents' }}>

@@ -67,7 +67,7 @@ describe('special fabrics', () => {
 
   it('adds a cutting step after preparing the cloth, and follows it for the couture cloth', () => {
     const g = withFabric(guide, { special: 'leather', checks: { repeat: 10 } }, 'skirt');
-    expect(g.steps.map((s) => s.title)).toEqual(['Prepare your fabric', 'Cut the leather', 'Sew the darts']);
+    expect(g.steps.map((s) => s.title)).toEqual(['Prepare your fabric', 'How to cut the leather', 'Sew the darts']);
     expect(g.steps[0].text).not.toMatch(/straighten the grain/);
     expect(g.steps[1].text).toMatch(/check line/);
     expect(withFabric(guide, { checks: {} }, 'skirt').steps[1].title).toBe('Match the checks');

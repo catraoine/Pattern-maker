@@ -86,7 +86,7 @@ export const OFFERS: Record<OfferId, Offer> = {
     id: 'kit',
     eyebrow: 'Coming soon, fabric and notions kit',
     title: 'Buy everything for this pattern',
-    text: 'The fabric for your cutting layout, with the zip, interfacing and thread to match, from a partner fabric shop. You pay the shop at its own checkout.',
+    text: 'The fabric for your cutting layout, with the notions and thread to match, from a partner fabric shop. You pay the shop at its own checkout.',
     button: 'Tell me when kits open',
     thanks: "Thank you. We'll email you when kits open.",
   },

@@ -5,6 +5,7 @@ import { isWaistRow } from '../engine/spec';
 import { toInches } from '../units';
 import { Term } from './Term';
 import { UnitNow } from './LengthEntry';
+import { ExampleBody, whoseNumbers } from './exampleBody';
 
 // The finished measurements up front (F1 Table Up Front, Cat, 2026-10-28): size charts hide the ease, so
 // every garment shows what the pattern measures against you, the ease between, and a plain fit word.
@@ -69,6 +70,7 @@ const fitWords = (fit: string) => (fit === 'Close' ? 'Close fit' : fit);
 /** The finished measurements table: You, the garment, and the ease with its fit word. */
 export function FinishedTable({ lines, noun, children }: { lines: FinishedLine[]; noun: string; children?: ReactNode }) {
   const unit = useContext(UnitNow);
+  const example = useContext(ExampleBody);
   if (!lines.length) return null;
   const fmt = fmtIn(unit);
   // In inches the ease is the finished size less yours, each as shown to the eighth, so the row adds up: rounded on its
@@ -87,7 +89,7 @@ export function FinishedTable({ lines, noun, children }: { lines: FinishedLine[]
             <th scope="col">
               <span className="visually-hidden">Measurement</span>
             </th>
-            <th scope="col">You</th>
+            <th scope="col">{whoseNumbers(example)}</th>
             <th scope="col">{noun}</th>
             <th scope="col">
               <Term word="ease">Ease</Term>
