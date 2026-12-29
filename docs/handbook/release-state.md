@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HQ** (Dec 29, Cat's 11:36 am "ship"): the first screen opens quicker (Cat's 3A), the All round close-up look (seam stitching, a sewn zip, silk grain, smooth circle skirt, necks lying on the chest), the gigot sleeve head and elbow with the halter strap lying round the neck, the photo reader test runs getting their token counts, the armhole explained without "bodice", and the house voice handbook note. On top of HP. Rollback = release HP. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HR** (Dec 29, Cat's 12:16 pm "ship"): the four chapter rooms and door pictures at Cat's one true scale (Measure's Art Deco three-way mirror, pick A) together with the door, chapter and How it works films drawn from them (Cat OK'd the door films Dec 29), and the photo reader reading more shapes correctly. On top of HQ. Rollback = release HQ. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
