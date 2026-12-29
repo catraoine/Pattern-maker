@@ -1234,6 +1234,48 @@ function buildDraped(
   const grooves = cloth ? [lines({ colour: SHADOW, width: 1.8, alpha: 0.2, graze: 0.3 }), lines({ colour: GLOW, width: 0.5, alpha: 0.16, graze: 0.3 })] : undefined;
   const edgeLine = cloth ? lines({ colour: GLOW, width: 0.6, alpha: 0.3 }) : undefined;
   const EDGEK = new Set(['hem', 'opening', 'lapel', 'collar', 'opening-hem', 'neck', 'face', 'loop', 'pocket']);
+  // The stitching beside each seam: a fine broken line either side, as a seam pressed open shows its machine stitches
+  // close up (the How it works ending's gown, Cat Dec 28: "really seeing all the construction"). Faint, so at the
+  // whole-garment view it reads only as the seam's own edge.
+  const stitches = cloth && !knobs().__noStitch ? lines({ colour: SHADOW, width: 0.45, alpha: knobs().__stitchA ?? 0.34, graze: 0.3 }) : undefined;
+  const stitchBeside = (ids: number[], e: number, run: Run) => {
+    if (!stitches || run.length < 3) return;
+    const OFF = knobs().__stitchOff ?? 0.35;
+    const DASH = knobs().__stitchDash ?? 0.32;
+    const GAP = knobs().__stitchGap ?? 0.18;
+    for (const side of [1, -1]) {
+      let along = 0;
+      for (let k = 1; k < run.length; k++) {
+        const at = (j: number): { p: V3; n: V3 } => {
+          const a = run[Math.max(0, j - 1)].p, b = run[Math.min(run.length - 1, j + 1)].p, n = run[j].n;
+          const t: V3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+          const c: V3 = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]];
+          const cl = Math.hypot(...c) || 1;
+          const q0 = P(ids[j], e), q1 = P(ids[j], e, 1);
+          const unit = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]);
+          const o = (side * OFF * unit) / cl;
+          return { p: [run[j].p[0] + c[0] * o, run[j].p[1] + c[1] * o, run[j].p[2] + c[2] * o], n };
+        };
+        const A = at(k - 1), B = at(k);
+        const q0 = P(ids[k], e), q1 = P(ids[k], e, 1);
+        const unit = Math.hypot(q1[0] - q0[0], q1[1] - q0[1], q1[2] - q0[2]) || 1;
+        const len = Math.hypot(B.p[0] - A.p[0], B.p[1] - A.p[1], B.p[2] - A.p[2]) / unit;
+        // Dashes laid along the segment by the length walked so far, in cm.
+        for (let s0 = 0; s0 < len; ) {
+          const ph = (along + s0) % (DASH + GAP);
+          const on = ph < DASH;
+          const step = Math.min(len - s0, on ? DASH - ph : DASH + GAP - ph);
+          if (on && step > 0.02) {
+            const f0 = s0 / len, f1 = (s0 + step) / len;
+            const lerp = (f: number): V3 => [A.p[0] + (B.p[0] - A.p[0]) * f, A.p[1] + (B.p[1] - A.p[1]) * f, A.p[2] + (B.p[2] - A.p[2]) * f];
+            stitches.add([{ p: lerp(f0), n: A.n }, { p: lerp(f1), n: B.n }]);
+          }
+          s0 += Math.max(step, 1e-3);
+        }
+        along += len;
+      }
+    }
+  };
   for (const l of d.lines) {
     if (!SHOW.has(l.kind)) continue;
     // (A narrowed sleeve's own lines are left out: drawn where it settled, they stood off it as stray strokes. Only a
@@ -1248,7 +1290,10 @@ function buildDraped(
         return { p: [q[0] + nrm[0] * 0.004, q[1], q[2] + nrm[2] * 0.004] as V3, n: nrm };
       });
       if (run.length > 1) {
-        if (grooves && !EDGEK.has(l.kind)) for (const gl of grooves) gl.add(run);
+        if (grooves && !EDGEK.has(l.kind)) {
+          for (const gl of grooves) gl.add(run);
+          stitchBeside(l.ids, e, run);
+        }
         else if (edgeLine) edgeLine.add(run);
         else seam.add(run);
       }
