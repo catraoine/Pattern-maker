@@ -47,18 +47,19 @@ interface Props {
 const LEAVE_MS = 1750;
 /** On a computer, when the form starts sliding from the middle of the window to its place (as the loading screen
  *  fades, so its lines drop as it goes), how long the slide takes, and when the play button comes in, last of all
- *  (Cat, 2026-10-21). */
-const SLIDE_AT = 300;
-const SLIDE_MS = 1400;
+ *  (Cat, 2026-10-21; quicker, Cat's 3A, Dec 29). */
+const SLIDE_AT = 100;
+const SLIDE_MS = 800;
 const PLAY_AT = SLIDE_AT + SLIDE_MS + 500;
 const MARKS = Array.from({ length: 30 }, (_, i) => i + 1);
 /** As many as the first measuring page's tape, which takes over from it where it stops. */
 const WIDE_MARKS = Array.from({ length: 100 }, (_, i) => i + 1);
 /** On a phone the waitlist opens on the form at Begin's full size, then, once its lines are drawn, the waitlist slides
  *  up over its lower half, the way the measuring pages crop it (Cat's O2 Curtain Up, 2026-10-25). When it starts after
- *  the form begins (the form's own drawing takes 1.6s handed over drawn, 2.6s from fresh), and how long it takes. */
-const CURTAIN_AT = { drawn: 1900, fresh: 2900 };
-const CURTAIN_MS = 1100;
+ *  the form begins, and how long it takes: as the form lands, not after a wait, so Join can be tapped about 4s in (house
+ *  cold read, Dec 28: nothing to tap for 7s; Cat's 3A, Dec 29). */
+const CURTAIN_AT = { drawn: 300, fresh: 1300 };
+const CURTAIN_MS = 1000;
 /** The line under Drafted to you, on the welcome and the waitlist (Cat, Dec 11). */
 const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
 /** When the welcome puts the form beside the words, as in styles/13-wide-and-tape.css: a wide window, not an upright
@@ -237,14 +238,16 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
     // for half a second with grey words on it (look review, Dec 23; Cat's 2B, Dec 24). Now it is all but whole from the
     // first frame and only its place moves.
     const fadeAt = at + (1 - at) * 0.7;
-    // (Not on the waitlist: its words float up beside the form in their own CSS rise, which a script move would fight.)
+    // The waitlist's words too: they used to float up in their own slow CSS rise, see-through grey on the way in (Cat's
+    // 3A, Dec 29, the quicker opening).
     const solid: Keyframe[] = [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: fadeAt }, { opacity: 1, offset: fadeAt + 0.06 }, { opacity: 1, transform: 'none' }];
-    const faded: Keyframe[] = [{ opacity: 0 }, { opacity: 0, offset: fadeAt }, { opacity: 1 }];
-    const fades = words.map((c) => c.animate(waitlist ? faded : solid, { ...timing, duration: timing.duration + 300 }));
+    const fades = words.map((c) => c.animate(solid, { ...timing, duration: timing.duration + 300 }));
     const play = el.querySelector('.tour-play');
     const last = play?.animate([{ opacity: 0 }, { opacity: 0, offset: PLAY_AT / (PLAY_AT + 500) }, { opacity: 1 }], { duration: PLAY_AT + 500, fill: 'backwards' });
     return () => [slide, ...fades, last].forEach((a) => a?.cancel());
-  }, [formStart, straightIn, waitlist]);
+  // Not on the waitlist's props: those are a new object each time the app redraws, and the redraw as the loading screen
+  // went restarted the slide partway, so the form jerked back towards the middle (Dec 29).
+  }, [formStart, straightIn]);
 
   // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
   // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
@@ -292,6 +295,14 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
     }, CURTAIN_AT[formStart === 'drawn' ? 'drawn' : 'fresh']);
     return () => window.clearTimeout(t);
   }, [curtain, formStart]);
+  // The form keeps the size it is first drawn at, the loading screen's paper too, while the frame shrinks round it and the
+  // card rises over its lower half (Cat, Dec 28: "fade and shrink are weird"; Dec 29: "why is it so tiny").
+  useLayoutEffect(() => {
+    const el = hero.current;
+    const page = el?.closest('.welcome');
+    if (!el || !page?.classList.contains('curtain-down')) return;
+    el.dataset.seen = String(el.clientHeight);
+  }, []);
   useLayoutEffect(() => {
     const el = hero.current;
     if (curtain !== 'up' || !el || !curtainFrom.current) return;

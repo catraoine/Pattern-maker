@@ -272,7 +272,8 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
 /* The waitlist's words float slowly up over the form as the page opens, so the form is seen first and read as a dress
    form, not a shape behind a block of words (Cat, Dec 9: "the text all has to float up slowly so that you can see that
    what behind it is a form"). On a phone the title waits with the rest while the form is drawn, then everything rises
-   from low on the screen together as the form is cropped; on a computer the words rise beside the form. */
+   from low on the screen together as the form is cropped; on a computer the words rise beside the form. Quicker since
+   Cat's 3A (Dec 29), so Join can be tapped about 4s in: the words rise as the form lands, in 1.3s. */
 @media (max-width: 959.98px) {
   html[data-welcome='wall'] .waitlist-page.curtain-down .welcome-card > h1 {
     opacity: 0;
@@ -280,16 +281,32 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
   html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > h1,
   html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > .stack.waitlist,
   html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card > .fineprint {
-    animation: words-float-up 2.2s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: words-float-up 1.3s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
   /* The panel comes up with the words it sits behind. */
   html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-card:not(.measure-step)::before {
-    animation: words-float-up 2.2s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation: words-float-up 1.3s 0.1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
   }
 }
 @media (min-width: 960px) and (min-aspect-ratio: 1/1) {
-  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.joined) > :is(h1, .stack.waitlist, .fineprint) {
-    animation: words-float-up-beside 2.2s 2.4s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  /* On a computer they wait unseen under the loading screen (they used to play their rise there, hidden, then again),
+     and come in solid with the form's slide (WelcomeScreen; Cat's 3A, Dec 29). */
+  html[data-welcome='wall'] .waitlist-page:not(.go) .welcome-card:not(.joined) > :is(h1, .stack.waitlist, .fineprint) {
+    opacity: 0;
+  }
+}
+/* On a phone the form keeps its size and isn't faded at its hem as the card rises: the card's panel (z-index -1) comes
+   up over its lower half instead (Cat, Dec 28: "fade and shrink are weird"). */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero {
+    -webkit-mask-image: none;
+    mask-image: none;
+    overflow: visible;
+    position: relative;
+    z-index: -2;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card {
+    isolation: isolate;
   }
 }
 @keyframes words-float-up {
@@ -298,15 +315,6 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
     transform: translateY(min(42vh, 340px));
   }
   35% {
-    opacity: 1;
-  }
-}
-@keyframes words-float-up-beside {
-  from {
-    opacity: 0;
-    transform: translateY(120px);
-  }
-  40% {
     opacity: 1;
   }
 }
@@ -445,4 +453,31 @@ html[data-welcome='wall'] .welcome-card:not(.measure-step) .waitlist-tester .inl
    keep only the form and the card. It comes back from the first measuring page on. */
 body:has(.welcome-card:not(.measure-step) > h1#wtitle) .eye-dim:not(.in-picture) {
   display: none;
+}
+
+/* A short phone keeps the form at its full size too, so the card stops a little lower there to keep How it works on
+   its chest in view, Join still above the fold, the tester line and Privacy a short scroll below (Cat, Dec 29: "why is
+   it so tiny"). */
+@media (max-width: 959.98px) and (max-height: 760px) {
+  html[data-welcome='wall'] .welcome.waitlist-page.curtain-up .welcome-hero {
+    min-height: calc(100svh - 452px);
+  }
+  html[data-welcome='wall'] .welcome.waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+    top: min(var(--form-chest, 30%), calc(100% - 58px));
+    gap: 8px;
+  }
+  html[data-welcome='wall'] .welcome.waitlist-page .tour-play-ring {
+    width: 68px;
+    height: 68px;
+  }
+  html[data-welcome='wall'] .welcome.waitlist-page .tour-play-ring::after {
+    border-left-width: 17px;
+    border-top-width: 10px;
+    border-bottom-width: 10px;
+  }
+}
+@media (max-width: 959.98px) and (max-height: 650px) {
+  html[data-welcome='wall'] .welcome.waitlist-page.curtain-up .welcome-hero {
+    min-height: calc(100svh - 430px);
+  }
 }

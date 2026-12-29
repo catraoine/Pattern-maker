@@ -16,12 +16,13 @@ const PEN: [number, number] = [1400, 3200]; // the pen drafts the block
 const DRAW = 3200; // the drawing is complete by here
 const HOLD = 3500; // then the whole screen fades away
 const FADE = 400;
-// On the welcome the pen drafts sooner, and the paper then opens on its fold, closes its darts and takes the body.
-const PAPER_PEN: [number, number] = [1100, 2700];
-const PAPER_FILL: [number, number] = [2700, 3050];
-const OPEN: [number, number] = [3150, 3950];
-const DART: [number, number] = [3900, 4300];
-const BODY: [number, number] = [4250, 5250];
+// On the welcome the pen drafts sooner, and the paper then opens on its fold, closes its darts and takes the body, all
+// at 0.6 of the first pace, so Join can be tapped about 4s in, not 8 (house cold read, Dec 28; Cat's 3A, Dec 29).
+const PAPER_PEN: [number, number] = [660, 1620];
+const PAPER_FILL: [number, number] = [1620, 1830];
+const OPEN: [number, number] = [1890, 2370];
+const DART: [number, number] = [2340, 2580];
+const BODY: [number, number] = [2550, 3150];
 const ASPECT = 0.58; // the block's width to its height
 
 // On Cat's cement wall (Dec 5) the line is the calico's light colour, the same as the calico form it hands over to:
@@ -65,7 +66,10 @@ export const BODICE: Pt[] = [
 ].reduce<Pt[]>((all, part) => all.concat(all.length ? part.slice(1) : part), []);
 
 /** Where the welcome's form is, and which form it draws, so the paper can land on it. `cut` is where the welcome's frame crops the form from below, when it does (a phone). */
-type FormBox = { x: number; y: number; w: number; h: number; kind?: FormKind; cut?: number };
+/** `cut` is where the welcome's frame crops its picture; `seen`, without a cut, is the height in view the form is sized
+ *  to where it shows below the frame too (the waitlist on a phone, held at its size with the words up). */
+type FormBox = { x: number; y: number; w: number; h: number; kind?: FormKind; cut?: number; seen?: number };
+const seenIn = (box: FormBox) => (box.cut ? box.cut - box.y : box.seen);
 
 function polyTo(g: CanvasRenderingContext2D, pts: Pt[], frac: number): Pt {
   const n = Math.floor((pts.length - 1) * clamp(frac, 0, 1));
@@ -117,7 +121,7 @@ let formLayer: HTMLCanvasElement | undefined;
 /** The opening on the welcome: the pen drafts the paper piece, and the paper becomes the form (paperToForm.ts). */
 function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number, box0: FormBox) {
   const box = centred(box0, w);
-  const f = welcomeForm(box.w, box.h, box.kind, !box.cut, box.cut ? box.cut - box.y : undefined);
+  const f = welcomeForm(box.w, box.h, box.kind, !box.cut && !box.seen, seenIn(box));
   const body = { S: f.S, cx: box.x + f.cx, Y: (y: number) => box.y + f.Y(y), side: f.side };
   const lw = Math.max(1.1, f.lw * 0.95);
   const bh = Math.min(f.S * 1.5, (w * 0.4) / ASPECT), bw = bh * ASPECT;
@@ -154,7 +158,7 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
       // The welcome's form stands cut at the thighs (Cat's 1I, Dec 17), so as the hips draw down the paper ends on the
       // same clean edge as the form laid over it (cleared before that form is drawn, so its round edge stays), rather
       // than fading into the wall (a fading hem read as a pale smear).
-      const cut = box.y + welcomeCut(box.w, box.h, !box.cut, box.cut ? box.cut - box.y : undefined);
+      const cut = box.y + welcomeCut(box.w, box.h, !box.cut && !box.seen, seenIn(box));
       g.globalCompositeOperation = 'destination-out';
       g.fillStyle = '#000';
       g.fillRect(0, cut, w, h - cut);
@@ -173,7 +177,7 @@ function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, t: number,
           l.setTransform(dpr, 0, 0, dpr, 0, 0);
           l.lineCap = 'round';
           l.lineJoin = 'round';
-          paintWelcomeForm(l, box.w, box.h, box.kind, !box.cut, box.cut ? box.cut - box.y : undefined);
+          paintWelcomeForm(l, box.w, box.h, box.kind, !box.cut && !box.seen, seenIn(box));
           g.globalAlpha = q;
           g.drawImage(formLayer, box.x, box.y, box.w, box.h);
           g.globalAlpha = 1;

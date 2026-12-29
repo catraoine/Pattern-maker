@@ -1198,6 +1198,9 @@ export default function App() {
     // On a phone the form is drawn taller than its frame, which crops it above Begin (50-full-form.css): the loading
     // screen's form ends at the same line.
     const hero = document.querySelector('.welcome.full-form .welcome-hero')?.getBoundingClientRect();
+    // The waitlist on a phone holds its form at the size it keeps once its words are up (WelcomeScreen): the paper too.
+    const seen = Number(document.querySelector<HTMLElement>('.welcome-hero[data-seen]')?.dataset.seen);
+    if (r && seen > 0) return { x: r.left, y: r.top, w: r.width, h: r.height, kind: form, seen };
     return r && r.width > 0 && r.height > 0 ? { x: r.left, y: r.top, w: r.width, h: r.height, kind: form, cut: hero && hero.bottom < r.bottom - 1 ? hero.bottom : undefined } : null;
   };
 
