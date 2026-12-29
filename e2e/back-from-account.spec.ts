@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, fillStepPages, measureMe, openAccount, openFresh, test } from './fixtures';
+import { expect, fillStepPages, headerBack, measureMe, openAccount, openFresh, test } from './fixtures';
 
 // Pretend tester DV walk, Nov 21: from a look's page, Your account, then Back, opened How styling works (or the look's
 // questions) in place of the look.
@@ -26,7 +26,9 @@ test('back from Your account returns to the look', async ({ page }) => {
   // Your account opens from the house in the header's corner (Dec 9), so Back steps to the house, then the look.
   await page.getByRole('button', { name: 'Back', exact: true }).first().click();
   await expect(main(page).getByRole('heading', { name: 'The Maison' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back', exact: true }).first().click();
+  // The house is the top, so it has no header Back (Cat's pick, Dec 28): the phone's own back takes you on to the look.
+  await expect(headerBack(page)).toHaveCount(0);
+  await page.goBack();
   await expect(page.getByRole('heading', { name: /How styling works/ })).toHaveCount(0);
   await expect(made).toBeVisible();
 });

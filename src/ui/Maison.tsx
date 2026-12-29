@@ -61,8 +61,10 @@ const WING_WORD: Partial<Record<Wing, [number, number]>> = {
   menswear: [0.917, 0.208],
 };
 
-/** Where each door sits from yours: been through, yours, or not reached yet. */
-const where = (door: Step, here: Step) => {
+/** Where each door sits from yours: been through, yours, or not reached yet. On the example body alone, Measure was
+ *  never been through, so its door stays dark unless you are in it (Cat's pick, Dec 28). */
+const where = (door: Step, here: Step, measured = true) => {
+  if (door === 'measure' && here !== 'measure' && !measured) return 'ahead';
   const order = STEPS.map((s) => s.id);
   const d = order.indexOf(door);
   const h = order.indexOf(here);
@@ -74,6 +76,8 @@ const CARRY_ON: Record<Step, string> = { measure: 'Carry on measuring', style: '
 interface Props {
   /** The chapter you were last in, lit. */
   here: Step;
+  /** False while only the example body's numbers are in. */
+  measured?: boolean;
   /** For the hidden gift: which taste this account could find. */
   account: Account;
   /** The person's name, beside Your account, when given. */
@@ -85,7 +89,7 @@ interface Props {
   onWing?: (w: Wing) => void;
 }
 
-export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing }: Props) {
+export function Maison({ here, measured = true, account, name, onDoor, onHelp, onAccount, onWing }: Props) {
   const [note, setNote] = useState(false);
   const [book, setBook] = useState(false);
   // A wing tapped in the list (Cat, Dec 10: the house is the portal): its entrance lights up on the house, the house
@@ -120,7 +124,7 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
     };
     // A door whose film has played swings open on its room first, then the house leans in: about 1.5 s in all
     // (Cat's 2B, Dec 21). Your own door already stands open.
-    if (doorFilmDue(to) || where(to, here) === 'here') return lean();
+    if (doorFilmDue(to) || where(to, here, measured) === 'here') return lean();
     setSwinging(to);
     clearTimeout(timer.current);
     timer.current = setTimeout(lean, 950);
@@ -188,14 +192,14 @@ export function Maison({ here, account, name, onDoor, onHelp, onAccount, onWing 
               5B, Dec 10); the rest of the time the owner's house looks like everyone else's. */}
           {lit && <img className="maison-wing-layer" {...lc('wing entrance drawing', 0, 'wall')} src={`/rooms/wings/wing-${lit === 'menswear-style' ? 'menswear' : lit}.webp`} alt="" />}
           {STEPS.map((s) => {
-            const at = where(s.id, here);
+            const at = where(s.id, here, measured);
             if (at === 'ahead') return null;
             const [lx, ly] = fit(wide, [...LAMP[s.id], 0, 0]);
             return <span key={`lamp-${s.id}`} className={`maison-lamp ${at}`} {...lc(`${s.label} lamp`, 30, 'ceiling')} style={{ left: `${lx * 100}%`, top: `${ly * 100}%` }} aria-hidden="true" />;
           })}
           {STEPS.map((s) => {
             const [x, y, w, h] = fit(wide, DOOR[s.id]);
-            const at = where(s.id, here);
+            const at = where(s.id, here, measured);
             return (
               <button
                 key={s.id}
