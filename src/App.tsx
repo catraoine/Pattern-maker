@@ -76,6 +76,7 @@ import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lo
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, LookSet, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
+import { ExampleBody } from './ui/exampleBody';
 import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
@@ -935,6 +936,9 @@ export default function App() {
   };
   // Skipped measuring: say so on Style and Print (Cat's K1 Example Tag, 2026-10-18). Measure me drops the
   // example's numbers and opens measuring from the start.
+  // Nothing measured yet, only the example body's numbers: the house keeps Measure dark (Cat's pick, Dec 28). While any
+  // example number is still in the draft, the pages say "Example body" rather than "You", as the example tag does.
+  const exampleOnly = !!person.example?.length && Object.keys(measured).every((id) => person.example?.includes(id as MeasurementId));
   const exampleTag = !!person.example?.length && (
     <button type="button" className="example-tag" onClick={measureMe}>
       {/* On a phone's Style the note shares the name's line, so it shows as "Example body" (Cat's B, 2026-11-08). */}
@@ -1312,10 +1316,13 @@ export default function App() {
               <div className="steady-row">
                 {/* One back arrow, top left, everywhere, up one level (Cat's 3A, Dec 10): from a place to its chapter's
                     page, from a chapter's page to the house. Style's steps keep their own named back and hide this one
-                    (25-step-back.css). */}
-                <button type="button" className="steady-back" aria-label="Back" onClick={back}>
-                  ←
-                </button>
+                    (25-step-back.css). The bare house is the top, so it has none: Back there only went round in a loop
+                    (Cat's pick, Dec 28). A chapter page opened over the house keeps it. */}
+                {(step !== 'maison' || cover) && (
+                  <button type="button" className="steady-back" aria-label="Back" onClick={back}>
+                    ←
+                  </button>
+                )}
                 <nav aria-label="Steps" className="steps">
                   {STEPS.map((s) => {
                     // Choosing what to make is the start of styling, so Style is lit there, not Measure (cold read EE, Nov 24).
@@ -1415,6 +1422,7 @@ export default function App() {
           />
         )}
         <main className={cover ? 'main has-cover' : 'main'}>
+          <ExampleBody.Provider value={!!person.example?.length}>
           {cover && (
             <ChapterCover
               key={cover}
@@ -1714,6 +1722,7 @@ export default function App() {
           {step === 'maison' && (
             <Maison
               here={maisonHere}
+              measured={!exampleOnly}
               account={account}
               name={account.name.trim() ? owner : undefined}
               onDoor={(to) => {
@@ -2273,6 +2282,7 @@ export default function App() {
           )}
         </KeptCount.Provider>
           </Suspense>
+          </ExampleBody.Provider>
         </main>
       </div>
       </StartOver.Provider>
