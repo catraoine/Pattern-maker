@@ -34,3 +34,26 @@ Rules:
 - Payouts (Amazon Associates, Awin, CJ) go to the Maison Tracé chequing account, confirmed by Cat Oct 30.
 - CJ: one publisher account only. Its company ID is the one in CJ's own account emails to hello@
   (Oct 26). An older note with a different number was wrong.
+
+## Curated shop and Fabric Hall (planned Dec 29)
+
+Cat said yes to a curated shop inside the house (Dec 29). Plan: the Claude Doc "Affiliates: Curated shop and fabric
+store plan"; open picks on the shop plan option sheet. Owner: the Affiliates thread, with drawings from the Vault and
+Studio drawings thread.
+
+- **Studio tool table:** about 12 tools on the Studio work table, each with a card: what it is, the one thing you'd
+  miss without it (with its source), how to use it, the exact product and price at the shop on the date read, and the
+  commission line above Buy. Only tools Cat ticks as ones she'd stand behind; a card never says she uses a tool unless
+  she does. Tool links go to listings sold by Amazon or the maker's own store (fake shears are common).
+- **Fabric Hall:** a Vault room of bolts built over the same catalogue files as the Style fabric lists (nothing in
+  those lists changes). Tap a bolt to see the cloth fall, read what it suits, then "Style with this" opens Style on
+  the current pattern in that fabric.
+- **Recipe first:** only Fashion Fabrics Club states weight and drape; the script guesses both for Mood and NY
+  Designer Fabrics from the name. Every bolt shown in the Hall gets its own weight (g/m2, marked estimated if the shop
+  doesn't say), drape and stretch values, corrected true colour and a texture tile, checked in CLO for the first 20.
+- **Stock check:** a nightly check of every bolt shown in the Hall removes sold-out or removed fabric and turns off its
+  Buy link; a shop that can't be reached shows "check stock at the shop".
+- **Disclosure:** one line right above every Buy plus, if Cat picks it, a plaque at each room's door (Competition Act
+  and Ad Standards influencer disclosure guidelines in Canada, the FTC Endorsement Guides in the US).
+- **Timing:** planning and concept drawings now on spare capacity; building after the Jan 25 fit gate, aiming for the
+  tool table and the first wall at launch on Mar 18. Amazon Associates needs 3 sales by Apr 27 or the account closes.
