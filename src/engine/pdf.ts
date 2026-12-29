@@ -20,6 +20,7 @@ import * as fontData from './fontData';
 import type { Unit } from '../measurements';
 import { inCm, inInches } from '../units';
 import { type Lay, hideSqFt, layWords } from './layplan';
+import { needs } from './needList';
 import type { Flat } from './flat';
 import { DIAGRAMS, type Diagram, DiagramId, keyFor } from './diagrams';
 import { STITCH, shadeOf, sideFills } from './diagramColour';
@@ -1030,7 +1031,8 @@ function addLayPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', lay
     // Keep the heading and words on the page with their drawing.
     room(h + 90);
     label(lay.hide ? `LEATHER: ABOUT ${hideSqFt(lay)} SQ FT OF HIDE` : `${lay.fabric === 'lining' ? 'LINING' : lay.fabric === 'interlining' ? 'COUTIL' : 'FABRIC'}: ${lay.metres.toFixed(1)} M OF ${lay.width} CM WIDE`);
-    write(layWords(lay), 9.5, fonts.body, 0, 10);
+    // Said once: the lining's page repeated the fabric's lines word for word.
+    write(lay !== lays[0] && layWords(lay) === layWords(lays[0]) ? 'Lay it out the same way as the fabric.' : layWords(lay), 9.5, fonts.body, 0, 10);
     room(h + 24);
     const x0 = left;
     const y0 = st.y;
@@ -1251,7 +1253,14 @@ function addSewingPages(doc: PDFDocument, fonts: Fonts, paper: 'a4' | 'letter', 
     st.y -= 14;
   }
   label('YOU WILL NEED');
-  guide.notions.forEach((n) => write(`-  ${n}`, 10, fonts.body, 0, 1));
+  // The tools last, under their own word: the zip foot read as one more thing sewn in (tools walk, Dec 29).
+  const need = needs(guide.notions);
+  [...need.cloth, ...need.notions].forEach((n) => write(`-  ${n}`, 10, fonts.body, 0, 1));
+  if (need.tools.length) {
+    st.y -= 6;
+    write('Tools', 10, fonts.bodyMedium, 0, 1);
+    need.tools.forEach((n) => write(`-  ${n}`, 10, fonts.body, 0, 1));
+  }
   st.y -= 14;
   // One key for every drawing below, before the first of them, as on Print's list (EL cold read, Nov 27). The heading,
   // the key and the first step's heading and a row of drawings go over to a new page together.
