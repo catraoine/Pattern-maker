@@ -238,3 +238,43 @@ main .sizerun-count {
   align-items: center;
   flex-wrap: nowrap;
 }
+
+/* Cat's picks on the tools sheet (Dec 29: 1B 2B 3B). */
+
+/* 1B: a fold is a quiet line, not a heading. Extras for this pattern, More files and Shop wool read as the champagne
+   fold line that Print only some pieces already is. */
+main details.card:is(.extras, .more) > summary :is(.extras-title, h2),
+main button.shopwrap-q {
+  font: 500 15px/1.3 var(--sans) !important;
+  font-stretch: normal;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--gild);
+}
+
+/* 2B: small captions in sentence case like every other small label: Front and Back under a flat, the line under the
+   garment's description, and the names under the fabric and colour tiles (11 px there, so the longest still fit). */
+.techflat .flat-label {
+  font-family: var(--sans);
+  letter-spacing: 0;
+}
+main .env-foot {
+  font: 400 14px/1.3 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+main .style-panel :is(.swatch, .colourdot) > .card-name,
+main .style-panel .swatch-row :is(.swatch, .swatch.on) > .card-name {
+  font: 400 11px/1.25 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* 3B: on a laptop the cutting layout starts on the words' left edge, with Enlarge under its own corner. It was centred
+   in the page with its i far left and Enlarge far right. The phone is unchanged. */
+@media (min-width: 761px) {
+  main .lay-box {
+    width: 540px;
+    max-width: 100%;
+  }
+}
