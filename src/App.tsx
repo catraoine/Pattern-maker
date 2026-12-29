@@ -83,6 +83,8 @@ import { RoomSecrets } from './ui/RoomSecrets';
 import { openClosetAgain } from './ui/ClosetOpening';
 import { atHour } from './ui/roomHour';
 import { HouseGift } from './ui/HouseGift';
+import { WelcomeLetter } from './ui/WelcomeLetter';
+import { letterToShow, withoutLetter } from './welcomeLetter';
 import { NoteTag } from './ui/RoomNote';
 import { HowItWorks, HowLabel, type HowChapter } from './ui/HowItWorks';
 import { ArtNote } from './ui/ArtNote';
@@ -433,6 +435,12 @@ export default function App() {
     if (!access || holdingCode() || !testerFromLink(window.location.search)) return;
     window.history.replaceState(window.history.state, '', withoutTester(window.location.pathname, window.location.search, window.location.hash));
   }, [access, step]);
+  // A returning round 2 tester's own link carries a letter id after the # (src/welcomeLetter.ts): kept on this device until the letter
+  // has opened, and taken out of the address bar at once, so a link copied or shared from here doesn't carry it.
+  const [letterId] = useState(() => letterToShow(window.location.hash));
+  useEffect(() => {
+    if (new URLSearchParams(window.location.hash.replace(/^#/, '')).has('letter')) window.history.replaceState(window.history.state, '', withoutLetter(window.location.pathname, window.location.search, window.location.hash));
+  }, []);
   // Where Plans goes back to: the screen it was opened from.
   const [beforePlans, setBeforePlans] = useState<View>('account');
   const openPlans = () => {
@@ -1274,6 +1282,8 @@ export default function App() {
           onHandoff={(drawn) => setFormStart(drawn || comingBack ? 'drawn' : 'fresh')}
         />
       )}
+      {/* Once the tester is in and the opening has played, over the screen they would land on anyway. */}
+      <WelcomeLetter id={letterId} ready={access && !gated && !opening && !linkCheck.checking} />
       <FabricStyleOf.Provider value={fabricStyle}>
       <PointEditContext.Provider value={pointEditing}>
       {/* Not on a collection look just as it comes: the cold read EK (Nov 27) met it before changing anything, and it
