@@ -12,7 +12,6 @@ import { randomBytes } from 'node:crypto';
 import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { getStore } from '@netlify/blobs';
 import { cleanLetter, isLetterId, type Letter } from '../src/welcomeLetter';
 
 type Entry = Partial<Letter> & { id?: string };
@@ -84,8 +83,21 @@ if (!siteID || !token) {
 
 // The ids go back into the file before anything is written, so a link sent out always matches the file.
 writeFileSync(where, `${JSON.stringify(entries, null, 2)}\n`);
-const store = getStore({ name: 'welcome-letters', siteID, token });
-for (const { id, letter } of ready) await store.setJSON(id, letter);
+// Written with a plain request to the Blobs API, not the @netlify/blobs library: its setJSON first asks for a signed
+// address, which a personal access token is refused ("user does not have access", 401, release HN), while a direct PUT
+// with the same token works. The token goes in a header, never the address. 'site:' is the site-wide store the
+// welcome-letter function reads with getStore('welcome-letters').
+for (const { id, letter } of ready) {
+  const put = await fetch(`https://api.netlify.com/api/v1/blobs/${encodeURIComponent(siteID)}/site:welcome-letters/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify(letter),
+  });
+  if (!put.ok) {
+    console.error(`Writing ${letter.first}'s letter failed: ${put.status} ${await put.text()}. Letters before it were written; run this again to finish.`);
+    process.exit(1);
+  }
+}
 
 const site = process.env.SITE_URL ?? 'https://maisontrace.co';
 console.log(`Wrote ${ready.length} letters. Each tester's link (put the tester code in place of CODE):`);
