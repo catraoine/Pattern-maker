@@ -11,10 +11,14 @@ afterEach(() => setKnob('__noShFair', undefined));
 
 it('a sleeveless shift on a pear body keeps its shoulder seams smooth', () => {
   const shift = COLLECTION.find((l) => l.name === 'Blush Shift')!;
-  const dress = lookChoices(shift, PEAR as never);
-  const sew = () => drapeDesign({ garment: 'dress', saved: { dress } as never, fibre: 'wool' }, PEAR as never).quality?.problems ?? [];
-  expect(sew()).toEqual([]);
+  const look = lookChoices(shift, PEAR as never) as { bodice: { neckLower?: number } };
+  // The shift as it was on Dec 11, its crew at the house depth: the look's neck is cut 1 cm lower since Dec 28, and
+  // with that neck the unfaired seam no longer steps, so the old neck stays here as the case the fairing was made for.
+  const houseNeck = { ...look, bodice: { ...look.bodice, neckLower: undefined } };
+  const sew = (dress: unknown) => drapeDesign({ garment: 'dress', saved: { dress } as never, fibre: 'wool' }, PEAR as never).quality?.problems ?? [];
+  expect(sew(look)).toEqual([]);
+  expect(sew(houseNeck)).toEqual([]);
   // (Without the seam faired along itself, it is jagged, as it was.)
   setKnob('__noShFair', 1);
-  expect(sew().map((p) => `${p.check} ${p.part}`)).toContain('jagged Dress front shoulder');
+  expect(sew(houseNeck).map((p) => `${p.check} ${p.part}`)).toContain('jagged Dress front shoulder');
 }, 240_000);

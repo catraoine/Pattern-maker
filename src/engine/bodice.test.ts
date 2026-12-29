@@ -52,6 +52,20 @@ describe('bodice block', () => {
     }
   });
 
+  // Three round 1 sewers found the Blush Shift's crew too close at the throat (Cat picked 1 cm lower, Dec 28).
+  it("cuts a look's crew neck lower at the centre front by what the look asks, and nothing else with it", () => {
+    const top = (d: ReturnType<typeof draftBodice>, name: RegExp) => d.pieces.find((pc) => name.test(pc.name) && !pc.kind)!;
+    const cfNeck = (d: ReturnType<typeof draftBodice>) => Math.min(...top(d, /front/i).outline.points().filter((q) => Math.abs(q.x) < 0.01).map((q) => q.y));
+    const house = draftBodice(A, { sleeve: 'none' });
+    const lower = draftBodice(A, { sleeve: 'none', neckLower: 1 });
+    expect(cfNeck(lower) - cfNeck(house)).toBeCloseTo(1, 2);
+    expect(taggedLength(top(lower, /front/i).outline, 'neck')).toBeGreaterThan(taggedLength(top(house, /front/i).outline, 'neck') + 0.5);
+    expect(taggedLength(top(lower, /back/i).outline, 'neck')).toBeCloseTo(taggedLength(top(house, /back/i).outline, 'neck'), 2);
+    expect(lower.armhole).toBe(house.armhole);
+    // Another neckline picked on the look is cut at its own depth.
+    expect(cfNeck(draftBodice(A, { sleeve: 'none', neckline: 'scoop', neckLower: 1 }))).toBeCloseTo(cfNeck(draftBodice(A, { sleeve: 'none', neckline: 'scoop' })), 2);
+  });
+
   it('warns when the front length is shorter than the back length', () => {
     expect(draftBodice(B).warnings.join(' ')).toMatch(/re-measure/);
     expect(draftBodice(A).warnings).toEqual([]);
