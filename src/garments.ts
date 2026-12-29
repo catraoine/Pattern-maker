@@ -79,6 +79,8 @@ export interface BodiceChoices {
   shiftWaist?: 'shaped';
   /** A house look's own armhole, this many cm lower than the body's measurements draft it (engine/bodice.ts). */
   armholeLower?: number;
+  /** A house look's own neckline, this many cm lower at the centre front than the neckline's own depth (engine/bodice.ts). */
+  neckLower?: number;
   sides?: 'straight';
   pullOn?: boolean;
   hemTie?: 'drawstring';
