@@ -57,8 +57,9 @@ const WIDE_MARKS = Array.from({ length: 100 }, (_, i) => i + 1);
 /** On a phone the waitlist opens on the form at Begin's full size, then, once its lines are drawn, the waitlist slides
  *  up over its lower half, the way the measuring pages crop it (Cat's O2 Curtain Up, 2026-10-25). When it starts after
  *  the form begins, and how long it takes: as the form lands, not after a wait, so Join can be tapped about 4s in (house
- *  cold read, Dec 28: nothing to tap for 7s; Cat's 3A, Dec 29). */
-const CURTAIN_AT = { drawn: 300, fresh: 1300 };
+ *  cold read, Dec 28: nothing to tap for 7s; Cat's 3A, Dec 29). Handed over drawn it has landed; drawn fresh, its outline
+ *  takes 2.3s to come down (ContourForm). */
+const CURTAIN_AT = { drawn: 300, fresh: 2300 };
 const CURTAIN_MS = 1000;
 /** The line under Drafted to you, on the welcome and the waitlist (Cat, Dec 11). */
 const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
@@ -249,6 +250,19 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
   // went restarted the slide partway, so the form jerked back towards the middle (Dec 29).
   }, [formStart, straightIn]);
 
+  // The waitlist on a computer drawing its form fresh (the loading screen skipped): its words wait, solid, until the outline
+  // has come down (2.3s, ContourForm), so the form is still seen first (Cat, Dec 9).
+  useLayoutEffect(() => {
+    const el = hero.current;
+    if (!waitlist || formStart !== 'fresh' || !el || !matchMedia(SIDE_BY_SIDE).matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const words = [...(el.parentElement?.children ?? [])].filter((c) => c !== el) as HTMLElement[];
+    const rise: Keyframe[] = [{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 0, transform: 'translateY(18px)', offset: 0.85 }, { opacity: 1, offset: 0.9 }, { opacity: 1, transform: 'none' }];
+    const fades = words.map((c) => c.animate(rise, { duration: 2700, easing: 'linear', fill: 'backwards' }));
+    return () => fades.forEach((a) => a.cancel());
+  // Whether this is the waitlist, not its props, which are a new object on every redraw (see the slide above).
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- only whether there is a waitlist matters here
+  }, [formStart, !!waitlist]);
+
   // On a phone, Begin (and Carry on) draw the form as large as the waitlist does: at the room the words above leave,
   // cropped from the bottom where the button and the fine print sit, so the form is the same size whichever page
   // opens (Cat, Nov 29: "stay consistent with the larger size"; it had fitted the whole form above Begin, about a
@@ -297,11 +311,21 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
   }, [curtain, formStart]);
   // The form keeps the size it is first drawn at, the loading screen's paper too, while the frame shrinks round it and the
   // card rises over its lower half (Cat, Dec 28: "fade and shrink are weird"; Dec 29: "why is it so tiny").
+  // Measured again while the words are still down if the page changes size (a font arriving, the phone turned); once
+  // they are up a new size goes back to framing the form to its frame.
   useLayoutEffect(() => {
     const el = hero.current;
     const page = el?.closest('.welcome');
     if (!el || !page?.classList.contains('curtain-down')) return;
     el.dataset.seen = String(el.clientHeight);
+    let wide = window.innerWidth;
+    const onResize = () => {
+      if (page.classList.contains('curtain-down')) el.dataset.seen = String(el.clientHeight);
+      else if (window.innerWidth !== wide) delete el.dataset.seen;
+      wide = window.innerWidth;
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
   useLayoutEffect(() => {
     const el = hero.current;

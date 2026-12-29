@@ -308,6 +308,11 @@ html[data-welcome='wall'] .waitlist-page .waitlist-email input::placeholder {
   html[data-welcome='wall'] .waitlist-page .welcome-card {
     isolation: isolate;
   }
+  /* The form's stand still reaches down past the card; the page doesn't scroll for it. */
+  html[data-welcome='wall'] .welcome.waitlist-page {
+    overflow-x: visible;
+    overflow-y: clip;
+  }
 }
 @keyframes words-float-up {
   from {

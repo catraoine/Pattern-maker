@@ -436,7 +436,9 @@ export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
   const d = drawnAs.get(canvas);
   if (d && Math.abs(d.w - w) < 1 && Math.abs(d.h - h) < 1) return { S: d.S, wy: d.wy };
   const whole = showsWholeIn(canvas, h);
-  const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : canvas.parentElement?.clientHeight);
+  const held = Number(canvas.parentElement?.dataset.seen);
+  const seen = held > 0 ? held : canvas.parentElement?.clientHeight;
+  const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : seen);
   return { S, wy };
 }
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {
