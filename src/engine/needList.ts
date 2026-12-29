@@ -4,8 +4,9 @@
 
 type Needs = { cloth: string[]; notions: string[]; tools: string[] };
 
-/** A length of cloth or lining to buy: "1.1 m of wool, 140 cm wide". Trims and tapes are lengths too, but have no width. */
-const CLOTH = /^[\d.]+ m of .*\b\d+ cm wide\b/;
+/** A length of cloth or lining to buy: "1.1 m of wool, 140 cm wide". Tape, elastic and binding are lengths with a
+ *  width too ("1.2 m of 2 cm wide bias binding"), but narrow, and their width comes before their name. */
+const CLOTH = /^[\d.]+ m of [^,]+, \d{2,3} cm wide\b/;
 /** Something you use rather than sew in. */
 const TOOL = /\bzip foot\b|\bloop turner\b/i;
 
@@ -15,5 +16,8 @@ export function needs(list: string[]): Needs {
   return { cloth, tools, notions: list.filter((n) => !cloth.includes(n) && !tools.includes(n)) };
 }
 
-/** A fabric note the steps repeat word for word is left to the steps ("Cut: ..." is a sheer's own cutting step). */
-export const saidInSteps = (line: string, steps: { text: string }[]) => /^(Before cutting|Cut): /.test(line) && steps.some((s) => s.text.includes(line.slice(line.indexOf(': ') + 2)));
+/** A cutting note that a cutting step repeats word for word is left to that step, which Cut it shows under Cut and
+ *  mark ("Cut: ..." is a sheer's own "How to cut the sheer"). Only cutting steps: "Before cutting" is said again by the
+ *  first step, but Cut it doesn't show that one. */
+export const saidInCutting = (line: string, steps: { title: string; text: string }[]) =>
+  /^Cut: /.test(line) && steps.some((s) => /^(how to )?cut\b/i.test(s.title) && s.text.includes(line.slice(line.indexOf(': ') + 2)));

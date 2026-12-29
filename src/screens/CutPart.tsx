@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react';
 import { DropMenu } from '../ui/DropMenu';
-import { needs, saidInSteps } from '../engine/needList';
+import { needs, saidInCutting } from '../engine/needList';
 import { type FabricWidth, Lay, layAmount, layWords, widthWords, widthsLike } from '../engine/layplan';
 import { LayPlanView } from '../ui/LayPlanView';
 import { LayEnlarge } from '../ui/LayEnlarge';
@@ -64,7 +64,7 @@ export function CutPart({ made, title, garment, finish, onFinish, style, onEditF
   // three times between Cut it and Sew it).
   // Nor the cutting words a step under Cut and mark says again (tools walk, Dec 29).
   const need = needs(guide?.notions ?? []);
-  const fabricLines = [...need.cloth, ...(guide?.fabric ?? []).filter((l) => !(tester && !imported && l.startsWith('Sewing in muslin')) && !saidInSteps(l, guide?.steps ?? []))];
+  const fabricLines = [...need.cloth, ...(guide?.fabric ?? []).filter((l) => !(tester && !imported && l.startsWith('Sewing in muslin')) && !saidInCutting(l, guide?.steps ?? []))];
   // The fabric's width and whether it has a pile: what the fabric is, so they sit in Your fabric with its name, one
   // fabric section; under Cutting layout they read as a second fabric choice beside "Not chosen yet" (Cat, Dec 11:
   // "one fabric section, not two contradicting controls"). A pattern read from a file has no Your fabric: there they stay
