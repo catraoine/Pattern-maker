@@ -71,7 +71,7 @@ export function withSheerTop(g: SewingGuide, d: Pick<BodiceDraft, 'peplum' | 'zi
     switch (st.title) {
       case 'Neaten the edges':
         // Nothing is overlocked in a sheer: each seam encloses its own edges as it is sewn.
-        steps.push({ title: 'Sew French seams', text: `Every seam shows through a sheer, so none is overlocked: each one is sewn as a French seam, which leaves a neat 0.6 cm fold inside, its raw edges shut in. ${FRENCH(seam)}. Test one on scraps first, with a fine needle and a short stitch.` });
+        steps.push({ title: 'Sew French seams', text: `Every seam shows through a sheer, so none is overlocked: each one is sewn as a French seam, which leaves a neat 0.6 cm fold inside, its raw edges shut in. Test one on scraps first, with a fine needle and a short stitch. ${FRENCH(seam)}.` });
         break;
       case 'Sew the princess seams':
         steps.push({

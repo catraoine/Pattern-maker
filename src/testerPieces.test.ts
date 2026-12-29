@@ -126,17 +126,17 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
   it('lists no interfacing, which no step uses, and says the sheer is cut single layer in place of folding', () => {
     expect(p.guide.notions.join(' | ')).not.toMatch(/interfacing/);
     expect(p.guide.steps.some((s) => /interfac/i.test(s.text))).toBe(false);
-    expect(step(p, 'Cut the sheer')).toContain('Trace each piece marked "on fold" out whole first');
+    expect(step(p, 'How to cut the sheer')).toContain('Trace each piece marked "on fold" out whole first');
   });
 
   // The release walk (Dec 2): the sheer's step said to cut it in a single layer, and the next one to fold it in half.
   it('never asks for the sheer folded once it is cut single layer', () => {
-    const at = p.guide.steps.findIndex((s) => s.title === 'Cut the sheer');
+    const at = p.guide.steps.findIndex((s) => s.title === 'How to cut the sheer');
     for (const s of p.guide.steps.slice(at + 1)) expect(s.text, s.title).not.toMatch(/\bfold the (rest of the )?fabric\b/i);
     expect(step(p, 'Cut out')).toMatch(/^Keep the fabric single layer, as in the step before/);
     // Nor does it place pieces on a fold or on both layers (release walk, Dec 3).
     expect(step(p, 'Cut out')).not.toMatch(/\bon the fold\b|\bboth layers\b/i);
-    expect(step(p, 'Cut the sheer')).not.toMatch(/\bon the fold\b|\bboth layers\b/i);
+    expect(step(p, 'How to cut the sheer')).not.toMatch(/\bon the fold\b|\bboth layers\b/i);
     // Its layout is drawn opened out, with words for a single layer: drawn folded, it showed a FOLD and said "Fold the
     // fabric in half", in the app and the booklet (release walk, Dec 3).
     const self = p.lays.find((l) => l.fabric === 'self')!;
@@ -416,7 +416,7 @@ describe('sewing in muslin', () => {
     expect(line('chocolate-barrel')).not.toContain('pin the fronts closed');
     expect(line('chocolate-barrel')).toContain('the buttonhole and button (pin the opening closed where it buttons)');
     expect(line('black-vest')).not.toContain('the buttonhole and button (');
-    if (/press cloth/i.test(steps('black-pleated-skirt'))) expect(line('black-pleated-skirt')).toContain('the press cloth (press the muslin directly, with steam)');
+    if (/press cloth/i.test(steps('black-pleated-skirt'))) expect(line('black-pleated-skirt')).toContain('eave out the press cloth: press the muslin directly, with steam.');
   });
   // Two lengths that add up in cm needn't in inches (1 cm then 3 cm read 3/8 + 1-1/8 on a 1-5/8 in allowance): the hems
   // turn up the rest of the allowance, or halves of it (DO walk, Nov 20).
@@ -680,9 +680,9 @@ describe('tester pieces: how the steps read', () => {
     const p = made('ivory-slip', body);
     expect(step(p, 'Bind the neckline')).toContain('starting at a shoulder seam, all the way round');
     expect(step(p, 'Bind the neckline')).not.toContain('extra at each end');
-    expect(step(p, 'Cut the satin')).toContain('right side up');
+    expect(step(p, 'How to cut the satin')).toContain('right side up');
     expect(step(p, 'Cut out')).toContain('right side up');
-    expect(step(p, 'Cut the satin')).not.toContain('side down');
+    expect(step(p, 'How to cut the satin')).not.toContain('side down');
   });
 
   it("says left and right on the trousers are as worn, and stitches the front pleat for its first centimetres, not at a distance", () => {
