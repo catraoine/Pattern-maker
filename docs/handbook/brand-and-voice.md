@@ -27,6 +27,23 @@
 - No middle dots ("·") as separators on screen (Cat, Nov 28: they read as AI). Write "Knee, 62 cm", "Mood Fabrics" then the price on its own line, "Shop lace" with no count. The printed pattern still uses them in piece labels until Cat decides that part.
 - Never promote on r/sewing or r/femalefashionadvice (they ban it).
 
+## Voice (Dec 29)
+
+Cat's picks on the House voice sheet (Dec 29: 1A 2A 3A 4B 5A 6A), on top of the rules she had already given. Every department that writes for a reader follows it; the email and community writing playbook keeps the detail for emails.
+
+- **In one line:** "Plain, warm, exact." Maison Tracé sounds like one person, a designer who knows her craft and talks plainly to someone she is glad to have there.
+- **Who speaks:** in the app the house speaks, as "we" ("We'll email you when printing by post opens."). In letters, emails and replies Cat speaks, as "I", never "we", "us" or "our" (Nov 26).
+- **Plain:** everyday words, the way Cat talks. Nothing opens big (Dec 17). No conversational colons (Nov 25, Dec 9). No punchy closers or tidy three-beat lines, which read as AI (Dec 17).
+- **Warm by being specific:** one true line, and the change is the thanks. Name what the person did or said, say what changed because of it, thank them once. No sweet line that could go to anyone, and no stock opener or closer repeated from letter to letter ("so lovely to have you back", "I can't wait to see").
+- **Exact:** the sewing room's real words used correctly (toile, grain, dart) and the number. No app internals, codes, colour names for pieces, or anything about the reader's body.
+- **Quietly sure:** say it once and stop. Thank people for criticism and never defend the design (Nov 27). No hype and no reassurance lines.
+- **Honest:** "changed", not "fixed", until someone has sewn it; "not decided yet" when that is true. Never a feeling, sight or action Cat has not had (Nov 25). No fake relating (Dec 17).
+- **Exclamation marks:** at most one in a message, and only for real good news.
+- **Sign-off:** letters inside the app are signed Cat with the white heart (Cat, Dec 28: "just sign Cat" and the heart, "no warmly"). Emails keep "Warmly, Cat". The white heart is the only emoji anywhere (no emoji, Oct 30).
+- **Social captions:** the app's own words ("What would you like to make?"), not written hooks (Cat, Dec 16: "cheesy and cringe").
+- **Turned back by Cat, never reuse:** "that led to a real change" (say the change itself), "I've written the steps out for you this time" (say where the help is), cosy "with me" phrases ("ai sleazy. Be more plain", Dec 28), "thanks for the nudge", "rang true for me", "that's the part I love", "I'm curious too". A line fails when it performs a feeling instead of stating a fact.
+- **Test set:** `brand-voice/test-set.md` in project files holds real lines, good and turned back. Any new style of draft is read against it first, and every line Cat turns back is added the same day.
+
 ## Naming (Oct 29)
 
 - **The Maison** (Dec 9, Cat: "Ok agreed") = the proper name of the house drawn on the wall, the house the chapter films walk through. It is used only in a few special spots, such as the welcome film and "Welcome back to the Maison". Instructions, buttons and labels keep plain "house" and "room" ("the house films", "go into the room"). Maison is not fully translated anywhere: people know it. Tracé is explained where it helps (traced, drafted to you).
