@@ -41,7 +41,7 @@ Cat said yes to a curated shop inside the house (Dec 29). Plan: the Claude Doc "
 store plan"; open picks on the shop plan option sheet. Owner: the Affiliates thread, with drawings from the Vault and
 Studio drawings thread.
 
-- **Studio tool table and cabinet wall (Cat's picks Dec 29, 1A 2A 3A 4A 5B 6A 7A):** 25 tools to start on the Studio work table, a lacquer cabinet wall of drawers for buttons, threads and notions, sewing machines and pattern projectors featured, and a tap that opens the whole shop as a plain list. The tools sit, each with a card: what it is, the one thing you'd
+- **Studio tool table and cabinet wall (Cat's picks Dec 29, 1A 2A 3A 4A 5B 6A 7A):** 25 tools to start on the Studio work table, a lacquer cabinet wall of drawers for buttons, threads and notions, sewing machines and pattern projectors featured, and a tap that opens the whole shop as a plain list. Each tool has a card: what it is, the one thing you'd
   miss without it (with its source), how to use it, the exact product and price at the shop on the date read, and the
   commission line above Buy. Only tools Cat ticks as ones she'd stand behind; a card never says she uses a tool unless
   she does. Tool links go to listings sold by Amazon or the maker's own store (fake shears are common).
