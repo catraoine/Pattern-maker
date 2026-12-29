@@ -33,6 +33,9 @@ const DRAWN: Record<string, string[]> = {
   'blush-shift': ['Sew the bust and waist darts', 'Put in the zip', 'Line the neck and armholes', 'Finish the lining at the zip', 'Hem the dress', 'Hem the lining'],
   'black-pleated-skirt': ['Put in the zip', 'Fold and press the pleats', 'Stitch the pleats down'],
   'ice-peplum': ['Sew French seams', 'Make the rouleau loops', 'Close the back with buttons and loops'],
+  // Drawn Dec 29 (vestSlipFrames.ts).
+  'black-vest': ['Make the welt pockets'],
+  'ivory-slip': ['Stay the neckline and armholes', 'Bind the neckline', 'Hem'],
 };
 
 describe('close-up drawings follow the words', () => {
