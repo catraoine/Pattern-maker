@@ -804,6 +804,31 @@ function buildDraped(
       }
     }
   }
+  // (And a little further out round the top of the shoulder by the neck, easing back over a few cm: there the drawn form
+  // turns up into its neck more steeply than the body the cloth settled on, and on a sleeveless shift it came through
+  // the cloth beside the neckline as white flicks, Dec 30.)
+  const NECK_LIFT = knobs().__neckLift ?? 0.7;
+  const NECK_EASE = 4;
+  if (NECK_LIFT) {
+    for (const p of d.panels) {
+      if (p.role === 'sleeve' || p.collar || p.hidden) continue;
+      const n = p.uv.length / 2;
+      let top = Infinity;
+      for (let i = 0; i < n; i++) top = Math.min(top, d.pos[(p.base + i) * 3 + 1]);
+      // Only a piece reaching the shoulders (a skirt's top is the waist, which takes no more lift).
+      if (top > -30) continue;
+      const seeds: number[] = [];
+      for (let i = 0; i < n; i++) if (d.pos[(p.base + i) * 3 + 1] < top + 1.5) seeds.push(p.base + i);
+      for (let i = 0; i < n; i++) {
+        const g = p.base + i;
+        let m = Infinity;
+        for (const s of seeds) m = Math.min(m, Math.hypot(d.pos[g * 3] - d.pos[s * 3], d.pos[g * 3 + 1] - d.pos[s * 3 + 1], d.pos[g * 3 + 2] - d.pos[s * 3 + 2]));
+        if (m >= NECK_EASE) continue;
+        const e = m / NECK_EASE;
+        armLift[g] = Math.max(armLift[g], NECK_LIFT * (1 - e * e * (3 - 2 * e)));
+      }
+    }
+  }
   // (A tailored collar's fall a cm further out still: laid close on the sim's body, it went in under the drawn form's
   // fuller neck and shoulders, so from the side only its stand showed, a wall with a ragged top, Cat Nov 8.)
   const FALL_LIFT = knobs().__fallLift ?? 1;
@@ -1190,15 +1215,36 @@ function buildDraped(
       // only with its own side: their light differed, and down a shift's back each waist dart drew as a hard edge of
       // shadow from the shoulder blade to the waist (Dec 30). Points of a piece lying together take one normal.
       if (!knobs().__noDartWeld) {
+        // (Points within a millimetre, cm as the drape is: a grid of 1 mm cells, each point checked against its own
+        // and the neighbouring cells, so two points either side of a cell's wall still meet.)
+        const at = (i: number, k: number) => d.pos[(p.base + i) * 3 + k];
+        const cellOf = (i: number) => [0, 1, 2].map((k) => Math.floor(at(i, k) * 10));
         const cell = new Map<string, number[]>();
-        const key = (i: number) => `${Math.round(d.pos[(p.base + i) * 3] * 10)},${Math.round(d.pos[(p.base + i) * 3 + 1] * 10)},${Math.round(d.pos[(p.base + i) * 3 + 2] * 10)}`;
         for (let i = 0; i < n; i++) {
-          const k = key(i);
+          const k = cellOf(i).join(',');
           const list = cell.get(k);
           if (list) list.push(i);
           else cell.set(k, [i]);
         }
-        for (const list of cell.values()) {
+        const root = Array.from({ length: n }, (_, i) => i);
+        const find = (i: number): number => (root[i] === i ? i : (root[i] = find(root[i])));
+        for (let i = 0; i < n; i++) {
+          const [cx, cy, cz] = cellOf(i);
+          for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+            for (const j of cell.get(`${cx + dx},${cy + dy},${cz + dz}`) ?? []) {
+              if (j <= i || Math.hypot(at(i, 0) - at(j, 0), at(i, 1) - at(j, 1), at(i, 2) - at(j, 2)) > 0.1) continue;
+              root[find(j)] = find(i);
+            }
+          }
+        }
+        const group = new Map<number, number[]>();
+        for (let i = 0; i < n; i++) {
+          const r = find(i);
+          const list = group.get(r);
+          if (list) list.push(i);
+          else group.set(r, [i]);
+        }
+        for (const list of group.values()) {
           if (list.length < 2) continue;
           let x = 0, y = 0, z = 0;
           for (const i of list) {
@@ -1217,8 +1263,10 @@ function buildDraped(
       }
       // A piece sewn on a coarse mesh (a full circle skirt) drawn on a finer one, so it turns smoothly close up (see
       // allRoundRefine.ts). Not in the Fit map, whose colours are the sewn points' own, nor a sleeve, collar or turned
-      // piece, whose bands and folds are laid on their own points.
-      const fine = !fit && !knobs().__noRefine && p.role !== 'sleeve' && !p.collar && !p.turned?.some((v) => v) && meshSpacing(p.uv, p.tris) > (knobs().__refineCm ?? 2) ? refined(g, idx) : undefined;
+      // piece, whose bands and folds are laid on their own points. A collar with no fold (a neck ruffle, a stand) is drawn
+      // finer at any spacing: gathered on its own mesh, the Ice Peplum's ruffle drew its waves as sharp points, Dec 30.
+      const plainCollar = p.collar && !p.turned?.some((v) => v) && !knobs().__noCollarRefine;
+      const fine = !fit && !knobs().__noRefine && p.role !== 'sleeve' && (plainCollar || (!p.collar && !p.turned?.some((v) => v) && meshSpacing(p.uv, p.tris) > (knobs().__refineCm ?? 2))) ? refined(g, idx) : undefined;
       const G = fine?.g ?? g;
       const I = fine?.idx ?? idx;
       // A new point is on a seam where both the points it lies between are.
