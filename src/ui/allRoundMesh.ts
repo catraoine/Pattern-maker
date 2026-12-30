@@ -810,24 +810,31 @@ function buildDraped(
   const NECK_LIFT = knobs().__neckLift ?? 0.7;
   const NECK_EASE = 4;
   if (NECK_LIFT) {
+    // The neck points: the top of each piece reaching the shoulders, near the neck (a princess side's top is at the
+    // armhole, not the neck). The lift is then measured from them on every piece alike, so pieces sewn together rise
+    // together: measured on each piece from its own top, a princess seam opened at the shoulder as a pale slit.
+    const seeds: number[] = [];
     for (const p of d.panels) {
       if (p.role === 'sleeve' || p.collar || p.hidden) continue;
       const n = p.uv.length / 2;
       let top = Infinity;
       for (let i = 0; i < n; i++) top = Math.min(top, d.pos[(p.base + i) * 3 + 1]);
-      // Only a piece reaching the shoulders (a skirt's top is the waist, which takes no more lift).
+      // (Only a piece reaching the shoulders: a skirt's top is the waist, which takes no more lift.)
       if (top > -30) continue;
-      const seeds: number[] = [];
-      for (let i = 0; i < n; i++) if (d.pos[(p.base + i) * 3 + 1] < top + 1.5) seeds.push(p.base + i);
-      for (let i = 0; i < n; i++) {
-        const g = p.base + i;
-        let m = Infinity;
-        for (const s of seeds) m = Math.min(m, Math.hypot(d.pos[g * 3] - d.pos[s * 3], d.pos[g * 3 + 1] - d.pos[s * 3 + 1], d.pos[g * 3 + 2] - d.pos[s * 3 + 2]));
-        if (m >= NECK_EASE) continue;
-        const e = m / NECK_EASE;
-        armLift[g] = Math.max(armLift[g], NECK_LIFT * (1 - e * e * (3 - 2 * e)));
-      }
+      for (let i = 0; i < n; i++) if (d.pos[(p.base + i) * 3 + 1] < top + 1.5 && Math.abs(d.pos[(p.base + i) * 3]) < 10) seeds.push(p.base + i);
     }
+    if (seeds.length)
+      for (const p of d.panels) {
+        if (p.role === 'sleeve' || p.collar || p.hidden) continue;
+        for (let i = 0; i < p.uv.length / 2; i++) {
+          const g = p.base + i;
+          let m = Infinity;
+          for (const s of seeds) m = Math.min(m, Math.hypot(d.pos[g * 3] - d.pos[s * 3], d.pos[g * 3 + 1] - d.pos[s * 3 + 1], d.pos[g * 3 + 2] - d.pos[s * 3 + 2]));
+          if (m >= NECK_EASE) continue;
+          const e = m / NECK_EASE;
+          armLift[g] = Math.max(armLift[g], NECK_LIFT * (1 - e * e * (3 - 2 * e)));
+        }
+      }
   }
   // (A tailored collar's fall a cm further out still: laid close on the sim's body, it went in under the drawn form's
   // fuller neck and shoulders, so from the side only its stand showed, a wall with a ragged top, Cat Nov 8.)
