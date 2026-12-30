@@ -505,7 +505,7 @@ export function cutTop(d: BodiceDraft, s: BodiceStyle & { neckline: TopNeckline 
     labels: label(p(fx, (Math.max(C.y, fTopAt(fx)) + fBottom) / 2), 'BODICE FRONT', front.cut),
     notches: [...fc.piece.notches, ...(straps ? [strapNotch(strapF)] : [])],
     draft: fc.piece.draft && { ...fc.piece.draft, points: [...fc.piece.draft.points, ...pointsF] },
-    meta: { ...front.meta, ...(kind === 'strapless' || kind === 'halter' ? {} : { pointedAtCentre: ['neck'] }) },
+    meta: { ...front.meta, ...(kind === 'strapless' || kind === 'halter' ? {} : { pointedAtCentre: ['neck'] }), ...(kind === 'halter' ? { halter: true } : {}) },
   };
   const backPc: Piece = {
     ...backPiece,
@@ -647,7 +647,9 @@ function boneMarks(pc: Piece, line: P[], text: string): Piece {
   if (rotate <= -90) rotate += 180;
   const ring = pc.outline.points(4);
   const at = inward([lerp(mid[0], mid[mid.length - 1], 0.5), mid[mid.length - 1]], 0.8, ring)[0];
-  return { ...pc, lines: [...pc.lines, ...lines], labels: [...pc.labels, { at, text, size: 0.55, rotate }] };
+  // (Each bone's line kept on the piece as well, so All round can draw its channel where the pattern puts it.)
+  const bones = [...((pc.meta.bones as P[][] | undefined) ?? []), line];
+  return { ...pc, lines: [...pc.lines, ...lines], labels: [...pc.labels, { at, text, size: 0.55, rotate }], meta: { ...pc.meta, bones } };
 }
 
 /** Split a top piece at x along a straight princess line through `pivot`, the top taken in by `grip`. */

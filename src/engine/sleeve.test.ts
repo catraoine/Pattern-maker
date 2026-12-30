@@ -285,6 +285,26 @@ describe('gigot sleeves', () => {
       expect(d.profile![1].at - up, `${volume} elbow`).toBeGreaterThan(plain.capHeight + 10);
     }
   });
+  // Its underseams round the elbow, where the head meets the fitted forearm (open findings ED4, Dec 29): run in as two
+  // straight lines they turned there in a hard corner, a point on the sleeve and in All round.
+  it('rounds its elbow, with no corner down either underseam', () => {
+    for (const volume of [1.5, 1.9, 2.3, 2.8]) {
+      const d = draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume });
+      const { pts, tags } = d.pieces[0].outline.taggedPoints(24);
+      for (const tag of ['sleeve-front', 'sleeve-back']) {
+        const on = pts.filter((_, i) => tags[i] === tag || tags[(i + pts.length - 1) % pts.length] === tag);
+        let worst = 0;
+        for (let i = 1; i < on.length - 1; i++) {
+          const a = Math.atan2(on[i].y - on[i - 1].y, on[i].x - on[i - 1].x);
+          const c = Math.atan2(on[i + 1].y - on[i].y, on[i + 1].x - on[i].x);
+          const turn = Math.abs((((c - a) * 180) / Math.PI + 540) % 360 - 180);
+          if (Math.hypot(on[i].x - on[i - 1].x, on[i].y - on[i - 1].y) > 0.05) worst = Math.max(worst, turn);
+        }
+        expect(worst, `${volume} ${tag}`).toBeLessThan(6);
+      }
+      expect(run(d.pieces[0], 'sleeve-front'), `${volume}`).toBeCloseTo(run(d.pieces[0], 'sleeve-back'), 0);
+    }
+  });
   it('grows with the volume set on the From history dial, to no more than its limit', () => {
     const at = (volume: number) => draftSleeve(b, arms, { ...style, length: 'long', shape: 'gigot', fit: 'regular', volume });
     const [subtle, era, bold, runway, past] = [1.5, 1.9, 2.3, 2.8, 9].map(at);

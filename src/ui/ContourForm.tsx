@@ -420,7 +420,13 @@ const showsWholeIn = (canvas: HTMLElement, h: number) => {
 };
 const showsWhole = (canvas: HTMLCanvasElement) => showsWholeIn(canvas, canvas.clientHeight);
 /** How much of the welcome's picture is in view where its frame crops it (a phone); nothing where it all shows. */
-const heightInView = (canvas: HTMLCanvasElement) => (showsWhole(canvas) ? undefined : canvas.parentElement?.clientHeight);
+const heightInView = (canvas: HTMLCanvasElement) => {
+  if (showsWhole(canvas)) return undefined;
+  // Where the waitlist's words rise over the form, the frame shrinks round it but the form keeps the size it was drawn
+  // at: sized to the shrinking frame, it shrank as the card came up (Cat, Dec 28: "fade and shrink are weird").
+  const held = Number(canvas.parentElement?.dataset.seen);
+  return held > 0 ? held : canvas.parentElement?.clientHeight;
+};
 /** The welcome form's scale and waist height on its own canvas as it stands on the page, for the film's opening, whose
  *  form starts exactly on it. */
 export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
@@ -430,7 +436,9 @@ export function welcomeFormOn(canvas: HTMLElement, w: number, h: number) {
   const d = drawnAs.get(canvas);
   if (d && Math.abs(d.w - w) < 1 && Math.abs(d.h - h) < 1) return { S: d.S, wy: d.wy };
   const whole = showsWholeIn(canvas, h);
-  const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : canvas.parentElement?.clientHeight);
+  const held = Number(canvas.parentElement?.dataset.seen);
+  const seen = held > 0 ? held : canvas.parentElement?.clientHeight;
+  const { S, wy } = welcomeLayout(w, h, false, whole, whole ? undefined : seen);
   return { S, wy };
 }
 function draw(g: CanvasRenderingContext2D, w: number, h: number, t: number, drawn: boolean) {

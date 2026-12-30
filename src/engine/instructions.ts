@@ -1,5 +1,6 @@
 // Plain-language sewing steps for the drafted skirt and bodice, shown in the app and added to the end of the PDF.
 // Keep to plain ASCII punctuation: the PDF uses a standard font without curly quotes.
+import { gigotNet, isGigot, withGigotSupport } from './gigotGuide';
 import { DART_POINT, INVISIBLE_ZIP_LAY, INVISIBLE_ZIP_LAY_WAIST, SEAM_BELOW_ZIP, boundAllRound } from './stepWords';
 import { longBandInterfacing, curvedBandOf } from './finishing';
 import { buttonFrontSteps, yokeSteps } from './skirtFront';
@@ -667,7 +668,7 @@ function bodiceSteps(draft: BodiceDraft, _style: { length: BodiceLength }, fabri
               text: 'Turn the lining centre back edges under and slip-stitch them to the zip tape, clear of the teeth.',
             },
           ]),
-    ...(sleeve ? sleeveSteps(sleeve, seam, curve, edges === 'lined') : []),
+    ...(sleeve ? withGigotSupport(sleeveSteps(sleeve, seam, curve, edges === 'lined'), sleeve) : []),
     {
       title: 'Hem',
       text: isShaped(draft.hem)
@@ -691,6 +692,7 @@ function bodiceSteps(draft: BodiceDraft, _style: { length: BodiceLength }, fabri
       ...(edges === 'lined' ? [`${(finish.liningM ?? fabricM).toFixed(1)} m of lining, ${finish.width ?? 140} cm wide`] : []),
       'Hook and eye',
       ...cuffNotions(sleeve?.cuff),
+      ...(sleeve && isGigot(sleeve) ? [gigotNet(sleeve)] : []),
       'Matching thread',
     ],
     steps,

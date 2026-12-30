@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HP** (Dec 29, Cat's 7:45 am "Ship"): the laptop cutting layout back at full size on the left edge (finding HO1), Blush Shifts saved before HN keep the look's name, resize again and take the lower neck (Cat's yes Dec 29), and the owner-only gift card says "on your form". On top of HO. Rollback = release HO. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HS** (Dec 29, Cat's 6:32 pm "Ship"): All round close up shows a boned bodice's boning channels where the pattern puts each bone (drawing only), and the decisions log line on the festival film's dollhouse door. On top of HR. Rollback = release HR. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
