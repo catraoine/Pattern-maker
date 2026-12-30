@@ -1186,6 +1186,35 @@ function buildDraped(
           });
           nrm.set(nx);
         }
+      // The two legs of a dart, sewn together, are two rows of the piece's own points lying in one place, each softened
+      // only with its own side: their light differed, and down a shift's back each waist dart drew as a hard edge of
+      // shadow from the shoulder blade to the waist (Dec 30). Points of a piece lying together take one normal.
+      if (!knobs().__noDartWeld) {
+        const cell = new Map<string, number[]>();
+        const key = (i: number) => `${Math.round(d.pos[(p.base + i) * 3] * 10)},${Math.round(d.pos[(p.base + i) * 3 + 1] * 10)},${Math.round(d.pos[(p.base + i) * 3 + 2] * 10)}`;
+        for (let i = 0; i < n; i++) {
+          const k = key(i);
+          const list = cell.get(k);
+          if (list) list.push(i);
+          else cell.set(k, [i]);
+        }
+        for (const list of cell.values()) {
+          if (list.length < 2) continue;
+          let x = 0, y = 0, z = 0;
+          for (const i of list) {
+            x += nrm[i * 3];
+            y += nrm[i * 3 + 1];
+            z += nrm[i * 3 + 2];
+          }
+          const l = Math.hypot(x, y, z);
+          if (l < 1e-6) continue;
+          for (const i of list) {
+            nrm[i * 3] = x / l;
+            nrm[i * 3 + 1] = y / l;
+            nrm[i * 3 + 2] = z / l;
+          }
+        }
+      }
       // A piece sewn on a coarse mesh (a full circle skirt) drawn on a finer one, so it turns smoothly close up (see
       // allRoundRefine.ts). Not in the Fit map, whose colours are the sewn points' own, nor a sleeve, collar or turned
       // piece, whose bands and folds are laid on their own points.
