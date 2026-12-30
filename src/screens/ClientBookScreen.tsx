@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Account, Person, addNote, addPhoto, newId, personName, removeNote, removePhoto, SavedPattern } from '../account';
-import { BODICE_FIELDS, SKIRT_FIELDS, TROUSERS_FIELDS, Unit } from '../measurements';
+import { BODICE_FIELDS, LOW_WAIST, SKIRT_FIELDS, TROUSERS_FIELDS, Unit } from '../measurements';
 import { describeFitting, versionsOf } from '../engine/fitting';
 import { describePattern } from './describe';
 import { deletePhoto, getPhoto, putPhoto, shrink } from '../photoStore';
@@ -24,7 +24,7 @@ interface Props {
   simple?: boolean;
 }
 
-const FIELDS = [...SKIRT_FIELDS, ...TROUSERS_FIELDS, ...BODICE_FIELDS].filter((f, i, all) => all.findIndex((g) => g.id === f.id) === i);
+const FIELDS = [...SKIRT_FIELDS, LOW_WAIST, ...TROUSERS_FIELDS, ...BODICE_FIELDS].filter((f, i, all) => all.findIndex((g) => g.id === f.id) === i);
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const show = (v: number | undefined, unit: Unit) => (v === undefined ? '–' : unit === 'cm' ? `${v}` : `${Math.round((v / 2.54) * 10) / 10}`);

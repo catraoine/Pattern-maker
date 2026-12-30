@@ -500,6 +500,14 @@ export const outerWord = (c: Pick<OuterChoices, 'garment' | 'sleeve'>): 'jacket'
  *  the checks and the collection. */
 export const unusedFor = (c: PatternChoices | undefined): MeasurementId[] =>
   c && isOuter(c) && outerWord(c) === 'vest' ? ['arm_length', 'upper_arm'] : c && isDress(c) && !dartedDress(c) ? [...TOP_NEEDS] : [];
+/** A skirt or trousers whose top sits below the waist, on a band cut to the body there: only these draft from the low
+ *  waist, so only these must have it (collection.ts, lookLowWaistMissing). */
+export const sitsLow = (c: PatternChoices | undefined): boolean => {
+  if (!c) return false;
+  if (isTrousers(c)) return riseOf(c) === 'low';
+  const skirt = c as Partial<Choices> & { garment?: string };
+  return skirt.garment === undefined && skirt.rise === 'low' && skirt.waist !== 'high';
+};
 /** A dress with a bust dart, as the engine drafts it: any darts picked (the boxy cut has them too), and a shift always,
  *  which is cut with its bust dart whatever its darts say (engine/dress.ts). */
 const dartedDress = (c: DressChoices) => c.bodice.darts !== 'none' || (c.skirt as { noSeam?: string }).noSeam === 'shift';

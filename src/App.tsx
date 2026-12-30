@@ -72,7 +72,7 @@ import { type FitFeedback, fitReport, fitSummary, sendFitReport } from './fit';
 import { toileMatches } from './fitToToile';
 import type { FitMatch } from './fitWords';
 import { ImportedPattern, importedGuide } from './engine/importDxf';
-import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookNameOf, lookPatch, lookRenewed, lookResized, lookValues } from './collection';
+import { COLLECTION, FIT_TEST_LOOKS, HouseLook, TESTER_LOOK, lookArmsMissing, lookDropsLength, lookPatchKeeping, lookFabric, lookHipMissing, lookLowWaistMissing, lookNameOf, lookPatch, lookRenewed, lookResized, lookValues } from './collection';
 import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, LookSet, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
@@ -1060,6 +1060,10 @@ export default function App() {
     else delete root.dataset.welcome;
   }, [wallWelcome]);
 
+  // On the example body there is no one to measure: the low waist is asked only of a waist that is the maker's own,
+  // and the example's low pieces keep the guess.
+  const lowWaistMissing = (look: Parameters<typeof lookLowWaistMissing>[0], v: MeasurementValues): MeasurementId[] => (person.example?.includes('waist') ? [] : lookLowWaistMissing(look, v));
+
   // A top or dress with sleeves prints them only once the arms are measured. Measuring left with Finish later and
   // carried on from Welcome back printed the Ice Peplum without its sleeves, under a title still naming them (pretend
   // tester, Nov 17). So Print, however it is reached, asks for the arms first.
@@ -1071,6 +1075,15 @@ export default function App() {
     setStepsNote('Your sleeves are drafted from your arms: add them to print.');
     // eslint-disable-next-line react-hooks/exhaustive-deps -- asks once each time Print is opened without the arms
   }, [step, armsToAsk.length]);
+  // A skirt or trousers that sit low are cut from the low waist, so Print asks for it first in the same way: the rise
+  // can be set to Low in Style long after measuring (see lookLowWaistMissing).
+  const lowWaistToAsk = lowWaistMissing({ choices: current }, measured);
+  useEffect(() => {
+    if ((step !== 'export' && step !== 'sew') || !lowWaistToAsk.length) return;
+    openSteps({ kind: 'for', garment, also: lowWaistToAsk, then: step });
+    setStepsNote('Your waistband sits low, so it is cut from your low waist: add it to print.');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asks once each time Print is opened without the low waist
+  }, [step, lowWaistToAsk.length]);
 
   // What a piece's current design is drafted from beyond its own list: a top that goes below the waist needs the hips,
   // and one with sleeves the arms. Making the look asks for them, but a piece carried on after a reload or Welcome back
@@ -1078,7 +1091,7 @@ export default function App() {
   // (EI stills, Nov 26). So carrying on asks for them too.
   const designNeeds = (g: Garment, v: MeasurementValues = measured): MeasurementId[] => {
     const choices = GARMENT_DRAFTING[g].choices(saved) as never;
-    return [...lookHipMissing({ choices }, v), ...lookArmsMissing({ choices }, v)];
+    return [...lookHipMissing({ choices }, v), ...lookArmsMissing({ choices }, v), ...lowWaistMissing({ choices }, v)];
   };
   // And Style, however it is reached without them, asks for the hips first, as Print does for the arms.
   const hipToAsk = lookHipMissing({ choices: current }, measured);
@@ -1268,7 +1281,7 @@ export default function App() {
     // and a top below the waist the hip first, or Style can't draft it (testers, Nov 12).
     // It opens on itself, ready to print; Change a detail goes on to the questions.
     openLookNext();
-    const here = switchGarment(g, { ...next, archive: archiveCut(look.id)?.id, finish: withCloth, house: look.finish && { garment: g, finish: look.finish } } as Partial<Saved>, 'style', measured, [...lookHipMissing(look, measured), ...lookArmsMissing(look, measured)]);
+    const here = switchGarment(g, { ...next, archive: archiveCut(look.id)?.id, finish: withCloth, house: look.finish && { garment: g, finish: look.finish } } as Partial<Saved>, 'style', measured, [...lookHipMissing(look, measured), ...lowWaistMissing(look, measured), ...lookArmsMissing(look, measured)]);
     // To the top once the look's page is up: scrolled at once, the collection's own top flashed up while
     // the look was drafted (testers' laptop walk, Nov 17).
     requestAnimationFrame(() => window.scrollTo(0, 0));

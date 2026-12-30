@@ -89,6 +89,7 @@ const PART: Partial<Record<MeasurementId, string>> = {
   waist: 'waist',
   full_hip: 'hips',
   high_hip: 'high hip',
+  low_waist: 'low waist',
   neck: 'neck',
   armscye: 'armhole',
   upper_arm: 'upper arm',
@@ -116,6 +117,7 @@ const TIP: Partial<Record<MeasurementId, [string, string]>> = {
   full_bust: ['Round the fullest part, keeping the tape level.', 'Round the fullest part of their bust. Check the tape is level across their back.'],
   waist: ['Round the narrowest part of your middle.', 'Stand in front of them. Wrap the narrowest part of their middle and check the tape is level at the back.'],
   full_hip: ['Round the fullest part of your seat, keeping the tape level.', 'Round the fullest part of their seat. Look from the side to check the tape is level.'],
+  low_waist: ['Round your body 6 cm (2\u00bd in) below your waist, keeping the tape level.', 'Round their body 6 cm (2\u00bd in) below their waist. Check the tape is level at the back.'],
   waist_to_floor: ['Down your side, standing barefoot.', 'Ask them to stand barefoot. Hold the tape at their waist and let it fall down their side.'],
   // How to find the shoulder point is on the page itself, as the neck bone is for Back length: a tester's helper
   // couldn't find it when it was only behind How to do it (fit tester, Dec 5).
@@ -172,6 +174,10 @@ const STEPS: Partial<Record<MeasurementId, [string[], string[]]>> = {
     ['Stand with your feet together.', 'Wrap the tape round the fullest part of your seat.', 'Check in a mirror from the side that it is level.', 'Snug, not tight, then read the number.'],
     ['Ask them to stand with their feet together.', 'Wrap the tape round the fullest part of their seat.', 'Look from the side to check it is level.', 'Snug, not tight, then read the number.'],
   ],
+  low_waist: [
+    ['Find your waist (the string, if you tied one).', 'Measure 6 cm (2\u00bd in) down from it at your side, and at your front and back.', 'Wrap the tape round your body at that level, over your tummy, level all the way round.', 'Snug, not tight, standing relaxed, then read the number.'],
+    ['Find their waist (the string, if they tied one).', 'Measure 6 cm (2\u00bd in) down from it at their side, and at their front and back.', 'Wrap the tape round their body at that level, over their tummy, level all the way round.', 'Snug, not tight, while they stand relaxed, then read the number.'],
+  ],
   waist_to_floor: [
     ['Take off your shoes and stand straight.', 'Hold the tape at your waist (at the string, if you tied one), at your side.', 'Let it fall straight down to the floor.', 'Read the number where it touches the floor.'],
     ['Ask them to take off their shoes and stand straight.', 'Hold the tape at their waist (at the string, if you tied one), at their side.', 'Let it fall straight down to the floor.', 'Read the number where it touches the floor.'],
@@ -212,6 +218,7 @@ const MISTAKES: Partial<Record<MeasurementId, string[]>> = {
   waist: ['Measuring over jeans or a belt.', 'Holding your breath or pulling your tummy in.', 'The tape slipping down at the back.'],
   full_bust: ['The tape riding up at the back. Check it in a mirror.', 'A different bra from the one you will wear with it.', 'Arms raised while the number is read.'],
   full_hip: ['Measuring at the hip bones, not the fullest part of the seat.', 'Feet apart, which widens the hips.', 'Something in a back pocket.'],
+  low_waist: ['Pulling your tummy in. Stand as you do all day.', 'The tape dipping at the front or riding up at the back.', 'Measuring at the waist itself, or down at the hip bones.'],
   waist_to_floor: ['Shoes on.', 'Starting at the hip, or at a waistband that sits low.', 'Looking down, which tips the body forward.'],
   waist_to_hip: ['Measuring straight down in the air, not over the curve of the hip.', 'Starting below the waist.'],
   waist_to_knee: ['Bending the knee.', 'Stopping at the top or bottom of the knee, not the middle.'],
@@ -233,6 +240,7 @@ const SEATED: Partial<Record<MeasurementId, string>> = {
   waist: 'Seated? Sit up tall with your feet flat. Standing with a hand on a chair back is better still, as sitting can add a little.',
   full_bust: 'Seated is fine for this one: sit up tall with your arms resting down.',
   full_hip: 'Stand for this one if you can, even holding a chair: sitting spreads the seat and makes the number bigger.',
+  low_waist: 'Stand for this one if you can, even holding a chair: sitting pushes the tummy out and makes the number bigger.',
   waist_to_floor:
     'Can\'t stand for this one? Lay full-length trousers that fit you flat. Measure the side from the top of the waistband to the hem, then add the gap between the hem and the floor when you wear them.',
   waist_to_knee: 'Seated or alone? Lay a skirt that ends at your knee flat and measure it at the side, waistband top to hem.',

@@ -69,6 +69,7 @@ export const MEASUREMENTS: Record<string, string> = {
   Weight: '62',
   Waist: '76',
   'Full hip': '102',
+  'Low waist': '88',
   'Waist to hip': '20.5',
   'Waist to knee': '58',
   'Waist to floor': '104',

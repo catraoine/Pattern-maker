@@ -212,6 +212,11 @@ export function shotFor(id: string): MeasureShot | undefined {
       // Round the fullest part of the seat: where the body stands furthest out behind. (bodyLandmarks' widest level
       // below the waist is where the torso meets the legs, which is not where a tape goes.)
       return { path: girthPath(seatLevel()), girthY: seatLevel() };
+    case 'low_waist': {
+      // 6 cm below the waist: under a third of the way down to the seat.
+      const y = L.waist + 0.3 * (seatLevel() - L.waist);
+      return { path: girthPath(y), girthY: y };
+    }
     case 'full_bust':
       return { path: girthPath(L.full_bust), girthY: L.full_bust };
     case 'nape_to_waist':

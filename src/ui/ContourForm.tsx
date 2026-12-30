@@ -1131,6 +1131,8 @@ const TAPES: Partial<Record<MeasurementId, Tape>> = {
   full_bust: { kind: 'girth', y: -0.58 },
   waist: { kind: 'girth', y: 0.1 },
   full_hip: { kind: 'girth', y: 0.82 },
+  // 6 cm below the waist, where a low band rests: under a third of the way down to the hip.
+  low_waist: { kind: 'girth', y: 0.31 },
   // Snug up under the arms, above the bust.
   high_bust: { kind: 'girth', y: -0.95 },
   // Snug round the ribcage, just under the bust where a bra band sits.

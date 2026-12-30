@@ -59,6 +59,22 @@ const FULL_HIP: MeasurementField = {
   tip: 'Around the fullest part of your seat, keeping the tape level. Check from the side in a mirror.',
 };
 
+/** Round the body where a low band sits. Asked only for a skirt or trousers that sit low (garments.ts, unusedFor): the
+ *  round there was guessed from the waist and the hip, and a tester fullest just below her waist measured 17 cm more
+ *  than the guess and could not wear her trousers (Dec 2026). */
+export const LOW_WAIST: MeasurementField = {
+  id: 'low_waist',
+  label: 'Low waist',
+  hard: [50, 220],
+  typical: [60, 170],
+  // Optional on the list, so a skirt or trousers at the waist never waits for it; one that sits low asks for it before
+  // it prints (collection.ts, lookLowWaistMissing).
+  optional: 'For a skirt or trousers that sit low.',
+  tip: 'Around your body 6 cm (2\u00bd in) below your waist, keeping the tape level. This is where a waistband that sits low rests, so it is cut to you there.',
+};
+/** A garment's measurements with the low waist asked after the hip. */
+const withLowWaist = (fields: MeasurementField[]): MeasurementField[] => fields.flatMap((f) => (f.id === 'full_hip' ? [f, LOW_WAIST] : [f]));
+
 const WAIST_TO_HIP: MeasurementField = {
   id: 'waist_to_hip',
   label: 'Waist to hip',
@@ -396,7 +412,7 @@ const asked = (fields: MeasurementField[]) => fields.map((f) => (TOP_NEEDS.inclu
 const TOP_FIELDS: MeasurementField[] = asked(BODICE_FIELDS);
 const DRESS_FIELDS: MeasurementField[] = asked(DRESS_BASE);
 
-export const FIELDS: Record<Garment, MeasurementField[]> = { skirt: SKIRT_FIELDS, bodice: TOP_FIELDS, dress: DRESS_FIELDS, trousers: TROUSERS_FIELDS, tee: TEE_FIELDS, knit_dress: KNIT_DRESS_FIELDS, hoodie: TEE_FIELDS, jumpsuit: JUMPSUIT_FIELDS, jacket: JACKET_FIELDS, coat: COAT_FIELDS, lingerie: LINGERIE_FIELDS };
+export const FIELDS: Record<Garment, MeasurementField[]> = { skirt: withLowWaist(SKIRT_FIELDS), bodice: TOP_FIELDS, dress: DRESS_FIELDS, trousers: withLowWaist(TROUSERS_FIELDS), tee: TEE_FIELDS, knit_dress: KNIT_DRESS_FIELDS, hoodie: TEE_FIELDS, jumpsuit: JUMPSUIT_FIELDS, jacket: JACKET_FIELDS, coat: COAT_FIELDS, lingerie: LINGERIE_FIELDS };
 
 export type Unit = 'cm' | 'in';
 export type MeasurementValues = Partial<Record<MeasurementId, number>>; // always stored in cm
@@ -764,6 +780,10 @@ function proportions(v: MeasurementValues, mode: 'out' | 'near'): CrossCheck[] {
   // 18): only a gap few bodies have is said.
   if (high_hip && waist && full_hip && (high_hip < waist - 2 || high_hip > full_hip + 4))
     out.push({ id: 'high_hip', with: 'full_hip', message: 'Just checking your high hip against your waist and full hip. If all three are right, carry on; if not, measure about 10 cm below the waist, round the top of the hip bones.' });
+  // The low waist is never smaller than the waist (the waist is the narrowest part), and a rounder front can make it
+  // larger than the hip (the Dec 2026 tester's was), so only a low waist under the waist is asked about.
+  if (v.low_waist && waist && v.low_waist < waist - 1)
+    out.push({ id: 'low_waist', with: 'waist', message: 'Just checking your low waist against your waist. If both are right, carry on; if not, measure 6 cm (2\u00bd in) below your waist, level all the way round.' });
   return out;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLLECTION, TESTER_LOOK, lookChoices, lookDropsLength, lookPatchKeeping, lookFabric, lookFlat, lookNameOf, lookPatch, lookRenewed, lookResized, lookValues } from './collection';
+import { COLLECTION, TESTER_LOOK, lookChoices, lookDropsLength, lookPatchKeeping, lookFabric, lookFlat, lookLowWaistMissing, lookNameOf, lookPatch, lookRenewed, lookResized, lookValues } from './collection';
 import { randomBody, rng } from './engine/randomBodies';
 import { EXAMPLE_BODY, EXAMPLE_VALUES, isComplete } from './measurements';
 import { DEFAULT_BODICE, DEFAULT_JACKET_CHOICES, DEFAULT_TROUSERS_CHOICES, type PatternChoices } from './garments';
@@ -99,6 +99,20 @@ describe('the Maison collection', () => {
     // Sized once, or changed by the maker, it is left alone.
     expect(lookResized('dress', again.dress, all)).toBeUndefined();
     expect(lookResized('dress', { ...made.dress, fit: 'relaxed' } as PatternChoices, all)).toBeUndefined();
+  });
+
+  // Dec 2026: a tester fullest just below her waist could not wear her Chocolate Barrel Trouser, whose low band was cut
+  // to a guess of her body there. A look that sits low asks for the low waist; one at the waist never does.
+  it('asks a look that sits low for the low waist, and no other', () => {
+    const low = COLLECTION.filter((l) => lookLowWaistMissing(l, EXAMPLE_VALUES).length).map((l) => l.id);
+    expect(low).toEqual(expect.arrayContaining(['chocolate-barrel', 'black-pleated-skirt', 'gold-shorts']));
+    for (const l of COLLECTION.filter((x) => low.includes(x.id))) {
+      expect(['skirt', 'trousers'], l.name).toContain(l.garment);
+      expect(lookLowWaistMissing(l, { ...EXAMPLE_VALUES, low_waist: 88 }), l.name).toEqual([]);
+    }
+    const barrel = COLLECTION.find((l) => l.id === 'chocolate-barrel')!;
+    expect(lookLowWaistMissing({ choices: { ...barrel.choices, rise: 'mid' } as PatternChoices }, EXAMPLE_VALUES)).toEqual([]);
+    expect(lookLowWaistMissing({ choices: { ...barrel.choices, rise: 'mid', riseCm: -5 } as PatternChoices }, EXAMPLE_VALUES)).toEqual(['low_waist']);
   });
 
   // Code review, Dec 29: the Blush Shift's neck was lowered by a setting on the look, so a shift saved before that no

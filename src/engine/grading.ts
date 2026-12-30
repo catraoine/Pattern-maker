@@ -13,6 +13,7 @@ const GRADE_RULES: { id: MeasurementId; perSize: number }[] = [
   { id: 'waist', perSize: 4 },
   { id: 'full_hip', perSize: 4 },
   { id: 'high_hip', perSize: 4 },
+  { id: 'low_waist', perSize: 4 },
   { id: 'neck', perSize: 1 },
   { id: 'shoulder_width', perSize: 1.2 },
   { id: 'shoulder_length', perSize: 0.3 },

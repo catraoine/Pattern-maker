@@ -4,6 +4,7 @@ import { LOW_RISE_BALANCE, hemHandles, sideHemLift } from './hemLift';
 import { withRuche, type RucheDraft } from './ruche';
 import { P, Path, add, len, mul, p, sub, taggedLength, unit } from './geometry';
 import { finishDart } from './darts';
+import { roundBelowWaist } from './lowWaist';
 import { Piece, withAlternate } from './piece';
 import { HemShape, isShaped, matchSides, shapeHem } from './hem';
 import { Flounce, GodetCount, Pleats, VolumeDraft, addVolume, volumeOf } from './skirtVolume';
@@ -25,6 +26,8 @@ export interface SkirtMeasurements {
   waist_to_hip: number;
   /** Down the centre front and centre back from the waist to the hip line. Where they differ from the
    * side (a tummy, a sway back, a full seat), the centre waist is raised or lowered to match. */
+  /** Round the body 6 cm below the waist, where a low band sits (lowWaist.ts). Guessed when not measured. */
+  low_waist?: number;
   front_waist_to_hip?: number;
   back_waist_to_hip?: number;
   waist_to_knee: number;
@@ -707,7 +710,10 @@ export function lowered(m: SkirtMeasurements, r: number): SkirtMeasurements {
   const t = r / m.waist_to_hip;
   return {
     ...m,
-    waist: m.waist + (m.full_hip - m.waist) * (1 - (1 - t) ** 2),
+    // Measured where a low band sits, that is the round (lowWaist.ts); the curve is the guess when it is not.
+    waist: roundBelowWaist(m, r, m.waist + (m.full_hip - m.waist) * (1 - (1 - t) ** 2)),
+    // Used up: the low waist means nothing counted from a moved waist.
+    low_waist: undefined,
     waist_to_hip: m.waist_to_hip - r,
     waist_to_knee: m.waist_to_knee - r,
     waist_to_floor: m.waist_to_floor - r,
