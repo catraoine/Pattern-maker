@@ -10,15 +10,17 @@
 // - collar: a collar standing off what it should lie on;
 // - strap: a halter's strap standing off the neck;
 // - hem: a level hem drawn far from level;
-// - crossed: a skirt's cloth drawn passing through itself (crossed.ts).
+// - crossed: a skirt's cloth drawn passing through itself (crossed.ts);
+// - insideOut: a sleeve drawn folded through itself, showing the cloth's inside down the arm (sleeveInside.ts).
 // A drawing that fails any check is not shown turning: the page keeps the flat drawing and says the turning view for
 // that combination is still in testing (see AllRound).
 import type { Draped } from './garment';
 import type { Space } from './space';
 import { crossings } from './crossed';
+import { sleeveInsideShare } from './sleeveInside';
 
 // - missing: a piece the pattern has that the drawing left out (set in run.ts, where the draft is to hand).
-type QualityCheck = 'broken' | 'stretched' | 'seam' | 'jagged' | 'fin' | 'inside' | 'collar' | 'strap' | 'hem' | 'missing' | 'crossed' | 'diagonal';
+type QualityCheck = 'broken' | 'stretched' | 'seam' | 'jagged' | 'fin' | 'inside' | 'collar' | 'strap' | 'hem' | 'missing' | 'crossed' | 'diagonal' | 'insideOut';
 
 export interface QualityProblem {
   check: QualityCheck;
@@ -71,6 +73,10 @@ const LIMITS = {
   /** A skirt's triangles passing through each other: more than this many pairs on one piece (its circle skirt showed
    *  469 as it tore at the sides; with its cloth kept apart, none). */
   crossCount: 12,
+  /** A sleeve with more than this share of its cloth facing in (0.135: the gigots that showed their inside from elbow
+   *  to wrist measured 0.31 to 0.39, and a Bold one on a top, its forearm dark all down the inside, 0.16; the highest
+   *  of the sleeves that read right, a tee's dropped shoulder, 0.11, and a bishop's and a pagoda's soft folds 0.09). */
+  insideOutShare: 0.135,
 };
 
 interface QualityOptions {
@@ -210,6 +216,11 @@ export function drapeQuality(d: Draped, sp: Pick<Space, 'bodyR' | 'tip'>, o: Qua
       offs.sort((a, b) => a - b);
       const mid = offs[offs.length >> 1] ?? 0;
       if (mid > L.strapCm) add('strap', name, mid);
+    }
+    // A sleeve folded through itself, its inside showing.
+    if (p.role === 'sleeve') {
+      const share = sleeveInsideShare(d, p);
+      if (share > L.insideOutShare) add('insideOut', name, share);
     }
     // Inside the form (trousers' legs hang below it, past the body the table knows; a sleeve hangs on the arm, beside it).
     if (!o.legs && p.role !== 'sleeve') {

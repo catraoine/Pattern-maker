@@ -435,6 +435,11 @@ Two freezes, not one (labelled Nov 22, rules review):
    while the cloth settles. Left free, a coat with a stand collar and structured shoulder pads swung its overlap back
    onto its own front, and the coat drew open with torn-looking patches down the front (`lap` in
    `src/engine/drape/sim.ts`).
+63. **A sleeve drawn inside out is turned back** (Dec 30, weekly eye check; the score only, no pattern changes): the
+   score measures how much of a sleeve's cloth faces in toward the sleeve's own middle, and past 0.135 of it the design
+   shows its drawing instead of turning. The new gigot sleeve folded through itself from elbow to wrist and showed the
+   cloth's inside in dark patches, on tops and dresses the score had let turn; every sleeve that reads right measures
+   0.11 or less (`src/engine/drape/sleeveInside.ts`). The gigot's own drape is open finding ED1.
 
 ## Menswear fit (fit audit, Nov 22)
 
