@@ -217,8 +217,10 @@ export function drapeQuality(d: Draped, sp: Pick<Space, 'bodyR' | 'tip'>, o: Qua
       const mid = offs[offs.length >> 1] ?? 0;
       if (mid > L.strapCm) add('strap', name, mid);
     }
-    // A sleeve folded through itself, its inside showing.
-    if (p.role === 'sleeve') {
+    // A sleeve folded through itself, its inside showing. (Only the sleeve's own tube: a cuff is a band folded over on
+    // itself and a ruffle flares open at the wrist, so either faces in by its cut, and turned the ruffled sleeve back
+    // although it reads right.)
+    if (p.role === 'sleeve' && !/cuff|ruffle|frill|flounce/i.test(name)) {
       const share = sleeveInsideShare(d, p);
       if (share > L.insideOutShare) add('insideOut', name, share);
     }
