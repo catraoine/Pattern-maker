@@ -46,4 +46,14 @@ describe('the low waist, measured where a low band sits', () => {
     // A natural waist takes nothing from it.
     expect(draftTrousers({ ...m, low_waist: guess + 10 }, { ...style, rise: 'mid' }).finishedWaist).toBe(draftTrousers(m, { ...style, rise: 'mid' }).finishedWaist);
   });
+
+  // Code review, Dec 30: a low waist far over the hip stopped low trousers with words about the waist, which was fine.
+  it('says so of the low waist, not the waist, when low trousers cannot follow it', () => {
+    const m = { ...EXAMPLE_BODY, waist_to_hip: 26 } as never as Parameters<typeof risen>[0];
+    const style = { fit: 'regular', leg: 'barrel', length: 'full', rise: 'low' } as const;
+    expect(() => draftTrousers({ ...m, low_waist: m.full_hip + 30 }, style)).toThrow(/low waist/);
+    expect(() => draftTrousers({ ...m, low_waist: m.full_hip + 30 }, { ...style, rise: 'mid' })).not.toThrow();
+    // Over the hip by a little, as the Dec 2026 tester is, still drafts.
+    expect(() => draftTrousers({ ...m, low_waist: m.full_hip + 3 }, style)).not.toThrow();
+  });
 });

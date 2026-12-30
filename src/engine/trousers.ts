@@ -582,6 +582,10 @@ export function draftTrousers(body: TrousersMeasurements, style: Partial<Trouser
   // A pull-on waist is cut to pass the hips, with no darts, and gathered onto elastic.
   const elastic = s.waist === 'elastic';
   const W = elastic ? Math.max(H, m.full_hip + PULL_ON_EASE) : m.waist + ease.waist + (fit.waistEase ?? 0);
+  // A low rise drafts from the low waist, which can be over the hip when the waist itself is not: said of the low waist,
+  // with the rise that does draft, not of a waist that is smaller than the hip (code review, Dec 30).
+  if (W > H + 4 && rise < 0 && body.waist + ease.waist + (fit.waistEase ?? 0) <= H + 4)
+    throw new DraftError('Your low waist measures more than your hip, and our trouser draft can’t follow that shape at a low rise yet. We’re working on it. A mid or high rise drafts from your waist meanwhile.');
   if (W > H + 4) throw new DraftError('Your waist measures more than your hip, and our trouser draft can’t follow that shape yet. We’re working on it. A skirt or dress drafts from your waist down meanwhile.');
   const cd = m.crotch_depth + ease.depth;
   const hd = Math.min(m.waist_to_hip, cd - 5);
