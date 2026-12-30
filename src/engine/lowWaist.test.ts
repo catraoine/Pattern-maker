@@ -43,6 +43,11 @@ describe('the low waist, measured where a low band sits', () => {
     const was = draftTrousers(m, style);
     const now = draftTrousers({ ...m, low_waist: guess + 10 }, style);
     expect(now.finishedWaist - was.finishedWaist).toBeCloseTo(10, 1);
+    // And its top edge follows the measured slope past the guess's 4 cm cap, never past the rise.
+    const steep = draftTrousers({ ...m, low_waist: m.waist + 20 }, style);
+    expect(steep.finishedWaist - steep.bandTop!).toBeGreaterThan(4);
+    expect(steep.finishedWaist - steep.bandTop!).toBeLessThanOrEqual(6.05);
+    expect(was.finishedWaist - was.bandTop!).toBeLessThanOrEqual(4.05);
     // A natural waist takes nothing from it.
     expect(draftTrousers({ ...m, low_waist: guess + 10 }, { ...style, rise: 'mid' }).finishedWaist).toBe(draftTrousers(m, { ...style, rise: 'mid' }).finishedWaist);
   });

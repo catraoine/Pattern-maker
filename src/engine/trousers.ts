@@ -152,7 +152,9 @@ function bandTopOf(body: TrousersMeasurements, rise: number, ease: number, elast
   const at = risen(body, rise).waist + ease;
   // The body's slope over the band: measured from the waist to the low waist when it has been, or taken as even to the hip.
   const slope = body.low_waist !== undefined ? Math.max(0, body.low_waist - body.waist) / Math.min(LOW_WAIST_AT, body.waist_to_hip) : Math.max(0, body.full_hip - body.waist) / body.waist_to_hip;
-  const less = Math.min(BAND_CURVE_MAX, WAISTBAND_CM * slope, -rise);
+  // The cap is for the guess. A measured slope is followed further, up to the rise itself: capped at 4 cm, a band on a
+  // body 10 cm smaller at its top edge than at its lower one stood about 1.7 cm off all round (CLO check, Dec 30).
+  const less = Math.min(body.low_waist !== undefined ? -rise : BAND_CURVE_MAX, WAISTBAND_CM * slope, -rise);
   return less >= 0.5 ? { bandTop: Math.round((at - less) * 10) / 10 } : undefined;
 }
 
