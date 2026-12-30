@@ -11,6 +11,7 @@ import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeome
 import { RoundGarment, RoundPt, RoundZip } from '../engine/allRound';
 import { meshSpacing, refined } from './allRoundRefine';
 import { silkGrain } from './allRoundSilk';
+import { boneChannels, OnCloth } from './allRoundBones';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
@@ -1372,6 +1373,33 @@ function buildDraped(
       const r = Math.hypot(q0[0], q0[2]) || 1;
       const n: V3 = [q0[0] / r, 0, q0[2] / r];
       pull.add([{ p: [q0[0], q0[1] + 0.25 * u, q0[2]], n }, { p: [q0[0], q0[1] + 1.6 * u, q0[2]], n }]);
+    }
+  }
+  // A boned bodice's boning channels (allRoundBones.ts): the stitch rows, and the cloth catching a little light over
+  // each bone between them.
+  if (stitches && !knobs().__noBones) {
+    const ridge = lines({ colour: GLOW, width: 1.1, alpha: knobs().__boneA ?? 0.16, graze: 0.3 });
+    for (const p of d.panels) {
+      if (p.hidden || !p.bones?.length) continue;
+      for (const ch of boneChannels(p.bones, p.uv, p.tris)) {
+        for (const e of p.whole ? [1] : [1, -1]) {
+          const at = (c: OnCloth): { p: V3; n: V3 } => {
+            const q: V3 = [0, 0, 0];
+            c.ids.forEach((id, k) => {
+              const v = P(p.base + id, e, layered(p.base + id, e));
+              q[0] += v[0] * c.w[k];
+              q[1] += v[1] * c.w[k];
+              q[2] += v[2] * c.w[k];
+            });
+            const r = Math.hypot(q[0], q[2]) || 1;
+            const n: V3 = [q[0] / r, 0, q[2] / r];
+            return { p: [q[0] + n[0] * 0.004, q[1], q[2] + n[2] * 0.004], n };
+          };
+          for (const row of ch.rows) for (const [a, b] of row) stitches.add([at(a), at(b)]);
+          // (A bone on the centre line: each half draws its own row, and the bone itself once.)
+          if (ch.ridge.length > 1 && !(ch.centre && e < 0)) ridge.add(ch.ridge.map(at));
+        }
+      }
     }
   }
   for (const b of d.buttons) {
