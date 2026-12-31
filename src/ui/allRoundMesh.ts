@@ -15,6 +15,7 @@ import { boneChannels, OnCloth } from './allRoundBones';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
+import { sewnLegHem } from './allRoundLegs';
 import type { DrapedLite } from '../engine/drape/run';
 import type { ClothTiles } from './allRoundCloth';
 import { hangInFolds } from './allRoundFolds';
@@ -242,7 +243,10 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
       // plain cloth went muddy toward the hem (a champagne silk turned khaki, Dec 3 review). For a flat camera the eye
       // looks straight along the depth instead: toward -z here, as the scene's y runs down and so turns its faces over.
       .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace('( isOrthographic ) ? vec3( 0, 0, 1 ) : normalize( vViewPosition )', `${EYE}`))
-      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nbool farSide = !gl_FrontFacing || vInner > 0.5;\nif (farSide) diffuseColor.rgb *= 0.45;')
+      // (Less deep where the far side shows edge on: where a full skirt folds over itself a sliver of its inside shows at
+      // the fold, and darkened in full each sliver drew as a thin hard line down the folds, which real folds don't have,
+      // the ivory gown set beside shop photos, Dec 30. The inside seen square on, through an armhole, stays in shadow.)
+      .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>\nbool farSide = !gl_FrontFacing || vInner > 0.5;\nif (farSide) diffuseColor.rgb *= mix(${(knobs().__farEdge ?? 0.8).toFixed(2)}, 0.45, smoothstep(0.0, 0.35, abs(dot(normal, ${EYE}))));`)
       // A surface turning edge on to the eye takes no shine and sinks toward its own colour in shadow, as cloth does where it
       // turns away: lit in full, the side of a sleeve, where it turns in toward the body, caught the lamps' light at a
       // slant and showed down the front armhole as a pale sliver with no print in it (the How it works film's silk
@@ -1335,14 +1339,18 @@ function buildDraped(
   if (!knobs().__noArmShadow) armShadow(built);
   // The seams and edges: bright fine lines in lines, faint ones in cloth (the cloth itself gives the shape).
   const SHOW = new Set(['shoulder', 'side', 'princess', 'armhole', 'neck', 'waist', 'hem', 'opening', 'lapel', 'gorge', 'collar', 'front-seam', 'back-seam', 'sleeve-front', 'opening-hem', 'centre', 'pleat', 'inseam', 'outseam', 'crotch', 'yoke', 'tier', 'face', 'loop', 'pocket']);
-  const seam = lines({ colour: GLOW, width: cloth ? 0.7 : 1.1, back: cloth ? 0 : 0.25, alpha: cloth ? 0.55 : 1 });
-  const grooves = cloth ? [lines({ colour: SHADOW, width: 1.8, alpha: 0.2, graze: 0.3 }), lines({ colour: GLOW, width: 0.5, alpha: 0.16, graze: 0.3 })] : undefined;
-  const edgeLine = cloth ? lines({ colour: GLOW, width: 0.6, alpha: 0.3 }) : undefined;
+  // In cloth the seams, stitches and channels are drawn in a deep shade of the cloth's own colour, as a seam's shadow
+  // falls on the cloth: in the window's near-black ink, on ivory silk they read as grey pencil drawn over it, where real
+  // seams on pale cloth are quiet (the gown set beside shop photos of full-skirted maxi dresses, Dec 30).
+  const INK = cloth?.avg && !knobs().__inkOld ? ((r: number, g: number, b: number, k: number) => (Math.round(r * k * 255) << 16) | (Math.round(g * k * 255) << 8) | Math.round(b * k * 255))(...cloth.avg, knobs().__inkK ?? 0.4) : undefined;
+  const seam = lines({ colour: cloth ? (INK ?? GLOW) : GLOW, width: cloth ? 0.7 : 1.1, back: cloth ? 0 : 0.25, alpha: cloth ? 0.55 : 1 });
+  const grooves = cloth ? [lines({ colour: INK ?? SHADOW, width: 1.8, alpha: 0.2, graze: 0.3 }), lines({ colour: GLOW, width: 0.5, alpha: 0.16, graze: 0.3 })] : undefined;
+  const edgeLine = cloth ? lines({ colour: INK ?? GLOW, width: 0.6, alpha: 0.3 }) : undefined;
   const EDGEK = new Set(['hem', 'opening', 'lapel', 'collar', 'opening-hem', 'neck', 'face', 'loop', 'pocket']);
   // The stitching beside each seam: a fine broken line either side, as a seam pressed open shows its machine stitches
   // close up (the How it works ending's gown, Cat Dec 28: "really seeing all the construction"). Faint, so at the
   // whole-garment view it reads only as the seam's own edge.
-  const stitches = cloth && !knobs().__noStitch ? lines({ colour: SHADOW, width: 0.45, alpha: knobs().__stitchA ?? 0.34, graze: 0.3 }) : undefined;
+  const stitches = cloth && !knobs().__noStitch ? lines({ colour: INK ?? SHADOW, width: 0.45, alpha: knobs().__stitchA ?? 0.34, graze: 0.3 }) : undefined;
   const stitchBeside = (ids: number[], e: number, run: Run, OFF = knobs().__stitchOff ?? 0.35) => {
     if (!stitches || run.length < 3) return;
     // (The scene's units for a cm across the seam, from a step round the body: read by moving a point a cm further out
@@ -1462,7 +1470,7 @@ function buildDraped(
   // A boned bodice's boning channels (allRoundBones.ts): the stitch rows, and the cloth catching a little light over
   // each bone between them.
   if (stitches && !knobs().__noBones) {
-    const ridge = lines({ colour: GLOW, width: 1.1, alpha: knobs().__boneA ?? 0.16, graze: 0.3 });
+    const ridge = lines({ colour: INK ?? GLOW, width: 1.1, alpha: knobs().__boneA ?? 0.16, graze: 0.3 });
     for (const p of d.panels) {
       if (p.hidden || !p.bones?.length) continue;
       for (const ch of boneChannels(p.bones, p.uv, p.tris)) {
@@ -1710,6 +1718,7 @@ export function createRoundView(): RoundView | undefined {
     add(sweep({ at: (a, t) => bodyAt(a, NECK_TOP + (BODY_BOTTOM - NECK_TOP) * t), out: radial, rowT: bodyRow, uv: (a, t) => [(a + Math.PI) / TAU, t] }, -Math.PI, Math.PI, 96, 120), satin, 0, 'body');
     const neck = formFinish(material('satin'));
     add(cap((a) => bodyAt(a, NECK_TOP), [0, -1, 0]), neck, 0, 'body');
+    const sewnHem = trousers && lg && o.draped && o.draped !== 'pending' ? sewnLegHem(o.draped.d, o.draped.toForm, yH) : yH;
     for (const leg of [-1, 1]) {
       const legs = formFinish(material('satin'));
       if (!isTop && !trousers) {
@@ -1717,9 +1726,11 @@ export function createRoundView(): RoundView | undefined {
         legs.uniforms.shadeDepth.value = 0.3;
       }
       // Under trousers the form's legs start at the trousers' hem: higher up they're inside the trouser legs, and a
-      // slim leg, cut close, let the form's inner thigh and knee show through between them.
+      // slim leg, cut close, let the form's inner thigh and knee show through between them. Sewn, at the cloth's own
+      // hem, which hangs lower than the pattern's (see allRoundLegs.ts); past the floor, no leg shows below it.
       const under = trousers && !!lg;
-      const top = under ? Math.max(LEG_TOP, yH) : LEG_TOP;
+      const top = under ? Math.max(LEG_TOP, sewnHem) : LEG_TOP;
+      if (top >= FORM_FLOOR) continue;
       const plainTo = !isTop && !trousers ? yOf(longest) : -Infinity;
       add(sweep({ at: (a, t) => legPoint(leg, a, top + (FORM_FLOOR - top) * t, !under, plainTo), out: radial }, -Math.PI, Math.PI, 48, 90), legs, 0, 'leg', leg);
     }
