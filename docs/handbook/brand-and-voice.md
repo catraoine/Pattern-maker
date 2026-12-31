@@ -19,7 +19,11 @@
 - **AI stance** (Oct 28): "Your pattern is drafted, not generated." AI only reads a photo or a
   description into style choices; drafting, fit checks, drawings and files are code. Be open about
   it on the photo screen, never lead with it. Avoid "AI-generated", "AI-powered", "smart pattern",
-  "perfect fit". No AI images, AI models or pretend-expert text.
+  "perfect fit". No AI images, AI models or pretend-expert text, with one exception (Cat, Dec 31):
+  a real picture of a member's own pattern on her rail, made by an image model from the true-scale
+  drawing, shown only after it passes the measure check, labelled as a picture of her pattern
+  ("checked against its measurements", never "exact"), never on a body and never used in marketing
+  as if it were a sewn garment. The drawings stay the record.
 - Measurement wording is about the tape, never the body (no BMI or weight-judging words).
 - Every caption, bio and post is checked against the "Meet the sewist" research and the AI stance
   word list (both linked from the business plan).
