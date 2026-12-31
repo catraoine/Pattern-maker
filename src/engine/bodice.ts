@@ -213,6 +213,8 @@ export interface BodiceStyle {
   peplumHem?: PeplumHem;
   /** The peplum's size: standard, or big (In testing). Older saves are standard. */
   peplumSize?: PeplumSize;
+  /** A look's own peplum depth, as times the usual depth, in place of a big peplum's 1.4. Looks only; older saves have none. */
+  peplumDeep?: number;
   /** Boned like a corset (always with a strapless neckline, by choice with a cami); soft otherwise. */
   structure?: Structure;
   /** Set for a jacket or coat: its side seam runs out below the arm as a darted block's does, princess seams or not, so
