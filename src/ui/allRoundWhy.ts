@@ -26,6 +26,7 @@ const WHAT: Record<QualityProblem['check'], (piece: string) => string> = {
   missing: (p) => `the ${p} goes missing from the all round view`,
   crossed: (p) => `the ${p}'s folds pass through each other as it turns`,
   diagonal: () => 'a diagonal hem would show as a point at the centre',
+  insideOut: (p) => `the ${p} folds through itself and shows its inside as it turns`,
 };
 
 /**
