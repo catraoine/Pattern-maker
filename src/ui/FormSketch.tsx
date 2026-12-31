@@ -279,10 +279,13 @@ function SatinDefs({ id, cx, arms, body }: { id: string; cx: number; arms?: Form
   );
 }
 
+/** How far up from its foot the form fades out under a sheer garment that hangs past it, in cm. */
+const FOOT_FADE = 10;
+
 /** The form as a jersey mannequin: its body (and arms, when it has them) filled with the matte stone and a fine
  *  champagne edge round each. Drawing on your form and the Style page's drawings
  *  all draw the form this way. */
-export function FormSatin({ body, cx, arms, uid, bottom = body.bottom, edge = 0.18, legsTo }: { body: FormBody; cx: number; arms?: FormArm; uid: string; bottom?: number; edge?: number; legsTo?: { y: number; half: number } }) {
+export function FormSatin({ body, cx, arms, uid, bottom = body.bottom, edge = 0.18, legsTo, softFoot }: { body: FormBody; cx: number; arms?: FormArm; uid: string; bottom?: number; edge?: number; legsTo?: { y: number; half: number }; softFoot?: boolean }) {
   const armLines = useMemo(() => formArmLines(arms, cx, body), [arms, cx, body]);
   const { silhouette, sides } = useMemo(() => {
     const top = body.head ? body.top - INTO_HEAD : body.top;
@@ -314,12 +317,29 @@ export function FormSatin({ body, cx, arms, uid, bottom = body.bottom, edge = 0.
       {armLines.map((a, i) => (
         <path key={`armfill${i}`} d={`${a.d} Z`} fill={`url(#${id}${i})`} stroke="none" />
       ))}
-      <path d={silhouette} fill={`url(#${id})`} stroke="none" />
+      {
+        // Under a sheer garment that hangs past it, the form's foot fades out: its flat cut showed through the Ice
+        // Peplum's longer peplum as a box inside the flare (Dec 31).
+        softFoot && (
+          <defs>
+            <linearGradient id={`${id}footfade`} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={f(bottom - FOOT_FADE)} y2={f(bottom)}>
+              <stop offset="0" stopColor="#fff" stopOpacity="1" />
+              <stop offset="1" stopColor="#fff" stopOpacity="0" />
+            </linearGradient>
+            <mask id={`${id}foot`} maskUnits="userSpaceOnUse" x={f(-cx)} y={f(body.top - 40)} width={f(4 * cx)} height={f(bottom - body.top + 42)}>
+              <rect x={f(-cx)} y={f(body.top - 40)} width={f(4 * cx)} height={f(bottom - body.top + 42)} fill={`url(#${id}footfade)`} />
+            </mask>
+          </defs>
+        )
+      }
+      <g mask={softFoot ? `url(#${id}foot)` : undefined}>
+        <path d={silhouette} fill={`url(#${id})`} stroke="none" />
+        {sides.map((d, i) => (
+          <path key={`side${i}`} d={d} className="form-line" fill="none" strokeWidth={edgeW} opacity={edgeOn} />
+        ))}
+      </g>
       {armLines.map((a, i) => (
         <path key={`arm${i}`} d={a.d} className="form-line" fill="none" strokeWidth={edgeW} opacity={edgeOn} />
-      ))}
-      {sides.map((d, i) => (
-        <path key={`side${i}`} d={d} className="form-line" fill="none" strokeWidth={edgeW} opacity={edgeOn} />
       ))}
     </>
   );
@@ -1334,7 +1354,7 @@ export function FormLayers({ body, m, legs, cx, top, bottom, arms, lines, outlin
       )}
       {/* With a head the neck runs into the jaw (FormHead); without one its lines fade in at the top. */}
       <g mask={top !== undefined && !head ? `url(#${neck})` : undefined}>
-        <FormSatin body={body} cx={cx} arms={arms} uid={uid} legsTo={showLegs ? { y: body.waistY + (m.waist_to_hip! + 7), half: (m.full_hip! / 4) * 0.74 } : undefined} />
+        <FormSatin body={body} cx={cx} arms={arms} uid={uid} legsTo={showLegs ? { y: body.waistY + (m.waist_to_hip! + 7), half: (m.full_hip! / 4) * 0.74 } : undefined} softFoot={!showLegs && !!look?.sheer && (worn ?? []).some((pc) => pc.some((q) => q.y > body.bottom + 2))} />
       </g>
       {head && <FormHead head={head} cx={cx} />}
       {cloth && (
