@@ -15,6 +15,7 @@ import { boneChannels, OnCloth } from './allRoundBones';
 import { bodyHalf, reach as bodyReach } from '../engine/body';
 import { FORM_DEPTH, FORM_FLOOR, FORM_LEG } from './ContourForm';
 import { legPoint } from './formLegs';
+import { sewnLegHem } from './allRoundLegs';
 import type { DrapedLite } from '../engine/drape/run';
 import type { ClothTiles } from './allRoundCloth';
 import { hangInFolds } from './allRoundFolds';
@@ -1717,6 +1718,7 @@ export function createRoundView(): RoundView | undefined {
     add(sweep({ at: (a, t) => bodyAt(a, NECK_TOP + (BODY_BOTTOM - NECK_TOP) * t), out: radial, rowT: bodyRow, uv: (a, t) => [(a + Math.PI) / TAU, t] }, -Math.PI, Math.PI, 96, 120), satin, 0, 'body');
     const neck = formFinish(material('satin'));
     add(cap((a) => bodyAt(a, NECK_TOP), [0, -1, 0]), neck, 0, 'body');
+    const sewnHem = trousers && lg && o.draped && o.draped !== 'pending' ? sewnLegHem(o.draped.d, o.draped.toForm, yH) : yH;
     for (const leg of [-1, 1]) {
       const legs = formFinish(material('satin'));
       if (!isTop && !trousers) {
@@ -1724,9 +1726,11 @@ export function createRoundView(): RoundView | undefined {
         legs.uniforms.shadeDepth.value = 0.3;
       }
       // Under trousers the form's legs start at the trousers' hem: higher up they're inside the trouser legs, and a
-      // slim leg, cut close, let the form's inner thigh and knee show through between them.
+      // slim leg, cut close, let the form's inner thigh and knee show through between them. Sewn, at the cloth's own
+      // hem, which hangs lower than the pattern's (see allRoundLegs.ts); past the floor, no leg shows below it.
       const under = trousers && !!lg;
-      const top = under ? Math.max(LEG_TOP, yH) : LEG_TOP;
+      const top = under ? Math.max(LEG_TOP, sewnHem) : LEG_TOP;
+      if (top >= FORM_FLOOR) continue;
       const plainTo = !isTop && !trousers ? yOf(longest) : -Infinity;
       add(sweep({ at: (a, t) => legPoint(leg, a, top + (FORM_FLOOR - top) * t, !under, plainTo), out: radial }, -Math.PI, Math.PI, 48, 90), legs, 0, 'leg', leg);
     }
