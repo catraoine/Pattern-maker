@@ -24,7 +24,9 @@ for (const look of LOOKS)
       test.info().annotations.push({ type: 'no length handle', description: look });
       return;
     }
-    const chosen = async () => (await main.locator('[aria-pressed="true"], [aria-checked="true"]').allInnerTexts()).map((t) => t.trim()).filter(Boolean).sort();
+    // (Without the In testing tag: a peplum sewn below the waist is In testing, so the Ice Peplum's own choice gains the
+    // tag when its seam is dragged down from the waist. The choice is the same one.)
+    const chosen = async () => (await main.locator('[aria-pressed="true"], [aria-checked="true"]').allInnerTexts()).map((t) => t.trim().replace(/In testing$/, '').trim()).filter(Boolean).sort();
     const before = await chosen();
     const was = await handle.getAttribute('aria-valuetext');
     const box = (await handle.boundingBox())!;
