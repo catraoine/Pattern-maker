@@ -137,30 +137,48 @@ export function withFinishedMarks(pieces: Piece[], spec: SpecRow[]): Piece[] {
     if (upper && !marks.has(upper)) add(upper, levelOf(upper), 'BUST', bust);
   }
   const waist = row('Waist');
-  if (waist) {
+  const markWaist = () => {
+    if (!waist) return;
     // A top's waist is its lower edge, so its words go above the mark; a skirt's or trousers' waist is its
     // upper edge. The mark sits 3 cm inside.
     // Not on a peplum: its waist edge is sewn at the peplum seam, below the waist, so "FINISHED WAIST" there named a
     // round the piece doesn't have (EK walk, Nov 27). A top whose own waist is no seam goes without the mark.
     const pc = (upper && waistSeam(upper) !== undefined ? upper : undefined) ?? fronts.find((x) => waistSeam(x) !== undefined && !/peplum/i.test(x.name));
     const wy = pc && waistSeam(pc);
-    if (pc && wy !== undefined) {
-      const ys = pc.outline.points().map((q) => q.y);
-      const low = wy > (Math.min(...ys) + Math.max(...ys)) / 2;
-      add(pc, low ? wy - 3 : wy + 3, 'WAIST', waist, low, low ? [0, -1.5, -3, -4.5] : [0, 1.5, 3, 4.5]);
-    } else {
-      // A top that runs on past the waist to a peplum seam is measured at the waist its draft marks, the words above:
-      // the booklet listed its waist ease with no mark on the paper to check it against (EL walk, Nov 27).
-      const level = (x: Piece) => x.draft?.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))?.at.y;
+    // A top that runs on past the waist to a peplum seam is measured at the waist its draft marks, the words above:
+    // the booklet listed its waist ease with no mark on the paper to check it against (EL walk, Nov 27).
+    const draftedWaist = (x: Piece) => x.draft?.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))?.at.y;
+    const drafted = (level: (x: Piece) => number | undefined, tries: [boolean, number[]][] = [[true, [0, -1, -2]], [false, [0, 1, 2]], [true, [-3, -4, -5]], [false, [3]]]) => {
       const at = [...(upper ? [upper] : []), ...fronts.filter((x) => x !== upper && !/peplum/i.test(x.name))].filter((x) => level(x) !== undefined);
       // Only where the words fit whole, above the level or below it: squeezed in, they ran over the side front's grain
       // arrow on a small body. The bullseye itself stays on the waist and only its words move: moved with them, it sat
       // up to 3 cm below the waist (EM walk, Nov 28).
       // Nearest first, so the words stay close to their bullseye: above it or below it by up to 2 cm, then further up.
-      const tries: [boolean, number[]][] = [[true, [0, -1, -2]], [false, [0, 1, 2]], [true, [-3, -4, -5]], [false, [3]]];
-      at.find((x) => tries.some(([above, dys]) => add(x, level(x)!, 'WAIST', waist, above, dys, true, true)));
-    }
-  }
+      return at.some((x) => tries.some(([above, dys]) => add(x, level(x)!, 'WAIST', waist, above, dys, true, true)));
+    };
+    if (pc && wy !== undefined) {
+      const ys = pc.outline.points().map((q) => q.y);
+      const low = wy > (Math.min(...ys) + Math.max(...ys)) / 2;
+      // A top sewn to a peplum at the waist is shaped right down to that seam, and 3 cm inside it a princess panel is
+      // already wider: it is marked on the waist seam, like a top that runs on past the waist, the words wherever they
+      // fit (the Ice Peplum Top once its seam moved up to the waist, Dec 31). The seam slopes a little across a panel,
+      // so the mark sits level with the seam's upper end, where a level line still crosses the whole panel.
+      // Any other top keeps the mark 3 cm inside.
+      const toPeplum = low && pieces.some((x) => /peplum/i.test(x.name));
+      const seamTop = (x: Piece) => {
+        const { pts, tags } = x.outline.taggedPoints(8);
+        const on = tags.flatMap((t, i) => (t === 'waist' && pts[i + 1] ? [pts[i].y, pts[i + 1].y] : []));
+        return on.length ? Math.min(...on) - 0.05 : undefined;
+      };
+      // The words go above only, the seam being the panel's lower edge, and 2 cm up first: nearer, they crowd the
+      // seam's own name along that edge.
+      const up = [-2, -4, -5, -3, -1];
+      if (toPeplum && drafted(seamTop, [[true, up]])) return;
+      if (toPeplum && add(pc, seamTop(pc)!, 'WAIST', waist, true, up, false, true)) return;
+      add(pc, low ? wy - 3 : wy + 3, 'WAIST', waist, low, low ? [0, -1.5, -3, -4.5] : [0, 1.5, 3, 4.5]);
+    } else drafted(draftedWaist);
+  };
+  markWaist();
   const hip = row('Hip');
   if (hip) {
     const pc = fronts.find((x) => balanceY(x, 'HIP LINE') !== undefined);

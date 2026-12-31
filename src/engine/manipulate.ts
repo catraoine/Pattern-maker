@@ -175,7 +175,7 @@ interface Moved {
  * Close the side bust dart about the bust point and open it at `to`. With `short` 0 the dart is left
  * open to the bust point with no peak, ready to become a princess seam.
  */
-export function moveBustDart(path: Path, apex: P, to: DartPlace, opts: { armholeNotch?: P; short?: number; princess?: boolean; belowNotch?: number; waistSide?: P; along?: number; at?: number; edge?: string; fairFurther?: boolean } = {}): Moved | undefined {
+export function moveBustDart(path: Path, apex: P, to: DartPlace, opts: { armholeNotch?: P; short?: number; princess?: boolean; belowNotch?: number; waistSide?: P; along?: number; at?: number; edge?: string; fairFurther?: boolean | 'waist' } = {}): Moved | undefined {
   const r = ringOf(path);
   const side = dartAfter(r, 'side');
   if (!side || to === 'side') return undefined;
@@ -335,7 +335,7 @@ export function moveBustDart(path: Path, apex: P, to: DartPlace, opts: { armhole
  * bust to 4 cm below the join (further when it must: see below), along the seam's own line at both ends, and is as long
  * as the seam it replaces.
  */
-function fairSide(pts: P[], tags: string[], joined: P, further = false) {
+function fairSide(pts: P[], tags: string[], joined: P, further: boolean | 'waist' = false) {
   // A seam that barely runs out under the arm (a princess line's side: see bodice.ts sideAt) can be longer, kinked, than
   // any fair curve over the 4 cm below the join, and the side front came up 0.1 to 0.2 cm short of the back on a big cup
   // (Nov 16). Then the curve runs on further down the seam, as far as it can short of the waist, and bows out a little to
@@ -345,7 +345,7 @@ function fairSide(pts: P[], tags: string[], joined: P, further = false) {
     fairSideOnce(pts, tags, joined, 4, false);
     return;
   }
-  if (fairToWaist(pts, tags, joined)) return;
+  if (fairToWaist(pts, tags, joined, further === 'waist')) return;
   const plain = fairSideOnce(pts.slice(), tags.slice(), joined, 4, false);
   let below = 4;
   if (plain !== undefined && plain > SIDE_FAIR_SHORT) for (const more of [6, 8, 10, 12]) if (fairSideOnce(pts.slice(), tags.slice(), joined, more, false) !== undefined) below = more;
@@ -434,11 +434,14 @@ const UNDERARM_LEAN_DART = 4;
  * tipped the wrong way), meets the waist along the seam's line to it, so the waist
  * keeps its shape, and is as long as the seam it replaces, so the side seams still match. False when the seam isn't a
  * short run under the arm and one long line to the waist, and it is left to fairSideOnce.
+ * `atWaist`: also on a top that ends at the waist, where the seam's line to the waist is its last. Left out, such a top
+ * kept the S (the Ice Peplum Top once its peplum seam moved up to the waist, Dec 31: 10 to 27 degrees each way on
+ * testers' own bust depths and front lengths).
  */
-function fairToWaist(pts: P[], tags: string[], joined: P): boolean {
+function fairToWaist(pts: P[], tags: string[], joined: P, atWaist = false): boolean {
   const n = pts.length;
   const j = pts.findIndex((q) => len(sub(q, joined)) < 1e-6);
-  if (j < 1 || j + 2 >= n || tags[j] !== 'side' || tags[j + 1] !== 'side' || tags[j - 1] !== 'side') return false;
+  if (j < 1 || j + 2 >= n || tags[j] !== 'side' || (tags[j + 1] !== 'side' && !atWaist) || tags[j - 1] !== 'side') return false;
   let a = j;
   while (a > 0 && tags[a - 1] === 'side') a--;
   if (a === 0) return false;

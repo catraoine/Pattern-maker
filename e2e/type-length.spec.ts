@@ -34,8 +34,9 @@ for (const unit of ['cm', 'in'] as const)
       await expect(box).toBeVisible();
       const input = box.getByRole('textbox');
       const now = parseFloat(await input.inputValue());
-      // A little shorter (a peplum's seam already sits as high as it goes: longer): 3 cm, or an inch and a half.
-      const by = look.includes('Peplum') ? 1 : -1;
+      // A little shorter: 3 cm, or an inch and a half. (A peplum's seam sits at the waist, as high as it goes, and the
+      // next place it can sit is 6 cm lower: so 6 cm, or two and a half inches, below.)
+      const by = look.includes('Peplum') ? 2 : -1;
       const want = unit === 'in' ? `${Math.round(now + by)} 1/2` : String(Math.round(now + 3 * by));
       await input.fill(want);
       if (SHOTS) await page.screenshot({ path: `${SHOTS}/type-${look.split(' ').pop()}-${unit}.png`, fullPage: true });

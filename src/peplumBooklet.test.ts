@@ -150,8 +150,12 @@ describe('the Ice Peplum finished marks', () => {
       expect(w?.piece).toMatch(/^Top/);
       // The bullseye on the drafted waist, wherever its words had room: it had moved down with its words, up to 3 cm
       // below the waist, so a tester measured the side front's width in the wrong place (EM walk, Nov 28).
-      const waistY = pieces.find((pc) => pc.name === w!.piece)!.draft!.points.find((d) => /^(Centre front|Side) waist\b/.test(d.note))!.at.y;
-      expect(Math.abs(w!.at.y - waistY)).toBeLessThan(0.05);
+      // Since the peplum seam moved up to the waist (Cat, Dec 31) the top ends there, and the waist seam slopes a little
+      // across a panel: the mark sits on the seam, level with its upper end, not inside it.
+      const { pts, tags } = pieces.find((pc) => pc.name === w!.piece)!.outline.taggedPoints(8);
+      const seam = tags.flatMap((t, i) => (t === 'waist' && pts[i + 1] ? [pts[i].y, pts[i + 1].y] : []));
+      expect(w!.at.y).toBeGreaterThan(Math.min(...seam) - 0.1);
+      expect(w!.at.y).toBeLessThan(Math.max(...seam) + 0.05);
     });
     // On D6 the bust's bullseye printed over its own "YOU 36 IN · EASE" (EL walk, Nov 27).
     it(`${name}: the marks' words keep off the bullseyes`, () => {
