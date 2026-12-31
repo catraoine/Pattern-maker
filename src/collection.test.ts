@@ -201,6 +201,8 @@ describe('a look opened from the plain garment', () => {
     expect(renewed.bodice.dropCm).toBeUndefined();
     expect(renewed.bodice.peplumDeep).toBe(1.6);
     expect(lookRenewed('bodice', renewed.bodice as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
+    // One whose seam she had moved gets the new seam too: where the seam sits is the change.
+    expect((lookRenewed('bodice', { ...before, length: 'high_hip', dropCm: 9 } as unknown as PatternChoices, EXAMPLE_VALUES) as unknown as { bodice: Record<string, unknown> }).bodice).toEqual(lookChoices(peplum, EXAMPLE_VALUES));
     expect(lookRenewed('bodice', { ...before, neckline: 'scoop' } as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
   });
   it('leaves a top\'s length to the look, so its peplum can hang', () => {

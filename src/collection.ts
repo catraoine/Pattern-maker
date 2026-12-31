@@ -421,12 +421,16 @@ function houseless(c: PatternChoices): PatternChoices {
 export function lookRenewed(garment: Garment, current: PatternChoices, values: MeasurementValues): ({ garment: Garment } & Record<string, unknown>) | undefined {
   const bare = (c: PatternChoices) => JSON.stringify(canon(lengthless(garment, houseless(c))));
   const want = bare(current);
-  // Saved as the look was cut before a bigger change: it becomes the look as it is cut now.
-  const whole = JSON.stringify(canon(current));
+  // Saved as the look was cut before a bigger change: it becomes the look as it is cut now. Whatever length it was
+  // saved at: where the Ice Peplum's seam sits is the change itself, so a tester who had moved hers gets the new seam too.
+  const cut = (c: PatternChoices) => {
+    const { length: _l, dropCm: _d, lengthCm: _c, ...rest } = houseless(c) as unknown as Record<string, unknown>;
+    return JSON.stringify(canon(rest));
+  };
   for (const look of COLLECTION) {
     if (look.garment !== garment || !look.was) continue;
     const sized = lookValues(look, values).values;
-    if (look.was.some((w) => JSON.stringify(canon(lookChoices({ choices: w }, sized))) === whole)) return choicesPatch(garment, lookChoices(look, sized));
+    if (look.was.some((w) => cut(lookChoices({ choices: w }, sized)) === cut(current))) return choicesPatch(garment, lookChoices(look, sized));
   }
   const mine = topOf(current);
   if (!mine) return undefined;

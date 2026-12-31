@@ -638,7 +638,7 @@ const HELD_EASE = 0.3;
 const SETTLE = 8;
 /** The longest a peplum is, seam to hem, in cm: a piece hung from a seam and longer than this is a skirt. (A long peplum
  *  from the waist is up to 32 cm, the Ice Peplum's since Dec 31: at 30 its drawing showed a straight box inside the flare.) */
-const PEPLUM_LONGEST = 36;
+const PEPLUM_LONGEST = 34;
 /** How deep a hem's own waves can be, in cm, and still be moved as one hem. */
 const HEM_WAVE = 3;
 /** How far below a seam a gathered or eased piece takes to bell out to its own width. */
