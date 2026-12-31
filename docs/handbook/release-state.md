@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HS** (Dec 29, Cat's 6:32 pm "Ship"): All round close up shows a boned bodice's boning channels where the pattern puts each bone (drawing only), and the decisions log line on the festival film's dollhouse door. On top of HR. Rollback = release HR. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HT** (Dec 30, Cat's 9:04 pm "Ship"): low bands cut from a new measurement, the low waist, asked of low skirts and trousers (Cat's "Ask it, must answer", Dec 30), All round drawing fixes for the shift (soft darts, clean neckline) and the Ice Peplum's finer neck ruffle, gigot sleeves no longer drawn inside out in All round, and the decisions log line on the Vault guided walks and projector. On top of HS. Rollback = release HS. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):
