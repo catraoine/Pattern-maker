@@ -164,6 +164,8 @@ test('the Chocolate Barrel Trouser asks to re-measure on its own page when the c
     await openCollection(page);
     const set = main.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'The Lilac Lace Set' }) });
     await set.locator('.set-piece').filter({ has: page.getByRole('heading', { name: 'Chocolate Barrel Trouser' }) }).getByRole('button', { name: 'Make the trouser' }).click();
+    // The barrel sits low, so it asks for the low waist before it opens (Cat, Dec 30).
+    await fillStepPages(page);
     await expect(main.getByRole('button', { name: 'Change a detail' })).toBeVisible();
     await expect(main.getByText(/Your crotch length is short next to your crotch depth/)).toHaveCount(1);
     await expect(main.getByText(/Your crotch length is short next to your crotch depth/)).toBeVisible();

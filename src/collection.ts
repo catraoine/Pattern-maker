@@ -29,6 +29,7 @@ import {
   isLingerie,
   isTee,
   isTrousers,
+  sitsLow,
   unusedFor,
   sleeveOf,
   validDetails,
@@ -351,6 +352,14 @@ export function lookArmsMissing(look: Pick<HouseLook, 'choices'>, measured: Meas
  *  peplum seam lowered 6 cm) made from the collection asked the bodice's measuring pages, which never ask the waist to
  *  hip, and Style then stopped at "Add your full hip and waist to hip" with Review greyed out (testers, Nov 12). So
  *  making it asks for these first, as the arms are. */
+/** The low waist a skirt or trousers that sit low are cut from, when it has not been given. Their band has about 2 cm
+ *  to spare over the body where it rests, and that round was only ever guessed: a tester fullest just below her waist
+ *  could not wear her Chocolate Barrel Trouser (Dec 2026). So making a low look, carrying one on and printing one all
+ *  ask for it first (Cat, Dec 30: it must be answered). */
+export function lookLowWaistMissing(look: Pick<HouseLook, 'choices'>, measured: MeasurementValues): MeasurementId[] {
+  return sitsLow(look.choices) && measured.low_waist === undefined ? ['low_waist'] : [];
+}
+
 export function lookHipMissing(look: Pick<HouseLook, 'choices'>, measured: MeasurementValues): MeasurementId[] {
   if (!isBodice(look.choices)) return [];
   const top = look.choices as unknown as BodiceChoices;

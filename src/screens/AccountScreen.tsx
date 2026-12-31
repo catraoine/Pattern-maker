@@ -17,7 +17,7 @@ import { COLLECTION, choicesFlat, lookFabric, lookNameOf } from '../collection';
 import { Envelope } from '../ui/Envelope';
 import { SavedCloset } from '../ui/SavedCloset';
 import { PeopleSwitch } from '../ui/PeopleSwitch';
-import { BODICE_FIELDS, SKIRT_FIELDS, TROUSERS_FIELDS, Unit, type FormKind } from '../measurements';
+import { BODICE_FIELDS, LOW_WAIST, SKIRT_FIELDS, TROUSERS_FIELDS, Unit, type FormKind } from '../measurements';
 import { describePattern } from './describe';
 import { FitForm } from '../ui/FitForm';
 import { FitFeedback, fitReport, fitSummary, sendFitReport } from '../fit';
@@ -39,7 +39,7 @@ import { findByCode, readCode } from '../labels';
 const SOON: OfferId[] = ['sewalong', 'designers', 'gift', 'classroom', 'designer-partner', 'sponsor'];
 
 // Skirt and bodice share a few measurements (waist, hip); list each once.
-const ALL_FIELDS = [...SKIRT_FIELDS, ...TROUSERS_FIELDS.filter((t) => !SKIRT_FIELDS.some((f) => f.id === t.id)), ...BODICE_FIELDS.filter((b) => !SKIRT_FIELDS.some((f) => f.id === b.id))];
+const ALL_FIELDS = [...SKIRT_FIELDS, LOW_WAIST, ...TROUSERS_FIELDS.filter((t) => !SKIRT_FIELDS.some((f) => f.id === t.id)), ...BODICE_FIELDS.filter((b) => !SKIRT_FIELDS.some((f) => f.id === b.id))];
 
 interface Props {
   account: Account & { people: Person[]; active: string };

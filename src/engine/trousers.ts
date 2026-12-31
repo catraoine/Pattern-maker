@@ -6,6 +6,7 @@
 import { curvedTrouserBand } from './trouserBand';
 import { P, Path, add, len, lerp, mul, p, sub, taggedLength, unit } from './geometry';
 import { finishDart } from './darts';
+import { LOW_WAIST_AT, roundBelowWaist } from './lowWaist';
 import type { Piece } from './piece';
 import { DraftError, Elastic, Fit, PULL_ON_EASE, SkirtFitting, WaistStyle, Waistband, WAISTBAND_CM, cm, elasticFor } from './skirt';
 import { PocketStyle, inseamPocket, markSeam, notchesAlong, slantPocket } from './pockets';
@@ -26,6 +27,8 @@ export interface TrousersMeasurements {
   crotch_length: number;
   waist_to_knee: number;
   waist_to_floor: number;
+  /** Round the body 6 cm below the waist, where a low band sits (lowWaist.ts). Guessed when not measured. */
+  low_waist?: number;
   front_waist_to_hip?: number;
   back_waist_to_hip?: number;
 }
@@ -147,7 +150,11 @@ const BAND_CURVE_MAX = 4;
 function bandTopOf(body: TrousersMeasurements, rise: number, ease: number, elastic: boolean): { bandTop: number } | undefined {
   if (elastic || rise >= 0) return undefined;
   const at = risen(body, rise).waist + ease;
-  const less = Math.min(BAND_CURVE_MAX, (WAISTBAND_CM * Math.max(0, body.full_hip - body.waist)) / body.waist_to_hip,-rise);
+  // The body's slope over the band: measured from the waist to the low waist when it has been, or taken as even to the hip.
+  const slope = body.low_waist !== undefined ? Math.max(0, body.low_waist - body.waist) / Math.min(LOW_WAIST_AT, body.waist_to_hip) : Math.max(0, body.full_hip - body.waist) / body.waist_to_hip;
+  // The cap is for the guess. A measured slope is followed further, up to the rise itself: capped at 4 cm, a band on a
+  // body 10 cm smaller at its top edge than at its lower one stood about 1.7 cm off all round (CLO check, Dec 30).
+  const less = Math.min(body.low_waist !== undefined ? -rise : BAND_CURVE_MAX, WAISTBAND_CM * slope, -rise);
   return less >= 0.5 ? { bandTop: Math.round((at - less) * 10) / 10 } : undefined;
 }
 
@@ -161,10 +168,13 @@ export function risen(m: TrousersMeasurements, rise: number): TrousersMeasuremen
   // low-rise tester (round 1: one measured 2.5 cm, one pinched 5 cm at the centre back).
   const highHip = m.high_hip ?? m.waist + 0.65 * (m.full_hip - m.waist);
   const low = t <= 0.5 ? m.waist + (highHip - m.waist) * (t / 0.5) : highHip + (m.full_hip - highHip) * Math.sin((Math.PI / 2) * Math.min(1, (t - 0.5) / 0.5));
-  const waist = r < 0 ? low : m.waist + 0.4 * r;
+  // Measured where a low band sits, that is the round (lowWaist.ts); the run above is the guess when it is not.
+  const waist = r < 0 ? roundBelowWaist(m, -r, low) : m.waist + 0.4 * r;
   return {
     ...m,
     waist,
+    // Used up: the round is taken from here on, and the low waist means nothing counted from a moved waist.
+    low_waist: undefined,
     waist_to_hip: m.waist_to_hip + r,
     crotch_depth: m.crotch_depth + r,
     crotch_length: m.crotch_length + 2 * r,
@@ -574,6 +584,10 @@ export function draftTrousers(body: TrousersMeasurements, style: Partial<Trouser
   // A pull-on waist is cut to pass the hips, with no darts, and gathered onto elastic.
   const elastic = s.waist === 'elastic';
   const W = elastic ? Math.max(H, m.full_hip + PULL_ON_EASE) : m.waist + ease.waist + (fit.waistEase ?? 0);
+  // A low rise drafts from the low waist, which can be over the hip when the waist itself is not: said of the low waist,
+  // with the rise that does draft, not of a waist that is smaller than the hip (code review, Dec 30).
+  if (W > H + 4 && rise < 0 && body.waist + ease.waist + (fit.waistEase ?? 0) <= H + 4)
+    throw new DraftError('Your low waist measures more than your hip, and our trouser draft can’t follow that shape at a low rise yet. We’re working on it. A mid or high rise drafts from your waist meanwhile.');
   if (W > H + 4) throw new DraftError('Your waist measures more than your hip, and our trouser draft can’t follow that shape yet. We’re working on it. A skirt or dress drafts from your waist down meanwhile.');
   const cd = m.crotch_depth + ease.depth;
   const hd = Math.min(m.waist_to_hip, cd - 5);
