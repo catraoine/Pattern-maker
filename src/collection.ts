@@ -97,6 +97,9 @@ export interface HouseLook {
   /** How the look is finished when it is made, over the maker's own setting: the Blush Shift comes lined to the hem
    *  (Nov 11), the Gold Python Bermuda lined (Nov 12). The maker can still change it on the print screen. */
   finish?: Partial<Pick<Finish, 'bodiceEdges' | 'skirtLined'>>;
+  /** How the house cut the look before, when the change is more than a house-set setting (the Ice Peplum's seam moved up
+   *  to the waist, Dec 31): work saved as the look then is brought to the look as it is now (see lookRenewed). */
+  was?: PatternChoices[];
 }
 
 const skirt = (c: Partial<Choices>): Choices => ({ fit: 'regular', silhouette: 'a_line', length: 'knee', ...c });
@@ -166,10 +169,13 @@ export const COLLECTION: HouseLook[] = [
     id: 'ice-peplum',
     number: 4,
     name: 'Ice Peplum Top',
-    line: 'Sheer ice blue, ruffled at the neck, with bishop sleeves and a big flared peplum from a lowered waist.',
+    line: 'Sheer ice blue, ruffled at the neck, with bishop sleeves and a long flared peplum from the waist.',
     fabric: 'Ice sheer silk organza',
     garment: 'bodice',
-    choices: bodice({ fit: 'fitted', neckline: 'crew', collar: 'ruffle', sleeve: 'long', sleeveShape: 'bishop', length: 'waist', dropCm: 6, peplum: 'flared', peplumSize: 'big', princess: 'shoulder', backLoops: true, bustEase: 6, acrossEase: { front: 1, back: 1.5 }, softBust: true, sleeveEase: { bicep: 8, crown: 2 } }),
+    // The peplum starts at the waist, the narrowest point, and is cut 1.6 times the usual depth (Cat, Dec 31: sewn 6 cm
+    // below the waist it started after the body had begun to widen, and read as a short flounce).
+    choices: bodice({ fit: 'fitted', neckline: 'crew', collar: 'ruffle', sleeve: 'long', sleeveShape: 'bishop', length: 'waist', peplum: 'flared', peplumSize: 'big', peplumDeep: 1.6, princess: 'shoulder', backLoops: true, bustEase: 6, acrossEase: { front: 1, back: 1.5 }, softBust: true, sleeveEase: { bicep: 8, crown: 2 } }),
+    was: [bodice({ fit: 'fitted', neckline: 'crew', collar: 'ruffle', sleeve: 'long', sleeveShape: 'bishop', length: 'waist', dropCm: 6, peplum: 'flared', peplumSize: 'big', princess: 'shoulder', backLoops: true, bustEase: 6, acrossEase: { front: 1, back: 1.5 }, softBust: true, sleeveEase: { bicep: 8, crown: 2 } })],
   },
   {
     id: 'lilac-lace',
@@ -363,7 +369,9 @@ export function lookLowWaistMissing(look: Pick<HouseLook, 'choices'>, measured: 
 export function lookHipMissing(look: Pick<HouseLook, 'choices'>, measured: MeasurementValues): MeasurementId[] {
   if (!isBodice(look.choices)) return [];
   const top = look.choices as unknown as BodiceChoices;
-  if (hemDrop({ waist_to_hip: 20 }, top) <= 0) return [];
+  // A long peplum from the waist is cut as deep as the waist to hip says (the Ice Peplum since Dec 31), and its full
+  // circle clears any hip: it asks for that one length.
+  if (hemDrop({ waist_to_hip: 20 }, top) <= 0) return top.peplumDeep && top.peplum && top.peplum !== 'none' && measured.waist_to_hip === undefined ? ['waist_to_hip'] : [];
   return (['full_hip', 'waist_to_hip'] as const).filter((id) => measured[id] === undefined);
 }
 
@@ -413,6 +421,17 @@ function houseless(c: PatternChoices): PatternChoices {
 export function lookRenewed(garment: Garment, current: PatternChoices, values: MeasurementValues): ({ garment: Garment } & Record<string, unknown>) | undefined {
   const bare = (c: PatternChoices) => JSON.stringify(canon(lengthless(garment, houseless(c))));
   const want = bare(current);
+  // Saved as the look was cut before a bigger change: it becomes the look as it is cut now. Whatever length it was
+  // saved at: where the Ice Peplum's seam sits is the change itself, so a tester who had moved hers gets the new seam too.
+  const cut = (c: PatternChoices) => {
+    const { length: _l, dropCm: _d, lengthCm: _c, ...rest } = houseless(c) as unknown as Record<string, unknown>;
+    return JSON.stringify(canon(rest));
+  };
+  for (const look of COLLECTION) {
+    if (look.garment !== garment || !look.was) continue;
+    const sized = lookValues(look, values).values;
+    if (look.was.some((w) => cut(lookChoices({ choices: w }, sized)) === cut(current))) return choicesPatch(garment, lookChoices(look, sized));
+  }
   const mine = topOf(current);
   if (!mine) return undefined;
   for (const look of COLLECTION) {

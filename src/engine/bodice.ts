@@ -213,6 +213,8 @@ export interface BodiceStyle {
   peplumHem?: PeplumHem;
   /** The peplum's size: standard, or big (In testing). Older saves are standard. */
   peplumSize?: PeplumSize;
+  /** A look's own peplum depth, as times the usual depth, in place of a big peplum's 1.4. Looks only; older saves have none. */
+  peplumDeep?: number;
   /** Boned like a corset (always with a strapless neckline, by choice with a cami); soft otherwise. */
   structure?: Structure;
   /** Set for a jacket or coat: its side seam runs out below the arm as a darted block's does, princess seams or not, so
@@ -549,7 +551,8 @@ function shape(d: BodiceDraft, s: BodiceStyle): BodiceDraft {
     if (s.darts !== 'bust_waist') return d;
     // (A top's or dress's side seam, which no longer flares under the arm, may need its fair curve run further: see
     // manipulate.ts fairSide.)
-    const pp = princessPieces(front, back, d.front.apex, princess, s.lineAt, flat, !s.outer, s.softBust);
+    // (A top sewn to a peplum at the waist has its side seam made fair right to the waist, where it ends: 'waist'.)
+    const pp = princessPieces(front, back, d.front.apex, princess, s.lineAt, flat, s.outer ? false : d.drop === 0 && s.peplum && s.peplum !== 'none' && !s.dressHem ? 'waist' : true, s.softBust);
     if (!pp) return d;
     // A dart left open at a peplum seam: the seam round the body is the panels' hems as cut (trued in shaping.ts).
     const openHem = front.meta.dartOpenAtHem || back.meta.dartOpenAtHem;

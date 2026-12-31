@@ -106,6 +106,8 @@ export interface BodiceChoices {
   peplumHem?: PeplumHem;
   /** The peplum's size: standard, or big (In testing). Older saves are standard. */
   peplumSize?: PeplumSize;
+  /** A look's own peplum depth, as times the usual depth (see BodiceStyle). Looks only. */
+  peplumDeep?: number;
   /** Boned like a corset. Older saves are soft; a strapless neckline is always boned. */
   structure?: Structure;
   /** Seams drawn on the form, one kind at a time: a front and/or back yoke (cm below the neck point at
