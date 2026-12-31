@@ -1298,12 +1298,16 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       if (!pair.some((l) => diamonds.some((d) => overlaps(l.box, d)))) continue;
       const others = labs.filter((o) => !pair.includes(o) && !o.soft);
       const over = m.title.prim.at.y < m.c.y;
-      const tries: [number, boolean][] = [[0, !over], ...[2, 3, 4, 5, 6, 7, 8].flatMap((d): [number, boolean][] => [[-d, true], [d, false]])];
-      for (const [dy, up] of tries) {
-        const w = add(m.c, p(0, dy));
+      // Last, up or down by half steps and a little to one side: on a narrow piece whose name sits just above a mark
+      // at its lower edge, the only clear place was between the name and the grain arrow (Ice Peplum side front on a
+      // large body, Dec 31). There the words may take a seam name's place, which is then left off as below.
+      const aside = [2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].flatMap((d) => [1, 1.5, 2, 2.5, 3].flatMap((x): [number, boolean, number][] => [[-d, true, -x], [-d, true, x], [d, false, -x], [d, false, x]]));
+      const tries: [number, boolean, number][] = [[0, !over, 0], ...[2, 3, 4, 5, 6, 7, 8].flatMap((d): [number, boolean, number][] => [[-d, true, 0], [d, false, 0]]), ...aside];
+      for (const [dy, up, dx] of tries) {
+        const w = add(m.c, p(dx, dy));
         const boxes = [textBox(titleAt(w, up), m.title.prim.text, m.title.prim.size, 0, 0.12), textBox(noteAt(w, up), m.note.prim.text, m.note.prim.size, 0, 0.12)];
         const lines = blockMarks.filter((ln) => dy || !m.own.includes(ln));
-        if (!boxes.every((bx) => within(bx, stitch) && !others.some((o) => overlaps(o.box, bx)) && !lines.some((ln) => crossesLine(bx, ln)) && !grainLine.some((g) => overlaps(g, bx)))) continue;
+        if (!boxes.every((bx) => within(bx, stitch) && !diamonds.some((d) => overlaps(bx, d)) && !others.some((o) => (!dx || o.rank !== 3) && overlaps(o.box, bx)) && !lines.some((ln) => crossesLine(bx, ln)) && !grainLine.some((g) => overlaps(g, bx)))) continue;
         pair.forEach((l, k) => moveLab(l, sub(boxes[k].c, l.box.c)));
         // The line that joined them to the mark from their old place goes with them.
         if (m.joined) prims.splice(prims.indexOf(m.joined), 1);

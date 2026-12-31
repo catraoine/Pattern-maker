@@ -551,7 +551,8 @@ function shape(d: BodiceDraft, s: BodiceStyle): BodiceDraft {
     if (s.darts !== 'bust_waist') return d;
     // (A top's or dress's side seam, which no longer flares under the arm, may need its fair curve run further: see
     // manipulate.ts fairSide.)
-    const pp = princessPieces(front, back, d.front.apex, princess, s.lineAt, flat, !s.outer, s.softBust);
+    // (A top sewn to a peplum at the waist has its side seam made fair right to the waist, where it ends: 'waist'.)
+    const pp = princessPieces(front, back, d.front.apex, princess, s.lineAt, flat, s.outer ? false : d.drop === 0 && s.peplum && s.peplum !== 'none' && !s.dressHem ? 'waist' : true, s.softBust);
     if (!pp) return d;
     // A dart left open at a peplum seam: the seam round the body is the panels' hems as cut (trued in shaping.ts).
     const openHem = front.meta.dartOpenAtHem || back.meta.dartOpenAtHem;
