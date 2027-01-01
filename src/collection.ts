@@ -215,10 +215,15 @@ export const COLLECTION: HouseLook[] = [
     id: 'ivory-slip',
     number: 6,
     name: 'Ivory Bias Slip',
-    line: 'The house slip, cut in one on the bias from the shoulder to just above the ankle: a low, narrow scoop, slim straps, no waist seam and no zip, in a satin you can just see through.',
+    line: 'The house slip, cut in one on the bias from the shoulder to just above the ankle: a low, narrow plunge, slim straps, no waist seam and no zip, in a satin you can just see through.',
     fabric: 'Ivory sheer silk satin',
     garment: 'dress',
-    choices: dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 18.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 2, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' }),
+    // The front neck is 25 cm below the base of the neck, a low plunge (Cat, Dec 31: "that slip dress doesnt look low
+    // plunge as i had wanted it to be", then her card pick "About 26 cm", the picture measuring 25); it was 18.5 and
+    // stopped at the bust point's level. It may now run 7.5 cm past that level. The back stays as it was.
+    choices: dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 25, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 9.5, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' }),
+    // As it was cut until Dec 31, so a slip saved then opens with the lower neck.
+    was: [dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 18.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 2, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' })],
   },
   {
     // Cat's own Japanese leopard and python cotton, and the house shirt cut (2026-11-10).
@@ -423,14 +428,17 @@ export function lookRenewed(garment: Garment, current: PatternChoices, values: M
   const want = bare(current);
   // Saved as the look was cut before a bigger change: it becomes the look as it is cut now. Whatever length it was
   // saved at: where the Ice Peplum's seam sits is the change itself, so a tester who had moved hers gets the new seam too.
-  const cut = (c: PatternChoices) => {
-    const { length: _l, dropCm: _d, lengthCm: _c, ...rest } = houseless(c) as unknown as Record<string, unknown>;
-    return JSON.stringify(canon(rest));
+  // A dress keeps the hem its maker set: the slip's lower neck (Dec 31) is not a change of length.
+  const kept = (now: PatternChoices): PatternChoices => {
+    if (garment !== 'dress' || !isDress(now) || !isDress(current)) return now;
+    const { length, lengthCm, kneeShare, floorClear } = current.skirt as unknown as Record<string, unknown>;
+    const { length: _l, lengthCm: _c, kneeShare: _k, floorClear: _f, ...rest } = now.skirt as unknown as Record<string, unknown>;
+    return { ...now, skirt: canon({ ...rest, length, lengthCm, kneeShare, floorClear }) } as unknown as PatternChoices;
   };
   for (const look of COLLECTION) {
     if (look.garment !== garment || !look.was) continue;
     const sized = lookValues(look, values).values;
-    if (look.was.some((w) => cut(lookChoices({ choices: w }, sized)) === cut(current))) return choicesPatch(garment, lookChoices(look, sized));
+    if (look.was.some((w) => bare(lookChoices({ choices: w }, sized)) === want)) return choicesPatch(garment, kept(lookChoices(look, sized)));
   }
   const mine = topOf(current);
   if (!mine) return undefined;

@@ -205,6 +205,26 @@ describe('a look opened from the plain garment', () => {
     expect((lookRenewed('bodice', { ...before, length: 'high_hip', dropCm: 9 } as unknown as PatternChoices, EXAMPLE_VALUES) as unknown as { bodice: Record<string, unknown> }).bodice).toEqual(lookChoices(peplum, EXAMPLE_VALUES));
     expect(lookRenewed('bodice', { ...before, neckline: 'scoop' } as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
   });
+  it('brings a slip saved with the neck it had before to the lower neck, and leaves a changed one alone', () => {
+    const slip = look('ivory-slip');
+    const before = slip.was![0] as unknown as PatternChoices;
+    const renewed = lookRenewed('dress', before, EXAMPLE_VALUES) as unknown as { dress: { bodice: { neck: { frontDepth: number; backDepth: number } } } };
+    expect(renewed.dress).toEqual(lookChoices(slip, EXAMPLE_VALUES));
+    expect(renewed.dress.bodice.neck.frontDepth).toBe(25);
+    expect(renewed.dress.bodice.neck.backDepth).toBe(18);
+    expect(lookRenewed('dress', renewed.dress as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
+    // One whose hem she had moved keeps her hem and gets the neck.
+    const longer = JSON.parse(JSON.stringify(before)) as { skirt: { floorClear?: number; lengthCm?: number } };
+    longer.skirt.lengthCm = 95;
+    delete longer.skirt.floorClear;
+    const hers = lookRenewed('dress', longer as unknown as PatternChoices, EXAMPLE_VALUES) as unknown as { dress: { bodice: { neck: { frontDepth: number } }; skirt: { lengthCm?: number; floorClear?: number } } };
+    expect(hers.dress.bodice.neck.frontDepth).toBe(25);
+    expect(hers.dress.skirt.lengthCm).toBe(95);
+    expect(hers.dress.skirt.floorClear).toBeUndefined();
+    const changed = JSON.parse(JSON.stringify(before)) as { bodice: { bustEase: number } };
+    changed.bodice.bustEase = 8;
+    expect(lookRenewed('dress', changed as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
+  });
   it('leaves a top\'s length to the look, so its peplum can hang', () => {
     expect(lookPatchKeeping(look('ice-peplum'), EXAMPLE_VALUES, { ...DEFAULT_BODICE, length: 'long' }, DEFAULT_BODICE)).toEqual(lookPatch(look('ice-peplum'), EXAMPLE_VALUES));
   });

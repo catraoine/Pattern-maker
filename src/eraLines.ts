@@ -75,8 +75,9 @@ const PIECES: Omit<EraPiece, 'number'>[] = [
   { era: '1990s', id: '90-top', name: 'Nineties cami', fabric: 'Black silk satin', garment: 'bodice', line: 'Fine straps and a softly dipped neckline, skimming to the high hip.',
     choices: bodice({ fit: 'fitted', neckline: 'cami', darts: 'bust', sleeve: 'none', length: 'high_hip' }) },
   { era: '1990s', id: '90-dress', name: 'Nineties slip maxi', fabric: 'Ivory sand-washed satin', garment: 'dress', line: 'Cut in one on the bias from fine straps to the ankle, with a low scoop, no waist seam and no zip.',
-    // The house Ivory Bias Slip's own cut, so a fix to the house slip (its straps, its armholes) reaches this one too.
-    choices: COLLECTION.find((l) => l.id === 'ivory-slip')!.choices },
+    // The house Ivory Bias Slip's cut as it was before its neck was lowered to a plunge (Dec 31): this one keeps the
+    // low scoop its line names.
+    choices: COLLECTION.find((l) => l.id === 'ivory-slip')!.was![0] },
   { era: '1990s', id: '90-trousers', name: 'Low-slung slouch trouser', fabric: 'Grey wool crepe', garment: 'trousers', line: 'Low on the hip and relaxed, falling straight to the floor.',
     choices: <TrousersChoices>{ ...DEFAULT_TROUSERS_CHOICES, fit: 'relaxed', leg: 'straight', length: 'full', rise: 'low' } },
 ];
