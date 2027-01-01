@@ -3,6 +3,10 @@
 Newest first. One line each: date, decision, where it lives. Add a line whenever Cat decides
 something that changes how a department works. Design picks for single screens stay in their PRs.
 
+## January 2027
+
+- **Jan 1** Stall check twice a day (Cat: "K yes"): Chief of Staff flags open threads with open work and no post for 3 hours or more, not waiting on Cat or a named job, to the coordinator, which restarts them. departments.md, Company status section.
+
 ## December 2026
 
 - **Dec 31** Ice Peplum Top reshaped for round 2 (Cat: "I want testers to test the better design"; her card pick "Seam at waist, peplum 29 cm"): the peplum is sewn at the waist, not 6 cm below it, and is cut 1.6 times the usual depth (29 cm on the example body), about the same overall length and cloth as before. Sewn below the waist it started after the body had begun to widen and read as a short flounce. This replaces the Dec 24 pick to keep the peplum as it was for round 2. A top saved as the look before the change opens as the look as it is cut now; returning testers print every page again. Neck ruffle unchanged.
