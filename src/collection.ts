@@ -428,14 +428,17 @@ export function lookRenewed(garment: Garment, current: PatternChoices, values: M
   const want = bare(current);
   // Saved as the look was cut before a bigger change: it becomes the look as it is cut now. Whatever length it was
   // saved at: where the Ice Peplum's seam sits is the change itself, so a tester who had moved hers gets the new seam too.
-  const cut = (c: PatternChoices) => {
-    const { length: _l, dropCm: _d, lengthCm: _c, ...rest } = houseless(c) as unknown as Record<string, unknown>;
-    return JSON.stringify(canon(rest));
+  // A dress keeps the hem its maker set: the slip's lower neck (Dec 31) is not a change of length.
+  const kept = (now: PatternChoices): PatternChoices => {
+    if (garment !== 'dress' || !isDress(now) || !isDress(current)) return now;
+    const { length, lengthCm, kneeShare, floorClear } = current.skirt as unknown as Record<string, unknown>;
+    const { length: _l, lengthCm: _c, kneeShare: _k, floorClear: _f, ...rest } = now.skirt as unknown as Record<string, unknown>;
+    return { ...now, skirt: canon({ ...rest, length, lengthCm, kneeShare, floorClear }) } as unknown as PatternChoices;
   };
   for (const look of COLLECTION) {
     if (look.garment !== garment || !look.was) continue;
     const sized = lookValues(look, values).values;
-    if (look.was.some((w) => cut(lookChoices({ choices: w }, sized)) === cut(current))) return choicesPatch(garment, lookChoices(look, sized));
+    if (look.was.some((w) => bare(lookChoices({ choices: w }, sized)) === want)) return choicesPatch(garment, kept(lookChoices(look, sized)));
   }
   const mine = topOf(current);
   if (!mine) return undefined;

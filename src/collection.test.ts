@@ -213,6 +213,14 @@ describe('a look opened from the plain garment', () => {
     expect(renewed.dress.bodice.neck.frontDepth).toBe(25);
     expect(renewed.dress.bodice.neck.backDepth).toBe(18);
     expect(lookRenewed('dress', renewed.dress as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
+    // One whose hem she had moved keeps her hem and gets the neck.
+    const longer = JSON.parse(JSON.stringify(before)) as { skirt: { floorClear?: number; lengthCm?: number } };
+    longer.skirt.lengthCm = 95;
+    delete longer.skirt.floorClear;
+    const hers = lookRenewed('dress', longer as unknown as PatternChoices, EXAMPLE_VALUES) as unknown as { dress: { bodice: { neck: { frontDepth: number } }; skirt: { lengthCm?: number; floorClear?: number } } };
+    expect(hers.dress.bodice.neck.frontDepth).toBe(25);
+    expect(hers.dress.skirt.lengthCm).toBe(95);
+    expect(hers.dress.skirt.floorClear).toBeUndefined();
     const changed = JSON.parse(JSON.stringify(before)) as { bodice: { bustEase: number } };
     changed.bodice.bustEase = 8;
     expect(lookRenewed('dress', changed as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
