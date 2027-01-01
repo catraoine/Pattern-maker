@@ -215,10 +215,15 @@ export const COLLECTION: HouseLook[] = [
     id: 'ivory-slip',
     number: 6,
     name: 'Ivory Bias Slip',
-    line: 'The house slip, cut in one on the bias from the shoulder to just above the ankle: a low, narrow scoop, slim straps, no waist seam and no zip, in a satin you can just see through.',
+    line: 'The house slip, cut in one on the bias from the shoulder to just above the ankle: a low, narrow plunge, slim straps, no waist seam and no zip, in a satin you can just see through.',
     fabric: 'Ivory sheer silk satin',
     garment: 'dress',
-    choices: dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 18.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 2, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' }),
+    // The front neck is 25 cm below the base of the neck, a low plunge (Cat, Dec 31: "that slip dress doesnt look low
+    // plunge as i had wanted it to be", then her card pick "About 26 cm", the picture measuring 25); it was 18.5 and
+    // stopped at the bust point's level. It may now run 7.5 cm past that level. The back stays as it was.
+    choices: dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 25, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 9.5, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' }),
+    // As it was cut until Dec 31, so a slip saved then opens with the lower neck.
+    was: [dress('regular', { neckline: 'scoop', sleeve: 'none', darts: 'bust', bustEase: 4, neck: { frontDepth: 18.5, width: 2, backDepth: 18, fullness: 0.85, strap: 3, pastStop: 2, rises: true }, armholeLower: 8, riseWithBust: true }, { silhouette: 'straight', length: 'maxi', floorClear: 13, noSeam: 'bias', flareCm: 16, slit: 'none' })],
   },
   {
     // Cat's own Japanese leopard and python cotton, and the house shirt cut (2026-11-10).
