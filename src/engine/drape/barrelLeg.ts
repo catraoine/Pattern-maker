@@ -36,14 +36,17 @@ export function swellBarrelLegs(d: Draped): void {
     r.z0 = Math.min(r.z0, at(i, 2));
     r.z1 = Math.max(r.z1, at(i, 2));
   });
-  const fork = (front.pc.meta.fork as P | undefined)?.y ?? 26;
-  const start = fork + FROM;
-  // The knee, where the pattern marks it (point 7 on the crease), at the level its points hang to once sewn.
+  // A level of the cut, at the height its points hang to once sewn (the cloth drops a little under its own weight).
+  const hungAt = (cutY: number) => {
+    const ys = front.mesh.pts.map((q: P, i: number) => (Math.abs(q.y - cutY) < 1.5 ? at(front.base + i, 1) : NaN)).filter(Number.isFinite);
+    return ys.length ? ys.reduce((u: number, v: number) => u + v, 0) / ys.length : undefined;
+  };
+  const forkY = hungAt((front.pc.meta.fork as P | undefined)?.y ?? 26);
+  // The knee, where the pattern marks it (point 7 on the crease).
   const mark = (front.pc.draft?.points as { n: string; at: P }[] | undefined)?.find((q) => q.n === '7')?.at.y;
-  if (mark === undefined) return;
-  const onKnee = front.mesh.pts.map((q: P, i: number) => (Math.abs(q.y - mark) < 1.5 ? at(front.base + i, 1) : NaN)).filter(Number.isFinite);
-  if (!onKnee.length) return;
-  const kneeY = onKnee.reduce((a: number, b: number) => a + b, 0) / onKnee.length;
+  const kneeY = mark === undefined ? undefined : hungAt(mark);
+  if (forkY === undefined || kneeY === undefined) return;
+  const start = forkY + FROM;
   if (kneeY < start + 4) return;
   // Each level's stretch across (from its inside edge) and squeeze front to back, smoothed over a few levels so the
   // outline doesn't step.
