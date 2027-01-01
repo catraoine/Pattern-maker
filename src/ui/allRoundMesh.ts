@@ -182,6 +182,11 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   }) as RoundMaterial;
+  // Every surface marks the pixels it covers (SURFACE), so the lines drawn on it stay on it (see Lines.build).
+  mat.stencilWrite = true;
+  mat.stencilRef = SURFACE;
+  mat.stencilFunc = THREE.AlwaysStencilFunc;
+  mat.stencilZPass = THREE.ReplaceStencilOp;
   if (map) {
     map.repeat.set(scale, scale);
     mat.map = map;
@@ -380,8 +385,29 @@ interface Style {
   onTop?: boolean;
 }
 
-/** The last stencil mark a line took (Lines.build). */
-let stencilMark = 0;
+/** The stencil value a surface leaves on the pixels it covers. */
+const SURFACE = 255;
+/** Each line drawn in a frame its own stencil mark below SURFACE, in the order they are drawn (Lines.build says why).
+ *  Past 254 lines the rest share the lowest mark: they can still draw over each other, and never vanish. */
+function markLines(sets: Lines[]): void {
+  const all = sets.flatMap((l) => l.objects).sort((a, b) => a.renderOrder - b.renderOrder || a.id - b.id);
+  all.forEach((o, k) => ((o.material as LineMaterial).stencilRef = SURFACE - Math.min(SURFACE - 1, k + 1)));
+}
+
+type DrawItem = { groupOrder: number; renderOrder: number; z: number; id: number; object: THREE.Object3D };
+const isLine = (o: THREE.Object3D) => !!(o as { isLineSegments2?: boolean }).isLineSegments2;
+
+/** The order see-through things are drawn in: three.js's own (far to near), but the lines in the order markLines gave
+ *  them their marks, after any cloth they share a step with, so each line's mark is below the ones drawn before it. */
+function drawOrder(a: DrawItem, b: DrawItem): number {
+  if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder;
+  if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder;
+  const la = isLine(a.object);
+  const lb = isLine(b.object);
+  if (la && lb) return a.object.id - b.object.id;
+  if (la !== lb) return la ? 1 : -1;
+  return a.z !== b.z ? b.z - a.z : a.id - b.id;
+}
 
 /** A run of points along a surface, each with the surface's normal there (for how brightly it faces you). */
 type Run = { p: V3; n: V3 }[];
@@ -438,10 +464,15 @@ class Lines {
       const m = new LineMaterial({ color: colour, linewidth: width * lw, resolution: res, vertexColors: true, transparent: true, opacity: faint ? back : alpha, depthTest: !faint && !onTop, depthWrite: false });
       // Each pixel once per line: a faint line's segments overlap at their round ends, and drawn twice there it read as
       // a string of beads (Cat's Q2, 2026-10-31). The stencil is cleared each frame; each line takes its own mark.
-      stencilMark = (stencilMark % 255) + 1;
+      // A line on the garment draws only over a surface, too: as wide as a few pixels, a seam running along the outline
+      // (a side seam seen from the side) spilled past the cloth's edge onto the window, a grey fringe down the barrel
+      // trouser's leg and pale specks beside the gown's back side seam (Jan 1). Surfaces leave SURFACE; each line takes a
+      // mark below it and draws where the stencil is above its mark: on a surface, and not twice on itself (markLines, drawOrder). The
+      // outline drawn on top (onTop) is the garment's edge itself, so it keeps drawing either side of it.
+      // (The marks are handed out afresh each frame, in markLines, so no frame's count starts again part way.)
       m.stencilWrite = true;
-      m.stencilRef = stencilMark;
-      m.stencilFunc = THREE.NotEqualStencilFunc;
+      m.stencilRef = SURFACE - 1;
+      m.stencilFunc = onTop ? THREE.NotEqualStencilFunc : THREE.LessStencilFunc;
       m.stencilZPass = THREE.ReplaceStencilOp;
       m.onBeforeCompile = (sh) => {
         // The 'colour' of each point is the surface's normal there: how far it faces you sets how bright the line is,
@@ -1530,6 +1561,7 @@ export function createRoundView(): RoundView | undefined {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.55;
+  renderer.setTransparentSort(drawOrder);
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
   // The studio: a soft room of light all round, a key high on the left and in front, a fill low on the right, and a
@@ -2370,6 +2402,7 @@ export function createRoundView(): RoundView | undefined {
     camera.projectionMatrix.set(A, 0, 0, B, 0, C, D, E, 0, 0, -0.25, 0, 0, 0, 0, 1);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     turning.rotation.y = phi;
+    markLines(lineSets);
     renderer.render(scene, camera);
     return renderer.domElement;
   };
