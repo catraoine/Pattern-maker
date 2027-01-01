@@ -10,6 +10,7 @@ import { placeOnForm } from './allRoundShape';
 import { legPoint } from './formLegs';
 import { FORM_FLOOR } from './ContourForm';
 import { sewnLegHem } from './allRoundLegs';
+import { setKnob } from '../engine/drape/knob';
 
 // Bug hunt, Dec 31: the Chocolate Barrel Trouser in All round showed two cream patches just above its hem, on the inside
 // of each leg, on every body. The form's legs were drawn from the pattern's hem down, but the sewn legs hang lower than
@@ -18,7 +19,11 @@ describe('the form under sewn trousers in All round', () => {
   const m = { ...EXAMPLE_VALUES, ...EXAMPLE_BODY } as never;
   const look = COLLECTION.find((l) => l.id === 'chocolate-barrel')!;
   const saved = lookPatch(look, m);
+  // Sewn as it was when the patches showed, the legs left hanging long (trouserPull.ts now draws them in to their cut
+  // length, so the form starts at the pattern's hem again; the long hang is where this guard matters).
+  setKnob('__noLegLength', 1);
   const d = drapeDesign({ garment: 'trousers', saved: saved as Partial<Saved>, fibre: 'cotton' }, m);
+  setKnob('__noLegLength', undefined);
   const drafts = GARMENT_DRAFTING.trousers.draft(m, { saved: { ...INITIAL, ...saved } as Saved, form: 'womenswear', fabric: { fibre: 'cotton' } }, undefined);
   const round = roundTrousers(drafts.trousers!, m);
   // As All round places the sewn cloth on the form (AllRound.tsx toFormOf).

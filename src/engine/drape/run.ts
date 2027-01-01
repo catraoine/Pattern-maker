@@ -38,6 +38,7 @@ import { fairSkirtHem, fairTorsoHem } from './hemFair';
 import { layBonedEdge } from './bonedEdge';
 import { pickBody } from '../body';
 import type { FormKind } from '../../measurements';
+import { legsToCutLength } from './trouserPull';
 
 export type DrapeJob = { m: RoundMeasurements; armhole: RoundGarment['armhole']; fibre?: Fibre; crisp?: boolean; /** How the cloth behaves (clothCard.ts); without it, the card of the fibre and crisp fields. */ card?: ClothCard; /** A side tie knotted at the left side seam at the waist (belt.ts). */ sideTie?: SideTieSpec; /** The form it is sewn on: the menswear form has a man's body (body.ts). Missing means womenswear. */ form?: FormKind } & (
   | { kind: 'skirt'; draft: SkirtDraft }
@@ -185,6 +186,8 @@ function sewDrape(job: DrapeJob, sleevedHoldZ?: number, tierFoldCap?: number): D
     case 'trousers':
       // (A trouser leg hangs by its cloth's fall, 5/3 as hard as a skirt's: Cat's B, Fabric behaviour round 4.)
       d = drapeTrousers(sp, job.draft, { ...t, fallOn: 'all' });
+      // (Each leg drawn back to its cut length below the crotch: see trouserPull.ts.)
+      legsToCutLength(d, -((job.draft as { riseCm?: number }).riseCm ?? 0));
       break;
     case 'tee':
       d = drapeTee(sp, job.draft, t);

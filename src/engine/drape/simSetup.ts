@@ -5,6 +5,7 @@ import { knob } from './knob';
 import { droppedFlareCut, selfGap } from './skirtApart';
 import { GATHER_SELF_EVERY, fullCircle, TAU } from './drapeConsts';
 import type { DrapeState } from './drapeState';
+import { lightenTrouserLegs } from './trouserPull';
 
 // A flared peplum (or a hem's flounce) cut on the fold: the cloth beside the fold bends on round it rather than folding back flat
 // against its other half (which left a knife-edge keel down the centre front).
@@ -86,6 +87,8 @@ export function fallIntoFolds({ o, B, extra, pos, input }: Pick<DrapeState, 'o' 
       input.gScale = sc;
     }
   }
+  // (Down a trouser leg, below the crotch, back to the light pull: see trouserPull.ts.)
+  if (extra.trousers) lightenTrouserLegs(B.panels, input, pos.length / 3);
 }
 
 export function seedSoftFolds({ o, extra, seedAmp, B, sp, pos }: Pick<DrapeState, 'o' | 'extra' | 'seedAmp' | 'B' | 'sp' | 'pos'>) {
