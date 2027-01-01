@@ -447,7 +447,9 @@ export function AllRound({ round, m, striped = false, fabric, label, draw, drape
 
     const draw = (now: number) => {
       const top0 = film ? Math.min(-2, yOf(highest) - 0.3) : Math.min(-0.45, yOf(highest) - 0.3);
-      const bottom = trousers ? FORM_FLOOR + 0.1 : Math.min(FORM_FLOOR + 0.1, Math.max(yOf(longest), sl ? yE : -9, sewnLow) + 0.45);
+      // (A trouser's sewn hem can hang past the floor it is measured to, a full length breaking on the foot: framed at the
+      // floor alone, the barrel's legs were cut straight across at the foot of the view; tools walk, TW7.)
+      const bottom = trousers ? Math.max(FORM_FLOOR + 0.1, sewnLow + 0.45) : Math.min(FORM_FLOOR + 0.1, Math.max(yOf(longest), sl ? yE : -9, sewnLow) + 0.45);
       const fig = h;
       // The figure stands in the room above the buttons and keys laid over the view's foot (under), not in all of it.
       const room = fig - under.now;

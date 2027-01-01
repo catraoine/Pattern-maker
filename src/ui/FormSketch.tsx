@@ -626,7 +626,10 @@ function sleeveMarks(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip): P[][]
     const n = Math.max(3, Math.round((right - left) / 1.4));
     for (let i = 0; i < n; i++) {
       const x = left + ((right - left) * (i + 0.5)) / n;
-      out.push([{ x: x + ((i + 0.5) / n - 0.5) * 0.8, y: y - 2.4 }, { x, y: y + 0.9 }]);
+      // (Long and short in turn, as gathers fall: all one length, evenly spaced, they read as a ribbed cuff on the Ice
+      // Peplum's bishop sleeves, whose Cuffs say None; tools walk, TW8.)
+      const rise = i % 2 ? 1.3 : 2.4;
+      out.push([{ x: x + ((i + 0.5) / n - 0.5) * 0.8, y: y - rise }, { x, y: y + 0.9 }]);
     }
   }
   if (puff) {

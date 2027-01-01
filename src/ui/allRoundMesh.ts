@@ -550,6 +550,16 @@ function projection({ w, h, S, cx, top }: Frame) {
  * edge or a fold reads as cloth with a body rather than a sheet of paper. `t` is in the scene's units.
  */
 const knobs = () => (globalThis as unknown as { __drapeKnobs?: Record<string, number> }).__drapeKnobs ?? {};
+/** A cloth too dark for a deeper shade of it to show (its luminance, 0 to 1). */
+const isDark = ([r, g, b]: readonly number[]) => 0.2126 * r + 0.7152 * g + 0.0722 * b < (knobs().__darkBelow ?? 0.2);
+/** The shade a seam or an edge is drawn in on a cloth, as a colour: a deeper shade of it, or a paler one on a dark cloth. */
+function clothShade(avg: readonly number[]): number {
+  const dark = isDark(avg);
+  const k = knobs().__inkK ?? 0.4;
+  const lit = knobs().__inkLit ?? 0.3;
+  const c = (v: number) => Math.round((dark ? v + (1 - v) * lit : v * k) * 255);
+  return (c(avg[0]) << 16) | (c(avg[1]) << 8) | c(avg[2]);
+}
 function thickened(g: THREE.BufferGeometry, idx: number[], t0: number, sewn: (i: number) => boolean, withBack = true, share?: (i: number) => number): THREE.BufferGeometry[] {
   const pos = g.getAttribute('position').array as Float32Array;
   const nrm = g.getAttribute('normal').array as Float32Array;
@@ -1342,7 +1352,9 @@ function buildDraped(
   // In cloth the seams, stitches and channels are drawn in a deep shade of the cloth's own colour, as a seam's shadow
   // falls on the cloth: in the window's near-black ink, on ivory silk they read as grey pencil drawn over it, where real
   // seams on pale cloth are quiet (the gown set beside shop photos of full-skirted maxi dresses, Dec 30).
-  const INK = cloth?.avg && !knobs().__inkOld ? ((r: number, g: number, b: number, k: number) => (Math.round(r * k * 255) << 16) | (Math.round(g * k * 255) << 8) | Math.round(b * k * 255))(...cloth.avg, knobs().__inkK ?? 0.4) : undefined;
+  // (On a dark cloth a deeper shade is lost in it, as the Black Pleated Skirt's box pleats were in its black wool: there
+  // its seams catch the light, a paler shade of the cloth instead; tools walk, TW23.)
+  const INK = cloth?.avg && !knobs().__inkOld ? clothShade(cloth.avg) : undefined;
   const seam = lines({ colour: cloth ? (INK ?? GLOW) : GLOW, width: cloth ? 0.7 : 1.1, back: cloth ? 0 : 0.25, alpha: cloth ? 0.55 : 1 });
   const grooves = cloth ? [lines({ colour: INK ?? SHADOW, width: 1.8, alpha: 0.2, graze: 0.3 }), lines({ colour: GLOW, width: 0.5, alpha: 0.16, graze: 0.3 })] : undefined;
   const edgeLine = cloth ? lines({ colour: INK ?? GLOW, width: 0.6, alpha: 0.3 }) : undefined;
@@ -1403,6 +1415,9 @@ function buildDraped(
       }
     }
   };
+  // A pressed pleat's edge on a dark cloth catches the light along its length: the grooves alone, in its own shade, are
+  // lost in a black wool (the Black Pleated Skirt's box pleats, tools walk TW23).
+  const pleatLit = cloth?.avg && isDark(cloth.avg) && !knobs().__inkOld ? lines({ colour: clothShade(cloth.avg), width: 0.8, alpha: knobs().__pleatLitA ?? 0.55, graze: 0.3 }) : undefined;
   for (const l of d.lines) {
     if (!SHOW.has(l.kind)) continue;
     // (A narrowed sleeve's own lines are left out: drawn where it settled, they stood off it as stray strokes. Only a
@@ -1419,6 +1434,7 @@ function buildDraped(
       if (run.length > 1) {
         if (grooves && !EDGEK.has(l.kind)) {
           for (const gl of grooves) gl.add(run);
+          if (pleatLit && l.kind === 'pleat') pleatLit.add(run);
           stitchBeside(l.ids, e, run);
         }
         else if (edgeLine) edgeLine.add(run);
@@ -2198,7 +2214,10 @@ export function createRoundView(): RoundView | undefined {
     // A pressed pleat: a strip of shadow in under its edge, and the edge itself catching the light along its length.
     if (round.pleats?.length) {
       const pleatShade = cloth ? lines({ colour: SHADOW, width: 3.2, alpha: 0.38, graze: 0.3 }) : undefined;
-      const pleatEdge = lines(cloth ? { colour: GLOW, width: 0.9, alpha: 0.75, graze: 0.3 } : dartStyle);
+      // (On a dark cloth the edge catches the light as a paler shade of the cloth: in the window's near-black ink, the
+      // Black Pleated Skirt's box pleats were lost in its black wool; tools walk, TW23.)
+      const dark = !!cloth?.avg && isDark(cloth.avg) && !knobs().__inkOld;
+      const pleatEdge = lines(cloth ? { colour: dark ? clothShade(cloth.avg!) : GLOW, width: 0.9, alpha: dark ? 0.6 : 0.75, graze: 0.3 } : dartStyle);
       for (const pl of round.pleats) {
         if (pleatShade) along(pleatShade, pl.pts.map((q) => ({ phi: q.phi + pl.press * 0.045, cm: q.cm })), pl.leg);
         along(pleatEdge, pl.pts, pl.leg);
