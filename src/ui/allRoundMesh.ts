@@ -182,6 +182,11 @@ export function material(mode: Mode, map?: THREE.Texture, scale = 1, opacity = 1
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
   }) as RoundMaterial;
+  // Every surface marks the pixels it covers (SURFACE), so the lines drawn on it stay on it (see Lines.build).
+  mat.stencilWrite = true;
+  mat.stencilRef = SURFACE;
+  mat.stencilFunc = THREE.AlwaysStencilFunc;
+  mat.stencilZPass = THREE.ReplaceStencilOp;
   if (map) {
     map.repeat.set(scale, scale);
     mat.map = map;
@@ -380,6 +385,10 @@ interface Style {
   onTop?: boolean;
 }
 
+/** The stencil value a surface leaves on the pixels it covers. */
+const SURFACE = 255;
+/** How many lines take a mark of their own below SURFACE before the marks start again. */
+const MARKS = 250;
 /** The last stencil mark a line took (Lines.build). */
 let stencilMark = 0;
 
@@ -438,10 +447,15 @@ class Lines {
       const m = new LineMaterial({ color: colour, linewidth: width * lw, resolution: res, vertexColors: true, transparent: true, opacity: faint ? back : alpha, depthTest: !faint && !onTop, depthWrite: false });
       // Each pixel once per line: a faint line's segments overlap at their round ends, and drawn twice there it read as
       // a string of beads (Cat's Q2, 2026-10-31). The stencil is cleared each frame; each line takes its own mark.
-      stencilMark = (stencilMark % 255) + 1;
+      // A line on the garment draws only over a surface, too: as wide as a few pixels, a seam running along the outline
+      // (a side seam seen from the side) spilled past the cloth's edge onto the window, a grey fringe down the barrel
+      // trouser's leg and pale specks beside the gown's back side seam (Jan 1). Surfaces leave SURFACE; each line takes a
+      // mark below it and draws where the stencil is above its mark: on a surface, and not twice on itself. The
+      // outline drawn on top (onTop) is the garment's edge itself, so it keeps drawing either side of it.
+      stencilMark = (stencilMark % MARKS) + 1;
       m.stencilWrite = true;
-      m.stencilRef = stencilMark;
-      m.stencilFunc = THREE.NotEqualStencilFunc;
+      m.stencilRef = SURFACE - stencilMark;
+      m.stencilFunc = onTop ? THREE.NotEqualStencilFunc : THREE.LessStencilFunc;
       m.stencilZPass = THREE.ReplaceStencilOp;
       m.onBeforeCompile = (sh) => {
         // The 'colour' of each point is the surface's normal there: how far it faces you sets how bright the line is,
