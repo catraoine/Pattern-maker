@@ -337,7 +337,7 @@ export function princessPieces(
   line: Exclude<PrincessLine, 'none'>,
   at?: number,
   flat = false,
-  fairFurther = false,
+  fairFurther: boolean | 'waist' = false,
   softBust = false,
 ): { pieces: Piece[]; lines: { front: P[]; back: P[] } } | undefined {
   // Front: the bust dart moved into the line, opened right to the bust point; `at` is where along the

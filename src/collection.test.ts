@@ -191,6 +191,20 @@ describe('a look opened from the plain garment', () => {
     // Still the look, by its name.
     expect(lookNameOf('trousers', trousers as never, EXAMPLE_VALUES)).toBe('Chocolate Barrel Trouser');
   });
+  // Cat moved the Ice Peplum's seam up to the waist and lengthened the peplum for round 2 (Dec 31). A tester who saved
+  // the top in round 1 opens the look as it is cut now, not the old seam under the old name.
+  it('brings a top saved as the look was cut before to the look as it is now, and leaves a changed one alone', () => {
+    const peplum = look('ice-peplum');
+    const before = peplum.was![0] as unknown as PatternChoices;
+    const renewed = lookRenewed('bodice', before, EXAMPLE_VALUES) as unknown as { bodice: Record<string, unknown> };
+    expect(renewed.bodice).toEqual(lookChoices(peplum, EXAMPLE_VALUES));
+    expect(renewed.bodice.dropCm).toBeUndefined();
+    expect(renewed.bodice.peplumDeep).toBe(1.6);
+    expect(lookRenewed('bodice', renewed.bodice as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
+    // One whose seam she had moved gets the new seam too: where the seam sits is the change.
+    expect((lookRenewed('bodice', { ...before, length: 'high_hip', dropCm: 9 } as unknown as PatternChoices, EXAMPLE_VALUES) as unknown as { bodice: Record<string, unknown> }).bodice).toEqual(lookChoices(peplum, EXAMPLE_VALUES));
+    expect(lookRenewed('bodice', { ...before, neckline: 'scoop' } as unknown as PatternChoices, EXAMPLE_VALUES)).toBeUndefined();
+  });
   it('leaves a top\'s length to the look, so its peplum can hang', () => {
     expect(lookPatchKeeping(look('ice-peplum'), EXAMPLE_VALUES, { ...DEFAULT_BODICE, length: 'long' }, DEFAULT_BODICE)).toEqual(lookPatch(look('ice-peplum'), EXAMPLE_VALUES));
   });
@@ -198,7 +212,9 @@ describe('a look opened from the plain garment', () => {
   it('says when a top\'s length is left behind, and only then', () => {
     expect(lookDropsLength(look('ice-peplum'), { ...DEFAULT_BODICE, length: 'high_hip', dropCm: 9 }, DEFAULT_BODICE)).toBe(true);
     expect(lookDropsLength(look('ice-peplum'), DEFAULT_BODICE, DEFAULT_BODICE)).toBe(false);
-    expect(lookDropsLength(look('ice-peplum'), { ...DEFAULT_BODICE, length: 'waist', dropCm: 6 }, DEFAULT_BODICE)).toBe(false);
+    // (The look's own length is the waist since Dec 31; its old seam, 6 cm below, is now a length left behind.)
+    expect(lookDropsLength(look('ice-peplum'), { ...DEFAULT_BODICE, length: 'waist', dropCm: 6 }, DEFAULT_BODICE)).toBe(true);
+    expect(lookDropsLength(look('ice-peplum'), { ...DEFAULT_BODICE, length: 'waist' }, { ...DEFAULT_BODICE, length: 'high_hip' })).toBe(false);
     // Every other tester look carries the length across, so has nothing to say.
     expect(lookDropsLength(look('chocolate-barrel'), { ...DEFAULT_TROUSERS_CHOICES, lengthCm: 94 }, DEFAULT_TROUSERS_CHOICES)).toBe(false);
   });

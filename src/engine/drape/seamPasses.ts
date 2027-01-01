@@ -126,6 +126,19 @@ export function smoothSideSeams({ B, extra, o, seams, res }: Pick<DrapeState, 'B
           res[g * 3 + 2] *= r / r0;
         }
       }
+      // Each side's own smoothing moves it to its own radius, so the two edges of the seam can come away from each
+      // other: met again here, each edge moving half the way. (Left to the seams' closing at the end, a circle maxi's side
+      // seam stood 2.1 cm open at the thigh on a body 5 mm longer from shoulder to waist than the example's, and All
+      // round showed the drawing; How it works film 4, Dec 31.)
+      if (!knob('__noSideMeet')) for (let pass = 0; pass < 6; pass++) for (const { i, j, k, t } of seams) {
+        if (!near.has(i) || !own.has(j) || !own.has(k)) continue;
+        for (let d = 0; d < 3; d++) {
+          const half = (res[j * 3 + d] * (1 - t) + res[k * 3 + d] * t - res[i * 3 + d]) / 2;
+          res[i * 3 + d] += half;
+          res[j * 3 + d] -= half * (1 - t);
+          res[k * 3 + d] -= half * t;
+        }
+      }
     }
   }
 }

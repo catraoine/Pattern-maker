@@ -784,12 +784,12 @@ function withPeplum(d: BodiceDraft, kind: 'flared' | 'gathered' | 'balloon', s: 
   const F = own.filter((pc) => /front/i.test(pc.name)).reduce((t, pc) => t + half(pc), 0);
   const B = own.filter((pc) => /back/i.test(pc.name)).reduce((t, pc) => t + half(pc), 0);
   const big = s.peplumSize === 'big';
-  const depth = big ? Math.round(peplumDepth(m, seamCm) * BIG_PEPLUM.depth) : peplumDepth(m, seamCm);
+  const depth = big ? Math.round(peplumDepth(m, seamCm) * (s.peplumDeep ?? BIG_PEPLUM.depth)) : peplumDepth(m, seamCm);
   const gather = big ? BIG_PEPLUM.gather : GATHER;
   // A half circle: the waist round the body is half of a circle's, so its radius is the waist over pi;
   // a big one is a full circle, its radius half that.
   const r = (2 * (F + B)) / Math.PI / (big ? 2 : 1);
-  const depthWhy = big ? `${BIG_PEPLUM.depth} times the usual depth, for a big peplum` : seamCm > 0 ? 'a little shorter than at the waist, so it ends above your seat' : 'about 85% of your waist to hip';
+  const depthWhy = big ? `${s.peplumDeep ?? BIG_PEPLUM.depth} times the usual depth, for a ${s.peplumDeep ? 'long' : 'big'} peplum` : seamCm > 0 ? 'a little shorter than at the waist, so it ends above your seat' : 'about 85% of your waist to hip';
   const where = seamCm > 0 ? `the bodice's hem, ${cm(seamCm)} below your waist,` : "the bodice's waist seam";
   let pieces: Piece[];
   let hemCm: number;
@@ -868,10 +868,12 @@ function withPeplum(d: BodiceDraft, kind: 'flared' | 'gathered' | 'balloon', s: 
   }
   // A peplum hangs single, its hem narrow, so it isn't lined with the bodice.
   pieces = pieces.map((pc) => ({ ...pc, meta: { ...pc.meta, unlined: true, ...(seamCm > 0 ? { sewnTo: 'hem' } : {}) } }));
-  // A lowered peplum's seam is the bodice's hem: a seam allowance there, in place of the turned-up hem.
+  // A peplum's seam is the bodice's lower edge, at the waist or lowered: a seam allowance there, in place of the
+  // turned-up hem, and kept on a sheer (whose hems are narrowed: at the waist the edge was cut 1 cm for a seam the
+  // steps sew at 1.5, found when the Ice Peplum's seam moved up to the waist, Dec 31).
   // Named for what it is on the pattern: the lowered bodice's hem read "HEM · 1.5 CM ALLOWANCE", and a tester might
   // turn it up and hem it (pretend tester DL walk, Nov 19).
-  const body = seamCm > 0 ? d.pieces.map((pc) => (isBody(pc) && pc.allowances.hem !== undefined ? { ...pc, allowances: { ...pc.allowances, hem: s.seamAllowance }, meta: { ...pc.meta, joinedHem: true, hemLabel: 'PEPLUM SEAM' } } : pc)) : d.pieces;
+  const body = d.pieces.map((pc) => (isBody(pc) && pc.allowances.hem !== undefined ? { ...pc, allowances: { ...pc.allowances, hem: s.seamAllowance }, meta: { ...pc.meta, joinedHem: true, hemLabel: 'PEPLUM SEAM' } } : pc));
   return { ...d, pieces: [...body, ...pieces], peplum: { kind, depthCm: depth, hemCm, ...(seamCm > 0 ? { seamCm } : {}), ...(backCm ? { backCm } : {}), ...(big ? { size: 'big' as const } : {}), ...(puffCm ? { puffCm } : {}) } };
 }
 

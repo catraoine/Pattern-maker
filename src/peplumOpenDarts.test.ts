@@ -41,8 +41,12 @@ describe('the Ice Peplum below the waist on a full bust', () => {
       expect(Math.abs(len('Top centre front', 'princess') - len('Top side front', 'princess'))).toBeLessThan(0.1);
       expect(Math.abs(len('Top centre back', 'princess') - len('Top side back', 'princess'))).toBeLessThan(0.1);
       expect(Math.abs(len('Top side front', 'side') - len('Top side back', 'side'))).toBeLessThan(0.1);
-      expect(len('Top centre front', 'hem') + len('Top side front', 'hem')).toBeCloseTo(len('Peplum front', 'waist'), 1);
-      expect(len('Top centre back', 'hem') + len('Top side back', 'hem')).toBeCloseTo(len('Peplum back', 'waist'), 1);
+      // The top's lower edge, which the peplum is sewn to: its waist since the seam moved up there (Cat, Dec 31), its hem
+      // while the seam sat 6 cm below.
+      const edge = (n: string) => len(n, 'hem') || len(n, 'waist');
+      expect(edge('Top centre front') + edge('Top side front')).toBeGreaterThan(10);
+      expect(edge('Top centre front') + edge('Top side front')).toBeCloseTo(len('Peplum front', 'waist'), 1);
+      expect(edge('Top centre back') + edge('Top side back')).toBeCloseTo(len('Peplum back', 'waist'), 1);
     });
   }
 });

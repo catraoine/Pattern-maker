@@ -14,7 +14,10 @@ const sew = (crisp: boolean) => drapeDesign({ garment: 'bodice', saved: { bodice
 const hemOut = (d: ReturnType<typeof drapeDesign>) => {
   const pts = d.panels.filter((p) => /peplum/.test(p.role) && !p.hidden).flatMap((p) => [...new Set(p.tris.flat())].map((i) => i + p.base));
   const y = (i: number) => d.pos[i * 3 + 1];
-  const low = Math.max(...pts.map(y));
+  // The hem's level is where all but the lowest twentieth of the peplum sits above: on the longer peplum (Dec 31) a
+  // few points at the back opening hang 2 cm below the rest, and read alone they stood for the whole hem.
+  const ys = pts.map(y).sort((a, b) => a - b);
+  const low = ys[Math.floor(ys.length * 0.95)];
   const hem = pts.filter((i) => y(i) > low - 1.5);
   return hem.reduce((s, i) => s + Math.hypot(d.pos[i * 3], d.pos[i * 3 + 2]), 0) / hem.length;
 };

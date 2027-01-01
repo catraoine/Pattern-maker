@@ -145,19 +145,14 @@ describe.each(Object.entries(BODIES))('the Ice Peplum Top on a %s body', (_size,
     expect(layWords(self)).not.toMatch(/\bon the fold\b|\bboth layers\b|fold the fabric/i);
   });
 
-  it('runs the front and back side seams the same way below the waist', () => {
-    const drop = (name: string) => {
+  // (Until Dec 31 the top ran on 6 cm below the waist to the peplum seam, and this also checked that the front and back
+  // side seams left the waist alike. Cat moved the seam up to the waist, so the side seams end there.)
+  it('cuts the front and back side seams the same length, ending at the waist', () => {
+    for (const name of ['Top side front', 'Top side back']) {
       const pc = piece(p.pieces, name);
-      const { pts, tags } = pc.outline.taggedPoints(24);
-      const side = pts.filter((_, i) => tags[i] === 'side' || tags[i - 1] === 'side').sort((a, b) => a.y - b.y);
-      const hem = side[side.length - 1];
-      // Where the seam is 6 cm above its foot: the waist, the peplum seam being 6 cm below it.
-      const waist = side.reduce((best, q) => (Math.abs(hem.y - q.y - 6) < Math.abs(hem.y - best.y - 6) ? q : best));
-      return hem.x - waist.x;
-    };
-    const front = drop('Top side front');
-    const back = drop('Top side back');
-    expect(Math.abs(front - back)).toBeLessThan(0.5);
+      const waistY = pc.draft!.points.find((d) => /^Side waist\b/.test(d.note))!.at.y;
+      expect(Math.abs(Math.max(...sideEnds(pc).map((q) => q.y)) - waistY), name).toBeLessThan(0.05);
+    }
     expect(taggedLength(piece(p.pieces, 'Top side front').outline, 'side')).toBeCloseTo(taggedLength(piece(p.pieces, 'Top side back').outline, 'side'), 1);
   });
 });
@@ -506,7 +501,9 @@ describe('a sewn-on edge', () => {
   });
   it('names the Ice Peplum bodice and sleeve edges as their seams', () => {
     const words = made('ice-peplum', BODIES.middle).pieces.flatMap((pc) => edgeLabels(pc).map((l) => `${pc.name}: ${l.text}`));
-    expect(words.filter((w) => /^Top .*: PEPLUM SEAM/.test(w)).length).toBeGreaterThan(0);
+    // (The peplum is sewn at the waist since Dec 31, so the edge is the waist seam, with its seam allowance.)
+    expect(words.filter((w) => /^Top .*: WAIST · 1\.5 CM ALLOWANCE/.test(w)).length).toBe(4);
+    expect(words.some((w) => /^Top .*: HEM/.test(w))).toBe(false);
     expect(words.some((w) => /^Sleeve: BAND SEAM/.test(w))).toBe(true);
   });
 });
