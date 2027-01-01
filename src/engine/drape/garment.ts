@@ -33,7 +33,7 @@ import { fitWaist } from './waistFit';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeRadius, seatCapeNeck } from './cape';
 import { seatSleeves } from './sleeveSeat';
-import { gatherHeadOnly, gigotHeadCap, gigotHeadStiff } from './gigotHead';
+import { gatherHeadOnly, gigotHeadCap, gigotHeadStiff, gigotRound } from './gigotHead';
 import { layHalterStrap } from './halterNeck';
 import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
@@ -286,6 +286,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
     for (const pc of [top, ...(under ? [under] : []), ...(low ? [low] : [])]) {
       const yk = yokeOf(pc);
       const fan = lantern ? (pc === low ? lantern.bottom : lantern.top) : flutter;
+      const aroundOf = pc.meta.gigot && !under && !rag ? gigotRound(pc.outline.points(), capH, period, capTop.x) : undefined;
       const p = B.add(
         pc,
         'sleeve',
@@ -295,8 +296,10 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
             const { th, along, rr } = fan(q);
             return [0, 1, 2].map((k) => a[k] + dn[k] * along + rr * (Math.cos(th) * ov[k] + Math.sin(th) * fv[k])) as V3;
           }
-          const th = (TAU * (uOf(pc, q) - capTop.x)) / period;
-          const along = q.y - capH * 0.6 + ragDrop;
+          const th = TAU * (aroundOf ? aroundOf(q) : (uOf(pc, q) - capTop.x) / period);
+          // (A gigot's crown stands taller than a plain one by the head gathered up into it, gigotUp: its underarm laid
+          // where a plain sleeve's is, not that much lower, or its wrist hung 6 cm past the wrist, All round quality Dec 30.)
+          const along = q.y - capH * 0.6 - (knob('__gigotLift') ?? 0.4) * ((pc.meta.gigotUp as number | undefined) ?? 0) + ragDrop;
           const rr = r0 + 1.5;
           const round = [0, 1, 2].map((k) => a[k] + dn[k] * along + rr * (Math.cos(th) * ov[k] + Math.sin(th) * fv[k])) as V3;
           if (!yk) return round;

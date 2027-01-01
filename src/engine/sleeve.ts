@@ -691,7 +691,7 @@ export function draftSleeveTo(bf: Piece, bb: Piece, m: SleeveMeasurements, s: Sl
     },
     // A hem sewn to a band or cuff is named as that seam: the Ice Peplum's sleeve read "HEM · 1.5 CM ALLOWANCE", as its
     // bodice did over its peplum (pretend tester DL walk, Nov 19).
-    meta: { capHeight: r1(h), ...(raised || headGather ? { gatheredCrown: true } : {}), ...(gigot && Ef ? { gigot: true, gigotElbow: r1(Ef.y) } : {}), ...(flutter ? { flutter: true } : {}), ...(isFlared(shape) ? { flared: shape } : {}), ...(lantern ? { lantern: 'top' } : {}), ...(cap_ ? { cap: true } : {}), ...(full && gathered ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
+    meta: { capHeight: r1(h), ...(raised || headGather ? { gatheredCrown: true } : {}), ...(gigot && Ef ? { gigot: true, gigotElbow: r1(Ef.y), gigotUp: r1(headUp(h)) } : {}), ...(flutter ? { flutter: true } : {}), ...(isFlared(shape) ? { flared: shape } : {}), ...(lantern ? { lantern: 'top' } : {}), ...(cap_ ? { cap: true } : {}), ...(full && gathered ? { full: true } : {}), ...((gathered || cuff) && cuff?.kind !== 'elastic' ? { joinedHem: true, hemLabel: cuff ? 'CUFF SEAM' : 'BAND SEAM' } : {}) },
   };
   const named = namedAt(h);
   // (Down the arm, as the slider and a line drawn on the form set it: a gigot's gathered-up head left out.)

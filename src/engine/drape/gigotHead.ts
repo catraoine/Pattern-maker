@@ -43,3 +43,30 @@ const HEAD_STIFF = 10;
  *  (Kept clear down to the notches, about half way down, the Bold top's head lost its hold and folded into fins: the
  *  shrink there stands in for the gathers drawn up tight at the notches.) */
 export const gigotHeadCap = (p: Panel, q: P) => !p.pc.meta.gigot || q.y < ((p.pc.meta.capHeight as number) ?? 15) * (knob('__gigotHeadY') ?? 0.85);
+
+/** Where round the arm a gigot's point is laid before the sim, as a share of a turn from its crown line: below the
+ *  underarm, by its share of the sleeve's own width at that height. Laid by its share of the widest width (the huge
+ *  bicep), as every other sleeve is, its forearm, under half as wide, went only half way round the arm, and sewn shut
+ *  it folded flat through itself, the cloth's inside showing from elbow to wrist (All round quality, Dec 30). */
+export function gigotRound(outline: P[], capH: number, period: number, mid: number): (q: P) => number {
+  const across = (y: number) => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i];
+      const b = outline[(i + 1) % outline.length];
+      if ((a.y - y) * (b.y - y) > 0 || a.y === b.y) continue;
+      const x = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+      lo = Math.min(lo, x);
+      hi = Math.max(hi, x);
+    }
+    return hi > lo ? hi - lo : period;
+  };
+  const widths = new Map<number, number>();
+  return (q) => {
+    if (q.y <= capH || knob('__gigotByBicep')) return (q.x - mid) / period;
+    const k = Math.round(q.y * 2);
+    const w = widths.get(k) ?? widths.set(k, across(k / 2)).get(k)!;
+    return (q.x - mid) / w;
+  };
+}
