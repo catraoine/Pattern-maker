@@ -3,6 +3,10 @@
 Newest first. One line each: date, decision, where it lives. Add a line whenever Cat decides
 something that changes how a department works. Design picks for single screens stay in their PRs.
 
+## January 2027
+
+- **Jan 1** One photo library for every thread (Cat: "create a space for all the photos for threads to pull from"): her uploads stay where they are in project files, and a private index lists each one with what it shows, whether people are in it, the thread and the date. Every visual thread checks it before drawing a real object, and new uploads are added the same day. Chief of Staff owns it. Lives in brand-and-voice.md (rule 13).
+
 ## December 2026
 
 - **Dec 31** Ice Peplum Top reshaped for round 2 (Cat: "I want testers to test the better design"; her card pick "Seam at waist, peplum 29 cm"): the peplum is sewn at the waist, not 6 cm below it, and is cut 1.6 times the usual depth (29 cm on the example body), about the same overall length and cloth as before. Sewn below the waist it started after the body had begun to widen and read as a short flounce. This replaces the Dec 24 pick to keep the peplum as it was for round 2. A top saved as the look before the change opens as the look as it is cut now; returning testers print every page again. Neck ruffle unchanged.
