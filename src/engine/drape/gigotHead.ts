@@ -49,7 +49,11 @@ export const gigotHeadCap = (p: Panel, q: P) => !p.pc.meta.gigot || q.y < ((p.pc
  *  bicep), as every other sleeve is, its forearm, under half as wide, went only half way round the arm, and sewn shut
  *  it folded flat through itself, the cloth's inside showing from elbow to wrist (All round quality, Dec 30). */
 export function gigotRound(outline: P[], capH: number, period: number, mid: number): (q: P) => number {
-  const across = (y: number) => {
+  const ys = outline.map((q) => q.y);
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  const across = (y0: number) => {
+    // (Kept just inside the outline: a point on the hem is measured just above it, where the outline still crosses.)
+    const y = Math.min(bottom - 0.05, Math.max(top + 0.05, y0));
     let lo = Infinity;
     let hi = -Infinity;
     for (let i = 0; i < outline.length; i++) {
@@ -63,10 +67,19 @@ export function gigotRound(outline: P[], capH: number, period: number, mid: numb
     return hi > lo ? hi - lo : period;
   };
   const widths = new Map<number, number>();
+  // (Eased from the bicep's width to each height's own over the first few cm below the underarm, so the rows either
+  // side of it are laid alike and the underarm seam isn't sheared.)
+  const EASE = 4;
   return (q) => {
     if (q.y <= capH || knob('__gigotByBicep')) return (q.x - mid) / period;
-    const k = Math.round(q.y * 2);
-    const w = widths.get(k) ?? widths.set(k, across(k / 2)).get(k)!;
-    return (q.x - mid) / w;
+    const w = widths.get(q.y) ?? widths.set(q.y, across(q.y)).get(q.y)!;
+    const t = Math.min(1, (q.y - capH) / EASE);
+    return (q.x - mid) / (period + (w - period) * t);
   };
 }
+
+/** How much higher than a plain sleeve a gigot is laid on the arm (cm, off its place down the arm): its crown stands
+ *  taller by the head gathered up into it (gigotUp, sleeve.ts), and laid that much lower its underarm fell below a
+ *  plain sleeve's and its wrist hung 6 cm past the wrist (All round quality, Dec 30). 0.4 of it, as the crown is laid
+ *  0.6 of its height above the underarm. */
+export const gigotLift = (meta: Record<string, unknown>) => (knob('__gigotLift') ?? 0.4) * ((meta.gigotUp as number | undefined) ?? 0);

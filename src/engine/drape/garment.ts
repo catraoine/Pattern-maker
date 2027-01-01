@@ -33,7 +33,7 @@ import { fitWaist } from './waistFit';
 import { layTurnbackCuff } from './turnbackCuff';
 import { capeRadius, seatCapeNeck } from './cape';
 import { seatSleeves } from './sleeveSeat';
-import { gatherHeadOnly, gigotHeadCap, gigotHeadStiff, gigotRound } from './gigotHead';
+import { gatherHeadOnly, gigotHeadCap, gigotHeadStiff, gigotLift, gigotRound } from './gigotHead';
 import { layHalterStrap } from './halterNeck';
 import { heavyChainK } from './heavyHold';
 import { wholeSkirt } from './wholeSkirt';
@@ -297,9 +297,9 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
             return [0, 1, 2].map((k) => a[k] + dn[k] * along + rr * (Math.cos(th) * ov[k] + Math.sin(th) * fv[k])) as V3;
           }
           const th = TAU * (aroundOf ? aroundOf(q) : (uOf(pc, q) - capTop.x) / period);
-          // (A gigot's crown stands taller than a plain one by the head gathered up into it, gigotUp: its underarm laid
-          // where a plain sleeve's is, not that much lower, or its wrist hung 6 cm past the wrist, All round quality Dec 30.)
-          const along = q.y - capH * 0.6 - (knob('__gigotLift') ?? 0.4) * ((pc.meta.gigotUp as number | undefined) ?? 0) + ragDrop;
+          // (A gigot laid a little higher, as a plain sleeve is: gigotLift. Not a raglan's halves, which hang from their
+          // shoulder pieces by ragDrop.)
+          const along = q.y - capH * 0.6 - (rag ? 0 : gigotLift(pc.meta)) + ragDrop;
           const rr = r0 + 1.5;
           const round = [0, 1, 2].map((k) => a[k] + dn[k] * along + rr * (Math.cos(th) * ov[k] + Math.sin(th) * fv[k])) as V3;
           if (!yk) return round;
@@ -401,7 +401,7 @@ export function drape(sp: Space, torso: TorsoPiece[], extra: DrapeExtra, o: Drap
       const bp = band.outline.points();
       const W = Math.max(...bp.map((q) => q.x)) - Math.min(...bp.map((q) => q.x));
       const Lb2 = Math.max(...bp.map((q) => q.y)) - Math.min(...bp.map((q) => q.y));
-      const hemAlong = Math.max(...top.outline.points().map((q) => q.y)) - capH * 0.6;
+      const hemAlong = Math.max(...top.outline.points().map((q) => q.y)) - capH * 0.6 - (rag ? 0 : gigotLift(top.meta));
       // (A tie cuff: its band is the middle of the strip, between the ties.)
       const { round: bandRound, tie: bandTie, wrap: bandWrap } = bandGeom(band, Lb2);
       const rc = bandRound / TAU + 0.3;
