@@ -457,7 +457,11 @@ function styleGaps() {
   // The picked Waist seam shows only 0.2 s before Darts opens, so it is held still for 1 s (the dissolve takes part of it).
   // (The gown has no Darts row opening: its boned top and its skirt are a step apart, crossed through the dip between.)
   const darts = !GOWN && MARKS.cut != null && MARKS.waist != null ? [[MARKS.waist - 1.3, MARKS.waist + 0.65 /* the waist row is up 0.6 s after the mark */, false, 1.0]] : [];
-  return [...darts, ...[[DIP_AT && blackAfter(DIP_AT - 0.2), GOWN], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black])];
+  // The gown: the top's rows dissolve straight into the skirt's shapes, past the skirt's closed rows. Through black, the
+  // same page went away and came back (Cat, Dec 31: "we see the screen repeat"). GOWN_SKIRT_IN: shot time after the dip
+  // that the skirt's shapes are open.
+  const skirtIn = Number(process.env.GOWN_SKIRT_IN ?? 0.8);
+  return [...darts, ...[[DIP_AT && blackAfter(DIP_AT - 0.2), GOWN ? 'skirt' : false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => black === 'skirt' ? [run[0] - 0.35, run[1] + skirtIn, false, 0, 0.5] : [run[0] - 0.35, run[1] + 0.3, black])];
 }
 // The dress turning all round, Seams meet. Hem sits level. (Cat, Dec 9: "scene too long"; it was 8.8 s).
 const TURN_DUR = Number(process.env.TURN_DUR ?? 5.6);
@@ -478,6 +482,7 @@ const styleJourney = async () => {
   // Each gap's way across: through black (true) or a dissolve.
   const black = cuts.map(([, , b]) => !!b);
   const holds = cuts.map(([, , , h]) => h ?? 0);
+  const xfs = cuts.map(([, , , , x]) => x);
   if (!WIDE && MARKS.waist != null) holds[cuts.length] = Number(process.env.STYLE_LAST_HOLD ?? 0.8);
   parts.push([s0, JOURNEY.to]);
   const camAt = (t) => { const u = (t - JOURNEY.from) / (JOURNEY.to - JOURNEY.from); return STYLE_CAM.length > 1 ? [STYLE_CAM[0][1] + (STYLE_CAM[1][1] - STYLE_CAM[0][1]) * u, 0.5, STYLE_CAM[0][3] + (STYLE_CAM[1][3] - STYLE_CAM[0][3]) * u] : [1, 0.5, 0.5]; };
@@ -501,7 +506,7 @@ const styleJourney = async () => {
     pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting, hold }));
   }
   let out = pieces[0];
-  for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : 0.6);
+  for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : xfs[i] ?? 0.6);
   return out;
 };
 // Cat (2026-10-22): the cream pattern paper was too bright after the black pages; a deeper champagne here.
@@ -570,7 +575,8 @@ async function packedDraft() {
   if (packed) return packed;
   const raw = readFileSync(DRAFT, 'utf8').replace(/<g class="pencil"[\s\S]*?<\/g>/, '');
   const aim = WIDE ? 2.1 : 0.72;
-  packed = await page.evaluate(([raw, aim]) => {
+  const mixed = process.env.DRAFT_PACK === 'old';
+  packed = await page.evaluate(([raw, aim, mixed]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
     document.body.innerHTML = `<div style="position:fixed;left:0;top:0;width:800px;height:800px">${raw}</div>`;
     const svg = document.querySelector('svg');
@@ -584,12 +590,14 @@ async function packedDraft() {
       if (groups.length) groups[groups.length - 1].appendChild(el);
     }
     const boxes = groups.map((g) => { const b = g.getBBox(); return { g, x: b.x, y: b.y, w: b.width, h: b.height }; });
-    // Shelf packing, tallest first, trying row widths until the layout's shape is nearest the screen's.
+    // Shelf packing, tallest first, trying row widths until the layout's shape is nearest the screen's. A row holds only
+    // pieces of about its first piece's height, so small pieces never sit tucked in beside a big one, and the small ones
+    // go on top, as the garment reads (Cat, Dec 31: "the way it's placed it's awkward"). DRAFT_PACK=old mixes them.
     const gap = 3, order = [...boxes].sort((p, q) => q.h - p.h);
     const pack = (rowW) => {
       let x = 0, y = 0, rowH = 0, maxW = 0; const at = [];
       for (const b of order) {
-        if (x > 0 && x + b.w > rowW) { y += rowH + gap; x = 0; rowH = 0; }
+        if (x > 0 && (x + b.w > rowW || (!mixed && b.h < rowH * 0.6))) { y += rowH + gap; x = 0; rowH = 0; }
         at.push([b, x, y]); x += b.w + gap; rowH = Math.max(rowH, b.h); maxW = Math.max(maxW, x - gap);
       }
       return { at, w: maxW, h: y + rowH };
@@ -600,17 +608,24 @@ async function packedDraft() {
       const p = pack(rw), err = Math.abs(Math.log(p.w / p.h / aim));
       if (!best || err < best.err - 1e-6) best = { ...p, err };
     }
-    // Each row centred, so the layout is balanced on the wall.
+    // Each row centred, so the layout is balanced on the wall, its pieces standing on one line; the rows of small
+    // pieces first.
     const rows = new Map();
     for (const [b, x, y] of best.at) { if (!rows.has(y)) rows.set(y, []); rows.get(y).push([b, x]); }
-    for (const [y, row] of rows) {
-      const rw = Math.max(...row.map(([b, x]) => x + b.w)), dx = (best.w - rw) / 2;
-      for (const [b, x] of row) b.g.setAttribute('transform', `translate(${x + dx - b.x} ${y - b.y})`);
+    const list = [...rows.values()].map((row) => ({ row, h: Math.max(...row.map(([b]) => b.h)), w: Math.max(...row.map(([b, x]) => x + b.w)) }));
+    if (!mixed) list.sort((p, q) => p.h - q.h);
+    // A wider gap under a row of small pieces, so they don't crowd the big ones below.
+    let y = 0;
+    for (const [k, { row, h, w }] of list.entries()) {
+      const dx = (best.w - w) / 2;
+      for (const [b, x] of row) b.g.setAttribute('transform', `translate(${x + dx - b.x} ${y + (mixed ? 0 : h - b.h) - b.y})`);
+      y += h + (!mixed && list[k + 1] && list[k + 1].h > h * 1.6 ? gap * 3 : gap);
     }
+    best.h = y - gap;
     svg.setAttribute('viewBox', `-1 -1 ${best.w + 2} ${best.h + 2}`);
     svg.removeAttribute('width'); svg.removeAttribute('height');
     return { svg: svg.outerHTML, aspect: (best.w + 2) / (best.h + 2) };
-  }, [raw, aim]);
+  }, [raw, aim, mixed]);
   return packed;
 }
 
@@ -1543,6 +1558,9 @@ const OPEN_XF = 1.4;
 // light coming on and the door opening are seen after the fade, not under it (Cat, Dec 8: "lights should go on when
 // you arrive at doors").
 const HALL_HOLD = 0.9;
+// The house rooms are out of How it works (Cat, Dec 31: picked "Take them out"); each part flows into the next. HALLS=1
+// puts them back.
+const HALLS = process.env.HALLS === '1';
 const roomMoment = async (name, more = {}) => {
   const src = join(work, `hall-${name}.mp4`);
   if (!existsSync(src)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), '-vf', `tpad=start_duration=${HALL_HOLD}:start_mode=clone,format=yuv420p`, '-an', '-c:v', 'libx264', '-crf', '16', '-r', String(FPS), src]);
@@ -1738,6 +1756,7 @@ const CUTS = {
         // flows straight into the styling (Fable's 10/10 plan, Cat picked it Dec 9). WAYS_OLD=1 keeps the old order.
         if (process.env.WAYS_OLD === '1') return [await dissolve(await intoRoom(await roomMoment('style', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 })), first, 0.6), ...rest, await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6)];
         const ways = await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: 0, fadeOut: 0, notes: [[await note('Choose a house look,'), 0.2, COLLECTION.dur - 0.3]] }), await photoMoment('start from a photo,'), 0.6);
+        if (!HALLS) return [await dissolve(await dissolve(opening.at(-1), ways, OPEN_XF), first, 0.6), ...rest];
         return [await dissolve(await dissolve(await intoRoom(await roomMoment('style', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 })), ways, 0.6), first, 0.6), ...rest];
       })(),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
@@ -1760,12 +1779,13 @@ const CUTS = {
         // a hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes
         // need to fade in a bit smoother").
         const printAndSew = async () => {
-        const printing = await dissolve(await dissolve(
-          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }),
-          await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
+        const printPiece = await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] });
+        const printing = await dissolve(HALLS ? await dissolve(
+          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), printPiece, 0.6) : printPiece,
           await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
         // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
-        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, dur: ROOM_AGAIN.dur + Number(process.env.SEW_HOLD ?? 1.6) /* a beat longer in the room (Cat, Dec 15), and longer again so the black machine is seen whole before the steps (Cat, Dec 27) */, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), Number(process.env.SEW_XF ?? 0.9)); // a quicker turn into the steps, so the machine doesn't linger faded under them (Cat, Dec 27; was 1.6 from Dec 15)
+        const sewSteps = existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] });
+        const sewing = HALLS ? await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, dur: ROOM_AGAIN.dur + Number(process.env.SEW_HOLD ?? 1.6) /* a beat longer in the room (Cat, Dec 15), and longer again so the black machine is seen whole before the steps (Cat, Dec 27) */, fadeIn: 0, fadeOut: 0 }), sewSteps, Number(process.env.SEW_XF ?? 0.9)) : sewSteps; // a quicker turn into the steps, so the machine doesn't linger faded under them (Cat, Dec 27; was 1.6 from Dec 15)
         const both = await dissolve(printing, sewing, 1.2);
         return both;
         };
@@ -1900,7 +1920,7 @@ const hush = endAt === undefined ? '0' : `0.35*clip((t-${(endAt + 2.5).toFixed(2
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
 // The hallways' own sound: the music steps back, the light clicks on, the door's latch and swing (Cat, Dec 9: "Sound is
 // way off on hallway"). HALL_SOUND=0 leaves the music alone.
-if (process.env.HALL_SOUND !== '0') {
+if (HALLS && process.env.HALL_SOUND !== '0') {
   const withSound = join(work, 'hall-sound.mp4');
   execFileSync('python3', [resolve('scripts/tour/hall-sound.py'), OUT, withSound, ROOMS], { stdio: 'inherit' });
   execFileSync('cp', [withSound, OUT]);

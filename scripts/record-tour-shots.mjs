@@ -277,7 +277,7 @@ async function intoStyle() {
   // The intro's own heading now reads "Style your dress / How styling works", so Start styling is looked for first.
   await wait(600);
   for (let i = 0; i < 100 && ((await startStyling.count()) || !(await styled.count())); i++) {
-    if (await startStyling.count()) await startStyling.first().click();
+    if (await startStyling.count()) await startStyling.first().evaluate((el) => el.click()); // a plain click: the button now moves as the intro settles, so Playwright waited for it to be still
     await wait(200);
   }
   await styled.first().waitFor();
@@ -1119,6 +1119,7 @@ await p.evaluate((words) => {
   hide();
   new MutationObserver(hide).observe(document.body, { childList: true, subtree: true, characterData: true });
 }, 'EDITED BY YOU · IN TESTING');
+let draftSvg;
 const patternView = main.getByRole('group', { name: 'Preview view' }).getByRole('button', { name: /^Pattern/ });
 if (DRAW) {
   await start();
@@ -1141,6 +1142,8 @@ if (DRAW) {
     await press(draftIt, 0);
     await wait(Number(process.env.TOUR_DRAFT_MS ?? 15000));
     await stop('draft');
+    // The pattern as drafted, kept before the tools change it (the gown's hem band cut left a split skirt on the film's wall, Cat, Dec 31).
+    draftSvg = await main.locator('svg.preview-svg').first().evaluate((el) => el.outerHTML);
     if (await draftIt.count()) await draftIt.evaluate((el) => el.click());
     await draftTop.evaluate((el) => el.remove());
     await wait(800);
@@ -1216,13 +1219,13 @@ if (DRAW) {
   await stop('pattern');
   // All round can't yet turn a circle skirt with a band cut off it (it shows the drawing instead): the gown's hem band
   // is taken back with the tool's own Undo, off camera, so the dress turns whole at the end.
-  if (GOWN) { const undoCut = p.locator('button[aria-label="Undo the last change to the pieces"]').first(); if (await undoCut.count()) await undoCut.evaluate((el) => el.click()); else console.log('  no Undo'); await wait(800); }
+  if (GOWN) { const undoCut = p.locator('button[aria-label="Undo the last change to the pieces"]').first(); if (await undoCut.count()) await undoCut.evaluate((el) => el.click()); else console.log('  no Undo'); await wait(800); console.log(`  pieces after Undo: ${(await p.locator('path.pe-piece').evaluateAll((es) => es.map((e) => e.dataset.piece))).join(', ')}`); }
   await p.evaluate(() => { document.getElementById('pieces-focus')?.remove(); document.querySelector('main svg.point-svg')?.removeAttribute('style'); });
   await tap(main.getByRole('button', { name: 'Done moving points' }), 1200);
 }
 // The pattern's own drawing, kept for the film's Print climax, where edit-tour.mjs draws it line by line from her
 // numbers (the critic's review, Nov 16: show the pattern being drafted from her body).
-writeFileSync(join(OUT, 'draft.svg'), await main.locator('svg.preview-svg').first().evaluate((el) => el.outerHTML));
+writeFileSync(join(OUT, 'draft.svg'), draftSvg ?? await main.locator('svg.preview-svg').first().evaluate((el) => el.outerHTML));
 if (process.env.TOUR_PROBE) process.exit(0);
 await tap(main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: /^Front/ }).first(), 800);
 
