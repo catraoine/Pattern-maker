@@ -51,19 +51,40 @@ export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm
       out.tris.push([a0, b0, a1], [a1, b0, b1]);
     }
   };
-  // Round the back of the neck: from the strap's end to just short of the centre back, level, narrowing from the
-  // strap's end to the tie's own width over its first few cm (the tie is gathered into the end as it is sewn).
+  // Round the back of the neck: from the strap's end to just short of the centre back, narrowing from the strap's end
+  // to the tie's own width over its first few cm (the tie is gathered into the end as it is sewn). It rises with the
+  // base of the neck as it goes round: laid level, its lower edge ran out onto the slope of the shoulders behind the
+  // side of the neck and stood off it in a cone.
+  // (Searched from 3 cm above the strap's top, surely on the neck; where the body doesn't widen within 12 cm below, no
+  // base is found, and the tie keeps the strap end's height. It never rises more than 1.5 cm above it, where it
+  // read as climbing the neck to a knot on the nape, nor drops more than 4 cm.)
+  const neckBase = (a: number) => {
+    const from = A[1] - 3;
+    const r = sp.bodyR(a, from);
+    for (let c = from; c < from + 12; c += 0.25) if (sp.bodyR(a, c) >= r + 1.5) return c;
+    return undefined;
+  };
+  const nb0 = neckBase(a0);
+  const centre = (a: number, w: number) => {
+    const nb = neckBase(a);
+    if (nb === undefined || nb0 === undefined) return c0;
+    return Math.max(c0 - 1.5, Math.min(c0 + 4, Math.min(c0 + nb - nb0, nb - 0.5 - w / 2)));
+  };
   const aK = Math.PI - 0.12;
   const rN = sp.bodyR((a0 + aK) / 2, c0);
   const N = Math.max(6, Math.round(((aK - a0) * rN) / 1));
   const round: [number, number][] = [];
   let s = 0;
+  let cK = c0;
   for (let k = 0; k <= N; k++) {
     const t = k / N;
     const a = a0 + (aK - a0) * t;
     if (k) s += ((aK - a0) / N) * sp.bodyR(a, c0);
     const w = widthCm + (w0 - widthCm) * Math.max(0, 1 - s / 3);
-    round.push([add(a, c0 - w / 2, s, -w / 2), add(a, c0 + w / 2, s, w / 2)]);
+    // (At the strap's end, exactly where the strap's end lies; the rise taken up over the first few cm.)
+    const cc = k ? c0 + (centre(a, w) - c0) * Math.min(1, s / 3) : c0;
+    cK = cc;
+    round.push([add(a, cc - w / 2, s, -w / 2), add(a, cc + w / 2, s, w / 2)]);
   }
   strip(round);
   // The knot at the centre back: a small rounded bundle standing a little off the neck (half of it, mirrored whole).
@@ -77,24 +98,28 @@ export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm
     for (let j = 0; j <= NA; j++) {
       // A quarter round each way, from its side to the centre back: the mirror gives the other half.
       const th = (Math.PI * j) / (2 * NA);
-      const sa = (Math.sin(ph) * Math.cos(th) * R) / Math.max(1, sp.bodyR(Math.PI, c0));
-      row.push(add(Math.PI - sa, c0 + Math.cos(ph) * R * 0.8, s + j * 0.3, i * 0.3, Math.sin(ph) * Math.sin(th) * R * 0.9));
+      const sa = (Math.sin(ph) * Math.cos(th) * R) / Math.max(1, sp.bodyR(Math.PI, cK));
+      row.push(add(Math.PI - sa, cK + Math.cos(ph) * R * 0.8, s + j * 0.3, i * 0.3, Math.sin(ph) * Math.sin(th) * R * 0.9));
     }
     rings.push(row);
   }
   for (let i = 0; i < NB; i++) for (let j = 0; j < NA; j++) out.tris.push([rings[i][j], rings[i + 1][j], rings[i][j + 1]], [rings[i][j + 1], rings[i + 1][j], rings[i + 1][j + 1]]);
-  // Its tail: hanging from the knot down the back, a little out from the centre back, swinging out as it falls and
-  // cut on a slant at its end.
-  const NT = 14;
+  // Its tail: hanging from the knot down the back, a little out from the centre back, cut on a slant at its end. Drawn
+  // as a straight flat strip it read as stiff card: a tied tail is soft cloth, so it swings out and back a little as
+  // it falls, turns part way onto its edge and back, and lifts off the back here and there.
+  const NT = 24;
   const tail: [number, number][] = [];
   for (let k = 0; k <= NT; k++) {
     const t = k / NT;
-    const c = c0 + R * 0.6 + tailCm * 0.9 * t;
+    const c = cK + R * 0.6 + tailCm * 0.9 * t;
     const rb = Math.max(1, sp.bodyR(Math.PI, c));
-    const mid = (widthCm * 0.6 + 1.2 * t * t) / rb;
+    const mid = (widthCm * 0.6 + 1.6 * Math.sin(t * Math.PI * 0.8) + 0.6 * t * t) / rb;
     const w = widthCm * (t > 0.9 ? Math.max(0.15, 1 - (t - 0.9) * 8) : 1);
-    const half = w / 2 / rb;
-    tail.push([add(Math.PI - mid - half, c, s + tailCm * t, 10 - w / 2, 0.2), add(Math.PI - mid + half, c, s + tailCm * t, 10 + w / 2, 0.2)]);
+    const ph = 0.6 * Math.sin(t * Math.PI * 1.3);
+    const half = (w / 2) * Math.cos(ph);
+    const rise = (w / 2) * Math.sin(ph);
+    const lift = 0.2 + 0.5 * Math.sin(t * Math.PI) ** 2;
+    tail.push([add(Math.PI - mid - half / rb, c, s + tailCm * t, 10 - w / 2, Math.max(0, lift - rise)), add(Math.PI - mid + half / rb, c, s + tailCm * t, 10 + w / 2, lift + rise)]);
   }
   strip(tail);
   return out.pos.every(Number.isFinite) ? out : undefined;

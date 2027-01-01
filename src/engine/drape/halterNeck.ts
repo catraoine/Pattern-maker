@@ -5,6 +5,7 @@
 // Tied, the strap lies on the neck: each point near the top of the front is drawn in round the body to lie a cloth's
 // thickness off it, fully over the strap and fading out down the front.
 import { knob } from './knob';
+import { HALTER } from '../corset';
 import type { DrapeState } from './drapeState';
 
 /** How far down the front from its top the strap's hold reaches, in cm: all of it over the strap's own width, none
@@ -80,7 +81,11 @@ export function layHalterStrap({ B, sp, res, thick }: Pick<DrapeState, 'B' | 'sp
     while (base < cTop + 10 && sp.bodyR(side, base) < neckR + 2) base += 0.25;
     // (No shoulder within 10 cm below, or the strap's top already on it: the sim left it somewhere unlooked-for, so
     // the end stays within 4 cm of where it settled.)
-    const cEnd = Math.min(cTop + 4, Math.max(cTop - 4, base - (knob('__halterUp') ?? UP) - L));
+    // The end is gathered into its tie as it is sewn (HALTER.tieWidth): laid its full width up the neck, it stood
+    // above and below the tie as a square tab each side. (Laid into the tie's width, so drawn shorter than it is cut
+    // along the end, as the gathered cloth is.)
+    const H = Math.min(L, knob('__halterEndH') ?? HALTER.tieWidth);
+    const cEnd = Math.min(cTop + 4, Math.max(cTop - 4, base - (knob('__halterUp') ?? UP) - H));
     const aEnd = side + (knob('__halterBack') ?? BACK);
     const ring = knob('__halterRing') ?? RING;
     pts.forEach((q, i) => {
@@ -89,7 +94,7 @@ export function layHalterStrap({ B, sp, res, thick }: Pick<DrapeState, 'B' | 'sp
       const w = t * t * (3 - 2 * t);
       const I = (p.base + i) * 3;
       const [dx, dy] = [q.x - nk.x, q.y - nk.y];
-      const c = cEnd + Math.max(0, Math.min(L, dx * al.x + dy * al.y));
+      const c = cEnd + (Math.max(0, Math.min(L, dx * al.x + dy * al.y)) * H) / L;
       const a = aEnd - Math.max(0, dx * dn.x + dy * dn.y) / (sp.bodyR(side, c) + thick);
       const R = sp.bodyR(a, c) + thick + 0.1;
       const sx = Math.sign(res[I] || 1);
