@@ -17,6 +17,10 @@ const FOUNDING_PRICE = '$34 a year';
  *  (Cat's words, Nov 16 2026: "The first 250 lock in 30% off Premium - that's it"; "on the waitlist" added by Cat, Dec 18). */
 export const FOUNDING_LINE = 'The first 250 on the waitlist lock in 30% off Premium.';
 
+/** The waitlist page's band says the price itself (Cat's 3B, Jan 1: every cold reader asked what Premium costs). The
+ *  joined page and the founding card keep FOUNDING_LINE. */
+export const FOUNDING_PRICE_LINE = `Opening Mar 18, 2027. The first 250 on the waitlist get Premium at ${FOUNDING_PRICE} instead of $49, for as long as they stay.`;
+
 /** Whether founding members can come past the waitlist page yet. */
 export const earlyAccessOpen = (now = new Date()) => now.getTime() >= EARLY_ACCESS_FROM.getTime();
 

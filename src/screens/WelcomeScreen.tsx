@@ -61,8 +61,18 @@ const WIDE_MARKS = Array.from({ length: 100 }, (_, i) => i + 1);
  *  takes 2.3s to come down (ContourForm). */
 const CURTAIN_AT = { drawn: 300, fresh: 2300 };
 const CURTAIN_MS = 1000;
-/** The line under Drafted to you, on the welcome and the waitlist (Cat, Dec 11). */
+/** The line under Drafted to you on the app's welcome (Cat, Dec 11). */
 const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
+
+/** What the waitlist page says to a stranger (Cat, Jan 1), each step true of the app: the measuring pages, the four ways
+ *  in (the garments, the collection, a photo), and Print with Sew it. */
+const WAITLIST_TITLE = 'Made-to-measure sewing patterns';
+const WAITLIST_PICS: [string, string][] = [
+  ['/waitlist/measure.webp', 'A tape measure round the waist of a dress form, on the first measuring page'],
+  ['/waitlist/front.webp', 'A pink shift dress drawn on the example body'],
+  ['/waitlist/pattern.webp', 'The shift dress as its front and back pattern pieces'],
+];
+const WAITLIST_STEPS = ['Take your measurements once.', 'Design a dress, top, skirt or trousers, or start from a photo.', 'Print your pattern at home and sew it step by step.'];
 /** When the welcome puts the form beside the words, as in styles/13-wide-and-tape.css: a wide window, not an upright
  *  iPad Pro, which gets the phone's picture with the words under it (the iPad check, 2026-10-30). */
 const SIDE_BY_SIDE = '(min-width: 960px) and (min-aspect-ratio: 1/1)';
@@ -383,11 +393,12 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
           resume ? (
             <Title id="wtitle" big="Welcome back" />
           ) : waitlist ? (
-            // Said plainly for strangers: you design the piece, the pattern is drafted to you (Cat's E, Dec 11), in two lines,
-            // as the captions' longer line ran to three on a phone.
-            <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
+            // Said plainly for strangers, what the app is and then what you do in it, in three steps (Cat, Jan 1: "It needs
+            // to be spelling out more", "I'm just worried I can't market this"). A cold reader given "Drafted to you" took
+            // "drafted" for trade talk; given these words they said back "sewing patterns sized to your own measurements".
+            <Title id="wtitle" big={WAITLIST_TITLE} />
           ) : (
-            // The waitlist's line, the same on both pages (Cat, Dec 9).
+            // The app's welcome keeps its line: a tester reaching it already knows what the app does.
             <Title id="wtitle" big="Drafted to you" label={WELCOME_LINE} />
           )
         )}
@@ -418,7 +429,35 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
               </p>
             </div>
           ) : (
-            <WaitlistForm onJoined={() => setJoined(true)} onCode={waitlist.onCode} linkMessage={waitlist.linkMessage} onRetry={waitlist.onRetry} founding={waitlist.founding} />
+            <WaitlistForm
+              // Under the title, in the words' own column, so the card's edges are measured round it on a computer too.
+              lead={
+                <>
+                  <ol className="waitlist-steps">
+                    {WAITLIST_STEPS.map((step, i) => (
+                      <li key={step}>
+                        <span className="waitlist-step-n" aria-hidden="true">
+                          {i + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {/* The three steps as the app draws them (Cat's 2B, Jan 1: cold readers asked to see a real result):
+                      the waist page, the Blush Shift on the example body, and its pattern pieces. Taken from the app;
+                      taken again when those screens change. */}
+                  <div className="waitlist-pics">
+                    {WAITLIST_PICS.map(([src, alt], i) => (
+                      <figure key={src}>
+                        <img src={src} alt={alt} width={600} height={600} loading="lazy" decoding="async" />
+                        <figcaption aria-hidden="true">{i + 1}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </>
+              }
+              onJoined={() => setJoined(true)}
+              onCode={waitlist.onCode} linkMessage={waitlist.linkMessage} onRetry={waitlist.onRetry} founding={waitlist.founding} />
           )
         ) : resume ? (
           <div className="stack">

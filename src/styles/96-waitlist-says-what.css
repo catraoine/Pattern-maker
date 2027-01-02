@@ -1,0 +1,133 @@
+/* The waitlist says what the app is (Cat, Jan 1: "Is all this stuff competing too much on the eye?", "It needs to be
+   spelling out more"). The headline names the thing, three plain steps say what you do, and the top is quieter so they
+   read first: the headline a step smaller and free to take two lines, the How it works hand and its play ring smaller,
+   so the ring stays on the form's chest instead of landing on the card's edge on a phone. */
+html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) > h1 .t-big {
+  line-height: 1.05;
+  white-space: normal;
+  text-wrap: balance;
+}
+/* The steps as one block with the numbers hanging, so each step starts on the same edge however it wraps (Cat, Jan 1:
+   "Could the space of the text be cleaner?"). On a phone the block sits centred in the centred card. */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps {
+  display: grid;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font: 400 17px/1.35 var(--sans);
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  text-shadow: none;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps li {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr);
+  column-gap: 8px;
+  text-wrap: pretty;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-step-n {
+  font-weight: 600;
+}
+/* The three pictures in a row under the steps, square edged with a hairline, each with its step's number in its top
+   corner (on the picture rather than under it, so the row stays short enough for Join to show on a phone). */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figure {
+  position: relative;
+  margin: 0;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 1px solid rgba(29, 25, 18, 0.22);
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figcaption {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  min-width: 20px;
+  padding: 4px 0;
+  background: #f4efe4;
+  border: 1px solid rgba(29, 25, 18, 0.22);
+  font: 600 12px/1 var(--sans);
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  text-align: center;
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps {
+    margin: 0;
+    font-size: 19px;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics {
+    gap: 12px;
+  }
+}
+/* On a phone only: the headline a step smaller so the two lines fit, and the hand and the ring smaller so the ring
+   stays on the form's chest. A computer keeps its own sizes (Cat, Dec 8: never smaller there than on a phone). */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) > h1 .t-big {
+    font-size: clamp(28px, 7.6vw, 46px);
+  }
+  /* Held clear of the card: on a 414 x 896 phone the ring sat on the card's top edge at the chest (Cat's screenshot). */
+  html[data-welcome='wall'] .welcome.waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+    top: min(var(--form-chest, 30%), calc(100% - 84px));
+    gap: 6px;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-ring {
+    width: 64px;
+    height: 64px;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-ring::after {
+    border-left-width: 17px;
+    border-top-width: 10px;
+    border-bottom-width: 10px;
+  }
+  html[data-welcome='wall'][data-ground='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-label {
+    font-size: 30px;
+  }
+}
+/* On a phone the steps read at the reading size and sit a little closer, so the pictures fit and Join still shows on
+   the first screen of a usual phone (Cat, Dec 9: "keeps Join in view"). */
+@media (max-width: 959.98px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps {
+    gap: 6px;
+    font-size: 16px;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics {
+    gap: 6px;
+  }
+  /* The form shows to its chest rather than its waist: 50px less than before the pictures came (73-waitlist-wall.css). */
+  html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero {
+    min-height: min(230px, calc(100svh - 614px));
+  }
+}
+/* A short phone has no room for the pictures above Join without shrinking the form away ("why is it so tiny", Dec 29),
+   so there they come just under Join and the tester line, a short scroll down. */
+@media (max-width: 959.98px) and (max-height: 760px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps {
+    gap: 4px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics {
+    order: 1;
+  }
+  html[data-welcome='wall'] .welcome.waitlist-page.curtain-up .welcome-hero {
+    min-height: calc(100svh - 452px - 84px);
+  }
+}
+@media (max-width: 959.98px) and (max-height: 650px) {
+  html[data-welcome='wall'] .welcome.waitlist-page.curtain-up .welcome-hero {
+    min-height: calc(100svh - 430px - 84px);
+  }
+}

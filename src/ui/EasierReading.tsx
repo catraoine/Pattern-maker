@@ -32,6 +32,9 @@ const setDim = (next: boolean) => {
   listeners.forEach((f) => f());
 };
 
+/** Opens the eye again: the waitlist page has none, so a visitor who closed it there is never left on black (App.tsx). */
+export const openTheEye = () => setDim(false);
+
 /** Whether the eye is closed, read while painting (ContourForm draws the champagne line form then). */
 export const eyeClosedNow = () => dimOn;
 

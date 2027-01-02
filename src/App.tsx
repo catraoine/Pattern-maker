@@ -77,7 +77,7 @@ import { archiveCut } from './archive';
 import { CollectionLink, ExampleTag, GarmentPick, LookName, LookSet, TesterLook } from './ui/GarmentSwitch';
 import { UnitNow } from './ui/LengthEntry';
 import { ExampleBody } from './ui/exampleBody';
-import { EasierReading, eyeClosedNow, useEyeClosed } from './ui/EasierReading';
+import { EasierReading, eyeClosedNow, openTheEye, useEyeClosed } from './ui/EasierReading';
 import { WallWordBlur } from './ui/WallWordBlur';
 import { ChapterCover } from './ui/ChapterCover';
 import { RoomSecrets } from './ui/RoomSecrets';
@@ -1019,6 +1019,12 @@ export default function App() {
   const onWall = step === 'welcome' || step === 'category' || step === 'maison' || step === 'account' || step === 'help' || step === 'steps' || !!cover;
   // The closed eye swaps the wall for the app's own black and champagne, for full visibility (Cat, Dec 6).
   const eyeClosed = useEyeClosed();
+  // The waitlist page has no eye (Cat, Jan 1: "Take off the eye from here", "It's confusing what it is"). A visitor who
+  // closed it there before it went would be left on black with no way back, so it opens again on that page.
+  const waitlistPage = gated && step === 'welcome';
+  useEffect(() => {
+    if (waitlistPage && eyeClosed) openTheEye();
+  }, [waitlistPage, eyeClosed]);
   const showWall = onWall && !eyeClosed;
   // The page comes up gently whenever the wall comes or goes, so its words and pictures never cut from the wall's look
   // to black's while the wall fades (cold walk, Dec 20). Not on the first screen, which the opening brings in.
@@ -1511,7 +1517,7 @@ export default function App() {
             </Suspense>
           )}
           {/* The eye in the wall's corner: a darker wall for easier reading (Cat, Dec 6). */}
-          {onWall && <EasierReading />}
+          {onWall && !waitlistPage && <EasierReading />}
           {showWall && <WallWordBlur />}
           <KeptCount.Provider value={{ kept: account.patterns.length, limit: savedLimit(account) }}>
           {incoming?.kind === 'broken' && step === 'welcome' && (

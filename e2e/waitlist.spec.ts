@@ -98,8 +98,10 @@ test('on a phone the waitlist slides up over the form drawn at full size, and th
   const hero = page.locator('.welcome-hero');
   // On a phone the form opens at the welcome's full size and the waitlist slides up over it once its lines are drawn
   // (Cat's D, Dec 9: "the forms shouldn't start so tiny"); on a computer it sits beside the form from the start.
-  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: info.project.use.isMobile ? 6000 : 1500 });
-  await expect(main).toContainText('The first 250 on the waitlist lock in 30% off Premium.');
+  // All of Join, not a sliver of it: the pictures and the price band made the card taller (Cat's 2B 3B, Jan 1).
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ ratio: 1, timeout: info.project.use.isMobile ? 6000 : 1500 });
+  // The band says the price (Cat's 3B, Jan 1), the same prices Your account promises a founding member.
+  await expect(main).toContainText('The first 250 on the waitlist get Premium at $34 a year instead of $49, for as long as they stay.');
   if (info.project.name === 'phone') {
     // Curtain Up (Cat's O2, 2026-10-25): the form keeps Begin's full height, cropped from the bottom by the waitlist.
     const shown = (await hero.boundingBox())!.height;
@@ -194,4 +196,21 @@ test('the waitlist links to every Maison Tracé account, each in a new tab (Cat,
     await expect(link).toHaveAttribute('href', href);
     await expect(link).toHaveAttribute('target', '_blank');
   }
+});
+
+// The waitlist says what the app is, and has no eye (Cat, Jan 1: "Take off the eye from here", "It needs to be spelling
+// out more"). A visitor who closed the eye there before it went gets the wall back, not black with no way out.
+test('the waitlist names the app in three steps, with no eye, and a closed eye opens again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('maison-trace-darker-wall', 'on'));
+  await page.goto('/?fresh');
+  await skipLoading(page);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1, name: 'Made-to-measure sewing patterns' })).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveText(['1Take your measurements once.', '2Design a dress, top, skirt or trousers, or start from a photo.', '3Print your pattern at home and sew it step by step.']);
+  // The three steps as the app draws them (Cat's 2B), each picture described for a screen reader.
+  await expect(main.locator('.waitlist-pics img')).toHaveCount(3);
+  for (const img of await main.locator('.waitlist-pics img').all()) expect(await img.getAttribute('alt')).toBeTruthy();
+  await expect(page.getByRole('button', { name: 'Easier reading' })).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-dim', 'on');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('maison-trace-darker-wall'))).toBeNull();
 });

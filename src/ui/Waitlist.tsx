@@ -1,5 +1,5 @@
 import { typeCaps } from './typeCaps';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { countStep, flushReports, keepMyRef, signupRef, signupSource } from '../report/report';
 import { CODE_MESSAGE, checkCode } from '../access';
 import { cleanCode } from '../photo/limit';
@@ -9,7 +9,7 @@ import type { Cloud } from '../cloud/useCloud';
 import type { Founding } from '../cloud/useFounding';
 import type { OwnerAnswer } from '../cloud/useOwner';
 import { CloudAccount } from './CloudAccount';
-import { FOUNDING_LINE } from '../founding';
+import { FOUNDING_PRICE_LINE } from '../founding';
 import { keepSigninSent, signinSent } from '../cloud/sent';
 
 /** Founding members' way in, from Mar 16: sign in with the email on the founding list. Before then, on a device that
@@ -49,7 +49,7 @@ type Sent = 'idle' | 'sending' | 'failed' | 'busy';
  * and counts (with no email) against where the visitor first came from, so bio links like ?src=ig keep counting.
  * It also asks which language they sew in (Cat's L5 Ask First, 2026-10-24), as a tag on the email line (L1, 2026-10-25).
  */
-export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding }: { onJoined: () => void; onCode: (code: string) => void; linkMessage?: string; /** Checks the tester link's code again, offered when the check couldn't reach the server. */ onRetry?: () => void; founding?: FoundingSignIn }) {
+export function WaitlistForm({ lead, onJoined, onCode, linkMessage, onRetry, founding }: { /** What the app is, said first, above the offer (WelcomeScreen, Cat Jan 1). */ lead?: ReactNode; onJoined: () => void; onCode: (code: string) => void; linkMessage?: string; /** Checks the tester link's code again, offered when the check couldn't reach the server. */ onRetry?: () => void; founding?: FoundingSignIn }) {
   const [email, setEmail] = useState('');
   // Left empty by people; bots fill in every box.
   const [website, setWebsite] = useState('');
@@ -142,8 +142,9 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
 
   return (
     <div className="stack waitlist">
-      {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10), on a champagne bar (Cat, Dec 9; champagne Dec 15). */}
-      <p className="waitlist-line waitlist-soon">Opening 2027. {FOUNDING_LINE}</p>
+      {lead}
+      {/* Why to join, with the price (Cat's 3B, Jan 1; her one line before, Nov 16 2026), on a champagne bar (Cat, Dec 9; champagne Dec 15). */}
+      <p className="waitlist-line waitlist-soon">{FOUNDING_PRICE_LINE}</p>
       <form className="stack" onSubmit={join}>
         <div className="field plain waitlist-email">
           <label htmlFor="wl-email" className="visually-hidden">
