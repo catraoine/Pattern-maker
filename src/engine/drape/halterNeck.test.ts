@@ -36,4 +36,15 @@ describe('a halter strap', () => {
     const cs = pts.map((q) => q[1]);
     expect(Math.max(...cs) - Math.min(...cs)).toBeGreaterThan(20);
   });
+  it('bridges evenly across the centre front, with no ridge down the fold', () => {
+    // (The fold stood up to 2 cm proud of the cloth 1.6 cm either side, drawn as a wavy line.)
+    const d = drapeDesign(halter('fitted', 'trumpet', 'maxi', 'silk')) as unknown as { panels: { role: string; base: number; uv: number[] }[]; pos: Float64Array };
+    const p = d.panels.find((q) => q.role === 'front')!;
+    const at = [...Array(p.uv.length / 2).keys()].map((i) => ({ x: p.uv[2 * i], y: -p.uv[2 * i + 1], z: d.pos[(p.base + i) * 3 + 2] }));
+    const y0 = Math.min(...at.map((q) => q.y));
+    for (const c of at.filter((q) => q.x < 0.05 && q.y > y0 + 10 && q.y < y0 + 16)) {
+      const near = at.filter((q) => Math.abs(q.x - 1.6) < 0.3 && Math.abs(q.y - c.y) < 1.5);
+      for (const q of near) expect(c.z - q.z).toBeLessThan(1);
+    }
+  });
 });

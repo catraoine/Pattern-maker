@@ -18,7 +18,8 @@ interface TieMesh {
   ref: number[];
 }
 
-/** How far off the body the ties are drawn, cm. */
+/** How far off the body the ties are drawn, at the least, cm: further on thick cloth, where the strap's end lies
+ *  further off it (halterNeck.ts lays it a cloth's thickness and 0.1 off), so the tie runs on from it, not under it. */
 const OFF = 0.3;
 
 export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm: number, tailCm: number): TieMesh | undefined {
@@ -33,12 +34,13 @@ export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm
   const [A, B] = [at(nk), at(se)];
   if (![...A, ...B].every(Number.isFinite) || A[0] <= 0 || B[0] <= 0) return undefined;
   const ref = p.base + nk;
+  const off = Math.max(OFF, (p.thick[nk] ?? 0) + 0.15);
   const a0 = Math.atan2((A[0] + B[0]) / 2, (A[2] + B[2]) / 2);
   const c0 = (A[1] + B[1]) / 2;
   const w0 = Math.max(widthCm, Math.abs(B[1] - A[1]));
   const out: TieMesh = { pos: [], tris: [], uv: [], ref: [] };
   const add = (a: number, c: number, u: number, v: number, lift = 0) => {
-    const R = sp.bodyR(a, c) + OFF + lift;
+    const R = sp.bodyR(a, c) + off + lift;
     out.pos.push(Math.sin(a) * R, c, Math.cos(a) * R);
     out.uv.push(u, v);
     out.ref.push(ref);
