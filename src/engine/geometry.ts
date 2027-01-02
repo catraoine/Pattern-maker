@@ -217,7 +217,18 @@ export function unlooped(pts: P[], window = 16): P[] {
 /** Where a concave curve is tighter than the offset distance (a neckline corner, say), the offset
  * folds back over itself in a small loop. Cut each loop out at the point where it crosses. */
 function removeLoops(pts: P[], window = 16): P[] {
-  const pass = (arr: P[]) => unlooped(arr, window);
+  // (Cutting one loop out can leave a crossing with a stretch the pass has already gone by: a small body's underarm
+  // in couture allowances, where the wide side seam meets the armhole, kept a little loop in its cutting line, bug
+  // hunt, Jan 2. So it goes round again while that finds more.)
+  const pass = (arr: P[]) => {
+    let cur = unlooped(arr, window);
+    for (let k = 0; k < 3; k++) {
+      const next = unlooped(cur, window);
+      if (next.length === cur.length) break;
+      cur = next;
+    }
+    return cur;
+  };
   const once = pass(pts);
   // The line is closed, so a loop can run across the join between its last point and its first (a sweetheart's dip
   // at the centre front fold, where the line starts). A pass that starts there never sees that loop as one, so run
