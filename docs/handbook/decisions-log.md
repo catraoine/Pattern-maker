@@ -3,6 +3,10 @@
 Newest first. One line each: date, decision, where it lives. Add a line whenever Cat decides
 something that changes how a department works. Design picks for single screens stay in their PRs.
 
+## January 2027
+
+- **Jan 1** No fold lines on a mini hung from the shoulders (Cat's card pick "No fold lines on a mini"): in Front view, the Blush Shift's four short strokes fanning to its hem read as stray marks round the length dot (tools walk TW9). A piece hung from the shoulders now shows folds only where they would run at least 18 cm; its small flare shows in the outline. Longer shifts and dresses keep their two folds a side below the hip (the Nov 28 rule). Drawing only, no pattern change.
+
 ## December 2026
 
 - **Dec 31** Ice Peplum Top reshaped for round 2 (Cat: "I want testers to test the better design"; her card pick "Seam at waist, peplum 29 cm"): the peplum is sewn at the waist, not 6 cm below it, and is cut 1.6 times the usual depth (29 cm on the example body), about the same overall length and cloth as before. Sewn below the waist it started after the body had begun to widen and read as a short flounce. This replaces the Dec 24 pick to keep the peplum as it was for round 2. A top saved as the look before the change opens as the look as it is cut now; returning testers print every page again. Neck ruffle unchanged.

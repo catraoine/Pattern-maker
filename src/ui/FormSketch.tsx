@@ -626,7 +626,10 @@ function sleeveMarks(arm: FormArm, sleeve: WornSleeve, head: P = arm.tip): P[][]
     const n = Math.max(3, Math.round((right - left) / 1.4));
     for (let i = 0; i < n; i++) {
       const x = left + ((right - left) * (i + 0.5)) / n;
-      out.push([{ x: x + ((i + 0.5) / n - 0.5) * 0.8, y: y - 2.4 }, { x, y: y + 0.9 }]);
+      // (Long and short in turn, as gathers fall: all one length, evenly spaced, they read as a ribbed cuff on the Ice
+      // Peplum's bishop sleeves, whose Cuffs say None; tools walk, TW8.)
+      const rise = i % 2 ? 1.3 : 2.4;
+      out.push([{ x: x + ((i + 0.5) / n - 0.5) * 0.8, y: y - rise }, { x, y: y + 0.9 }]);
     }
   }
   if (puff) {
@@ -856,6 +859,9 @@ const FLARE_TRUE = 16;
 /** How much wider than it shows on the form a piece's hem has to be before its fullness is drawn as folds. */
 const FOLDS_FROM = 5;
 
+/** The shortest fold drawn on a piece hung from the shoulders, in cm: a mini's are left off. */
+const SHORT_FOLD = 18;
+
 /**
  * Where a piece is far fuller than it shows on the form (a gathered or circle skirt, a loose shift), its
  * extra width hangs in folds: a few soft lines falling from just under where the piece is held to its hem,
@@ -886,6 +892,10 @@ export function wornFolds(cloth: P[][], worn: P[][], at?: { waist: number; hip: 
     const wornHem = half(w, wornHemY);
     const fromY = low ? at.hip + (hemY - at.hip) * 0.4 : topY + 2.5;
     const bow = low ? 0.4 : 1.2;
+    // (Hung from the shoulders and ending close under the hip, a mini's folds are short straight strokes fanning to the
+    // hem, which read as stray marks round the length dot on the Blush Shift; its little flare shows in its outline.
+    // Cat, Jan 1: "No fold lines on a mini", tools walk TW9.)
+    if (low && wornHemY - fromY < SHORT_FOLD) return;
     const held = Math.max(0.5, half(w, fromY));
     for (const s of [1, -1]) {
       for (let k = 1; k <= n; k++) {
