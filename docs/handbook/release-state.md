@@ -4,7 +4,7 @@ _Update this page whenever a release ships or a PR is queued._
 
 ## Now (Nov 21, 2026): how a ship works
 
-Live: **release HV** (Dec 31, Cat's 4:06 pm "ship"): the Ice Peplum Top reshaped for round 2 (peplum sewn at the waist and longer, Cat's card pick Dec 31; saved peplum tops open as the new shape; the pattern freeze baseline moves with it), the How it works phone film's WebM whole again (the live copy stopped at 27 s), and the boned gown turning in All round on the film body. On top of HU. Rollback = release HU. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
+Live: **release HW** (Jan 1, Cat's 6:02 pm "Ship"): All round drawing fixes (trouser legs at their cut length with the hem in frame, barrel legs swelling to the knee, paler seams and pleat edges on dark cloth, sleeve-band gathers, gigot at every amount, halter strap and ties on the neck), no hem folds in Front view on minis hung from the shoulders (Cat's Jan 1 pick), the French dart tab labelled on the Pattern view, and two handbook notes (AI garment pictures stay in-house; twice-daily stall check). On top of HV. Rollback = release HV. Releases CW to every release's commit, deploy id and rollback is in project memory (pattern-maker-releases-nov14), and the running list of what is
 ready is `/mnt/project-files/releases/ready-to-ship.md`.
 
 The ship rule (Cat, Nov 17, 7:47 pm):

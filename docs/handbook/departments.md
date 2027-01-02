@@ -43,6 +43,10 @@ older one-off threads it used to list are closed and their work sits with the de
   threads, answerable with letters ("1A 2B") or "recs". Since Dec 18 it also carries the day's send batch
   (the old separate 6 pm send batch nudge), so Cat gets one list. It never asks anything new. On Mondays the
   same list also goes into part 1 of the 8 am review.
+- **Stall check** (Cat, Jan 1, 2027): at 7:48 am and 5:48 pm Vancouver, Chief of Staff looks over every open thread. A thread is
+  flagged when it has open work (an unfinished next step, a still-looks-off item or a dated item), has not posted for 3 hours or
+  more, and is not waiting on Cat or on a named overnight or scheduled job. The flagged threads go to the coordinator in one
+  message, with what each should pick up, and the coordinator restarts them. Cat is never messaged by it.
 - Before a thread is closed or merged, its scheduled tasks, open cards, findings and promises move
   to their new owner, and nothing may still point at the closed thread.
 

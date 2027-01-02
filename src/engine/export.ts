@@ -2,6 +2,7 @@
 import { P, add, lerp, mul, p, sub, unit } from './geometry';
 import { allNotches, drillHoles, edgeLabels, insidePolygon, notchSlit } from './marks';
 import { MARK_TEXT, Piece, bounds, cutLine } from './piece';
+import { DART_TAB_SIZE, DART_TAB_WORDS, dartTabWords } from './dartTab';
 import { PROFILE_RES, nestOutlines, profile } from './layplan';
 
 const GAP = 4; // cm between pieces
@@ -1326,6 +1327,11 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
       prims.splice(prims.indexOf(l.prim), 1);
     }
     labs.splice(0, labs.length, ...labs.filter((l) => !furniture.includes(l)));
+    // On the screen, a dart's tab past its seam is named, so it doesn't read as a fault (dartTab.ts).
+    if (opts.upright) {
+      order = { piece, step: 'labels' };
+      for (const at of dartTabWords(pc)) DART_TAB_WORDS.forEach((w, k) => text(t(p(at.x, at.y + k * DART_TAB_SIZE * 1.35)), w, DART_TAB_SIZE, 0, 'middle', { face: 'label', tracking: 0.05 }));
+    }
     if (turned)
       for (const pr of prims) {
         if (pr.piece !== piece) continue;

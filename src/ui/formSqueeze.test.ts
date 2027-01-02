@@ -96,10 +96,16 @@ describe('the folds a loose piece falls in', () => {
     { x: -hem, y: bottom },
   ];
   const at = { waist: 0, hip: 20 };
+  // (Hemmed 40 cm below the hip, past a mini: a mini's folds are left off, Cat Jan 1, below.)
   it('start below the hip on a shift that hangs from the shoulders', () => {
-    const folds = wornFolds([piece(-40, 40, 20, 34)], [piece(-40, 40, 20, 24)], at);
+    const folds = wornFolds([piece(-40, 60, 20, 34)], [piece(-40, 60, 20, 24)], at);
     expect(folds.length).toBeGreaterThan(0);
     for (const run of folds) expect(Math.min(...run.map((q) => q.y))).toBeGreaterThanOrEqual(20);
+  });
+  // Tools walk TW9: on the Blush Shift, a mini, the short strokes fanning to the hem read as stray marks (Cat, Jan 1:
+  // "No fold lines on a mini").
+  it('are left off a mini that hangs from the shoulders', () => {
+    expect(wornFolds([piece(-40, 40, 20, 34)], [piece(-40, 40, 20, 24)], at)).toEqual([]);
   });
   // EN walk, Nov 28: a little fullness still drew one straight line a side from the hip, which read as a seam.
   it('are left off a shift that is only a little fuller than it shows', () => {
