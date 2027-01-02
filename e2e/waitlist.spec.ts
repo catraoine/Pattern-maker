@@ -195,3 +195,17 @@ test('the waitlist links to every Maison Tracé account, each in a new tab (Cat,
     await expect(link).toHaveAttribute('target', '_blank');
   }
 });
+
+// The waitlist says what the app is, and has no eye (Cat, Jan 1: "Take off the eye from here", "It needs to be spelling
+// out more"). A visitor who closed the eye there before it went gets the wall back, not black with no way out.
+test('the waitlist names the app in three steps, with no eye, and a closed eye opens again', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('maison-trace-darker-wall', 'on'));
+  await page.goto('/?fresh');
+  await skipLoading(page);
+  const main = page.getByRole('main');
+  await expect(main.getByRole('heading', { level: 1, name: 'Made-to-measure sewing patterns' })).toBeVisible();
+  await expect(main.getByRole('listitem')).toHaveText(['1Take your measurements once.', '2Design a dress, top, skirt or trousers, or start from a photo.', '3Print your pattern at home and sew it step by step.']);
+  await expect(page.getByRole('button', { name: 'Easier reading' })).toHaveCount(0);
+  await expect(page.locator('html')).not.toHaveAttribute('data-dim', 'on');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('maison-trace-darker-wall'))).toBeNull();
+});

@@ -1,0 +1,52 @@
+/* The waitlist says what the app is (Cat, Jan 1: "Is all this stuff competing too much on the eye?", "It needs to be
+   spelling out more"). The headline names the thing, three plain steps say what you do, and the top is quieter so they
+   read first: the headline a step smaller and free to take two lines, the How it works hand and its play ring smaller,
+   so the ring stays on the form's chest instead of landing on the card's edge on a phone. */
+html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) > h1 .t-big {
+  font-size: clamp(28px, 7.6vw, 46px);
+  line-height: 1.05;
+  white-space: normal;
+  text-wrap: balance;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* Centred with the rest of the phone's card, which centres as one (design system, alignment). */
+  text-align: center;
+  font: 400 17px/1.35 var(--sans);
+  color: #1d1912;
+  -webkit-text-fill-color: #1d1912;
+  text-shadow: none;
+}
+/* No word left alone on a step's last line ("by step."). */
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps li {
+  text-wrap: balance;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-step-n {
+  margin-right: 0.35em;
+  font-weight: 600;
+}
+@media (min-width: 960px) {
+  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps {
+    font-size: 19px;
+    text-align: left;
+  }
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+  gap: 6px;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-ring {
+  width: 64px;
+  height: 64px;
+}
+html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-ring::after {
+  border-left-width: 17px;
+  border-top-width: 10px;
+  border-bottom-width: 10px;
+}
+html[data-welcome='wall'][data-ground='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-label {
+  font-size: 30px;
+}

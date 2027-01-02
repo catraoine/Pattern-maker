@@ -1,5 +1,5 @@
 import { typeCaps } from './typeCaps';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { countStep, flushReports, keepMyRef, signupRef, signupSource } from '../report/report';
 import { CODE_MESSAGE, checkCode } from '../access';
 import { cleanCode } from '../photo/limit';
@@ -49,7 +49,7 @@ type Sent = 'idle' | 'sending' | 'failed' | 'busy';
  * and counts (with no email) against where the visitor first came from, so bio links like ?src=ig keep counting.
  * It also asks which language they sew in (Cat's L5 Ask First, 2026-10-24), as a tag on the email line (L1, 2026-10-25).
  */
-export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding }: { onJoined: () => void; onCode: (code: string) => void; linkMessage?: string; /** Checks the tester link's code again, offered when the check couldn't reach the server. */ onRetry?: () => void; founding?: FoundingSignIn }) {
+export function WaitlistForm({ lead, onJoined, onCode, linkMessage, onRetry, founding }: { /** What the app is, said first, above the offer (WelcomeScreen, Cat Jan 1). */ lead?: ReactNode; onJoined: () => void; onCode: (code: string) => void; linkMessage?: string; /** Checks the tester link's code again, offered when the check couldn't reach the server. */ onRetry?: () => void; founding?: FoundingSignIn }) {
   const [email, setEmail] = useState('');
   // Left empty by people; bots fill in every box.
   const [website, setWebsite] = useState('');
@@ -142,6 +142,7 @@ export function WaitlistForm({ onJoined, onCode, linkMessage, onRetry, founding 
 
   return (
     <div className="stack waitlist">
+      {lead}
       {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10), on a champagne bar (Cat, Dec 9; champagne Dec 15). */}
       <p className="waitlist-line waitlist-soon">Opening 2027. {FOUNDING_LINE}</p>
       <form className="stack" onSubmit={join}>

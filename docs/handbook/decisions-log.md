@@ -5,6 +5,7 @@ something that changes how a department works. Design picks for single screens s
 
 ## January 2027
 
+- **Jan 1** The waitlist page has no eye (Cat: "Take off the eye from here", "It's confusing what it is"). Easier reading stays on every wall screen inside the app; a visitor who had closed it on the waitlist gets the wall back there. What the page says is on her option sheet ("It needs to be spelling out more", "I'm just worried I can't market this"). `src/App.tsx`, `src/styles/96-waitlist-says-what.css`, [design-system.md](design-system.md).
 - **Jan 1** No fold lines on a mini hung from the shoulders (Cat's card pick "No fold lines on a mini"): in Front view, the Blush Shift's four short strokes fanning to its hem read as stray marks round the length dot (tools walk TW9). A piece hung from the shoulders now shows folds only where they would run at least 18 cm; its small flare shows in the outline. Longer shifts and dresses keep their two folds a side below the hip (the Nov 28 rule). Drawing only, no pattern change.
 - **Jan 1** Stall check twice a day (Cat: "K yes"): Chief of Staff flags open threads with open work and no post for 3 hours or more, not waiting on Cat or a named job, to the coordinator, which restarts them. departments.md, Company status section.
 
