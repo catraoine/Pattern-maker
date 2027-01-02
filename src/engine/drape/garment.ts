@@ -15,6 +15,7 @@ import { dartsOf } from '../marks';
 import { yokesJoined } from '../seams';
 import { SimInput, simulate } from './sim';
 import { trouserDetails } from './trouserLines';
+import { swellBarrelLegs } from './barrelLeg';
 import { levelSkirtHem } from './levelHem';
 import { closeHemCorners } from './hemCorners';
 import { Space, boxed } from './space';
@@ -1660,6 +1661,8 @@ export function levelHemSpikes(out: Draped): void {
 
 export function drapeTrousers(sp: Space, d: TrousersDraft, o: DrapeOptions = {}): Draped {
   const out = drape(sp, [], { trousers: d }, o);
+  // A barrel leg eased out across to the knee, as its firm cloth holds it (barrelLeg.ts).
+  if (d.leg === 'barrel' && !knob('__noBarrelSwell')) swellBarrelLegs(out);
   trouserDetails(out, d);
   return out;
 }
