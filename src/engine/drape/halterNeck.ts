@@ -137,7 +137,10 @@ function bridgeCentre(p: DrapeState['B']['panels'][number], res: Float64Array, s
       const I = (p.base + i) * 3;
       const m = [0, 0, 0];
       for (const j of nb[i]) for (let k = 0; k < 3; k++) m[k] += res[(p.base + j) * 3 + k] / nb[i].length;
-      const w = 0.5 * wOf[i];
+      // (Only where the cloth faces forward: turned round the neck, its depth runs along the cloth, and smoothing it slid
+      // the strap back round toward the front.)
+      const face = Math.max(0, res[I + 2] / (Math.hypot(res[I], res[I + 2]) || 1));
+      const w = 0.5 * wOf[i] * face * face;
       // (Only its depth: moved along the chest too, the cloth was drawn in from round it and stretched.)
       next[I + 2] = res[I + 2] + (m[2] - res[I + 2]) * w;
       const r = Math.hypot(next[I], next[I + 2]);

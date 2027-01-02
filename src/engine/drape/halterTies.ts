@@ -9,6 +9,7 @@
 // them. A back cut up to the neck would need them laid over its settled cloth.)
 import type { Draped } from './garment';
 import type { Space } from './space';
+import { knob } from './knob';
 
 interface TieMesh {
   pos: number[];
@@ -39,8 +40,8 @@ export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm
   const c0 = (A[1] + B[1]) / 2;
   const w0 = Math.max(widthCm, Math.abs(B[1] - A[1]));
   const out: TieMesh = { pos: [], tris: [], uv: [], ref: [] };
-  const add = (a: number, c: number, u: number, v: number, lift = 0) => {
-    const R = sp.bodyR(a, c) + off + lift;
+  const add = (a: number, c: number, u: number, v: number, lift = 0, at?: number) => {
+    const R = (at ?? sp.bodyR(a, c)) + off + lift;
     out.pos.push(Math.sin(a) * R, c, Math.cos(a) * R);
     out.uv.push(u, v);
     out.ref.push(ref);
@@ -58,19 +59,20 @@ export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm
   // base of the neck as it goes round: laid level, its lower edge ran out onto the slope of the shoulders behind the
   // side of the neck and stood off it in a cone.
   // (Searched from 3 cm above the strap's top, surely on the neck; where the body doesn't widen within 12 cm below, no
-  // base is found, and the tie keeps the strap end's height. It never rises more than 1.5 cm above it, where it
-  // read as climbing the neck to a knot on the nape, nor drops more than 4 cm.)
+  // base is found, and the tie keeps the strap end's height. It never rises more than 3 cm above it, nor drops more
+  // than 4 cm. The base is where the body first widens 0.5 cm: at 1.5 the tie's lower edge lay out on the widening
+  // behind the side of the neck, HQ1.)
   const neckBase = (a: number) => {
     const from = A[1] - 3;
     const r = sp.bodyR(a, from);
-    for (let c = from; c < from + 12; c += 0.25) if (sp.bodyR(a, c) >= r + 1.5) return c;
+    for (let c = from; c < from + 12; c += 0.25) if (sp.bodyR(a, c) >= r + (knob('__tieNb') ?? 0.5)) return c;
     return undefined;
   };
   const nb0 = neckBase(a0);
   const centre = (a: number, w: number) => {
     const nb = neckBase(a);
     if (nb === undefined || nb0 === undefined) return c0;
-    return Math.max(c0 - 1.5, Math.min(c0 + 4, Math.min(c0 + nb - nb0, nb - 0.5 - w / 2)));
+    return Math.max(c0 - (knob('__tieRise') ?? 3), Math.min(c0 + 4, Math.min(c0 + nb - nb0, nb - 0.5 - w / 2)));
   };
   const aK = Math.PI - 0.12;
   const rN = sp.bodyR((a0 + aK) / 2, c0);
@@ -86,7 +88,16 @@ export function halterTies(d: Pick<Draped, 'panels' | 'pos'>, sp: Space, widthCm
     // (At the strap's end, exactly where the strap's end lies; the rise taken up over the first few cm.)
     const cc = k ? c0 + (centre(a, w) - c0) * Math.min(1, s / 3) : c0;
     cK = cc;
-    round.push([add(a, cc - w / 2, s, -w / 2), add(a, cc + w / 2, s, w / 2)]);
+    // A tie pulled round the neck lies taut, straight across its width from edge to edge: each edge laid on the body
+    // where it lies, the lower one ran out onto the widening at the base of the neck behind the side and the tie
+    // stood off there in a cone, a ribbon standing out behind the neck seen from the front (HQ1). Both edges are laid
+    // at the widest the body is across it.
+    let Rw = 0;
+    for (let j = 0; j <= 4; j++) Rw = Math.max(Rw, sp.bodyR(a, cc - w / 2 + (w * j) / 4));
+    // (From the strap's end, where each edge lies on the body, over the first few cm, as the rise is.)
+    const e = k ? Math.min(1, s / 3) : 0;
+    const [r0, r1] = [sp.bodyR(a, cc - w / 2), sp.bodyR(a, cc + w / 2)];
+    round.push([add(a, cc - w / 2, s, -w / 2, 0, r0 + (Rw - r0) * e), add(a, cc + w / 2, s, w / 2, 0, r1 + (Rw - r1) * e)]);
   }
   strip(round);
   // The knot at the centre back: a small rounded bundle standing a little off the neck (half of it, mirrored whole).
