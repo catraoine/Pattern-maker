@@ -11,6 +11,10 @@ import { knob } from './knob';
 /** How far below the crotch (cm, on the pattern) the leg still hangs by the heavier pull, and over how far it eases. */
 const HEAVY_BELOW = 10;
 const EASE_OVER = 8;
+/** A leg shorter than this below the crotch (cm, on the pattern: shorts, a Bermuda) keeps the heavier pull all the way
+ *  down. It never hung far past its cut, and under the light pull a silk Bermuda's short front folded into a fin: All
+ *  round fell back to the drawing for the Gold Python Bermuda on the bug hunt walk's petite body (Jan 2). */
+const SHORT_LEG = 35;
 
 /** Scales the pull on each trouser leg's cloth below the crotch back to the light pull (`gK` is the heavier pull's
  *  multiple); a cloth's own fall into folds (gScale, clothCard.ts) is kept. */
@@ -21,6 +25,7 @@ export function lightenTrouserLegs(panels: Panel[], input: Pick<SimInput, 'gK' |
   for (const p of panels) {
     const fork = p.pc.meta.fork as P | undefined;
     if (!fork || p.hidden || !/peplum/.test(p.role)) continue;
+    if (Math.max(...p.mesh.pts.map((q) => q.y)) - fork.y < SHORT_LEG) continue;
     for (let i = 0; i < p.mesh.pts.length; i++) {
       const t = Math.min(1, Math.max(0, (p.mesh.pts[i].y - fork.y - HEAVY_BELOW) / EASE_OVER));
       sc[p.base + i] *= 1 + (1 / gK - 1) * t;

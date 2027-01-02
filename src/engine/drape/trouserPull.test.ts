@@ -34,3 +34,17 @@ describe('sewn trouser legs hang near their cut length', () => {
     }, 120_000);
   }
 });
+
+// The Gold Python Bermuda in its silk fell back to the drawing on the bug hunt walk's petite body the night the lighter
+// leg pull went live (Jan 2): under the light pull its short front folded into a fin. A leg that short keeps the heavier
+// pull. These are the measurements the app sewed that body with, as its drape job had them.
+describe('a short leg keeps the heavier pull', () => {
+  const PETITE = {
+    waist: 64, full_bust: 82, full_hip: 88, waist_to_floor: 94, height: 152, waist_to_hip: 20.5, waist_to_knee: 52, crotch_depth: 27, crotch_length: 70, low_waist: 88, neck: 33.5,
+    shoulder_length: 11.3, across_back: 31, across_front: 29, front_hps_to_waist: 41.5, bust_depth: 23.6, apex_separation: 15.6, armscye: 36.8,
+  } as never;
+  it('the Gold Python Bermuda sews in silk on a petite body', () => {
+    const d = drapeDesign({ garment: 'trousers', saved: lookPatch(COLLECTION.find((l) => l.id === 'gold-shorts')!, PETITE) as never, fibre: 'silk' }, PETITE);
+    expect(d.quality?.problems).toEqual([]);
+  }, 120_000);
+});
