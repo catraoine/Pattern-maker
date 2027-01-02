@@ -86,7 +86,12 @@ export function straightenCollarEdge(collar: Cloth, o: CollarOnFront, res: Float
   // The point: the edge's farthest out along the collar. The outer edge runs from it back towards centre back.
   let c = 0;
   for (let k = 1; k < run.length; k++) if (pts[run[k]].x > pts[run[c]].x) c = k;
-  const dir = c + 1 < run.length && pts[run[c + 1]].y < pts[run[c]].y ? 1 : -1;
+  // (The outer edge is the flatter way from the point, as cut; the end edge drops steeply to the notch. Told apart by
+  // which neighbour sat higher, a point level with its outer edge's next point picked the end edge instead, and the
+  // long outer edge was pulled onto the end's line: the Black Vest's collar on a larger body, pressed in a crisp
+  // cloth, stretched seven times its cut and All round fell back to the drawing, bug hunt, Jan 2.)
+  const flat = (k: number) => (k >= 0 && k < run.length ? Math.abs(pts[run[k]].y - pts[run[c]].y) / (Math.abs(pts[run[k]].x - pts[run[c]].x) || 1e-9) : Infinity);
+  const dir = flat(c + 1) < flat(c - 1) ? 1 : -1;
   const edge: number[] = [];
   for (let k = c; k >= 0 && k < run.length; k += dir) edge.push(run[k]);
   const w = edge.map((i) => collarOnFront(pts[i], o).w);
