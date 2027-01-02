@@ -44,14 +44,15 @@ export function layHalterStrap({ B, sp, res, thick }: Pick<DrapeState, 'B' | 'sp
       if (t <= 0) return;
       const w = t * t * (3 - 2 * t);
       const I = (p.base + i) * 3;
+      // (Not at the centre front, which stays on the fold: the turn grows from nothing there to all of it by the neck
+      // point.)
+      const f0 = Math.max(0, Math.min(1, q.x / Math.max(nx, 1e-9)));
+      const f = f0 * f0 * (3 - 2 * f0);
       if (turn > 0) {
         const [x0, z0] = [res[I], res[I + 2]];
         // Turned by the same distance round, not the same angle, so the wide front below doesn't swing out.
         const r0 = Math.hypot(x0, z0);
-        // (Not at the centre front, which stays on the fold: the turn grows from nothing there to all of it by the
-        // neck point.)
-        const f = Math.max(0, Math.min(1, q.x / Math.max(nx, 1e-9)));
-        const a = Math.atan2(Math.abs(x0), z0) + turn * w * f * f * (3 - 2 * f) * Math.min(1, rTop / Math.max(r0, 1e-9));
+        const a = Math.atan2(Math.abs(x0), z0) + turn * w * f * Math.min(1, rTop / Math.max(r0, 1e-9));
         res[I] = Math.sign(x0 || 1) * Math.sin(a) * r0;
         res[I + 2] = Math.cos(a) * r0;
       }
@@ -63,6 +64,10 @@ export function layHalterStrap({ B, sp, res, thick }: Pick<DrapeState, 'B' | 'sp
       res[I] = x * k;
       res[I + 2] = z * k;
     });
+    // Down the centre front from the neck to below the busts, the fold stood up to 2 cm proud of the cloth beside it,
+    // which sagged in toward the chest either side: drawn as a wavy ridge. Cloth bridges evenly there: smooth its depth
+    // across, each point toward the middle of its neighbours', never into the body.
+    bridgeCentre(p, res, sp, thick, y0);
     // The strap's end (where the ties are sewn) runs out along the shoulder in the flat: laid like that it juts up the
     // front of the neck, or out over the shoulder as a wing. Tied, the strap wraps round the neck and its end stands
     // upright just behind the side of the neck, the neck edge on top and the armhole edge just above the shoulder.
@@ -102,5 +107,49 @@ export function layHalterStrap({ B, sp, res, thick }: Pick<DrapeState, 'B' | 'sp
       res[I + 1] += (c - res[I + 1]) * w;
       res[I + 2] += (Math.cos(a) * R - res[I + 2]) * w;
     });
+  }
+}
+
+/** How far out from the centre front, and down from the top, the front is smoothed across, in cm (fading over 3). */
+const BRIDGE_X = 5;
+const BRIDGE_Y = 18;
+
+function bridgeCentre(p: DrapeState['B']['panels'][number], res: Float64Array, sp: DrapeState['sp'], thick: number, y0: number) {
+  if (knob('__noHalterBridge')) return;
+  const pts = p.mesh.pts;
+  const wOf = pts.map((q) => {
+    const u = Math.max(0, Math.min(1, (BRIDGE_X + 3 - q.x) / 3));
+    const v = Math.max(0, Math.min(1, (y0 + BRIDGE_Y + 3 - q.y) / 3));
+    return u * v;
+  });
+  const edge = new Set(Object.entries(p.mesh.runs).filter(([k]) => k !== 'fold' && k !== 'centre').flatMap(([, r]) => r.flat()));
+  const nb: number[][] = pts.map(() => []);
+  for (const [a, b, c] of p.mesh.tris) for (const [u, v] of [[a, b], [b, c], [c, a]]) {
+    if (nb[u].includes(v)) continue;
+    nb[u].push(v);
+    nb[v].push(u);
+  }
+  const onFold = pts.map((q) => q.x < 0.05);
+  for (let it = 0; it < (knob('__halterBridgeIt') ?? 6); it++) {
+    const next = Float64Array.from(res);
+    pts.forEach((_, i) => {
+      if (!wOf[i] || (edge.has(i) && !onFold[i]) || !nb[i].length) return;
+      const I = (p.base + i) * 3;
+      const m = [0, 0, 0];
+      for (const j of nb[i]) for (let k = 0; k < 3; k++) m[k] += res[(p.base + j) * 3 + k] / nb[i].length;
+      // (Only where the cloth faces forward: turned round the neck, its depth runs along the cloth, and smoothing it slid
+      // the strap back round toward the front.)
+      const face = Math.max(0, res[I + 2] / (Math.hypot(res[I], res[I + 2]) || 1));
+      const w = 0.5 * wOf[i] * face * face;
+      // (Only its depth: moved along the chest too, the cloth was drawn in from round it and stretched.)
+      next[I + 2] = res[I + 2] + (m[2] - res[I + 2]) * w;
+      const r = Math.hypot(next[I], next[I + 2]);
+      const on = sp.bodyR(Math.atan2(next[I], next[I + 2]), next[I + 1]) + thick;
+      if (r < on && r > 1e-9) {
+        next[I] *= on / r;
+        next[I + 2] *= on / r;
+      }
+    });
+    for (let k = p.base * 3; k < (p.base + pts.length) * 3; k++) res[k] = next[k];
   }
 }
