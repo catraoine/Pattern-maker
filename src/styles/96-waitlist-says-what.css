@@ -40,7 +40,9 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-step-n {
   html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) > h1 .t-big {
     font-size: clamp(28px, 7.6vw, 46px);
   }
-  html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+  /* Held clear of the card: on a 414 x 896 phone the ring sat on the card's top edge at the chest (Cat's screenshot). */
+  html[data-welcome='wall'] .welcome.waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play {
+    top: min(var(--form-chest, 30%), calc(100% - 84px));
     gap: 6px;
   }
   html[data-welcome='wall'] .waitlist-page .welcome-card:not(.measure-step) .welcome-hero .tour-play-ring {
