@@ -148,7 +148,10 @@ room. Each line comes from one of her notes. A drawing passes only when every li
 13. **No stone left unturned (Cat, Dec 26: "every detail must be considered if including").** Every object in a
     room or film is fully considered: drawn from a real reference with all its parts, at the level of the silver
     shears in Cat's own making film (both blades, the pivot screw, the finger and thumb bows, the steel's shine in
-    drawn hairlines), or left out. A flat shape, a scribble or a token stand-in for an object fails, however small.
+    drawn hairlines), or left out. Where Cat has a photo of the real thing (Jan 1: her dollhouse, her ring, a room of hers), that photo is
+    the reference: every visual thread searches the private photo index in project files
+    (`cat-private/photo-library/INDEX.md`) before drawing any real object, and never copies those photos into the repo
+    or anywhere public. A flat shape, a scribble or a token stand-in for an object fails, however small.
     Scale is part of it (Cat, Dec 27: "we must perfect scale"): every object sits at true size against the room, a
     person and the other objects, and each room is framed wide enough that floor, walls and ceiling read as a room,
     not a close-up of one object. A change to how a room is framed in the app is shown to Cat before and after.

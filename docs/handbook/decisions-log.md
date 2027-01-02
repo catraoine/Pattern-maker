@@ -7,6 +7,7 @@ something that changes how a department works. Design picks for single screens s
 
 - **Jan 1** No fold lines on a mini hung from the shoulders (Cat's card pick "No fold lines on a mini"): in Front view, the Blush Shift's four short strokes fanning to its hem read as stray marks round the length dot (tools walk TW9). A piece hung from the shoulders now shows folds only where they would run at least 18 cm; its small flare shows in the outline. Longer shifts and dresses keep their two folds a side below the hip (the Nov 28 rule). Drawing only, no pattern change.
 - **Jan 1** Stall check twice a day (Cat: "K yes"): Chief of Staff flags open threads with open work and no post for 3 hours or more, not waiting on Cat or a named job, to the coordinator, which restarts them. departments.md, Company status section.
+- **Jan 1** One photo library for every thread (Cat: "create a space for all the photos for threads to pull from"): her uploads stay where they are in project files, and a private index lists each one with what it shows, whether people are in it, the thread and the date. Every visual thread checks it before drawing a real object, and new uploads are added the same day. Chief of Staff owns it. Lives in brand-and-voice.md (rule 13).
 
 ## December 2026
 
