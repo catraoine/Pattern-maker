@@ -98,7 +98,8 @@ test('on a phone the waitlist slides up over the form drawn at full size, and th
   const hero = page.locator('.welcome-hero');
   // On a phone the form opens at the welcome's full size and the waitlist slides up over it once its lines are drawn
   // (Cat's D, Dec 9: "the forms shouldn't start so tiny"); on a computer it sits beside the form from the start.
-  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ timeout: info.project.use.isMobile ? 6000 : 1500 });
+  // All of Join, not a sliver of it: the pictures and the price band made the card taller (Cat's 2B 3B, Jan 1).
+  await expect(main.getByRole('button', { name: 'Join the waitlist' })).toBeInViewport({ ratio: 1, timeout: info.project.use.isMobile ? 6000 : 1500 });
   // The band says the price (Cat's 3B, Jan 1), the same prices Your account promises a founding member.
   await expect(main).toContainText('The first 250 on the waitlist get Premium at $34 a year instead of $49, for as long as they stay.');
   if (info.project.name === 'phone') {

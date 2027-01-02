@@ -449,7 +449,7 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
                   <div className="waitlist-pics">
                     {WAITLIST_PICS.map(([src, alt], i) => (
                       <figure key={src}>
-                        <img src={src} alt={alt} width={450} height={600} loading="lazy" decoding="async" />
+                        <img src={src} alt={alt} width={600} height={600} loading="lazy" decoding="async" />
                         <figcaption aria-hidden="true">{i + 1}</figcaption>
                       </figure>
                     ))}

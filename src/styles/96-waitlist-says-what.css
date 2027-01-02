@@ -32,13 +32,15 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-steps li {
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-step-n {
   font-weight: 600;
 }
-/* The three pictures in a row under the steps, each numbered as its step, square edged with a hairline. */
+/* The three pictures in a row under the steps, square edged with a hairline, each with its step's number in its top
+   corner (on the picture rather than under it, so the row stays short enough for Join to show on a phone). */
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figure {
+  position: relative;
   margin: 0;
 }
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics img {
@@ -46,12 +48,17 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics img {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
-  object-fit: cover;
   border: 1px solid rgba(29, 25, 18, 0.22);
 }
 html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figcaption {
-  margin-top: 4px;
-  font: 600 13px/1 var(--sans);
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  min-width: 20px;
+  padding: 4px 0;
+  background: #f4efe4;
+  border: 1px solid rgba(29, 25, 18, 0.22);
+  font: 600 12px/1 var(--sans);
   color: #1d1912;
   -webkit-text-fill-color: #1d1912;
   text-align: center;
@@ -63,9 +70,6 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figcaption
   }
   html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics {
     gap: 12px;
-  }
-  html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figcaption {
-    text-align: left;
   }
 }
 /* On a phone only: the headline a step smaller so the two lines fit, and the hand and the ring smaller so the ring
@@ -104,7 +108,7 @@ html[data-welcome='wall'] .waitlist-page .welcome-card .waitlist-pics figcaption
   }
   /* The form shows to its chest rather than its waist: 50px less than before the pictures came (73-waitlist-wall.css). */
   html[data-welcome='wall'] .waitlist-page.curtain-up .welcome-hero {
-    min-height: min(240px, calc(100svh - 600px));
+    min-height: min(230px, calc(100svh - 614px));
   }
 }
 /* A short phone has no room for the pictures above Join without shrinking the form away ("why is it so tiny", Dec 29),
