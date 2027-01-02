@@ -43,7 +43,8 @@ const wait = (ms) => p.waitForTimeout(ms);
 const PHOTO_FILE = resolve('scripts/tour/photo-python-dress.jpg');
 // TOUR_FABRIC=leopard: the leopard and snake cotton Cat photographed for the Leopard Shirt Dress (Dec 1: the film's fabric
 // shouldn't be the cloth of the dress in the photo).
-const FABRIC_FILE = resolve(process.env.TOUR_FABRIC === 'leopard' ? 'scripts/tour/fabric-leopard.jpg' : 'scripts/tour/fabric-python.jpg');
+// TOUR_DRESS=gown: the pole-wrap shibori dyed ivory silk Cat picked for the gown (Dec 28, 1A), drawn for the film.
+const FABRIC_FILE = resolve(process.env.TOUR_DRESS === 'gown' ? 'scripts/tour/fabric-shibori.jpg' : process.env.TOUR_FABRIC === 'leopard' ? 'scripts/tour/fabric-leopard.jpg' : 'scripts/tour/fabric-python.jpg');
 const PHOTO_READING = {
   garment: 'dress', worn: false, details: '',
   pieces: [{ garment: 'dress', x: 0.5, y: 0.5 }],
@@ -72,20 +73,24 @@ const FLUTTER = process.env.TOUR_DRESS === 'flutter';
 // TOUR_DRESS=ivory: Cat's Dec 10 dress, the November drop waist redone in ivory so the form fades into it: crew neck, long
 // fitted sleeves, a softly gathered maxi joined at a dropped waist (Cat, Dec 11: front-on and longer; TOUR_WAIST=low for the old one), in plain ivory silk.
 const IVORY = process.env.TOUR_DRESS === 'ivory';
+// TOUR_DRESS=gown: Cat's gown of Dec 28-29 (1A, "re-record it all as the gown"): a boned cami corset top joined at the
+// waist to a full circle maxi skirt, in her shibori silk through Your photo. It opens in calico with a gathered skirt and
+// the top is boned and the skirt goes to Full circle on camera.
+const GOWN = process.env.TOUR_DRESS === 'gown';
 // Either plain-cloth dress: its waist dropped on camera, no neck question, its colour from the dots, no photo of a print.
 const PLAIN_DRESS = FLUTTER || IVORY;
 const WAIST_AT = process.env.TOUR_WAIST ?? 'dropped';
 const WAIST_WORD = WAIST_AT === 'low' ? 'low' : 'dropped';
-const IDEA_TEXT = IVORY ? `An ivory maxi dress with long sleeves and a ${WAIST_WORD} waist` : FLUTTER ? `A midi dress with flutter sleeves and a ${WAIST_WORD} waist` : SLEEVELESS ? 'A sleeveless midi dress with a round neck' : 'A midi dress with long sleeves and a round neck';
-const IDEA_NAME = IVORY ? 'long-sleeved maxi dress' : FLUTTER ? 'flutter-sleeved midi dress' : SLEEVELESS ? 'sleeveless midi dress' : 'long-sleeved midi dress';
-const IDEA_NOTE = IVORY ? `maxi dress with long sleeves and a round neck, using a bodice joined to a gathered skirt at a ${WAIST_WORD} waist and a back zip` : FLUTTER ? `midi dress with flutter sleeves and a round neck, using a bodice joined to a half-circle skirt at a ${WAIST_WORD} waist and a back zip` : `${SLEEVELESS ? 'sleeveless midi dress with a round neck' : 'midi dress with long sleeves and a round neck'}, using a bodice joined to an A-line skirt at the waist and a back zip`;
+const IDEA_TEXT = GOWN ? 'A boned corset gown with a full circle maxi skirt' : IVORY ? `An ivory maxi dress with long sleeves and a ${WAIST_WORD} waist` : FLUTTER ? `A midi dress with flutter sleeves and a ${WAIST_WORD} waist` : SLEEVELESS ? 'A sleeveless midi dress with a round neck' : 'A midi dress with long sleeves and a round neck';
+const IDEA_NAME = GOWN ? 'boned corset gown' : IVORY ? 'long-sleeved maxi dress' : FLUTTER ? 'flutter-sleeved midi dress' : SLEEVELESS ? 'sleeveless midi dress' : 'long-sleeved midi dress';
+const IDEA_NOTE = GOWN ? 'maxi gown with a boned corset top and thin straps, using a bodice joined to a full circle skirt at the waist and a back zip' : IVORY ? `maxi dress with long sleeves and a round neck, using a bodice joined to a gathered skirt at a ${WAIST_WORD} waist and a back zip` : FLUTTER ? `midi dress with flutter sleeves and a round neck, using a bodice joined to a half-circle skirt at a ${WAIST_WORD} waist and a back zip` : `${SLEEVELESS ? 'sleeveless midi dress with a round neck' : 'midi dress with long sleeves and a round neck'}, using a bodice joined to an A-line skirt at the waist and a back zip`;
 const IDEA_READING = {
   ...PHOTO_READING,
   details: `${IDEA_TEXT}.`,
-  silhouette: { value: IVORY ? 'gathered' : FLUTTER ? 'half_circle' : 'a_line', confidence: 'high' },
-  length: { value: IVORY ? 'maxi' : 'midi', confidence: 'high' },
+  silhouette: { value: GOWN ? 'circle' : IVORY ? 'gathered' : FLUTTER ? 'half_circle' : 'a_line', confidence: 'high' },
+  length: { value: GOWN || IVORY ? 'maxi' : 'midi', confidence: 'high' },
   shape: { hemAt: 0.8, hemFullness: 1.3, flareAt: null, confidence: 'medium' },
-  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: PLAIN_DRESS ? WAIST_AT : 'natural', dressCut: 'seam', ...(FLUTTER ? { sleeve: 'short', sleeveShape: 'flutter' } : IVORY ? { sleeve: 'long', sleeveShape: 'fitted' } : {}) },
+  top: { ...PHOTO_READING.top, length: 'waist', opening: 'back', waistSeam: true, waistSeamAt: PLAIN_DRESS ? WAIST_AT : 'natural', dressCut: 'seam', ...(GOWN ? { sleeve: 'none', neckline: 'cami', boned: true, waistSeamAt: 'natural' } : FLUTTER ? { sleeve: 'short', sleeveShape: 'flutter' } : IVORY ? { sleeve: 'long', sleeveShape: 'fitted' } : {}) },
   fabric: { ...PHOTO_READING.fabric, print: 'none' },
 };
 await ctx.route('**/.netlify/functions/describe-idea', async (route) => {
@@ -272,7 +277,7 @@ async function intoStyle() {
   // The intro's own heading now reads "Style your dress / How styling works", so Start styling is looked for first.
   await wait(600);
   for (let i = 0; i < 100 && ((await startStyling.count()) || !(await styled.count())); i++) {
-    if (await startStyling.count()) await startStyling.first().click();
+    if (await startStyling.count()) await startStyling.first().evaluate((el) => el.click()); // a plain click: the button now moves as the intro settles, so Playwright waited for it to be still
     await wait(200);
   }
   await styled.first().waitFor();
@@ -772,7 +777,7 @@ if (process.env.TOUR_OPENER) {
 // long sleeves, as the shift looked bad on the form; Nov 17 a python dress of her own is the film's dress): it opens
 // in calico as a shift with long sleeves, the cut (a waist seam), darts and neckline (crew) are answered one question
 // at a time on camera, then her own cloth drops in from her photo, and the hem is drawn down from the knee to mid-calf.
-await p.evaluate(([H, LEN, HLEN, SLEEVELESS, FLUTTER, IVORY]) => {
+await p.evaluate(([H, LEN, HLEN, SLEEVELESS, FLUTTER, IVORY, GOWN]) => {
   const k = 'pattern-maker:skirt';
   const saved = JSON.parse(localStorage.getItem(k) ?? '{}');
   saved.dress = {
@@ -793,9 +798,11 @@ await p.evaluate(([H, LEN, HLEN, SLEEVELESS, FLUTTER, IVORY]) => {
     const me = a?.people?.find((x) => x.id === a.active) ?? a?.people?.[0];
     if (me?.values) { me.values.bust_depth = 20.5; localStorage.setItem('pattern-maker:account', JSON.stringify(a)); }
   }
+  // The gown: its cami top in soft calico on a gathered maxi; the top is boned and the skirt goes to Full circle on camera.
+  if (GOWN) saved.dress = { garment: 'dress', fit: 'fitted', bodice: { garment: 'bodice', fit: 'fitted', neckline: 'cami', length: 'waist', darts: 'bust_waist', sleeve: 'none', sleeveShape: 'straight', closure: 'back_zip', collar: 'none', structure: 'none' }, skirt: { fit: 'regular', silhouette: 'gathered', length: 'maxi', asymHem: 'none' }, waistSeam: 'natural' };
   if (saved.finish) { delete saved.finish.fabric; delete saved.finish.cloth; }
   localStorage.setItem(k, JSON.stringify(saved));
-}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini', process.env.TOUR_HLEN ?? 'knee', SLEEVELESS, FLUTTER, IVORY]);
+}, [process.env.TOUR_LOOK !== 'shift', process.env.TOUR_LEN ?? 'mini', process.env.TOUR_HLEN ?? 'knee', SLEEVELESS, FLUTTER, IVORY, GOWN]);
 await p.reload();
 await wait(1500);
 {
@@ -835,7 +842,36 @@ const QUICK = !WIDE && process.env.TOUR_QUICK !== '0'; // A computer keeps the e
 const FOLDS = PHONE_QS && (await main.locator('fieldset.fold').count()) > 0;
 const styleFold = (label) => main.locator(`fieldset.fold[data-label="${label}"] button.fold-head`).first();
 const openFold = async (label, ms = 900) => { const f = styleFold(label); if ((await f.count()) && (await f.getAttribute('aria-expanded')) !== 'true') await press(f, ms); };
-if (PHONE_QS) {
+// The gown's skirt row, on the step after Shape: the Silhouette row that shows the skirt's shape (Gathered).
+const skirtFold = () => main.locator('fieldset.fold').filter({ visible: true }).filter({ has: p.locator('button.fold-head', { hasText: /Gathered/ }) }).first();
+const fullCircle = () => main.locator('button').filter({ hasText: /^\s*Full circle/ }).filter({ visible: true }).first();
+if (PHONE_QS && GOWN) {
+  // The gown (Cat, Dec 29): its top boned on camera, then on to the skirt through a short dip, which goes to Full circle.
+  mark('cut');
+  await openFold('Structure');
+  await press(chip('Boned'), 1600);
+  await dip(1); await wait(450);
+  cut(true);
+  const nextName = async () => `${await next().getAttribute('aria-label').catch(() => '')} ${await next().textContent().catch(() => '')}`;
+  for (let i = 0; i < 10 && !(await skirtFold().count()) && !/Fabric/.test(await nextName()); i++) { await next().click(); await wait(300); }
+  if (!(await skirtFold().count())) console.log('  no skirt row');
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await wait(400);
+  cut(false);
+  await dip(0); await wait(500);
+  await press(skirtFold().locator('button.fold-head'), 900);
+  mark('waist');
+  await press(fullCircle(), 2200);
+  mark('questions done');
+  await dip(1); await wait(450);
+  cut(true);
+  for (let i = 0; i < 14 && !/Fabric/.test(await nextName()); i++) { await next().click(); await wait(250); }
+  if (/Fabric/.test(await nextName())) { await next().click(); await wait(600); }
+  await p.evaluate(() => window.scrollTo(0, 0));
+  await wait(600);
+  cut(false);
+  await dip(0); await wait(500);
+} else if (PHONE_QS) {
  if (FOLDS) {
   await openFold('Silhouette');
   // The app opens the Darts row by itself once the cut is picked; the editor dissolves from the tap (1.3 s before the
@@ -885,12 +921,22 @@ if (PHONE_QS) {
   const row = (name) => main.locator('button').filter({ hasText: new RegExp(`^\\s*${name}`) }).filter({ visible: true }).first();
   await wait(600);
   // The Cut row is called Silhouette since the Dec 8 build.
+  if (GOWN) {
+    // The gown: its top boned, then the Skirt step's shape to Full circle.
+    await press(row('Structure'), 700);
+    await press(chip('Boned'), 1600);
+    await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
+    for (let i = 0; i < 4 && !(await main.locator('button').filter({ hasText: /Gathered/ }).filter({ visible: true }).count()); i++) await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
+    await press(main.locator('button').filter({ hasText: /Gathered/ }).filter({ visible: true }).first(), 700);
+    await press(fullCircle(), 2200);
+  } else {
   await press(row('(Cut|Silhouette)'), 700);
   await press(chip(CUT), 1300);
   if (PLAIN_DRESS) { await press(row('Waist height'), 700); await press(chip(WAIST_AT === 'low' ? 'Low' : 'Dropped'), 1600); }
   await press(row('Darts'), 700);
   await press(chip(DARTS), 1200);
-  if (!PLAIN_DRESS) {
+  }
+  if (!PLAIN_DRESS && !GOWN) {
     await press(main.locator('button', { hasText: /^\s*Next/ }).filter({ visible: true }).first(), 900);
     await press(row('Neckline'), 700);
     await press(chip(NECK), 1500);
@@ -929,7 +975,14 @@ if (!JADE && !PLAIN_DRESS) {
     await wait(220);
     await p.evaluate(() => { document.getElementById('pen').style.opacity = 0; });
     await main.getByRole('button', { name: 'Your photo: take or pick another' }).first().waitFor({ timeout: 15000 }).catch(() => console.log('  fabric photo not taken'));
-    await wait(2400);
+    if (GOWN) {
+      // The shibori's pole-wrap stripes shown large, as on Cat's sheet (Dec 28), with the tool's In testing tag in view:
+      // the fabric photo tool is In testing, and the film says what the app says.
+      await p.addStyleTag({ content: 'html:root body main .photosize-q .testing-tag { display: revert !important; }' });
+      await wait(900);
+      const big = await swatch('Size on the garment', 'Large');
+      if (big) await press(big, 2400); else console.log('  no Large photo size');
+    } else await wait(2400);
   }
 }
 console.log('  dress', await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('pattern-maker:skirt')); return JSON.stringify({ dress: d.dress, fabric: d.finish?.fabric }); }));
@@ -1066,6 +1119,7 @@ await p.evaluate((words) => {
   hide();
   new MutationObserver(hide).observe(document.body, { childList: true, subtree: true, characterData: true });
 }, 'EDITED BY YOU · IN TESTING');
+let draftSvg;
 const patternView = main.getByRole('group', { name: 'Preview view' }).getByRole('button', { name: /^Pattern/ });
 if (DRAW) {
   await start();
@@ -1088,6 +1142,8 @@ if (DRAW) {
     await press(draftIt, 0);
     await wait(Number(process.env.TOUR_DRAFT_MS ?? 15000));
     await stop('draft');
+    // The pattern as drafted, kept before the tools change it (the gown's hem band cut left a split skirt on the film's wall, Cat, Dec 31).
+    draftSvg = await main.locator('svg.preview-svg').first().evaluate((el) => el.outerHTML);
     if (await draftIt.count()) await draftIt.evaluate((el) => el.click());
     await draftTop.evaluate((el) => el.remove());
     await wait(800);
@@ -1130,6 +1186,8 @@ if (DRAW) {
   const hidden = (loc, ms) => loc.evaluate((el) => el.click()).then(() => wait(ms));
   await start();
   await wait(1600);
+  // The gown's boned top has no dart to move (its shaping is in the panel seams): the pieces are held a beat instead.
+  if (await p.locator('circle.pe-point.dart').count()) {
   // The bust dart, from its point up to the middle of the shoulder: the dart moves there, as a cutter pivots it.
   const dartAt = await p.locator('circle.pe-point.dart').first().evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, piece: el.dataset.piece }; });
   const fb = await box(dartAt.piece);
@@ -1142,25 +1200,32 @@ if (DRAW) {
   if (await toDart.count()) await hidden(toDart, 400);
   const moved = p.locator('.pe-sheet[aria-label="Dart moved"]');
   if (await moved.count()) { pmark('dart moved'); await hidden(moved.locator('.pe-done'), 300); } else console.log('  the dart did not move');
+  } else await wait(1400);
   await focusPieces();
   await wait(2200);
-  // A yoke across the back, a fifth of the way down, cut off as a new piece.
-  const back = (await p.locator('path.pe-piece').evaluateAll((es) => es.map((e) => e.dataset.piece))).find((n) => /back/i.test(n));
+  // A yoke across the back, a fifth of the way down, cut off as a new piece. The gown: a deep hem band cut off the
+  // front of its circle skirt, three quarters of the way down, as a flounce would be.
+  const names = await p.locator('path.pe-piece').evaluateAll((es) => es.map((e) => e.dataset.piece));
+  const back = GOWN ? names.find((n) => /skirt front/i.test(n)) ?? names.find((n) => /skirt/i.test(n)) : names.find((n) => /back/i.test(n));
   const bb = await box(back);
+  const across = GOWN ? 0.72 : 0.2;
   pmark('cut');
-  await line({ x: bb.x + 2, y: bb.y + bb.height * 0.2 }, { x: bb.x + bb.width - 2, y: bb.y + bb.height * 0.2 });
+  await line({ x: bb.x + 2, y: bb.y + bb.height * across }, { x: bb.x + bb.width - 2, y: bb.y + bb.height * across });
   const newPiece = p.locator('.pe-sheet button', { hasText: 'Make a new piece' });
   if (await newPiece.count()) { await hidden(newPiece, 500); pmark('new piece'); await hidden(p.locator('.pe-done').first(), 300); } else console.log('  no new piece');
   await focusPieces();
   await wait(2800);
   pmark('end');
   await stop('pattern');
+  // All round can't yet turn a circle skirt with a band cut off it (it shows the drawing instead): the gown's hem band
+  // is taken back with the tool's own Undo, off camera, so the dress turns whole at the end.
+  if (GOWN) { const undoCut = p.locator('button[aria-label="Undo the last change to the pieces"]').first(); if (await undoCut.count()) await undoCut.evaluate((el) => el.click()); else console.log('  no Undo'); await wait(800); console.log(`  pieces after Undo: ${(await p.locator('path.pe-piece').evaluateAll((es) => es.map((e) => e.dataset.piece))).join(', ')}`); }
   await p.evaluate(() => { document.getElementById('pieces-focus')?.remove(); document.querySelector('main svg.point-svg')?.removeAttribute('style'); });
   await tap(main.getByRole('button', { name: 'Done moving points' }), 1200);
 }
 // The pattern's own drawing, kept for the film's Print climax, where edit-tour.mjs draws it line by line from her
 // numbers (the critic's review, Nov 16: show the pattern being drafted from her body).
-writeFileSync(join(OUT, 'draft.svg'), await main.locator('svg.preview-svg').first().evaluate((el) => el.outerHTML));
+writeFileSync(join(OUT, 'draft.svg'), draftSvg ?? await main.locator('svg.preview-svg').first().evaluate((el) => el.outerHTML));
 if (process.env.TOUR_PROBE) process.exit(0);
 await tap(main.getByRole('group', { name: 'Garment view' }).getByRole('button', { name: /^Front/ }).first(), 800);
 

@@ -12,6 +12,9 @@ import { chromium } from '@playwright/test';
 const FLUTTER = process.env.FILM_DRESS === 'flutter';
 // FILM_DRESS=ivory: the takes recorded with TOUR_DRESS=ivory (Cat, Dec 10: the drop waist in ivory, so the form fades into it).
 const IVORY = process.env.FILM_DRESS === 'ivory';
+// FILM_DRESS=gown: the takes recorded with TOUR_DRESS=gown (Cat, Dec 29: "re-record it all as the gown"), the boned
+// cami corset and full circle maxi in her shibori silk, ending on "Drafted to you." (round 2 picks 1B and 2A).
+const GOWN = process.env.FILM_DRESS === 'gown';
 const WIDE = process.argv.includes('--wide');
 const [shotsArg, outArg] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const SHOTS = resolve(shotsArg ?? (WIDE ? 'tour-shots-wide' : 'tour-shots'));
@@ -22,6 +25,12 @@ const [W, H] = WIDE ? [1920, 1080] : [1080, 1920];
 const FPS = 30;
 // The words are laid out at the size the app's screens were recorded at, then drawn at the film's size.
 const [VW, VH] = WIDE ? [1440, 810] : [432, 768];
+// The gown's ending, as on Cat's round 2 sheet (Dec 29): on a phone the gown 0.92 of the height, centred a little low,
+// the words across its waist; on a computer the gown 0.94 high left of centre, the words on two lines to its right.
+// gh = gown height, cx/cy = its centre, wl = the words' left edge (null = centred), ty = the words' height on the gown.
+const GOWN_END = WIDE ? { gh: 0.94, cx: 0.40, cy: 0.5, wl: 0.55, ty: 0.30, size: 120 } : { gh: 0.92, cx: 0.5, cy: 0.52, wl: null, ty: 0.335, size: 66 };
+const GOWN_CROP_WIDE = process.env.GOWN_CROP_WIDE ?? '718,126,484,918';
+const INK_EDGE = '1px 0 0 rgba(0,0,0,.75),-1px 0 0 rgba(0,0,0,.75),0 1px 0 rgba(0,0,0,.75),0 -1px 0 rgba(0,0,0,.75),0 0 4px rgba(0,0,0,.65)' + (WIDE ? ',0 0 10px rgba(0,0,0,.4)' : '');
 const work = mkdtempSync(join(tmpdir(), 'edit-'));
 
 // Words: each a transparent picture the film's size, drawn by the browser in the app's fonts.
@@ -94,18 +103,20 @@ async function fadedTurn(dur) {
   // Closer in, shoulders to hem, front-on, with crisper lines though still faint (Cat, Dec 11: the whole dress was too
   // far, the very close one "scary"). The crop starts just under the form's neck so no neck shows (Cat: "why did you add
   // neck?"): the form's grey neck is keyed out to black, which the screen blend leaves as bare wall; the take's frame is 1080x1920 on a phone, 1920x1080 on a computer. TURN_CROP=x,y,w,h in take pixels.
-  const [cx, cy, cw, ch] = (process.env.TURN_CROP ?? (WIDE ? '560,140,800,920' : '140,350,800,1400')).split(',').map(Number);
+  // The gown's takes are filmed closer (ROUND_Z 0.9 phone, 0.85 computer) and cropped to the whole gown on its form.
+  const [cx, cy, cw, ch] = (process.env.TURN_CROP ?? (GOWN ? (WIDE ? GOWN_CROP_WIDE : '116,15,848,1640') : WIDE ? '560,140,800,920' : '140,350,800,1400')).split(',').map(Number);
   // The wall is read at the film's 30 frames a second (a still loops at 25 by default, and the solid dress laid on it
   // then showed every sixth frame twice), and the slowed turn is blended up to 30 rather than padded with repeats (Dec 25).
   // One clean boat neckline drawn over the take's wavy 3D neck edge and the key's flecks (Cat, Dec 15: "Dress collar
   // needs fixing"): scripts/tour/neck-cut.py paints black above a smooth curve, in the crop's pixels. TURN_NECK=cx,half,top,dip.
   const neck = join(work, 'neck-cut.png');
-  execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (TURN_LOOK !== 'faint' ? (WIDE ? '404,72,4,36' : '400,104,28,72') /* just the form's neck, so the solid dress keeps its own round shoulders (Cat, Dec 25: the shoulders looked ill drawn) */ : WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
+  execFileSync('python3', ['scripts/tour/neck-cut.py', neck, String(cw), String(ch), ...(process.env.TURN_NECK ?? (GOWN ? '0,1,-40,-40' /* the gown stands on its form as on Cat's sheet: nothing cut */ : TURN_LOOK !== 'faint' ? (WIDE ? '404,72,4,36' : '400,104,28,72') /* just the form's neck, so the solid dress keeps its own round shoulders (Cat, Dec 25: the shoulders looked ill drawn) */ : WIDE ? '410,150,22,50' : '405,150,52,80')).split(',')]);
   const [tw, top] = WIDE ? [Math.round(H * 0.9 * cw / ch), Math.round(H * 0.07)] : [Math.round(W * 0.9), Math.round(H * 0.1)];
   // The solid dress stands clear of the closing line: lower and smaller on a phone (the line above it), to the right on a computer (the line beside it).
-  const solidAt = TURN_LOOK === 'faint' ? null : WIDE ? { tw: Math.round(H * 0.86 * cw / ch), top: Math.round(H * 0.08), x: Math.round(W * 0.75) } : { tw: Math.round(W * 0.62), top: Math.round(H * 0.3), x: Math.round(W / 2) };
+  // The gown stands as Cat's round 2 sheet has it (GOWN_END); its width from its height and the crop's shape.
+  const solidAt = TURN_LOOK === 'faint' ? null : GOWN ? { tw: Math.round((H * GOWN_END.gh * cw) / ch), top: Math.round(H * GOWN_END.cy - (H * GOWN_END.gh) / 2), x: Math.round(W * GOWN_END.cx) } : WIDE ? { tw: Math.round(H * 0.86 * cw / ch), top: Math.round(H * 0.08), x: Math.round(W * 0.75) } : { tw: Math.round(W * 0.62), top: Math.round(H * 0.3), x: Math.round(W / 2) };
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-framerate', String(FPS), '-loop', '1', '-t', String(dur), '-i', wall, '-ss', process.env.TURN_FROM ?? '6.0' /* turning slowly round to face front behind the words (Cat, Dec 15) */, '-i', join(SHOTS, 'round.mp4'), '-i', neck,
-    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},framerate=fps=${FPS},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]colorkey=0x625c52:0.16:0.06[dn];[db][dn]overlay[dd];[dd][2:v]overlay,${!solidAt ? `scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]` : solidTurn(dur, solidAt)}`,
+    '-filter_complex', `[1:v]setpts=PTS/${process.env.TURN_SPEED ?? '0.72' /* a tad faster (Cat, Dec 15) */},framerate=fps=${FPS},crop=${cw}:${ch}:${cx}:${cy},split[dk][dc];[dk]drawbox=c=black:t=fill[db];[dc]${GOWN ? 'null' /* the gown stands on its form, and the form-grey key took out its navy stripes */ : 'colorkey=0x625c52:0.16:0.06'}[dn];[db][dn]overlay[dd];[dd][2:v]overlay,${!solidAt ? `scale=${tw}:-2:flags=lanczos,unsharp=7:7:1.4,eq=contrast=1.25,pad=${W}:${H}:(ow-iw)/2:${top}:black,format=gbrp,split[d0][d1];[0:v]scale=${W}:${H},format=gbrp,split[w0][w1];[w0][d0]blend=all_mode=screen:all_opacity=${TURN_O0}[lo];[w1][d1]blend=all_mode=screen:all_opacity=${TURN_O1},format=rgba,fade=t=in:st=0:d=${dur}:alpha=1[hi];[lo][hi]overlay=0:0,format=yuv420p,trim=duration=${dur}[v]` : solidTurn(dur, solidAt)}`,
     '-map', '[v]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '16', out]);
   return out;
 }
@@ -114,7 +125,7 @@ async function fadedTurn(dur) {
 // holds still while the pictures change under it. END_XF = the crossfade's length.
 const END_XF = Number(process.env.END_XF ?? 1.6);
 async function houseOverDress() {
-  const line = await note('Drafted to your body.', 'big');
+  const line = GOWN ? await note(WIDE ? 'Drafted<br>to you.' : 'Drafted to you.', 'gown') : await note('Drafted to your body.', 'big');
   const turn = await piece({ onWall: true, src: await fadedTurn(END_TURN), dur: END_TURN, fadeOut: 0, notes: [[line /* writes on at full strength, no fade (Cat, Dec 11) */, 1.6, END_TURN - END_XF + Number(process.env.END_LINE_OFF ?? 0.3)]] }); // goes early in the crossfade, gone before the house and name are half up, so it never prints over them (2f review, Dec 15)
   const house = await piece({ onWall: true, still: await endCard(), dur: 4 + END_XF, fadeIn: 0, fadeOut: 0.8, notes: [] });
   return dissolve(turn, house, END_XF);
@@ -355,7 +366,7 @@ const JOURNEY_FROM = WIDE ? Number(process.env.JOURNEY_FROM ?? 2.4) /* opens as 
 // it (Cat, Dec 1: "show the fabric store cards instead"). STYLE_END: shot time the Fabric step's dip begins.
 // A phone take from the folding Style rows (Dec 25) marks the waist row: it ends once the waist is dropped, before the
 // summary that shows the darts row, and holds Dropped still (STYLE_LAST_HOLD) so the pick can be seen.
-const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : MARKS.waist != null ? MARKS.questions - 1.5 /* the page starts to fold back to the summary (with the Darts row) 0.2 s after Dropped is tapped, 1.4 s before this mark */ : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
+const STYLE_END = Number(process.env.STYLE_END ?? (WIDE ? MARKS.cloth - 0.4 : GOWN ? MARKS.questions - 0.3 /* the gown: held on the full circle skirt, just before the dip to the cloth */ : MARKS.waist != null ? MARKS.questions - 1.5 /* the page starts to fold back to the summary (with the Darts row) 0.2 s after Dropped is tapped, 1.4 s before this mark */ : MARKS.cloth - 4.1 /* on a phone it ends on the waist seam, before the darts view (Cat, Dec 15: 0:29.9) */));
 const JOURNEY = { from: JOURNEY_FROM, to: STYLE_END, dur: Math.round(((STYLE_END + 1.1 - JOURNEY_FROM) / Number(process.env.STYLE_PACE ?? (WIDE ? 2.7 : 1.8 /* the phone's shorter journey at a pace that leaves time to read Pick every detail. (Dec 15) */))) * 10) / 10 }; // quicker through the steps (Cat, Nov 18; Dec 9: "too long here on styling window")
 const atOut = (t) => ((t - JOURNEY.from) * JOURNEY.dur) / (JOURNEY.to - JOURNEY.from);
 // [shot time, zoom, x, y]: on a computer, the whole page, then in on the enlarged form to draw, and back as the
@@ -444,8 +455,13 @@ function styleGaps() {
   // The folding rows open Darts by themselves after the cut is picked: dissolve from the picked cut to the waist row.
   // The cut is tapped 1.3 s before the waist mark (the recorder holds each tap that long) and Darts opens 0.2 s after it.
   // The picked Waist seam shows only 0.2 s before Darts opens, so it is held still for 1 s (the dissolve takes part of it).
-  const darts = MARKS.cut != null && MARKS.waist != null ? [[MARKS.waist - 1.3, MARKS.waist + 0.65 /* the waist row is up 0.6 s after the mark */, false, 1.0]] : [];
-  return [...darts, ...[[DIP_AT && blackAfter(DIP_AT - 0.2), false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => [run[0] - 0.35, run[1] + 0.3, black])];
+  // (The gown has no Darts row opening: its boned top and its skirt are a step apart, crossed through the dip between.)
+  const darts = !GOWN && MARKS.cut != null && MARKS.waist != null ? [[MARKS.waist - 1.3, MARKS.waist + 0.65 /* the waist row is up 0.6 s after the mark */, false, 1.0]] : [];
+  // The gown: the top's rows dissolve straight into the skirt's shapes, past the skirt's closed rows. Through black, the
+  // same page went away and came back (Cat, Dec 31: "we see the screen repeat"). GOWN_SKIRT_IN: shot time after the dip
+  // that the skirt's shapes are open.
+  const skirtIn = Number(process.env.GOWN_SKIRT_IN ?? 0.8);
+  return [...darts, ...[[DIP_AT && blackAfter(DIP_AT - 0.2), GOWN ? 'skirt' : false], [DRAW_DIP && blackAfter(DRAW_DIP - 0.2), true]].filter(([run]) => run && run[0] - 0.35 < JOURNEY.to - 0.5).map(([run, black]) => black === 'skirt' ? [run[0] - 0.35, run[1] + skirtIn, false, 0, 0.5] : [run[0] - 0.35, run[1] + 0.3, black])];
 }
 // The dress turning all round, Seams meet. Hem sits level. (Cat, Dec 9: "scene too long"; it was 8.8 s).
 const TURN_DUR = Number(process.env.TURN_DUR ?? 5.6);
@@ -466,6 +482,7 @@ const styleJourney = async () => {
   // Each gap's way across: through black (true) or a dissolve.
   const black = cuts.map(([, , b]) => !!b);
   const holds = cuts.map(([, , , h]) => h ?? 0);
+  const xfs = cuts.map(([, , , , x]) => x);
   if (!WIDE && MARKS.waist != null) holds[cuts.length] = Number(process.env.STYLE_LAST_HOLD ?? 0.8);
   parts.push([s0, JOURNEY.to]);
   const camAt = (t) => { const u = (t - JOURNEY.from) / (JOURNEY.to - JOURNEY.from); return STYLE_CAM.length > 1 ? [STYLE_CAM[0][1] + (STYLE_CAM[1][1] - STYLE_CAM[0][1]) * u, 0.5, STYLE_CAM[0][3] + (STYLE_CAM[1][3] - STYLE_CAM[0][3]) * u] : [1, 0.5, 0.5]; };
@@ -489,7 +506,7 @@ const styleJourney = async () => {
     pieces.push(await piece({ shot: 'style', soft: 7, from: a, dur, speed, cam: [[0, ...camAt(a)], [dur, ...camAt(b)]], fadeIn: i === 0 ? 0.5 : black[i - 1] ? 0.4 : 0, fadeOut: last ? 0 : black[i] ? 0.4 : 0, notes: ns, cards: cs, ...darkAt, ...lifting, hold }));
   }
   let out = pieces[0];
-  for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : 0.6);
+  for (const [i, p] of pieces.slice(1).entries()) out = await dissolve(out, p, black[i] ? 0.04 : xfs[i] ?? 0.6);
   return out;
 };
 // Cat (2026-10-22): the cream pattern paper was too bright after the black pages; a deeper champagne here.
@@ -558,7 +575,8 @@ async function packedDraft() {
   if (packed) return packed;
   const raw = readFileSync(DRAFT, 'utf8').replace(/<g class="pencil"[\s\S]*?<\/g>/, '');
   const aim = WIDE ? 2.1 : 0.72;
-  packed = await page.evaluate(([raw, aim]) => {
+  const mixed = process.env.DRAFT_PACK === 'old';
+  packed = await page.evaluate(([raw, aim, mixed]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
     document.body.innerHTML = `<div style="position:fixed;left:0;top:0;width:800px;height:800px">${raw}</div>`;
     const svg = document.querySelector('svg');
@@ -572,12 +590,14 @@ async function packedDraft() {
       if (groups.length) groups[groups.length - 1].appendChild(el);
     }
     const boxes = groups.map((g) => { const b = g.getBBox(); return { g, x: b.x, y: b.y, w: b.width, h: b.height }; });
-    // Shelf packing, tallest first, trying row widths until the layout's shape is nearest the screen's.
+    // Shelf packing, tallest first, trying row widths until the layout's shape is nearest the screen's. A row holds only
+    // pieces of about its first piece's height, so small pieces never sit tucked in beside a big one, and the small ones
+    // go on top, as the garment reads (Cat, Dec 31: "the way it's placed it's awkward"). DRAFT_PACK=old mixes them.
     const gap = 3, order = [...boxes].sort((p, q) => q.h - p.h);
     const pack = (rowW) => {
       let x = 0, y = 0, rowH = 0, maxW = 0; const at = [];
       for (const b of order) {
-        if (x > 0 && x + b.w > rowW) { y += rowH + gap; x = 0; rowH = 0; }
+        if (x > 0 && (x + b.w > rowW || (!mixed && b.h < rowH * 0.6))) { y += rowH + gap; x = 0; rowH = 0; }
         at.push([b, x, y]); x += b.w + gap; rowH = Math.max(rowH, b.h); maxW = Math.max(maxW, x - gap);
       }
       return { at, w: maxW, h: y + rowH };
@@ -588,17 +608,24 @@ async function packedDraft() {
       const p = pack(rw), err = Math.abs(Math.log(p.w / p.h / aim));
       if (!best || err < best.err - 1e-6) best = { ...p, err };
     }
-    // Each row centred, so the layout is balanced on the wall.
+    // Each row centred, so the layout is balanced on the wall, its pieces standing on one line; the rows of small
+    // pieces first.
     const rows = new Map();
     for (const [b, x, y] of best.at) { if (!rows.has(y)) rows.set(y, []); rows.get(y).push([b, x]); }
-    for (const [y, row] of rows) {
-      const rw = Math.max(...row.map(([b, x]) => x + b.w)), dx = (best.w - rw) / 2;
-      for (const [b, x] of row) b.g.setAttribute('transform', `translate(${x + dx - b.x} ${y - b.y})`);
+    const list = [...rows.values()].map((row) => ({ row, h: Math.max(...row.map(([b]) => b.h)), w: Math.max(...row.map(([b, x]) => x + b.w)) }));
+    if (!mixed) list.sort((p, q) => p.h - q.h);
+    // A wider gap under a row of small pieces, so they don't crowd the big ones below.
+    let y = 0;
+    for (const [k, { row, h, w }] of list.entries()) {
+      const dx = (best.w - w) / 2;
+      for (const [b, x] of row) b.g.setAttribute('transform', `translate(${x + dx - b.x} ${y + (mixed ? 0 : h - b.h) - b.y})`);
+      y += h + (!mixed && list[k + 1] && list[k + 1].h > h * 1.6 ? gap * 3 : gap);
     }
+    best.h = y - gap;
     svg.setAttribute('viewBox', `-1 -1 ${best.w + 2} ${best.h + 2}`);
     svg.removeAttribute('width'); svg.removeAttribute('height');
     return { svg: svg.outerHTML, aspect: (best.w + 2) / (best.h + 2) };
-  }, [raw, aim]);
+  }, [raw, aim, mixed]);
   return packed;
 }
 
@@ -812,23 +839,26 @@ const BESIDE_ROOM = VW - BESIDE_LEFT - 48;
 const BESIDE_TOP = Number(process.env.BESIDE_TOP ?? 430);
 const CAP_NOTE = Number(process.env.CAP_NOTE ?? 0.7), CAP_TOP = Number(process.env.CAP_TOP ?? 8);
 async function note(line0, where) {
-  const line = line0.replace(/<br>/g, ' ');
+  const gown = where === 'gown';
+  const line = gown ? line0 : line0.replace(/<br>/g, ' ');
   // where 'big': the closing line alone, larger, in the middle of the wall (Cat, Dec 8, 3B).
   // where 'cap' (a phone, the measuring): the stand form stays at the welcome's size and place (Cat, Dec 18), its cap
   // higher than the old pushed-in form's, so the two measuring lines are written a little smaller and higher, clear of it.
-  const beside = WIDE && where === 'beside', big = where === 'big', cap = !WIDE && where === 'cap';
-  const key = beside ? `beside:${line}` : big ? `big:${line}` : cap ? `cap:${line}` : line;
+  const beside = WIDE && where === 'beside', big = where === 'big' || gown, cap = !WIDE && where === 'cap';
+  const key = gown ? `gown:${line}` : beside ? `beside:${line}` : big ? `big:${line}` : cap ? `cap:${line}` : line;
   if (hands[key]) return hands[key];
   // Beside lines a little higher than before (Dec 18): with the stand form at the welcome's size the tape slides in at
   // its waist, under "Measure once." rather than through it (BESIDE_TOP=401 was where they sat).
-  const pos = beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? (TURN_LOOK === 'faint' ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : WIDE ? 'left:4%;right:50%;top:40%;text-align:center' : 'left:0;right:0;top:5%;text-align:center' /* clear of the solid dress (Dec 25) */) : HAND.css;
-  const size = big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
+  // The gown's words: at its waist, as on Cat's sheet (the line's top is its centre less 0.55 of the letter size).
+  const gownTop = VH * GOWN_END.cy - (VH * GOWN_END.gh) / 2 + VH * GOWN_END.gh * GOWN_END.ty - GOWN_END.size * 0.55;
+  const pos = gown ? (GOWN_END.wl === null ? `left:0;right:0;top:${gownTop}px;text-align:center` : `left:${VW * GOWN_END.wl}px;top:${gownTop}px;text-align:left`) : beside ? `left:${BESIDE_LEFT}px;top:${BESIDE_TOP}px;transform:translateY(-50%);width:${BESIDE_ROOM}px` : big ? (TURN_LOOK === 'faint' ? `left:0;right:0;top:${WIDE ? 40 : 38}%;text-align:center` : WIDE ? 'left:4%;right:50%;top:40%;text-align:center' : 'left:0;right:0;top:5%;text-align:center' /* clear of the solid dress (Dec 25) */) : HAND.css;
+  const size = gown ? GOWN_END.size : big ? HAND.size * (WIDE ? 1.7 : 1.35) : cap ? HAND.size * CAP_NOTE : HAND.size, max = big ? VW - 40 : beside ? BESIDE_ROOM : HAND.max;
   const dir = mkdtempSync(join(work, 'hand-'));
   await page.evaluate(([css, h]) => {
     document.head.querySelectorAll('style[data-edit]').forEach((x) => x.remove());
     const st = document.createElement('style'); st.dataset.edit = '1'; st.textContent = css; document.head.appendChild(st);
     document.body.innerHTML = h;
-  }, [CSS + `.hw{position:fixed;${pos};margin:0}.hw span{display:inline-block;color:#f2c2b8;font:400 ${size}px/1.05 'Reenie Beanie',cursive;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.55)}`, `<p class="hw"><span>${line}</span></p>`]);
+  }, [CSS + `.hw{position:fixed;${pos};margin:0}.hw span{display:inline-block;color:#f2c2b8;font:400 ${size}px/1.05 'Reenie Beanie',cursive;white-space:nowrap;text-shadow:${gown ? INK_EDGE : '0 1px 2px rgba(0,0,0,.55)'}}`, `<p class="hw">${line.split('<br>').map((l) => `<span>${l}</span>`).join('<br>')}</p>`]);
   await page.evaluate(() => document.fonts.load("46px 'Reenie Beanie'").then(() => document.fonts.ready));
   // Beside the form on a computer, a line too long for the wall's right side is written smaller to fit on one line
   // (the 2f review, Dec 15: "Drafted for you." ran off the edge once the laptop words grew).
@@ -1314,7 +1344,7 @@ const projectMoment = async (dur) => {
       g.drawImage(a.pieces, ox, oy, aw, ah);
       g.restore();
     }
-  `, { pieces: pic.url, cloth: dataUrl(resolve(IVORY ? 'scripts/tour/fabric-ivory-silk.jpg' : FLUTTER ? 'scripts/tour/fabric-butter-viscose.jpg' : 'scripts/tour/fabric-leopard.jpg'), 'image/jpeg') });
+  `, { pieces: pic.url, cloth: dataUrl(resolve(GOWN ? 'scripts/tour/fabric-shibori.jpg' : IVORY ? 'scripts/tour/fabric-ivory-silk.jpg' : FLUTTER ? 'scripts/tour/fabric-butter-viscose.jpg' : 'scripts/tour/fabric-leopard.jpg'), 'image/jpeg') });
 };
 // Sew: the step's own picture large on the wall, its edges stitched in blush as if sewn while you watch (Cat, Dec 8:
 // "make the sewing instructions part more wow"). From Sewing mode's step 4, Neaten the edges: the thick lines are where
@@ -1373,7 +1403,7 @@ async function sewDemos(line) {
 // Describe your vision, made for the film (Cat, Dec 8, 2A): only the page's heading, the idea written in large and the
 // dress it becomes drawn big beside it; the small labels, help lines and buttons left out ("too repetitive", "we
 // don't need button"). The heading and the idea are the app's own words on that page (MeasureStepsScreen describe).
-const IDEA = IVORY ? 'An ivory maxi dress with long sleeves and a dropped waist' : FLUTTER ? 'A midi dress with flutter sleeves and a dropped waist' : 'A midi dress with long sleeves and a round neck';
+const IDEA = GOWN ? 'A boned corset gown with a full circle maxi skirt' : IVORY ? 'An ivory maxi dress with long sleeves and a dropped waist' : FLUTTER ? 'A midi dress with flutter sleeves and a dropped waist' : 'A midi dress with long sleeves and a round neck';
 // Fewer words (Cat, Dec 15: "boring and way too much writing"): no heading and no rule, only the idea in a few
 // handwritten words, and the dress drawing itself down beside them. DESCRIBE_OLD=1 keeps the Dec 8 page.
 const DESCRIBE_SHORT = process.env.DESCRIBE_OLD !== '1';
@@ -1528,6 +1558,9 @@ const OPEN_XF = 1.4;
 // light coming on and the door opening are seen after the fade, not under it (Cat, Dec 8: "lights should go on when
 // you arrive at doors").
 const HALL_HOLD = 0.9;
+// The house rooms are out of How it works (Cat, Dec 31: picked "Take them out"); each part flows into the next. HALLS=1
+// puts them back.
+const HALLS = process.env.HALLS === '1';
 const roomMoment = async (name, more = {}) => {
   const src = join(work, `hall-${name}.mp4`);
   if (!existsSync(src)) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', join(ROOMS, `${name}-house-cut4s-${WIDE ? '1920x1080' : '1080x1920'}.mp4`), '-vf', `tpad=start_duration=${HALL_HOLD}:start_mode=clone,format=yuv420p`, '-an', '-c:v', 'libx264', '-crf', '16', '-r', String(FPS), src]);
@@ -1723,6 +1756,7 @@ const CUTS = {
         // flows straight into the styling (Fable's 10/10 plan, Cat picked it Dec 9). WAYS_OLD=1 keeps the old order.
         if (process.env.WAYS_OLD === '1') return [await dissolve(await intoRoom(await roomMoment('style', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 })), first, 0.6), ...rest, await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: f, fadeOut: 0, notes: [[await note('choose a house look,'), 0, COLLECTION.dur - 0.3]] }), await photoMoment('or start from a photo.'), 0.6)];
         const ways = await dissolve(await piece({ shot: 'collection', ...COLLECTION, fadeIn: 0, fadeOut: 0, notes: [[await note('Choose a house look,'), 0.2, COLLECTION.dur - 0.3]] }), await photoMoment('start from a photo,'), 0.6);
+        if (!HALLS) return [await dissolve(await dissolve(opening.at(-1), ways, OPEN_XF), first, 0.6), ...rest];
         return [await dissolve(await dissolve(await intoRoom(await roomMoment('style', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 })), ways, 0.6), first, 0.6), ...rest];
       })(),
       // Done lands on the pattern sheet, so the pattern follows straight on, then the dress all round (Cat,
@@ -1745,12 +1779,13 @@ const CUTS = {
         // a hallway comes up out of the scene before it, never a beat of bare wall (Cat, Dec 8: "the hallways scenes
         // need to fade in a bit smoother").
         const printAndSew = async () => {
-        const printing = await dissolve(await dissolve(
-          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }),
-          await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] }), 0.6),
+        const printPiece = await piece({ onWall: true, src: await printMoment(5.0), dur: 5.0, notes: [[await note('Print it,'), 0.5, 4.8]] });
+        const printing = await dissolve(HALLS ? await dissolve(
+          await roomMoment('print', { ...ROOM_AGAIN, fadeIn: 0, fadeOut: 0 }), printPiece, 0.6) : printPiece,
           await piece({ onWall: true, src: await projectMoment(4.6), dur: 4.6, notes: [[await note('or project it, true size.'), 0.4, 4.3]] }), 0.6);
         // Sew, the step after Print (Cat, Nov 22): the sewing steps playing, from its room.
-        const sewing = await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, dur: ROOM_AGAIN.dur + Number(process.env.SEW_HOLD ?? 1.6) /* a beat longer in the room (Cat, Dec 15), and longer again so the black machine is seen whole before the steps (Cat, Dec 27) */, fadeIn: 0, fadeOut: 0 }), existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] }), Number(process.env.SEW_XF ?? 0.9)); // a quicker turn into the steps, so the machine doesn't linger faded under them (Cat, Dec 27; was 1.6 from Dec 15)
+        const sewSteps = existsSync(join(SHOTS, 'sew-marks.json')) && process.env.TOUR_SEW_DEMOS !== '0' ? await sewDemos('Then sew it, step by step.') : await piece({ onWall: true, src: await sewMoment(4.6), dur: 4.6, fadeIn: 0, fadeOut: f, notes: [[await note('Then sew it, step by step.'), 0.3, 4.4]] });
+        const sewing = HALLS ? await dissolve(await roomMoment('sew', { ...ROOM_AGAIN, dur: ROOM_AGAIN.dur + Number(process.env.SEW_HOLD ?? 1.6) /* a beat longer in the room (Cat, Dec 15), and longer again so the black machine is seen whole before the steps (Cat, Dec 27) */, fadeIn: 0, fadeOut: 0 }), sewSteps, Number(process.env.SEW_XF ?? 0.9)) : sewSteps; // a quicker turn into the steps, so the machine doesn't linger faded under them (Cat, Dec 27; was 1.6 from Dec 15)
         const both = await dissolve(printing, sewing, 1.2);
         return both;
         };
@@ -1885,7 +1920,7 @@ const hush = endAt === undefined ? '0' : `0.35*clip((t-${(endAt + 2.5).toFixed(2
 execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-i', MUSIC, '-map', '0:v', '-map', '1:a', '-c:v', 'libx264', '-crf', '21', '-preset', 'slow', '-af', `volume='1+${lift}-${hush}':eval=frame,afade=t=in:d=0.4,afade=t=out:st=${(secs - 3.6).toFixed(2)}:d=3.4`, '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', OUT]);
 // The hallways' own sound: the music steps back, the light clicks on, the door's latch and swing (Cat, Dec 9: "Sound is
 // way off on hallway"). HALL_SOUND=0 leaves the music alone.
-if (process.env.HALL_SOUND !== '0') {
+if (HALLS && process.env.HALL_SOUND !== '0') {
   const withSound = join(work, 'hall-sound.mp4');
   execFileSync('python3', [resolve('scripts/tour/hall-sound.py'), OUT, withSound, ROOMS], { stdio: 'inherit' });
   execFileSync('cp', [withSound, OUT]);
