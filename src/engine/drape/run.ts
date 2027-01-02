@@ -21,6 +21,8 @@ import { makeSpace } from './space';
 import { closeSeams, hangScales } from './hang';
 import { sideTie, type SideTieSpec } from './tie';
 import { camiStraps } from './strap';
+import { halterTies } from './halterTies';
+import { HALTER } from '../corset';
 import { knob } from './knob';
 import { capeHangs } from './cape';
 import { fairDroppedSeam } from './seamFair';
@@ -310,6 +312,15 @@ function sewDrape(job: DrapeJob, sleevedHoldZ?: number, tierFoldCap?: number): D
     if (straps) append(straps, 'strap', false);
     else {
       quality.problems.push({ check: 'missing', part: 'Straps', worst: 1 });
+      quality.ok = false;
+    }
+  }
+  // A halter's neck ties: cut as strips, not pieces, so drawn here round the back of the neck from each strap's end.
+  if (top?.neckline === 'halter' && top.ties && !knob('__noHalterTies')) {
+    const ties = halterTies(d, sp, HALTER.tieWidth, HALTER.tieTails);
+    if (ties) append(ties, 'tie', false);
+    else {
+      quality.problems.push({ check: 'missing', part: 'Ties', worst: 1 });
       quality.ok = false;
     }
   }

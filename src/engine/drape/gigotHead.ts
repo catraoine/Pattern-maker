@@ -43,3 +43,43 @@ const HEAD_STIFF = 10;
  *  (Kept clear down to the notches, about half way down, the Bold top's head lost its hold and folded into fins: the
  *  shrink there stands in for the gathers drawn up tight at the notches.) */
 export const gigotHeadCap = (p: Panel, q: P) => !p.pc.meta.gigot || q.y < ((p.pc.meta.capHeight as number) ?? 15) * (knob('__gigotHeadY') ?? 0.85);
+
+/** Where round the arm a gigot's point is laid before the sim, as a share of a turn from its crown line: below the
+ *  underarm, by its share of the sleeve's own width at that height. Laid by its share of the widest width (the huge
+ *  bicep), as every other sleeve is, its forearm, under half as wide, went only half way round the arm, and sewn shut
+ *  it folded flat through itself, the cloth's inside showing from elbow to wrist (All round quality, Dec 30). */
+export function gigotRound(outline: P[], capH: number, period: number, mid: number): (q: P) => number {
+  const ys = outline.map((q) => q.y);
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  const across = (y0: number) => {
+    // (Kept just inside the outline: a point on the hem is measured just above it, where the outline still crosses.)
+    const y = Math.min(bottom - 0.05, Math.max(top + 0.05, y0));
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < outline.length; i++) {
+      const a = outline[i];
+      const b = outline[(i + 1) % outline.length];
+      if ((a.y - y) * (b.y - y) > 0 || a.y === b.y) continue;
+      const x = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+      lo = Math.min(lo, x);
+      hi = Math.max(hi, x);
+    }
+    return hi > lo ? hi - lo : period;
+  };
+  const widths = new Map<number, number>();
+  // (Eased from the bicep's width to each height's own over the first few cm below the underarm, so the rows either
+  // side of it are laid alike and the underarm seam isn't sheared.)
+  const EASE = 4;
+  return (q) => {
+    if (q.y <= capH || knob('__gigotByBicep')) return (q.x - mid) / period;
+    const w = widths.get(q.y) ?? widths.set(q.y, across(q.y)).get(q.y)!;
+    const t = Math.min(1, (q.y - capH) / EASE);
+    return (q.x - mid) / (period + (w - period) * t);
+  };
+}
+
+/** How much higher than a plain sleeve a gigot is laid on the arm (cm, off its place down the arm): its crown stands
+ *  taller by the head gathered up into it (gigotUp, sleeve.ts), and laid that much lower its underarm fell below a
+ *  plain sleeve's and its wrist hung 6 cm past the wrist (All round quality, Dec 30). 0.4 of it, as the crown is laid
+ *  0.6 of its height above the underarm. */
+export const gigotLift = (meta: Record<string, unknown>) => (knob('__gigotLift') ?? 0.4) * ((meta.gigotUp as number | undefined) ?? 0);

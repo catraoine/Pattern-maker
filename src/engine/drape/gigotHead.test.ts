@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { gatherHeadOnly, gigotHeadStiff } from './gigotHead';
+import { gatherHeadOnly, gigotHeadStiff, gigotRound } from './gigotHead';
 
 describe("a gigot's head", () => {
   it('is gathered over the top only: the cap below the notches sews to the armhole one to one', () => {
@@ -23,5 +23,15 @@ describe("a gigot's head", () => {
     expect(gigotHeadStiff(meta, 10)).toBeGreaterThan(1);
     expect(gigotHeadStiff(meta, 50)).toBe(1);
     expect(gigotHeadStiff({}, 10)).toBe(1);
+  });
+});
+
+describe("a gigot laid round the arm", () => {
+  it('goes all the way round at every height, its narrow forearm as well as its wide head', () => {
+    // (A sleeve 40 cm wide at the underarm, 20 at the wrist, its crown 10 cm tall.)
+    const outline = [{ x: 0, y: 0 }, { x: 20, y: 10 }, { x: 10, y: 60 }, { x: -10, y: 60 }, { x: -20, y: 10 }];
+    const at = gigotRound(outline, 10, 40, 0);
+    expect(at({ x: 10, y: 59 }) - at({ x: -10, y: 59 })).toBeCloseTo(1, 1);
+    expect(at({ x: 20, y: 10 }) - at({ x: -20, y: 10 })).toBeCloseTo(1, 5);
   });
 });
