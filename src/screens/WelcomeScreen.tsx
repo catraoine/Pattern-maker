@@ -67,6 +67,11 @@ const WELCOME_LINE = 'Design your piece. Print a pattern drafted to you.';
 /** What the waitlist page says to a stranger (Cat, Jan 1), each step true of the app: the measuring pages, the four ways
  *  in (the garments, the collection, a photo), and Print with Sew it. */
 const WAITLIST_TITLE = 'Made-to-measure sewing patterns';
+const WAITLIST_PICS: [string, string][] = [
+  ['/waitlist/measure.webp', 'A tape measure round the waist of a dress form, on the first measuring page'],
+  ['/waitlist/front.webp', 'A pink shift dress drawn on the example body'],
+  ['/waitlist/pattern.webp', 'The shift dress as its front and back pattern pieces'],
+];
 const WAITLIST_STEPS = ['Take your measurements once.', 'Design a dress, top, skirt or trousers, or start from a photo.', 'Print your pattern at home and sew it step by step.'];
 /** When the welcome puts the form beside the words, as in styles/13-wide-and-tape.css: a wide window, not an upright
  *  iPad Pro, which gets the phone's picture with the words under it (the iPad check, 2026-10-30). */
@@ -427,16 +432,29 @@ export function WelcomeScreen({ onFinish, formStart, form, onLegal, resume, stra
             <WaitlistForm
               // Under the title, in the words' own column, so the card's edges are measured round it on a computer too.
               lead={
-                <ol className="waitlist-steps">
-                  {WAITLIST_STEPS.map((step, i) => (
-                    <li key={step}>
-                      <span className="waitlist-step-n" aria-hidden="true">
-                        {i + 1}
-                      </span>
-                      {step}
-                    </li>
-                  ))}
-                </ol>
+                <>
+                  <ol className="waitlist-steps">
+                    {WAITLIST_STEPS.map((step, i) => (
+                      <li key={step}>
+                        <span className="waitlist-step-n" aria-hidden="true">
+                          {i + 1}
+                        </span>
+                        <span>{step}</span>
+                      </li>
+                    ))}
+                  </ol>
+                  {/* The three steps as the app draws them (Cat's 2B, Jan 1: cold readers asked to see a real result):
+                      the waist page, the Blush Shift on the example body, and its pattern pieces. Taken from the app;
+                      taken again when those screens change. */}
+                  <div className="waitlist-pics">
+                    {WAITLIST_PICS.map(([src, alt], i) => (
+                      <figure key={src}>
+                        <img src={src} alt={alt} width={450} height={600} loading="lazy" decoding="async" />
+                        <figcaption aria-hidden="true">{i + 1}</figcaption>
+                      </figure>
+                    ))}
+                  </div>
+                </>
               }
               onJoined={() => setJoined(true)}
               onCode={waitlist.onCode} linkMessage={waitlist.linkMessage} onRetry={waitlist.onRetry} founding={waitlist.founding} />

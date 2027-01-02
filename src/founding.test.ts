@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EARLY_ACCESS_FROM, FOUNDING_LINE, earlyAccessOpen, foundingLines } from './founding';
+import { EARLY_ACCESS_FROM, FOUNDING_LINE, FOUNDING_PRICE_LINE, earlyAccessOpen, foundingLines } from './founding';
 
 describe('founding promises', () => {
   it('opens early access at midnight on Mar 16, Vancouver time', () => {
@@ -32,5 +32,13 @@ describe('founding promises', () => {
     const [, founding, usual] = /\$(\d+) a year instead of \$(\d+)/.exec(foundingLines({ n: 60, kind: 'founding' }).join(' '))!;
     const claimed = Number(/(\d+)% off/.exec(FOUNDING_LINE)![1]);
     expect(1 - Number(founding) / Number(usual)).toBeGreaterThanOrEqual(claimed / 100);
+  });
+
+  it('gives the waitlist page the same prices and launch day a founding member is promised', () => {
+    // The waitlist band says the price (Cat's 3B, Jan 1): it must match Your account's founding lines, and launch day.
+    const promised = /\$\d+ a year instead of \$\d+/.exec(foundingLines({ n: 60, kind: 'founding' }).join(' '))![0];
+    expect(FOUNDING_PRICE_LINE).toContain(promised);
+    expect(FOUNDING_PRICE_LINE).toContain('Mar 18, 2027');
+    expect(foundingLines({ n: 60, kind: 'founding' }).join(' ')).toContain('launch on Mar 18');
   });
 });

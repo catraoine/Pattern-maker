@@ -9,7 +9,7 @@ import type { Cloud } from '../cloud/useCloud';
 import type { Founding } from '../cloud/useFounding';
 import type { OwnerAnswer } from '../cloud/useOwner';
 import { CloudAccount } from './CloudAccount';
-import { FOUNDING_LINE } from '../founding';
+import { FOUNDING_PRICE_LINE } from '../founding';
 import { keepSigninSent, signinSent } from '../cloud/sent';
 
 /** Founding members' way in, from Mar 16: sign in with the email on the founding list. Before then, on a device that
@@ -143,8 +143,8 @@ export function WaitlistForm({ lead, onJoined, onCode, linkMessage, onRetry, fou
   return (
     <div className="stack waitlist">
       {lead}
-      {/* Why to join, in Cat's one line (Nov 16 2026; before that B1, 2026-11-10), on a champagne bar (Cat, Dec 9; champagne Dec 15). */}
-      <p className="waitlist-line waitlist-soon">Opening 2027. {FOUNDING_LINE}</p>
+      {/* Why to join, with the price (Cat's 3B, Jan 1; her one line before, Nov 16 2026), on a champagne bar (Cat, Dec 9; champagne Dec 15). */}
+      <p className="waitlist-line waitlist-soon">{FOUNDING_PRICE_LINE}</p>
       <form className="stack" onSubmit={join}>
         <div className="field plain waitlist-email">
           <label htmlFor="wl-email" className="visually-hidden">
