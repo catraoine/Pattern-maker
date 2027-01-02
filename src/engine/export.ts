@@ -3,6 +3,7 @@ import { P, add, lerp, mul, p, sub, unit } from './geometry';
 import { allNotches, drillHoles, edgeLabels, insidePolygon, notchSlit } from './marks';
 import { MARK_TEXT, Piece, bounds, cutLine } from './piece';
 import { DART_TAB_SIZE, DART_TAB_WORDS, dartTabWords } from './dartTab';
+import { breakUnder } from './markBreaks';
 import { PROFILE_RES, nestOutlines, profile } from './layplan';
 
 const GAP = 4; // cm between pieces
@@ -876,7 +877,11 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
     const marks: P[][] = [...pc.lines.map((ln) => ln.points().map(t)), ...(pc.balance ?? []).map((b) => b.pts.map(t))];
     // The name block keeps off the bullseyes; the small labels settle round them as before.
     const blockMarks = [...marks, ...bullseyes.flat()];
-    pc.lines.forEach((ln) => poly(ln.points().map(t), 'mark'));
+    // Kept to break them under the name block if it finds no place clear of them (below).
+    const drawnLines = pc.lines.map((ln) => {
+      poly(ln.points().map(t), 'mark');
+      return prims[prims.length - 1] as Extract<Prim, { kind: 'poly' }>;
+    });
     drillHoles(pc).forEach((h) => drill(t(h)).forEach((ring) => poly(ring, 'mark')));
     order = { piece, step: 'grain' };
     (pc.balance ?? []).forEach((b) => {
@@ -1166,6 +1171,7 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
         const rowW = row ? textWidth(row, size, 0.12) : 0;
         const place = (q: P) => add(q, shift);
         const lineAt = (k: number) => add(nameAt, mul(n, lead * (nameLines.length - 1) + nameSize * 0.45 + 0.72 * (k + 1)));
+        const blockFrom = labs.length;
         nameLines.forEach((ln, k) => lab(text(place(add(nameAt, mul(n, lead * k))), ln, nameSize, rot, 'middle', { face: 'label', tracking: 0.12 }), 0, 0.12));
         if (row) {
           // The name to the left, its cutting to the right, on one baseline.
@@ -1180,6 +1186,23 @@ export function layout(pieces: Piece[], title: string, notes: string[], info?: S
           lab(text(place(lineAt(k)), ln, size, rot, 'middle', { face: 'label', tracking: 0.12, grey: k ? 0.35 : 0 }), 0, 0.12),
         );
         if (trace) lab(text(place(add(nameAt, mul(n, -nameSize * 1.2))), trace, 0.45, rot, 'middle', { face: 'label', tracking: 0.15, grey: 0.35 }), 0, 0.15);
+        // With nowhere clear of the lines drawn across the piece, the block stays where it crosses fewest and those lines
+        // break under it, as a printed pattern's roll line does, so its words read whole. A block placed clear of them
+        // leaves them as they are.
+        // Each line of words breaks them only as wide as itself: broken under the whole block, the Power blazer collar's
+        // roll line was left a stub.
+        // Only a line through the letters themselves: one passing just beside them stays whole.
+        for (const { prim: w } of labs.slice(blockFrom)) {
+          const letters = textBox(w.at, w.text, w.size, w.rotate, w.tracking ?? 0, 0);
+          const over = { ...letters, hw: letters.hw + 0.1, hh: letters.hh + 0.1 };
+          for (let k = prims.length - 1; k >= 0; k--) {
+            const dl = prims[k];
+            if (dl.kind !== 'poly' || !drawnLines.includes(dl) || !crossesLine(letters, dl.pts)) continue;
+            const parts = breakUnder(dl.pts, over).map((pts) => ({ ...dl, pts }));
+            prims.splice(k, 1, ...parts);
+            drawnLines.splice(drawnLines.indexOf(dl), 1, ...parts);
+          }
+        }
         return;
       }
       lab(text(tl(l.at, l.size, rot), l.text, l.size, rot, 'middle', { face: 'label', tracking: 0.1 }), l === nameLabel ? 0 : 2, 0.1);
